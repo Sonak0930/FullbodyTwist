@@ -1,0 +1,238 @@
+{
+    "info": {
+        "name": "LNG 탱크 품질 검사 이미지 데이터",
+        "description": "LNG 탱크 제조 및 운영 품질 검사 데이터",
+        "date_created": "2023-10-24",
+        "contributor": "미래아이티컨소시엄",
+        "version": "1.0"
+    },
+    "images": [
+        {
+            "id": 1,
+            "width": 4000,
+            "height": 3000,
+            "file_name": "1202_14_00aea91f-d2c7-480c-a234-ebead2b4a76e.jpg",
+            "license": 1,
+            "date_captured": "2023-07-26 16:24:06"
+        }
+    ],
+    "licenses": [
+        {
+            "id": 1,
+            "name": "CC BY-NC",
+            "url": "http://creativecommons.org/licenses/by-nc-sa/2.0/"
+        }
+    ],
+    "categories": [
+        {
+            "supercategory": "LNG탱크부품품질",
+            "id": 1102,
+            "name": "용접불량"
+        },
+        {
+            "supercategory": "LNG탱크부품품질",
+            "id": 1202,
+            "name": "용접블로우홀"
+        },
+        {
+            "supercategory": "LNG탱크부품품질",
+            "id": 1101,
+            "name": "용접양품"
+        },
+        {
+            "supercategory": "LNG탱크부품품질",
+            "id": 2102,
+            "name": "균열"
+        },
+        {
+            "supercategory": "LNG탱크부품품질",
+            "id": 2202,
+            "name": "도장흐름"
+        },
+        {
+            "supercategory": "LNG탱크부품품질",
+            "id": 2302,
+            "name": "도막떨어짐"
+        },
+        {
+            "supercategory": "LNG탱크부품품질",
+            "id": 2402,
+            "name": "도막분리"
+        },
+        {
+            "supercategory": "LNG탱크부품품질",
+            "id": 2502,
+            "name": "스크래치"
+        },
+        {
+            "supercategory": "LNG탱크부품품질",
+            "id": 2602,
+            "name": "보온재손상"
+        },
+        {
+            "supercategory": "LNG탱크부품품질",
+            "id": 2702,
+            "name": "탱크클리닝불량"
+        },
+        {
+            "supercategory": "LNG탱크부품품질",
+            "id": 2101,
+            "name": "표면양품"
+        },
+        {
+            "supercategory": "LNG탱크부품품질",
+            "id": 3102,
+            "name": "볼트체결불량"
+        },
+        {
+            "supercategory": "LNG탱크부품품질",
+            "id": 3101,
+            "name": "볼트체결양품"
+        },
+        {
+            "supercategory": "LNG탱크부품품질",
+            "id": 4102,
+            "name": "케이블설치불량"
+        },
+        {
+            "supercategory": "LNG탱크부품품질",
+            "id": 4101,
+            "name": "케이블설치양품"
+        },
+        {
+            "supercategory": "LNG탱크부품품질",
+            "id": 4202,
+            "name": "케이블손상"
+        },
+        {
+            "supercategory": "LNG탱크부품품질",
+            "id": 4201,
+            "name": "케이블양품"
+        },
+        {
+            "supercategory": "LNG탱크부품품질",
+            "id": 4302,
+            "name": "바인딩불량"
+        },
+        {
+            "supercategory": "LNG탱크부품품질",
+            "id": 4301,
+            "name": "바인딩양품"
+        },
+        {
+            "supercategory": "LNG탱크부품품질",
+            "id": 5102,
+            "name": "절단불량"
+        },
+        {
+            "supercategory": "LNG탱크부품품질",
+            "id": 5101,
+            "name": "절단양품"
+        },
+        {
+            "supercategory": "LNG탱크부품품질",
+            "id": 6102,
+            "name": "폼스프레이불량"
+        },
+        {
+            "supercategory": "LNG탱크부품품질",
+            "id": 6101,
+            "name": "폼스프레이양품"
+        }
+    ],
+    "annotations": [
+        {
+            "id": 1,
+            "image_id": 1,
+            "category_id": 1202,
+            "attributes": {
+                "tank_type": "C",
+                "location": "외부",
+                "sub_location": "지지대",
+                "work": "용접",
+                "part": "조인트",
+                "quality": "불량품",
+                "volume": 2500,
+                "material": "9%니켈강"
+            },
+            "iscrowd": 0,
+            "area": 2020626.8,
+            "segmentation": [
+                0.2,
+                1994.5,
+                242.3,
+                1964.0,
+                940.0,
+                1879.9,
+                1450.7,
+                1827.0,
+                1764.0,
+                1801.2,
+                2078.7,
+                1761.2,
+                2222.7,
+                1744.0,
+                2461.9,
+                1721.1,
+                2697.6,
+                1700.6,
+                3259.5,
+                1643.3,
+                3999.2,
+                1557.5,
+                3999.3,
+                1064.6,
+                3819.4,
+                1079.4,
+                3442.3,
+                1105.4,
+                3345.6,
+                1109.2,
+                3272.4,
+                1128.6,
+                3119.0,
+                1166.4,
+                3025.2,
+                1169.8,
+                2915.3,
+                1179.0,
+                2789.4,
+                1172.1,
+                2530.1,
+                1203.0,
+                2260.7,
+                1235.0,
+                2097.1,
+                1237.3,
+                1946.0,
+                1265.9,
+                1783.5,
+                1286.5,
+                1530.6,
+                1303.7,
+                1315.4,
+                1351.8,
+                1174.7,
+                1338.0,
+                1061.8,
+                1368.8,
+                870.3,
+                1399.8,
+                767.3,
+                1405.6,
+                525.2,
+                1437.1,
+                268.3,
+                1467.4,
+                0.5,
+                1477.5
+            ],
+            "bbox": [
+                0.2,
+                1064.6,
+                3999.2,
+                929.9
+            ]
+        }
+    ]
+}
