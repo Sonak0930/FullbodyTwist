@@ -72,6 +72,14 @@ def _handler(runs_dir):
                         return self._json({"status": "off", "msg": "서버를 --robot off 로 띄웠어요"} if u.path == "/api/robot/state" else {"ok": False, "error": "로봇 연결 꺼짐"})
                     r = ROBOT.api(u.path, method, body)
                     return self._json(r) if r is not None else self._json({"ok": False, "error": "없는 주소"}, 404)
+                if u.path == "/api/server/info":            # 화면이 서버 버전·자동 다시 켜기 여부를 확인
+                    return self._json({"ok": True, "version": SERVER_VERSION, "pid": os.getpid(), "auto_reload": bool(os.environ.get("SO101_SIM_CHILD")),
+                                       "busy": _busy(), "restart_pending": RESTART["want"]})
+                if u.path == "/api/server/restart" and method == "POST":
+                    if not os.environ.get("SO101_SIM_CHILD"):
+                        return self._json({"ok": False, "error": "자동 다시 켜기 없이 띄운 서버예요. 터미널에서 Ctrl+C 후 다시 켜 주세요."})
+                    RESTART["want"] = True
+                    return self._json({"ok": True, "busy": _busy()})
                 if u.path.startswith("/api/gate/") or u.path.startswith("/api/mytool/"):     # 필수 시험 · 내 도구 하나씩 고치기/지우기 (gate_api.py)
                     import gate_api
                     return self._json(gate_api.api(u.path, method, body, q))
@@ -214,5 +222,90 @@ def main():
         pass
 
 
+# ---- 자동 다시 켜기: python llm_check/sim_server.py 는 감독 프로세스로 돌고, 실제 서버(자식)를 띄움.
+# llm_check/*.py · so101_control/*.py 가 바뀌면(채점·그래프 실행 중이면 끝난 뒤) 자식이 코드 3 으로 끝나고 감독이 새로 띄움.
+# 그래서 파일을 새로 받거나 고쳐도 Ctrl+C 후 다시 켤 필요가 없어요. 끄기는 Ctrl+C 한 번. 끄고 싶으면 --no-reload.
+SERVER_VERSION = "2026-12-04.2"
+RELOAD_CODE = 3
+RESTART = {"want": False}
+WATCH_DIRS = [HERE, os.path.join(os.path.dirname(HERE), "so101_control")]
+
+
+def _code_stamp():
+    out = {}
+    for d in WATCH_DIRS:
+        try:
+            names = os.listdir(d)
+        except OSError:
+            continue
+        for f in names:
+            if f.endswith(".py") and f != "user_tools.py":       # 내 도구는 매번 새로 읽으므로 다시 켤 필요 없음
+                try:
+                    out[os.path.join(d, f)] = os.path.getmtime(os.path.join(d, f))
+                except OSError:
+                    pass
+    return out
+
+
+def _busy():
+    m = sys.modules.get("playground")
+    if m and any(r.get("state") == "running" for r in getattr(m, "RUNS", {}).values()):
+        return "그래프 실행"
+    g = sys.modules.get("gate_api")
+    if g and any(not j.get("done") for j in getattr(g, "JOBS", {}).values()):
+        return "필수 시험 채점"
+    return None
+
+
+def _reloader():
+    base, told = _code_stamp(), False
+    while True:
+        time.sleep(1.5)
+        now = _code_stamp()
+        changed = sorted(os.path.basename(k) for k in set(now) | set(base) if now.get(k) != base.get(k))
+        if not changed and not RESTART["want"]:
+            continue
+        why = ", ".join(changed) if changed else "화면에서 다시 켜기"
+        b = _busy()
+        if b:
+            if not told:
+                print(f"\n바뀐 코드: {why}. {b}이 끝나면 서버를 다시 켤게요.")
+                told = True
+            continue
+        print(f"\n서버를 다시 켭니다 ({why})…")
+        if ROBOT is not None:
+            try:
+                ROBOT.close()
+            except Exception:
+                pass
+        os._exit(RELOAD_CODE)
+
+
+def _supervise():
+    import subprocess
+    env = dict(os.environ, SO101_SIM_CHILD="1")
+    first = True
+    while True:
+        args = [sys.executable, os.path.abspath(__file__)] + sys.argv[1:]
+        if not first and "--no-browser" not in args:
+            args.append("--no-browser")                   # 다시 켤 때는 브라우저 탭을 새로 열지 않음 (열린 탭은 그대로 이어짐)
+        try:
+            code = subprocess.call(args, env=env)
+        except KeyboardInterrupt:
+            return
+        if code != RELOAD_CODE:
+            return
+        first = False
+        time.sleep(0.5)
+        print("서버를 다시 켰어요. 열어 둔 시뮬레이터 탭은 그대로 쓰면 돼요.")
+
+
 if __name__ == "__main__":
-    main()
+    if "--no-reload" in sys.argv:
+        sys.argv.remove("--no-reload")
+        main()
+    elif os.environ.get("SO101_SIM_CHILD"):
+        threading.Thread(target=_reloader, daemon=True).start()
+        main()
+    else:
+        _supervise()
