@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 3
+names: ['excess_weld', 'slag', 'spatter']
+
+roboflow:
+  workspace: s-workspace-japzg
+  project: steel-surface-defects-ayy9v
+  version: 2
+  license: Private
+  url: https://app.roboflow.com/s-workspace-japzg/steel-surface-defects-ayy9v/2
