@@ -1,0 +1,143 @@
+Create a highly realistic industrial steel surface image for a computer vision and robotic surface preparation experiment in shipbuilding.
+
+## 1. Image Specifications
+
+- Landscape orientation, 16:9 aspect ratio.
+- Target resolution: 1920 × 1080 pixels.
+- Optimized for full-screen display on a Huion Kamvas 22 Plus pen display.
+- Wide-field industrial inspection photography, not macro photography.
+- Capture a large steel surface area of approximately 1,200 × 675 mm.
+- Camera positioned approximately 1.5–2 meters away from the steel surface, with an appropriate field of view.
+- Straight-on view, perpendicular to the steel surface.
+- Full-frame, edge-to-edge steel surface.
+- No perspective distortion or camera tilt.
+- Uniform focus across the entire image.
+- Welding imperfections should appear relatively small compared to the total steel surface area.
+- Preserve large areas of unobstructed steel surface.
+
+## 2. Steel Surface
+
+- Unpainted shipbuilding carbon steel plates after welding and before protective coating.
+- Natural dark silver-gray metallic color.
+- Subtle industrial scratches and realistic steel texture.
+- Relatively uniform background with moderate surface roughness.
+- Realistic welded joints between adjacent steel plates.
+- Low to moderate surface reflectivity.
+- No excessive corrosion, rust, oil stains, or existing paint.
+- Avoid overly complicated background textures that could interfere with defect detection.
+
+## 3. Welding-Related Surface Imperfections
+
+Include three visually distinguishable types of welding-related surface imperfections.
+
+### 3.1. Weld Spatter
+
+- Approximately 15–25 small solidified metallic droplets.
+- Physical diameter of approximately 2–8 mm.
+- Irregularly scattered across the steel surface, mainly near weld seams.
+- Various sizes and slightly irregular circular shapes.
+- Clearly raised metallic particles with realistic subtle shadows.
+- Include both isolated droplets and small clusters.
+- Maintain realistic proportions relative to the overall steel surface.
+- Do not exaggerate the size of individual spatter particles.
+
+### 3.2. Weld Slag
+
+- Approximately 5–8 irregular dark gray or black slag deposits.
+- Physical size of approximately 10–40 mm.
+- Rough, brittle, crust-like nonmetallic appearance.
+- Located primarily on and around weld seams.
+- Different sizes, irregular contours, and natural orientations.
+- Clearly distinguishable from metallic weld spatter.
+- Include partially attached slag deposits and small detached fragments.
+- Avoid oversized rock-like objects.
+
+### 3.3. Excess Weld Reinforcement
+
+- Two or three realistic welded seams with localized excessive reinforcement.
+- Vary seam orientations across images: horizontal, vertical, and diagonal at different angles, including rising and falling diagonals; follow section 5B for dataset coverage.
+- Normal weld bead width of approximately 8–15 mm.
+- Welding seams should appear as relatively thin lines across the large steel surface.
+- Realistic overlapping welding ripple patterns.
+- Include both normal weld sections and localized excessively raised sections.
+- Excessive reinforcement should appear as irregular metallic protrusions along the weld seams.
+- Clearly visible boundaries between the weld metal and the base steel.
+- Do not make the entire weld seam excessively raised.
+- Do not exaggerate weld bead width or height.
+
+## 4. Physical Scale and Object Distribution
+
+- Maintain realistic physical proportions between the steel surface, weld seams, spatter, and slag.
+- The steel surface must dominate the overall image.
+- Naturally distribute the imperfections throughout the working area.
+- Avoid excessive overlap between different defect classes.
+- Leave sufficient clean steel areas between individual objects.
+- Include realistic variations in object size, shape, orientation, and spacing.
+- Avoid symmetrical, repetitive, or artificially arranged defect patterns.
+- Keep all primary target defects within the image boundaries.
+- Provide sufficient visual separation for object detection, instance segmentation, and robotic tool path generation.
+- Ensure that individual defects remain visually identifiable when displayed on a 22-inch pen display.
+
+## 5. Lighting and Rendering
+
+- Photorealistic industrial inspection photography.
+- Vary realistic outdoor daylight between images: early morning, midday, late afternoon, overcast daylight and open shade. Keep the entire steel surface legible in each image.
+- Subtle directional shadows to reveal surface relief.
+- High sharpness and clear object boundaries.
+- Low to moderate color saturation.
+- Realistic metallic material properties.
+- Natural industrial surface appearance.
+- Model spatially realistic daylight variation across the surface without losing detail in shadows or highlights.
+- No cinematic effects.
+- No artificial depth-of-field blur.
+- No excessive reflections or glare.
+
+
+## 5A. Outdoor Daylight Variation Across the Dataset
+
+- This scene represents exterior shipyard work. Vary the time of day and weather independently for each image, including low-angle warm morning or late-afternoon sun, neutral midday sun, bright overcast sky, and open shade.
+- Vary light direction, shadow direction, brightness, contrast, and color temperature realistically. Some samples may have directional sunlight and soft cast shadows; others may be flat and diffuse under clouds.
+- Use moderate, physically plausible local illumination changes, including partial shade when appropriate. Keep all three defect classes visible and distinguishable; do not clip highlights, crush shadows, obscure defects with glare, or add dramatic cinematic lighting.
+- Keep a perpendicular edge-to-edge view of the steel. Do not include the sky, sun, surroundings, people, tools, or cast silhouettes of unrelated objects.
+- Preserve realistic surface color, object proportions, sharp focus and small-defect visibility under each lighting condition. Avoid excessive specular glare, wet surfaces, rain, or new corrosion unless specifically requested.
+- For each newly generated image choose a different combination of daylight and surface layout to provide meaningful variety across the dataset.
+## 6. Restrictions
+
+- No macro photography.
+- No extreme close-up.
+- No magnified welding defects.
+- No oversized weld beads.
+- No exaggerated surface relief.
+- No tightly cropped composition focused on a single weld seam.
+- No excessive corrosion or rust.
+- No cracks, holes, or unrelated welding defects.
+- No text, labels, numbers, annotations, or bounding boxes.
+- No arrows, grids, measurement scales, or watermarks.
+- No people, robots, tools, or welding sparks.
+- No surrounding shipyard scenery.
+- No tablet frame, monitor bezel, or steel plate outer edges.
+- No infographic, illustration, cartoon, or stylized 3D rendering.
+
+## 7. Final Objective
+
+The final image must resemble a real, large-area shipbuilding steel surface photographed from a moderate distance after welding and before surface preparation for protective coating.
+
+
+
+The image should contain naturally distributed weld spatter, weld slag, and localized excessive weld reinforcement, with realistic physical proportions and clearly distinguishable visual characteristics.
+
+
+
+The image will be displayed full-screen on a Huion Kamvas 22 Plus and captured by an external camera for YOLO-based object detection, instance segmentation, robotic tool path generation, and robotic surface preparation simulation using a physical robotic arm and a digital stylus.
+
+
+
+Prioritize realistic industrial appearance, wide surface coverage, accurate relative object scale, and clear defect boundaries over artistic composition or close-up detail.
+
+## 5B. Diagonal Weld-Seam Coverage
+
+- Include diagonal welded seams in a substantial share of newly generated images. Vary seam orientation across images, including approximately 15, 30, 45, 60 and 75 degrees in both rising and falling directions.
+- Keep the camera perpendicular and the steel surface edge-to-edge; only the weld seam orientation changes. Include individual diagonal seams, intersecting diagonal seams, and diagonal-to-horizontal or diagonal-to-vertical intersections across different images.
+- Place localized excess weld reinforcement, visible slag and small spatter naturally along and around diagonal seams. Preserve clean regions and distinct object boundaries; do not label or draw boxes in generated images.
+- Balance diagonal layouts with horizontal and vertical seams across the dataset, and vary outdoor daylight, shadow direction and brightness independently of seam angle.
+
