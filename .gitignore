@@ -3,5 +3,4 @@
 
 # 파이썬 가상환경과 캐시
 .venv*/
-venv/
 __pycache__/
