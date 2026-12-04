@@ -5849,7 +5849,17 @@ pgInit();   // 왼쪽 시나리오 목록 · 위쪽 실행 버튼은 어느 레�
 // ===== 필수 시험 (llm_check/gate.py · gate_api.py): 코드 한 버전 × 모델로 필수 시나리오 18개를 전부 돌리고 성적표(gate/성적표.html)에 쌓음 =====
 const GT = { busy: false };
 const gtTime = s => s == null ? '–' : s >= 60 ? `${Math.floor(s / 60)}분 ${Math.round(s % 60)}초` : `${Math.round(s)}초`;
-const GT_OLD = '서버가 예전 버전이라 필수 시험 기능이 없어요. 서버를 켠 터미널에서 Ctrl+C 로 끄고 python llm_check/sim_server.py 로 다시 켠 뒤, 이 페이지를 새로고침해 주세요.';
+const GT_OLD = '서버가 예전 버전이라 필수 시험 기능이 없어요. 이번 한 번만 서버를 다시 켜 주세요: so101_control 폴더의 시뮬레이터_실행.bat 더블클릭 (또는 터미널에서 Ctrl+C 후 python llm_check/sim_server.py). 그다음부터는 코드가 바뀌면 서버가 알아서 다시 켜져요.';
+async function gtRestart() {      // 성적표 칸의 '서버 다시 켜기': 서버가 스스로 끝나고 감독 프로세스가 새로 띄움 → pid 가 바뀔 때까지 기다림
+  const say = m => { const e = document.getElementById('gvSt'); if (e) e.textContent = m; $('pgMsg').textContent = m; };
+  let a; try { a = await pgApi('/api/server/info'); } catch (e) { a = null; }
+  if (!a || !a.ok) { say(GT_OLD); return; }
+  let r; try { r = await pgApi('/api/server/restart', {}); } catch (e) { r = { ok: false, error: e.message }; }
+  if (!r.ok) { say(r.error || '다시 켜지 못했어요'); return; }
+  say(r.busy ? `${r.busy}이 끝나면 서버를 다시 켤게요.` : '서버를 다시 켜는 중…');
+  for (let i = 0; i < 400; i++) { await new Promise(res => setTimeout(res, 1500)); let b; try { b = await pgApi('/api/server/info'); } catch (e) { continue; }
+    if (b.ok && b.pid !== a.pid) { say('서버를 다시 켰어요. 그대로 쓰면 돼요.'); return; } }
+}
 function gtProg(st, graph) {        // 채점 중: 버튼 · 성적표 칸 · 위 상태줄에 n/18 · 경과 시간
   const b = $('pgGate'), on = !!st && !st.done;
   if (b) { b.disabled = on; b.textContent = on ? `채점 중 ${st.step}/${st.total} · ${gtTime(st.elapsed)}` : '필수 시험'; b.classList.toggle('busy', on); }
@@ -5887,7 +5897,9 @@ async function gateStart(body, say) {
   if (!PG.api) { say('시험은 python llm_check/sim_server.py 로 띄운 로컬 시뮬레이터(localhost:8770)에서만 돼요.'); return null; }
   if (GT.busy) { say('지금 채점 중이에요. 끝나면 다시 눌러 주세요 (위 노란 줄에 진행이 보여요).'); return null; }
   say('채점 준비 중…'); gtProg({ step: 0, total: 18, elapsed: 0, models: body.models }, body.graph || body.name);
-  let r; try { r = await pgApi('/api/gate/run', body); } catch (e) { r = { ok: false, error: e.message }; }
+  let r; try { r = await pgApi('/api/gate/run', body); } catch (e) { r = { ok: false, error: e.message, net: true }; }
+  if (r.net) { say('서버가 다시 켜지는 중인 것 같아요. 잠깐 기다렸다가 다시 시도해요…'); await new Promise(res => setTimeout(res, 4000));
+    try { r = await pgApi('/api/gate/run', body); } catch (e) { r = { ok: false, error: '서버에 연결되지 않아요. 시뮬레이터_실행.bat 으로 서버를 켜 주세요.' }; } }
   if (!r.ok) { gtProg(null);
     if (r.error === '없는 주소') { say(GT_OLD); return null; }
     if (r.id) { say('앞 채점이 아직 도는 중이라 그걸 이어서 보여 줄게요.'); return gatePoll(r.id, '', say, body); }
@@ -5900,9 +5912,9 @@ setTimeout(async () => { if (!PG.api) return; try { const st = await pgApi('/api
 async function gateBoard(quiet) {      // 성적표를 가운데 칸 위 패널에 띄움 (gate/성적표.html 과 같은 내용). quiet = 열려 있을 때만 새로고침
   let v = document.getElementById('gateView');
   if (!v) { v = document.createElement('div'); v.id = 'gateView'; v.className = 'gateview'; v.hidden = true;
-    v.innerHTML = `<div class="gvh"><b>필수 시험 성적표</b><span id="gvSt"></span><button id="gvRe" type="button">새로고침</button><button id="gvTab" type="button">새 탭으로</button><button id="gvX" type="button" title="닫기">✕ 닫기</button></div><iframe id="gvFr" title="필수 시험 성적표"></iframe>`;
+    v.innerHTML = `<div class="gvh"><b>필수 시험 성적표</b><span id="gvSt"></span><button id="gvGo" type="button" title="편집기 코드로 필수 시험 (편집기 위 필수 시험 버튼과 같음)">이 코드로 필수 시험</button><button id="gvRe" type="button">새로고침</button><button id="gvSrv" type="button" title="서버 코드를 새로 받았는데 반영이 안 된 것 같을 때 (보통은 코드가 바뀌면 알아서 다시 켜져요)">서버 다시 켜기</button><button id="gvTab" type="button">새 탭으로</button><button id="gvX" type="button" title="닫기">✕ 닫기</button></div><iframe id="gvFr" title="필수 시험 성적표"></iframe>`;
     document.querySelector('.wscenter').appendChild(v);
-    $('gvX').onclick = () => { v.hidden = true; }; $('gvRe').onclick = () => gateBoard();
+    $('gvX').onclick = () => { v.hidden = true; }; $('gvRe').onclick = () => gateBoard(); $('gvSrv').onclick = gtRestart; $('gvGo').onclick = () => $('pgGate').click();
     $('gvTab').onclick = () => { const h = GT.html; if (!h) return; const w = window.open(URL.createObjectURL(new Blob([h], { type: 'text/html' })), '_blank'); if (!w) $('gvSt').textContent = '팝업이 막혔어요'; }; }
   if (quiet && v.hidden) return;
   if (!PG.api) { v.hidden = false; $('gvSt').textContent = '로컬 시뮬레이터(python llm_check/sim_server.py)에서만 열려요. 파일: so101_control/gate/성적표.html'; return; }
@@ -5914,7 +5926,7 @@ async function gateBoard(quiet) {      // 성적표를 가운데 칸 위 패널�
   fr.srcdoc = r.html;
   $('gvSt').textContent = `한 줄 = 코드 버전 × 모델 · 줄을 누르면 실패 이유 · 앞 버전과 비교 · 바뀐 코드 · ${new Date().toLocaleTimeString()} 기준`;
 }
-$('pgBoard').onclick = gateBoard;
+$('pgBoard').onclick = () => gateBoard();
 $('pgGate').onclick = async () => {
   let name = PG.mine; if (!name) { name = (prompt('어떤 이름으로 저장하고 시험할까요? (글자·숫자·_ 만, 예: 내그래프)', '내그래프') || '').trim(); if (!name) return; }
   const model = $('pgModel').value || 'mock';

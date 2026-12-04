@@ -37,6 +37,11 @@ ollama pull qwen3.5:9b        # 약 6 GB, 더 정확 (GPU 8 GB 에 들어감)
 
 ## 실행
 
+**제일 쉬운 방법 (Windows):** `simulator` 폴더의 **`시뮬레이터_실행.bat` 을 더블클릭**하세요. 까만 창이 뜨고 브라우저가 열립니다.
+- 끄려면 그 까만 창을 닫거나 `Ctrl + C`.
+- 팔을 USB 로 꽂아 두면 자동으로 찾고, 없으면 시뮬레이터만 켜집니다. 가짜 팔로 실물 연결 화면을 보고 싶으면 명령창에서 `시뮬레이터_실행.bat --robot fake`.
+
+**명령창으로 직접 켜기:**
 ```bash
 python llm_check/sim_server.py --robot fake
 ```
@@ -44,6 +49,8 @@ python llm_check/sim_server.py --robot fake
 - `--robot fake` : 팔이 없어도 가짜 SO-101 이 연결된 것처럼 동작 (지금은 이걸로).
 - 실물 팔을 USB 로 꽂았으면 `--robot` 을 빼면 자동 감지 (`--robot COM5` 처럼 포트 지정도 됨, 끄기는 `--robot off`).
 - 끄기: 명령창에서 `Ctrl + C`
+- **자동 재시작:** 서버가 켜져 있는 동안 `.py` 파일이 바뀌면(git pull, 파일 덮어쓰기, 코드 수정) 서버가 알아서 다시 켜집니다. 껐다 켤 필요 없어요. 채점 중이면 끝난 뒤에 다시 켜집니다. 이 기능을 끄려면 `--no-reload`.
+- 지금 서버 버전 확인: http://localhost:8770/api/server/info
 
 ### 화면에서 할 일
 | 하고 싶은 것 | 어디서 |
@@ -87,6 +94,7 @@ python llm_check/calibrate.py --backend real --port COM5 --grid 4     # 실물 (
 | `No module named langgraph` | 3번 `pip install -r llm_check/requirements.txt` 다시 |
 | 모델 목록이 비어 있음 / 연결 거부 | Ollama 를 켜고 `ollama list` 로 모델 확인 |
 | 8770 포트 사용 중 | 이미 켜진 서버가 있음 → 그 창에서 Ctrl+C, 또는 `--port 8771` |
+| .bat 창에 오류가 나고 "서버가 꺼졌어요" | Python 설치 확인(1번), 3번 패키지 설치 확인 후 다시 더블클릭 |
 | 3D 가 안 뜸 | `index.html` 파일을 더블클릭하지 말고 꼭 서버 주소(localhost:8770)로 열기 |
 
 ## 폴더 구성
