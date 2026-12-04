@@ -1,0 +1,692 @@
+"""실물 SO-101 ↔ 시뮬레이터 연결 (sim_server.py 가 씀).
+
+    python llm_check/sim_server.py                  # 기본 --robot auto : USB 서보 어댑터를 2초마다 찾음
+    python llm_check/sim_server.py --robot fake     # 팔 없이 흐름 확인: 가짜 STS3215 6개가 태블릿에 원을 그림
+    python llm_check/sim_server.py --robot COM5     # 포트 고정
+    python llm_check/sim_server.py --robot off      # 끔
+
+하는 일
+  1) 감지: CH340/CH343(VID 1A86) 등 USB 직렬 포트를 열고 ID 1~6 에 PING → 답하면 '연결됨'.
+  2) 읽기 (읽기 전용, 토크는 건드리지 않음): 현재 위치·속도·부하·전압·온도를 sync read 로 약 50 Hz.
+     위치(raw 0~4095) → LeRobot 각도(°, 캘리브레이션 파일의 range 중간 = 0) → JointMap → URDF rad.
+  3) 시뮬레이터로 보냄: WebSocket /ws/robot (30 Hz). 안 되면 /api/robot/state 를 폴링.
+  4) 태블릿 펜: tablet_weld.html 이 /api/robot/pen 으로 펜 좌표·필압을 보냄 → 서보 각도로 계산한 펜 끝(FK)과 비교.
+  5) real_run.py / calibrate.py 가 팔을 움직일 때는 포트를 그쪽에 넘기고(/api/robot/release),
+     그 프로그램이 /api/robot/push 로 상태를 보내 줌. 응답에 비상 정지 신호가 실려 감.
+  6) 비상 정지(/api/robot/estop): 서버가 포트를 쥐고 있으면 전체 토크 끔(팔이 내려앉음),
+     real_run·calibrate 가 쥐고 있으면 그 프로그램이 다음 명령(≤20 ms) 전에 멈춤.
+     ※ 소프트웨어 정지입니다. 진짜 비상 정지는 서보 전원 플러그(12 V)를 뽑는 것. 손을 전원 가까이에 두세요.
+
+실물 미확인: 레지스터 주소·부하 부호·LeRobot 각도 변환은 STS3215 문서와 LeRobot 코드 기준으로 작성, SO-101 도착 후 확인 필요.
+"""
+from __future__ import annotations
+import glob, json, math, os, sys, threading, time, urllib.request
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+from so101_control.kinematics import Arm, JOINT_NAMES, HOME          # noqa: E402
+from so101_control.frames import Tablet                              # noqa: E402
+from so101_control.backends import JointMap                          # noqa: E402
+
+SERVO_NAMES = JOINT_NAMES + ["gripper"]          # ID 1~6
+IDS = [1, 2, 3, 4, 5, 6]
+BAUD = 1_000_000
+# STS3215 레지스터 (Feetech 메모리 표, LeRobot feetech/tables.py 와 같은 주소)
+ADDR_TORQUE = 40
+ADDR_PRESENT = 56            # 56 위치(2) 58 속도(2) 60 부하(2) 62 전압(1) 63 온도(1) 64 비동기(1) 65 상태(1) 66 움직임(1) 67-68 (2) 69 전류(2)
+LEN_PRESENT = 15
+INST_PING, INST_READ, INST_WRITE, INST_SYNC_READ = 0x01, 0x02, 0x03, 0x82
+BROADCAST = 0xFE
+USB_VIDS = {0x1A86}      # QinHeng CH340/CH343 (Waveshare/Feetech 버스 서보 어댑터)
+USB_HINTS = ("CH34", "USB-SERIAL", "USB SINGLE SERIAL", "USB SERIAL")
+
+
+def _chk(b) -> int:
+    return (~sum(b)) & 0xFF
+
+
+def _packet(sid, inst, params=()):
+    body = [sid, len(params) + 2, inst, *params]
+    return bytes([0xFF, 0xFF, *body, _chk(body)])
+
+
+def _s16(v, bit):            # Feetech 부호 비트 방식 (bit 번째가 부호)
+    mag = v & ((1 << bit) - 1)
+    return -mag if v & (1 << bit) else mag
+
+
+# ---------------------------------------------------------------- 버스 (실물·가짜 공통)
+class StsBus:
+    """Feetech STS 프로토콜 최소 구현. ser 는 pyserial Serial 또는 FakeSerial."""
+
+    def __init__(self, ser):
+        self.ser = ser
+
+    def _rx(self, timeout=0.02):
+        """응답 하나 → (id, error, data) / 없으면 None"""
+        end, buf = time.monotonic() + timeout, b""
+        while time.monotonic() < end:
+            buf += self.ser.read(max(1, getattr(self.ser, "in_waiting", 0) or 1))
+            i = buf.find(b"\xff\xff")
+            if i < 0 or len(buf) < i + 4:
+                continue
+            sid, ln = buf[i + 2], buf[i + 3]
+            if len(buf) < i + 4 + ln:
+                continue
+            pkt = buf[i + 2:i + 4 + ln]
+            if _chk(pkt[:-1]) != pkt[-1]:
+                buf = buf[i + 2:]
+                continue
+            return sid, pkt[2], bytes(pkt[3:-1])
+        return None
+
+    def ping(self, sid):
+        self.ser.reset_input_buffer()
+        self.ser.write(_packet(sid, INST_PING))
+        r = self._rx(0.03)
+        return bool(r and r[0] == sid)
+
+    def read(self, sid, addr, n):
+        self.ser.reset_input_buffer()
+        self.ser.write(_packet(sid, INST_READ, (addr, n)))
+        r = self._rx()
+        return r[2] if r and r[0] == sid and len(r[2]) == n else None
+
+    def sync_read(self, ids, addr, n):
+        self.ser.reset_input_buffer()
+        self.ser.write(_packet(BROADCAST, INST_SYNC_READ, (addr, n, *ids)))
+        out = {}
+        for _ in ids:
+            r = self._rx(0.02)
+            if not r:
+                break
+            if len(r[2]) == n:
+                out[r[0]] = r[2]
+        return out
+
+    def write_byte(self, sid, addr, val):
+        self.ser.write(_packet(sid, INST_WRITE, (addr, val & 0xFF)))
+
+    def torque_off_all(self):
+        self.write_byte(BROADCAST, ADDR_TORQUE, 0)
+
+
+def decode_present(d: bytes):
+    pos = d[0] | d[1] << 8
+    return {"raw": pos, "speed": _s16(d[2] | d[3] << 8, 15), "load": _s16(d[4] | d[5] << 8, 10) / 10.0,   # % (0.1% 단위)
+            "volt": d[6] / 10.0, "temp": d[7], "moving": d[10], "current_ma": round((d[13] | d[14] << 8) * 6.5, 1)}
+
+
+# ---------------------------------------------------------------- 각도 변환
+def find_calibration(robot_id):
+    """LeRobot 캘리브레이션 파일 (lerobot-calibrate 결과). 0.7: robots/so_follower, 이전: robots/so101_follower"""
+    home = os.environ.get("HF_LEROBOT_HOME") or os.path.join(os.path.expanduser("~"), ".cache", "huggingface", "lerobot")
+    for p in sorted(glob.glob(os.path.join(home, "calibration", "robots", "*", f"{robot_id}.json"))):
+        try:
+            return p, json.load(open(p, encoding="utf-8"))
+        except Exception:
+            pass
+    return None, None
+
+
+class AngleConv:
+    """raw(0~4095) → LeRobot ° (use_degrees: (raw − range 중간) × 360/4095) → URDF rad (JointMap)."""
+
+    def __init__(self, calib=None, jmap: JointMap | None = None):
+        self.calib, self.map = calib or {}, jmap or JointMap()
+
+    def mid(self, name):
+        c = self.calib.get(name)
+        return (c["range_min"] + c["range_max"]) / 2 if c else 2047.5
+
+    def deg(self, name, raw):
+        return (raw - self.mid(name)) * 360.0 / 4095
+
+    def raw(self, name, deg):
+        return int(round(deg * 4095 / 360.0 + self.mid(name)))
+
+    def urdf(self, lerobot_deg: dict):
+        return self.map.from_robot({f"{n}.pos": lerobot_deg[n] for n in JOINT_NAMES})
+
+
+# ---------------------------------------------------------------- 가짜 장치 (패킷 수준)
+class FakeArm:
+    """팔 없이 시험용 '진짜 팔'. 숨은 오차를 갖고 있어서 캘리브레이션이 이것을 찾아내는지 확인합니다.
+      - 엔코더 0점 오차 true_offset_deg (서보가 읽는 각도 = 물리 각도 − 오차)
+      - 태블릿이 실제로는 true_tablet 위치에 놓여 있음
+    명령이 없으면 태블릿 위에 원을 그리며 펜을 눌렀다 뗌 (자동 데모)."""
+
+    def __init__(self, true_offset_deg=(0.8, -1.4, 1.1, -0.6, 0.0), true_tablet=dict(tilt=0.6, dist=3.0, side=2.5), seed=0):
+        self.arm, self.tab_true = Arm(), Tablet(**true_tablet)
+        self.off = np.radians(np.array(true_offset_deg, float))
+        self.rng = np.random.default_rng(seed)
+        self.conv = AngleConv()
+        self.q_phys = np.array(HOME, float) + self.off      # 물리 각도
+        self.goal_enc = None                                 # 외부 명령 (엔코더 기준 rad)
+        self.torque = True
+        self.temp = np.array([29.0, 31.0, 30.5, 28.5, 27.5, 27.0])
+        self.t0 = time.monotonic()
+        self._demo = None
+        self.lock = threading.Lock()
+
+    # 데모 경로: 태블릿 가운데 반지름 40 mm 원, 눌러서 2바퀴 → 들기
+    def _demo_path(self):
+        if self._demo is None:
+            tab, pts, qs = Tablet(), [], []
+            for a in np.linspace(0, 2 * math.pi, 48, endpoint=False):
+                pts.append((150 + 40 * math.cos(a), 100 + 40 * math.sin(a)))
+            q = np.array(HOME, float)
+            for dz in (25, 8):
+                q = self.arm.ik(tab.work_to_robot(190, 100, dz), -tab.normal, q).q
+                qs.append(("air", q))
+            for _ in range(2):
+                for bx, by in pts:
+                    q = self.arm.ik(tab.work_to_robot(bx, by, -1.5), -tab.normal, q).q
+                    qs.append(("down", q))
+            q2 = self.arm.ik(tab.work_to_robot(190, 100, 25), -tab.normal, q).q
+            qs.append(("air", q2))
+            self._demo = qs
+        return self._demo
+
+    def step(self):
+        """시간에 따라 물리 각도 갱신 (서보가 목표를 1차 지연으로 따라감)"""
+        with self.lock:
+            t = time.monotonic() - self.t0
+            if not self.torque:                       # 토크 꺼짐: 어깨·팔꿈치가 천천히 처짐
+                self.q_phys[1] = min(self.q_phys[1] + 0.004, 0.2)
+                self.q_phys[2] = max(self.q_phys[2] - 0.003, 0.0)
+                return
+            if self.goal_enc is not None:
+                goal = self.goal_enc + self.off
+            else:
+                path = self._demo_path()
+                k = (t * 6.0) % len(path)
+                i = int(k); w = k - i
+                goal = path[i][1] * (1 - w) + path[(i + 1) % len(path)][1] * w + self.off
+            self.q_phys += (goal - self.q_phys) * 0.35 + self.rng.normal(0, np.radians(0.03), 5)
+            self.temp += 0.01 * (27.0 + 0.5 * np.abs(self.load_pct()) - self.temp) / 90     # 부하에 따라 천천히 데워짐 (시간 상수 90 s)
+
+    def load_pct(self):
+        q = self.q_phys
+        lift = 38 * math.sin(q[1] + q[2] * 0.5) + 6          # 중력 토크 흉내
+        elbow = 22 * math.cos(q[1] + q[2])
+        return np.array([2.0, lift, elbow, 7 * math.sin(q[1] + q[2] + q[3]), 1.0, 0.0])
+
+    def q_enc(self):
+        return self.q_phys - self.off
+
+    def pen_reading(self):
+        """태블릿이 실제로 읽는 값: 물리 펜 끝을 '진짜' 태블릿 위치로 본 좌표. 떠 있으면 hover."""
+        p, _ = self.arm.fk_mm(self.q_phys)
+        bx, by, dz = self.tab_true.robot_to_work(p)
+        if not (-5 <= bx <= 305 and -5 <= by <= 205) or dz > 8:
+            return None
+        n = self.rng.normal(0, 0.08, 2)                       # 태블릿 디지타이저 떨림 (~0.1 mm)
+        p_ = float(np.clip(0.15 + (-dz) * 0.18, 0, 1)) if dz < 0 else 0.0
+        return {"bx": float(bx + n[0]), "by": float(by + n[1]), "p": p_, "state": "down" if dz < 0 else "hover", "type": "pen", "fake": True}
+
+    def raw_regs(self, sid):
+        i = sid - 1
+        if i < 5:
+            deg = math.degrees(self.q_enc()[i])
+        else:
+            deg = 0.0
+        raw = self.conv.raw(SERVO_NAMES[i], deg) & 0xFFFF
+        load = self.load_pct()[i] if self.torque else 0.0
+        lv = int(abs(load) * 10) | (1 << 10 if load < 0 else 0)
+        cur = int(abs(load) * 2.2 / 6.5 * 10)
+        temp = int(self.temp[i])
+        return bytes([raw & 0xFF, raw >> 8, 0, 0, lv & 0xFF, lv >> 8, 121, temp, 0, 0, 1 if self.torque else 0, 0, 0, cur & 0xFF, cur >> 8])
+
+
+class FakeSerial:
+    """pyserial 처럼 생긴 가짜 포트. StsBus 의 패킷을 해석해 FakeArm 값을 STS3215 형식으로 돌려줌."""
+    port = "FAKE"
+
+    def __init__(self, arm: FakeArm | None = None):
+        self.arm = arm or FakeArm()
+        self.out = bytearray()
+        self.timeout = 0.02
+        self.is_open = True
+        self._run = True
+        threading.Thread(target=self._tick, daemon=True).start()
+
+    def _tick(self):
+        while self._run:
+            self.arm.step()
+            time.sleep(0.01)
+
+    @property
+    def in_waiting(self):
+        return len(self.out)
+
+    def reset_input_buffer(self):
+        self.out.clear()
+
+    def read(self, n=1):
+        if not self.out:
+            time.sleep(0.0005)
+            return b""
+        d = bytes(self.out[:n]); del self.out[:n]
+        return d
+
+    def _reply(self, sid, data=b""):
+        body = [sid, len(data) + 2, 0, *data]
+        self.out += bytes([0xFF, 0xFF, *body, _chk(body)])
+
+    def write(self, b):
+        b = bytes(b)
+        if len(b) < 6 or b[:2] != b"\xff\xff" or _chk(b[2:-1]) != b[-1]:
+            return len(b)
+        sid, inst, prm = b[2], b[4], b[5:-1]
+        if inst == INST_PING and 1 <= sid <= 6:
+            self._reply(sid)
+        elif inst == INST_READ and 1 <= sid <= 6 and prm[0] == ADDR_PRESENT:
+            self._reply(sid, self.arm.raw_regs(sid)[:prm[1]])
+        elif inst == INST_SYNC_READ and prm[0] == ADDR_PRESENT:
+            for s in prm[2:]:
+                if 1 <= s <= 6:
+                    self._reply(s, self.arm.raw_regs(s)[:prm[1]])
+        elif inst == INST_WRITE and prm[0] == ADDR_TORQUE:
+            self.arm.torque = bool(prm[1])
+        return len(b)
+
+    def close(self):
+        self._run = False
+        self.is_open = False
+
+
+# ---------------------------------------------------------------- 포트 찾기
+def candidate_ports():
+    try:
+        from serial.tools import list_ports
+    except ImportError:
+        return None
+    out = []
+    for p in list_ports.comports():
+        desc = f"{p.description} {p.manufacturer or ''} {p.product or ''}".upper()
+        if (p.vid in USB_VIDS) or any(h in desc for h in USB_HINTS):
+            out.append((p.device, p.description))
+    return out
+
+
+def open_port(dev):
+    import serial
+    return serial.Serial(dev, BAUD, timeout=0.002, write_timeout=0.05)
+
+
+# ---------------------------------------------------------------- 서버 쪽 허브
+class RobotLink:
+    """sim_server 안에서 도는 연결 관리자. state() 가 시뮬레이터로 보내는 JSON."""
+
+    def __init__(self, mode="auto", robot_id="so101_pen", map_path="joint_map.json", tablet: Tablet | None = None):
+        self.mode, self.robot_id = mode, robot_id
+        self.map_path = map_path
+        self.tablet = tablet or Tablet()
+        self.arm = Arm()
+        self.lock = threading.Lock()
+        self.status, self.source, self.port, self.msg = "off", None, None, ""
+        self.ser = self.bus = self.fake = None
+        self.ids = []
+        self.last = None              # 마지막 관절 읽기
+        self.pen = None               # 태블릿 펜 (tablet_weld.html 또는 가짜)
+        self.estop = False
+        self.estop_msg = ""
+        self.released_by = None       # real_run/calibrate 가 포트를 가져감
+        self.push_t = 0.0
+        self.calib = None             # calibrate.py 진행 상황
+        self.hz, self._n, self._nt = 0.0, 0, time.monotonic()
+        self.seq = 0
+        self._reload_conv()
+        if mode != "off":
+            threading.Thread(target=self._loop, daemon=True).start()
+
+    def _reload_conv(self):
+        jm = JointMap.load(self.map_path) if os.path.exists(self.map_path) else JointMap()
+        cpath, calib = find_calibration(self.robot_id)
+        self.conv = AngleConv(calib, jm)
+        self.calib_file = cpath
+        tpath = os.path.join(os.path.dirname(os.path.abspath(self.map_path)), "tablet_pose.json")
+        if os.path.exists(tpath):
+            try:
+                self.tablet = Tablet(**json.load(open(tpath, encoding="utf-8")))
+            except Exception:
+                pass
+
+    # --- 연결 관리
+    def _close(self):
+        try:
+            if self.ser:
+                self.ser.close()
+        except Exception:
+            pass
+        self.ser = self.bus = None
+
+    def _try_connect(self):
+        if self.mode == "fake":
+            self.fake = self.fake or FakeArm()
+            self.ser = FakeSerial(self.fake)
+            self.bus = StsBus(self.ser)
+            self.ids = [i for i in IDS if self.bus.ping(i)]
+            self.status, self.source, self.port, self.msg = "connected", "fake", "FAKE", "가짜 장치 (팔 없이 흐름 확인용)"
+            return True
+        if self.mode == "auto":
+            cands = candidate_ports()
+            if cands is None:
+                self.status, self.msg = "error", "pyserial 이 없어요: pip install pyserial"
+                return False
+            if not cands:
+                self.status, self.msg = "searching", "USB 서보 어댑터를 찾는 중"
+                return False
+            devs = [c[0] for c in cands]
+        else:
+            devs = [self.mode]
+        for dev in devs:
+            try:
+                ser = open_port(dev)
+            except Exception as e:
+                self.status, self.msg = "searching", f"{dev} 를 열 수 없어요 (다른 프로그램이 쓰는 중?): {type(e).__name__}"
+                continue
+            bus = StsBus(ser)
+            ids = [i for i in IDS if bus.ping(i)]
+            if ids:
+                self.ser, self.bus, self.ids = ser, bus, ids
+                self.status, self.source, self.port = "connected", "serial", dev
+                self.msg = f"서보 {len(ids)}개 응답 (ID {','.join(map(str, ids))})" + ("" if self.calib_file else " · 캘리브레이션 파일 없음: 각도는 0점 미보정")
+                return True
+            ser.close()
+            self.status, self.msg = "searching", f"{dev} 는 열렸지만 서보가 답하지 않아요 (12 V 전원·케이블 확인)"
+        return False
+
+    def _loop(self):
+        while True:
+            if self.released_by:
+                if time.monotonic() - self.push_t > 15 and self.push_t:     # 가져간 프로그램이 말없이 끝남
+                    self.resume()
+                time.sleep(0.2)
+                continue
+            if not self.bus:
+                if not self._try_connect():
+                    time.sleep(2.0)
+                    continue
+            try:
+                regs = self.bus.sync_read(self.ids, ADDR_PRESENT, LEN_PRESENT)
+                if len(regs) < len(self.ids):                         # sync read 를 안 받는 펌웨어 대비
+                    for i in self.ids:
+                        if i not in regs:
+                            d = self.bus.read(i, ADDR_PRESENT, LEN_PRESENT)
+                            if d:
+                                regs[i] = d
+                if not regs:
+                    raise IOError("서보 응답 없음")
+                self._ingest_regs(regs)
+                if self.fake and (not self.pen or self.pen.get("fake") or time.time() - self.pen.get("ts", 0) > 2):
+                    pr = self.fake.pen_reading()
+                    self._set_pen(pr) if pr else self._set_pen({"state": "out", "fake": True})
+            except Exception as e:
+                self._close()
+                self.status, self.msg, self.last = "searching", f"연결이 끊겼어요: {e}", None
+                time.sleep(1.0)
+                continue
+            time.sleep(0.012)
+
+    def _ingest_regs(self, regs):
+        servos, ldeg = [], {}
+        for sid in sorted(regs):
+            v = decode_present(regs[sid])
+            name = SERVO_NAMES[sid - 1]
+            v["deg_lerobot"] = round(self.conv.deg(name, v["raw"]), 2)
+            ldeg[name] = v["deg_lerobot"]
+            servos.append({"id": sid, "name": name, **v})
+        q = None
+        if all(n in ldeg for n in JOINT_NAMES):
+            q = [float(x) for x in self.conv.urdf(ldeg)]
+        self._set_joints(q, servos, None)
+
+    def _set_joints(self, q, servos, target, t_ctrl=None):
+        tip = err = None
+        if q is not None:
+            p, _ = self.arm.fk_mm(q)
+            bx, by, dz = self.tablet.robot_to_work(p)
+            tip = {"bx": round(float(bx), 2), "by": round(float(by), 2), "dz": round(float(dz), 2)}
+            if target is not None:
+                pt, _ = self.arm.fk_mm(target)
+                err = round(float(np.linalg.norm(p - pt)), 2)
+        with self.lock:
+            self.last = {"ts": time.time(), "q": q, "servos": servos, "target": target, "tip": tip, "track_err_mm": err, "t": t_ctrl}
+            self.seq += 1
+            self._n += 1
+            now = time.monotonic()
+            if now - self._nt >= 1.0:
+                self.hz, self._n, self._nt = self._n / (now - self._nt), 0, now
+
+    def _set_pen(self, pen):
+        pen = dict(pen); pen["ts"] = time.time()
+        with self.lock:
+            self.pen = pen
+
+    # --- 외부 API
+    def pen_post(self, body):
+        if self.fake and not body.get("fake"):
+            body = dict(body); body["fake"] = False
+        self._set_pen(body)
+        return {"ok": True}
+
+    def release(self, who):
+        """real_run / calibrate 가 포트를 쓰려고 할 때"""
+        with self.lock:
+            self.released_by, self.push_t = who or "다른 프로그램", 0.0
+            if self.source != "fake":
+                self._close()
+            self.status, self.msg = "external", f"{self.released_by} 가 포트를 쓰는 중 (그 프로그램이 상태를 보내 줌)"
+        return {"ok": True, "estop": self.estop}
+
+    def resume(self):
+        with self.lock:
+            self.released_by = None
+            if self.source != "fake":
+                self._close()
+                self.status, self.msg = "searching", "다시 찾는 중"
+            else:
+                self.status, self.msg = "connected", "가짜 장치 (팔 없이 흐름 확인용)"
+                if self.fake:
+                    self.fake.goal_enc = None
+        return {"ok": True}
+
+    def push(self, body):
+        """real_run/calibrate → 서버. body: q(rad 5) target(rad 5) servos[...] t calib{...}"""
+        self.push_t = time.monotonic()
+        if not self.released_by:
+            self.released_by = body.get("who", "다른 프로그램")
+            self.status, self.msg = "external", f"{self.released_by} 가 포트를 쓰는 중"
+        if "calib" in body:
+            self.calib = body["calib"]
+        if body.get("q") is not None:
+            servos = body.get("servos") or (self.last or {}).get("servos") or []      # 부하·온도는 5 Hz 로만 옴 → 이전 값 유지
+            self._set_joints(body["q"], servos, body.get("target"), body.get("t"))
+        if body.get("pen_fake"):
+            self._set_pen(body["pen_fake"])
+        return {"ok": True, "estop": self.estop, "estop_msg": self.estop_msg}
+
+    def do_estop(self, body=None):
+        self.estop = True
+        self.estop_msg = "시뮬레이터에서 비상 정지"
+        done = []
+        if self.bus and not self.released_by:
+            try:
+                for _ in range(3):
+                    self.bus.torque_off_all()
+                done.append("서보 토크 끔 (팔이 내려앉음)")
+            except Exception as e:
+                done.append(f"토크 끄기 실패: {e}")
+        if self.released_by:
+            done.append(f"{self.released_by} 에 정지 신호 (다음 명령 전에 멈춤)")
+        return {"ok": True, "done": done, "note": "소프트웨어 정지입니다. 확실히 멈추려면 서보 전원 플러그를 뽑으세요."}
+
+    def clear_estop(self, body=None):
+        self.estop, self.estop_msg = False, ""
+        if self.fake:
+            self.fake.torque = True
+        return {"ok": True}
+
+    def state(self):
+        with self.lock:
+            pen, last = self.pen, self.last
+            gap = None
+            if pen and last and last.get("tip") and pen.get("state") == "down" and "bx" in pen and time.time() - pen["ts"] < 0.5:
+                gap = round(float(math.hypot(pen["bx"] - last["tip"]["bx"], pen["by"] - last["tip"]["by"])), 2)
+            return {"status": self.status, "source": self.source, "port": self.port, "msg": self.msg, "mode": self.mode,
+                    "hz": round(self.hz, 1), "seq": self.seq, "estop": self.estop, "estop_msg": self.estop_msg,
+                    "external": self.released_by, "calib_file": bool(self.calib_file), "joint_map": os.path.exists(self.map_path),
+                    "joints": JOINT_NAMES, "last": last, "pen": pen, "pen_gap_mm": gap, "calib": self.calib,
+                    "tablet": {"tilt": self.tablet.tilt, "dist": self.tablet.dist, "side": self.tablet.side}}
+
+    def api(self, path, method, body):
+        if path == "/api/robot/state":
+            return self.state()
+        if method != "POST":
+            return None
+        return {"/api/robot/pen": self.pen_post, "/api/robot/release": lambda b: self.release(b.get("who")),
+                "/api/robot/resume": lambda b: self.resume(), "/api/robot/push": self.push,
+                "/api/robot/estop": self.do_estop, "/api/robot/estop_clear": self.clear_estop,
+                "/api/robot/reload": lambda b: (self._reload_conv(), {"ok": True})[1]}.get(path, lambda b: None)(body)
+
+
+# ---------------------------------------------------------------- real_run / calibrate 쪽 클라이언트
+class EStop(BaseException):      # Exception 이 아니라서 도구 안의 except Exception 에 삼켜지지 않음
+    pass
+
+
+class SimLink:
+    """팔을 움직이는 프로그램 → 시뮬레이터 서버. 서버가 없으면 조용히 아무것도 안 함.
+    push() 는 최신 값만 남겨 두고 뒤 스레드가 30 Hz 로 보냄 (제어 루프를 막지 않음)."""
+
+    def __init__(self, url="http://localhost:8770", who="real_run"):
+        self.url, self.who = url.rstrip("/"), who
+        self.ok, self.estop, self.estop_msg = False, False, ""
+        self._latest, self._ev, self._run = None, threading.Event(), True
+
+    def _post(self, path, body, timeout=0.5):
+        req = urllib.request.Request(self.url + path, json.dumps(body).encode(), {"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read().decode() or "{}")
+
+    def start(self):
+        try:
+            r = self._post("/api/robot/release", {"who": self.who})
+            self.ok = True
+            print(f"[시뮬레이터] {self.url} 에 연결 · 실물 상태를 보냄")
+            if r.get("estop"):
+                print("[시뮬레이터] 비상 정지가 걸려 있어요. 시뮬레이터 패널에서 '해제' 후 다시 실행하세요.")
+                self.estop = True
+            time.sleep(0.3)                     # 서버가 포트를 닫을 시간
+        except Exception:
+            self.ok = False
+        if self.ok:
+            threading.Thread(target=self._loop, daemon=True).start()
+        return self
+
+    def _loop(self):
+        while self._run:
+            self._ev.wait(0.5); self._ev.clear()
+            body, self._latest = self._latest, None
+            if body is None:
+                body = {"who": self.who}           # 살아 있음 신호
+            try:
+                r = self._post("/api/robot/push", body)
+                if r.get("estop") and not self.estop:
+                    self.estop, self.estop_msg = True, r.get("estop_msg", "비상 정지")
+            except Exception:
+                pass
+            time.sleep(1 / 30)
+
+    def push(self, **kw):
+        if self.ok:
+            kw["who"] = self.who
+            self._latest = kw
+            self._ev.set()
+
+    def check(self):
+        if self.estop:
+            raise EStop(self.estop_msg or "시뮬레이터에서 비상 정지")
+
+    def close(self):
+        if self.ok:
+            self._run = False
+            try:
+                self._post("/api/robot/resume", {})
+            except Exception:
+                pass
+
+
+def lerobot_extras(robot):
+    """LeRobot SO101Follower 에서 부하·온도·전압 읽기 (실물 미확인: LeRobot 0.7 bus.sync_read 이름 기준)"""
+    out = []
+    try:
+        bus = robot.bus
+        load = bus.sync_read("Present_Load", normalize=False)
+        temp = bus.sync_read("Present_Temperature", normalize=False)
+        volt = bus.sync_read("Present_Voltage", normalize=False)
+        for i, n in enumerate(SERVO_NAMES):
+            if n in load:
+                out.append({"id": i + 1, "name": n, "load": _s16(int(load[n]), 10) / 10.0,
+                            "temp": int(temp.get(n, 0)), "volt": volt.get(n, 0) / 10.0})
+    except Exception:
+        pass
+    return out
+
+
+# ---------------------------------------------------------------- 가짜 실물 backend (real_run / calibrate --backend fake)
+from so101_control.backends import Backend      # noqa: E402
+
+
+class FakeBackend(Backend):
+    """LeRobotBackend 자리에 끼우는 가짜 실물. JointMap 을 똑같이 거치므로 캘리브레이션 결과가 실제로 효과를 냄.
+    팔 안에는 숨은 0점 오차·태블릿 위치 오차가 있음 (FakeArm 기본값)."""
+
+    def __init__(self, fake: FakeArm | None = None, joint_map: JointMap | None = None, speedup=1.0):
+        self.fake = fake or FakeArm()
+        self.map = joint_map or JointMap()
+        self.speedup = speedup
+        self.t0 = None
+        self.robot = None
+        self._run = False
+
+    def connect(self):
+        self.fake.goal_enc = self.fake.q_enc().copy()
+        self._run = True
+
+        def tick():
+            while self._run:
+                self.fake.step(); time.sleep(0.01 / self.speedup)
+        threading.Thread(target=tick, daemon=True).start()
+
+    def disconnect(self):
+        self._run = False
+        self.fake.torque = False
+
+    def start_clock(self, t_now):
+        self.t0 = time.monotonic() - t_now / self.speedup
+
+    def read_joints(self):
+        d = np.degrees(self.fake.q_enc())
+        return self.map.from_robot({f"{n}.pos": float(v) for n, v in zip(JOINT_NAMES, d)})
+
+    def send_joints(self, q, t):
+        if self.t0 is None:
+            self.start_clock(t)
+        delay = (self.t0 + t / self.speedup) - time.monotonic()
+        if delay > 0:
+            time.sleep(delay)
+        cmd = self.map.to_robot(q)
+        with self.fake.lock:
+            self.fake.goal_enc = np.radians([cmd[f"{n}.pos"] for n in JOINT_NAMES])
+
+    def wait(self, dt):
+        time.sleep(dt / self.speedup)
+
+    def extras(self):
+        ld = self.fake.load_pct()
+        return [{"id": i + 1, "name": n, "load": round(float(ld[i]), 1), "temp": int(self.fake.temp[i]), "volt": 12.1} for i, n in enumerate(SERVO_NAMES)]

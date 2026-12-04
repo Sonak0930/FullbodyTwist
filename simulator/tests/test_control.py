@@ -1,0 +1,86 @@
+"""python -m pytest tests  (또는 python tests/test_control.py)"""
+import os, sys
+import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from so101_control.frames import Tablet, ScreenMapper, FILM_Z
+from so101_control.kinematics import Arm, HOME
+from so101_control.controller import ArmController, ControlConfig
+from so101_control.tools import ArmTools
+
+
+def test_screen_roundtrip():
+    s = ScreenMapper()
+    for px, py in [(0, 0), (960, 540), (1919, 1079)]:
+        assert np.allclose(s.work_to_px(*s.px_to_work(px, py)), (px, py))
+    # 작업 영역 중앙 (150, 100) mm 는 화면 가운데 근처
+    px, py = s.work_to_px(150, 100)
+    assert abs(px - 960) < 1 and 500 < py < 700
+
+
+def test_tablet_matches_simulator_scRoot():
+    t = Tablet()
+    # 시뮬레이터 scRoot(0,0): x = 258.8 - 100, y = -150, z = 19.2
+    assert np.allclose(t.work_to_robot(0, 0), [158.8, -150, FILM_Z])
+    for tilt in (0, 30):
+        t = Tablet(tilt=tilt, dist=20, side=-10)
+        p = t.work_to_robot(120, 70, 5)
+        assert np.allclose(t.robot_to_work(p), (120, 70, 5))
+
+
+def test_ik_whole_work_area_flat():
+    a, t, q = Arm(), Tablet(), HOME
+    for by in range(0, 201, 40):
+        for bx in range(0, 301, 50):
+            r = a.ik(t.work_to_robot(bx, by), -t.normal, q)
+            assert r.ok, (bx, by, r)
+            p, d = a.fk_mm(r.q)
+            assert np.linalg.norm(p - t.work_to_robot(bx, by)) < 1.0
+            q = r.q
+
+
+def test_erase_region_traces_box():
+    c = ArmController()
+    r = c.erase_region(40, 40, 100, 70)
+    assert r["ok"], r
+    touch = []
+    for t, q, pen, label in c.backend.log:
+        p, _ = c.arm.fk_mm(np.array(q))
+        bx, by, h = c.tablet.robot_to_work(p)
+        if "stroke" in label:
+            touch.append((bx, by, h))
+    touch = np.array(touch)
+    assert touch[:, 0].min() > 39 and touch[:, 0].max() < 101
+    assert touch[:, 1].min() > 39 and touch[:, 1].max() < 71
+    assert np.allclose(touch[:, 2], -c.cfg.press_mm, atol=1.0)
+    # 관절 속도 한계 (관절 사이 이웃 명령)
+    qs = np.array([q for _, q, _, _ in c.backend.log]); ts = np.array([t for t, *_ in c.backend.log])
+    v = np.degrees(np.abs(np.diff(qs, axis=0))).max(axis=1) / np.maximum(np.diff(ts), 1e-6)
+    assert v.max() < 200
+
+
+def test_out_of_area_fails_without_moving():
+    c = ArmController()
+    n = len(c.backend.log)
+    r = c.move_to(500, 100)
+    assert not r["ok"] and not r["moved"] and len(c.backend.log) == n
+
+
+def test_tools_px_and_errors():
+    tl = ArmTools()
+    assert tl.call("home")["ok"]
+    assert tl.call("erase_region", {"x0": 900, "y0": 450, "x1": 1000, "y1": 520, "units": "px"})["ok"]
+    assert not tl.call("fly")["ok"]
+    assert not tl.call("move_to", {"x": 1})["ok"]
+    s = tl.call("get_status"); assert s["ok"] and "joints_deg" in s
+
+
+def test_tilted_tablet():
+    c = ArmController(tablet=Tablet(tilt=30, dist=20))
+    r = c.check_reachable(50, 20, 250, 120, grid_mm=25)
+    assert "n_bad" in r     # 경사 배치는 일부 영역이 안 닿을 수 있음 — 결과 형식만 확인
+
+
+if __name__ == "__main__":
+    for k, f in list(globals().items()):
+        if k.startswith("test_"):
+            f(); print("ok", k)
