@@ -1,0 +1,79 @@
+%%{init: {"layout": "elk", "elk": {"nodePlacementStrategy": "LINEAR_SEGMENTS"}, "flowchart": {"curve": "linear", "nodeSpacing": 40, "rankSpacing": 45, "wrappingWidth": 400}}}%%
+flowchart TD
+    S([작업 시작]) --> A["환경 인식 및 작업량 산출<br/>YOLO · OpenCV"]
+    A --> B1
+
+    subgraph P1["① 표면처리 · Surface Preparation"]
+        B1{"슬래그 존재?"}
+        B1 -->|Yes| B1a["슬래그 치핑 및 박리<br/>도구: 치핑 해머 · 니들 스케일러<br/>경로: 면형 반복 작업"]
+        B1a -.->|재인식 및 검사| B1
+        B1 -->|No| B2{"스패터 존재?"}
+        B2 -->|Yes| B2a["스패터 긁기 및 국소 연삭<br/>도구: 스크레이퍼 · 그라인더<br/>경로: 점형 국소 작업"]
+        B2a -.->|재인식 및 검사| B2
+        B2 -->|No| B3{"비드 정리 필요?"}
+        B3 -->|Yes| B3a["용접 비드 돌출부 연삭<br/>도구: 디스크 그라인더<br/>경로: 선형 추종 작업"]
+        B3a -.->|재인식 및 검사| B3
+        B3 -->|No| B4{"날카로운 모서리 존재?"}
+        B4 -->|Yes| B4a["모서리 라운딩<br/>기준: R ≥ 2 mm 또는 3회 연삭<br/>도구: 그라인더 · 에지 툴<br/>경로: 선형 추종 작업"]
+        B4a -.->|재인식 및 검사| B4
+        B4 -->|No| B5{"숍 프라이머 손상 · 녹 존재?"}
+        B5 -->|Yes| B5a["손상 프라이머 및 녹 국부 전처리<br/>용접 열영향부 · 번스루 → 파워 브러시 (선형 추종)<br/>평판부 고착 녹 → 디스크 샌더 (면형 반복)"]
+        B5a -.->|재인식 및 검사| B5
+        B5 -->|No| B6["블라스팅 · 조도 형성<br/>도구: 블라스팅 노즐<br/>경로: 면형 래스터 작업"]
+        B6 --> Q1{"검사: 청정도 · 조도 충족?<br/>Sa 2½ · 조도 30–75 μm"}
+        Q1 -.->|No · 재블라스팅| B6
+    end
+
+    Q1 -->|Yes| C1
+
+    subgraph P2["② 청소 · Cleaning"]
+        C1{"연마재 · 분진 잔류?<br/>기준: 분진 등급 ≤ 1"}
+        C1 -->|Yes| C1a["연마재 및 분진 제거<br/>도구: 진공 흡입 노즐 · 에어 블로<br/>경로: 상부→하부 면형 작업"]
+        C1a -.->|재인식 및 검사| C1
+        C1 -->|No| C2{"유분 · 염분 오염 존재?<br/>기준: NaCl ≤ 50 mg/m² · 유분 없음"}
+        C2 -->|Yes| C2a["표면 오염물 제거<br/>도구: 용제 와이핑 · 진공 재흡입<br/>경로: 오염 영역 국소 작업"]
+        C2a -.->|재인식 및 검사| C2
+    end
+
+    C2 -->|No| D0
+
+    subgraph P3["③ 도장 · Coating Application"]
+        D0{"도장 환경 조건 충족?<br/>RH ≤ 85% · 강판 ≥ 이슬점 + 3℃"}
+        D0 -->|No| D0a["작업 대기 · 제습 / 가열"]
+        D0a -.-> D0
+        D0 -->|Yes| D1{"남은 도장 층 있음?<br/>최소 스트라이프 2회 · 스프레이 2회"}
+        D1 -->|Yes| D1a["층별 도장 · 스트라이프 코팅 → 스프레이 도장<br/>스트라이프: 모서리 · 용접부 · 스캘럽 · 슬롯 (붓 · 롤러, 선형 추종)<br/>스프레이: 프라이머 및 일반 도장 (에어리스 스프레이 · 롤러, 면형 래스터)"]
+        D1a -.->|경화 후 다음 층| D1
+    end
+
+    D1 -->|No| E1
+
+    subgraph P4["④ 검사 및 후속 조치 · Inspection & Follow-up"]
+        E1["표면 상태 확인<br/>외관 · 미도장부 · 오염"]
+        E1 --> E2["도막 두께 측정<br/>DFT · 90/10 규칙"]
+        E2 --> E3["도장 결함 판별<br/>핀홀 · 흘러내림 · 들뜸 · 과도막"]
+        E3 --> E4{"품질 판정 합격?"}
+        E4 -->|No| E5["미달 영역 재작업<br/>국소 연마 → 터치업 도장<br/>경로: 점형 · 면형 국소 작업"]
+        E5 -.->|재검사| E4
+    end
+
+    E4 -->|Yes| M([작업 완료])
+
+    classDef process fill:#eaf2fa,stroke:#7599bd,color:#173b67
+    classDef decision fill:#ffffff,stroke:#7599bd,color:#173b67
+    classDef inspection fill:#eaf4f3,stroke:#75a6a0,color:#285f59
+    classDef gate fill:#f4faf9,stroke:#75a6a0,color:#285f59
+    classDef wait fill:#fdf6e9,stroke:#c9a86a,color:#6b4f1d
+    classDef finish fill:#e8f3e9,stroke:#83ac89,color:#315c36
+
+    class A,B1a,B2a,B3a,B4a,B5a,B6,C1a,C2a,D1a,E5 process
+    class B1,B2,B3,B4,B5,C1,C2,D1 decision
+    class E1,E2,E3 inspection
+    class Q1,D0,E4 gate
+    class D0a wait
+    class S,M finish
+
+    style P1 fill:#f7f9fc,stroke:#b9cbe0,stroke-dasharray:4 3,color:#173b67
+    style P2 fill:#f7f9fc,stroke:#b9cbe0,stroke-dasharray:4 3,color:#173b67
+    style P3 fill:#f7f9fc,stroke:#b9cbe0,stroke-dasharray:4 3,color:#173b67
+    style P4 fill:#f7f9fc,stroke:#b9cbe0,stroke-dasharray:4 3,color:#173b67
