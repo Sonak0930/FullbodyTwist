@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>밸러스트 탱크 자석 보행 로봇 · 가능성 데모</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0e1116; color: #e6e9ee; font: 14px/1.45 "Malgun Gothic", "Pretendard", system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+  header { display: flex; align-items: baseline; gap: 14px; padding: 10px 16px; border-bottom: 1px solid #222a35; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 17px; font-weight: 700; }
+  header .sub { color: #9aa6b5; font-size: 13px; }
+  #views { flex: 1; display: flex; min-height: 0; gap: 2px; background: #222a35; }
+  .pane { position: relative; flex: 1; min-width: 0; background: #000; }
+  .pane canvas { display: block; width: 100%; height: 100%; }
+  .tag { position: absolute; left: 10px; top: 8px; padding: 3px 9px; border-radius: 4px; background: rgba(10,14,20,.78); font-size: 13px; font-weight: 700; pointer-events: none; }
+  .tag small { font-weight: 400; color: #9aa6b5; margin-left: 6px; }
+  #overlay { position: absolute; inset: 0; pointer-events: none; }
+  #panel { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 10px 16px 12px; border-top: 1px solid #222a35; background: #131820; }
+  fieldset { border: 1px solid #263040; border-radius: 6px; margin: 0; padding: 6px 10px 8px; }
+  legend { color: #9aa6b5; font-size: 12px; padding: 0 4px; }
+  .sliders { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 4px 16px; }
+  .sl { display: grid; grid-template-columns: 44px 1fr 52px; align-items: center; gap: 6px; font-size: 12px; }
+  .sl label { color: #c5ccd6; }
+  .sl output { text-align: right; font-variant-numeric: tabular-nums; color: #9aa6b5; }
+  input[type=range] { width: 100%; accent-color: #f0a04b; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button, select { min-height: 34px; padding: 0 12px; border-radius: 6px; border: 1px solid #36435a; background: #1c2431; color: #e6e9ee; font: inherit; cursor: pointer; }
+  button:hover { background: #253044; }
+  button.primary { background: #c9771f; border-color: #c9771f; color: #10141a; font-weight: 700; }
+  button.primary:hover { background: #e08a2c; }
+  .stats { display: grid; grid-template-columns: auto auto; gap: 2px 12px; font-size: 13px; align-content: start; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  #status { color: #f0c27b; font-weight: 700; }
+  .keys { color: #8d98a8; font-size: 12px; max-width: 330px; margin: 6px 0 0; }
+  .note { color: #8d98a8; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>밸러스트 탱크 자석 보행 로봇 · 가능성 데모</h1>
+  <span class="sub">VLCC 이중선측 밸러스트 탱크 한 층(스트링거 사이)에 생성 강판 텍스처를 실제 용접선 위치에 붙이고, 순서도 B1~B5 표면처리를 재현합니다.</span>
+</header>
+
+<div id="views">
+  <div class="pane" id="tpPane"><div class="tag">3인칭 뷰<small>드래그 회전 · 휠 확대 · 우클릭 이동</small></div></div>
+  <div class="pane" id="fpPane"><canvas id="overlay"></canvas><div class="tag">로봇 카메라 (1인칭)<small id="fpInfo"></small></div></div>
+</div>
+
+<div id="panel">
+  <fieldset>
+    <legend>로봇 베이스 6자유도 (슬라이더를 움직이면 자유 이동 모드) · 카메라는 작업면 법선 방향 고정</legend>
+    <div class="sliders" id="sliders"></div>
+  </fieldset>
+  <fieldset>
+    <legend>동작</legend>
+    <div class="btns">
+      <button class="primary" id="btnAuto">자동 순회 시작</button>
+      <button id="btnGrind">여기서 작업 (G)</button>
+      <button id="btnClimb">벽 오르기 / 내려오기 (C)</button>
+      <button id="btnAttach">가까운 면에 붙기</button>
+      <button id="btnReset">처음으로</button>
+      <label for="speed" class="note">배속</label>
+      <select id="speed"><option value="1">1×</option><option value="2">2×</option><option value="4" selected>4×</option><option value="8">8×</option>
+          <option value="16">16×</option></select>
+    </div>
+    <p class="keys">수동: W/S 앞뒤 · A/D 옆(벽에서는 위/아래) · C 벽 오르기 · G 카메라가 보는 곳 작업</p>
+  </fieldset>
+  <fieldset>
+    <legend>상태</legend>
+    <div class="stats">
+      <span>현재</span><b id="status">대기</b>
+      <span>작업 단계</span><b id="stepName">-</b>
+      <span>부착 면</span><b id="surfName">-</b>
+      <span>자석 발</span><b id="mag">-</b>
+      <span>남은 결함 (가운데 칸)</span><b id="remain">-</b>
+      <span>화면 속 검출</span><b id="seen">0</b>
+    </div>
+  </fieldset>
+  <p class="note" style="flex-basis:100%;margin:0">강판 텍스처는 나노바나나로 생성한 1000×562 mm 실척 이미지 20장(외판/내판·웹 프레임·탑재 이음·바닥)이고, 각 이미지의 용접선을 3D 용접선(종늑골 필릿, 보강재 필릿, 탑재 이음, 바닥 모서리)에 맞춰 붙였습니다. 1인칭 화면의 표시는 초벌 라벨(YOLO + 색 분할)을 투영한 것이며 실시간 추론 결과가 아닙니다. 자동 순회는 가운데 칸(웹 프레임 사이, 탑재 이음 포함)만 작업합니다.</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="assets.js"></script>
+<script src="tex_assets.js"></script>
+<script>
+'use strict';
+// ═════════════════════════ tank: one level of a VLCC double-side ballast tank (sources: README.md) ═════════════════════════
+// x: along the ship (0..L), y: up from the lower stringer (0..H), z: side shell at -HW, inner hull at +HW
+const TANK = { L: 15, W: 3.0, H: 5.0 }, HW = TANK.W / 2;
+const FRAMES = [5, 10];                              // transverse web frames, 5.0 m spacing (VLCC)
+const BULKHEADS = [0, TANK.L];                       // ends of the section
+const LONGI = { ys: [0.7, 1.6, 2.5, 3.4, 4.3], web: 0.40, flange: 0.15 };   // T longitudinals, 0.90 m spacing
+const OPEN = { hz: 0.7, y0: 0.3, y1: 3.9, r: 0.35 }; // large rounded opening in each web frame
+const ERECTION_X = 7.5;                              // block erection butt joint
+const CLS = [   // label classes of tex_dataset (draft labels)
+  { name: 'excess_weld',    ko: '비드 돌출',     color: '#ff9f43', dur: 0.6 },
+  { name: 'slag',           ko: '슬래그',        color: '#4fa3ff', dur: 0.5 },
+  { name: 'spatter',        ko: '스패터',        color: '#3ddc84', dur: 0.12 },
+  { name: 'damaged_primer', ko: '손상 프라이머', color: '#d65cff', dur: 0.8 },
+  { name: 'rust',           ko: '녹',            color: '#ff5a36', dur: 0.25 },
+];
+// flowchart ① surface preparation, B1..B5 in processing order (B4 sharp edges are geometry, not in the images)
+const STEP = [
+  { code: 'B1', ko: '슬래그 치핑',            cls: [1],    tool: 'needle', toolKo: '니들 스케일러',  path: 'raster', pathKo: '면형 반복' },
+  { code: 'B2', ko: '스패터 제거',            cls: [2],    tool: 'disc',   toolKo: '그라인더',       path: 'point',  pathKo: '점형' },
+  { code: 'B3', ko: '비드 돌출 연삭',          cls: [0],    tool: 'disc',   toolKo: '디스크 그라인더', path: 'line',   pathKo: '선형 추종' },
+  { code: 'B5', ko: '손상 프라이머·녹 전처리', cls: [3, 4], tool: 'brush',  toolKo: '파워 브러시',    path: 'line',   pathKo: '선형 추종' },
+];
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x05070a);
+scene.fog = new THREE.Fog(0x05070a, 7, 18);
+
+const texLoader = new THREE.TextureLoader();
+function tex(src, rx = 1, ry = 1, mirror = true) {
+  const t = texLoader.load(src);
+  t.wrapS = t.wrapT = mirror ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8;
+  return t;
+}
+// Plate texture: a clean shop-primer patch (~0.31 m) cut from the generated textures, so the strips blend in.
+// Made seamless (blend with a half-shifted copy toward the edges) so it can repeat without the mirrored 'ink-blot' look.
+const plateTex = (() => {
+  const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  const img = new Image();
+  img.onload = () => {
+    const g = c.getContext('2d'), h = N / 2;
+    for (const [x, y] of [[-h, -h], [h, -h], [-h, h], [h, h]]) g.drawImage(img, x, y, N, N);   // shifted copy: seams in the middle
+    const m = document.createElement('canvas'); m.width = m.height = N; const mg = m.getContext('2d');
+    mg.drawImage(img, 0, 0, N, N); mg.globalCompositeOperation = 'destination-in';
+    const r = mg.createRadialGradient(h, h, N * 0.18, h, h, N * 0.5); r.addColorStop(0, '#000'); r.addColorStop(1, 'rgba(0,0,0,0)');
+    mg.fillStyle = r; mg.fillRect(0, 0, N, N);
+    g.drawImage(m, 0, 0);
+    g.fillStyle = `rgba(${PRIMER.rgb.join(',')},0.55)`; g.fillRect(0, 0, N, N);   // flatten: a repeating tile must not show its spots
+    t.needsUpdate = true;
+  };
+  img.src = PRIMER.img; return t;
+})();
+const mkPlate = (color) => new THREE.MeshStandardMaterial({ map: plateTex, color, roughness: 0.82, metalness: 0.25 });
+const plateMat = mkPlate(0xa4a4a4), memberMat = mkPlate(0x989898), floorMat = mkPlate(0xa0a0a0);
+plateTex.repeat.set(1, 1);
+
+const structure = [], occluders = [];
+const UVK = 3;   // plate texture repeats per metre (the texture window is ~0.34 m of steel)
+// box between two corners; world-space UVs are faked by scaling each box's texture repeat with its size
+function slab(x0, x1, y0, y1, z0, z1, mat, occ = true) {
+  const w = Math.abs(x1 - x0), h = Math.abs(y1 - y0), d = Math.abs(z1 - z0);
+  const g = new THREE.BoxGeometry(w, h, d);
+  const uv = g.attributes.uv, n = g.attributes.normal;
+  for (let i = 0; i < uv.count; i++) {        // per face: repeat ~ size / 1 m so the plate texture keeps its scale
+    const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i));
+    const [su, sv] = ax > 0.5 ? [d, h] : ay > 0.5 ? [w, d] : [w, h];
+    uv.setXY(i, uv.getX(i) * su * UVK, uv.getY(i) * sv * UVK);
+  }
+  const m = new THREE.Mesh(g, mat);
+  m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = true; m.receiveShadow = true;
+  scene.add(m); structure.push(m); if (occ) occluders.push(m);
+  return m;
+}
+const T = 0.02;   // plate thickness used for drawing
+// side shell, inner hull, end bulkheads
+slab(0, TANK.L, 0, TANK.H, -HW - T, -HW, plateMat);
+slab(0, TANK.L, 0, TANK.H, HW, HW + T, plateMat);
+for (const bx of BULKHEADS) slab(bx - (bx ? 0 : T), bx + (bx ? T : 0), 0, TANK.H, -HW, HW, plateMat);
+// lower stringer = walking deck, with a 600 x 800 access opening (coaming) in the last bay
+const HOLE = { x0: 12.6, x1: 13.4, z0: -0.3, z1: 0.3 };
+slab(0, HOLE.x0, -T, 0, -HW, HW, floorMat);
+slab(HOLE.x1, TANK.L, -T, 0, -HW, HW, floorMat);
+slab(HOLE.x0, HOLE.x1, -T, 0, -HW, HOLE.z0, floorMat);
+slab(HOLE.x0, HOLE.x1, -T, 0, HOLE.z1, HW, floorMat);
+for (const [a, b, c, d] of [[HOLE.x0, HOLE.x1, HOLE.z0 - 0.01, HOLE.z0], [HOLE.x0, HOLE.x1, HOLE.z1, HOLE.z1 + 0.01], [HOLE.x0 - 0.01, HOLE.x0, HOLE.z0, HOLE.z1], [HOLE.x1, HOLE.x1 + 0.01, HOLE.z0, HOLE.z1]])
+  slab(a, b, 0, 0.08, c, d, memberMat, false);
+// upper stringer (ceiling) with a hatch, flat-bar stiffeners below it, and a vertical ladder
+const HATCH = { x0: 0.1, x1: 0.7, z0: 0.4, z1: 1.2 };
+slab(0, TANK.L, TANK.H, TANK.H + T, -HW, HATCH.z0, plateMat);
+slab(0, TANK.L, TANK.H, TANK.H + T, HATCH.z1, HW, plateMat);
+slab(0, HATCH.x0, TANK.H, TANK.H + T, HATCH.z0, HATCH.z1, plateMat);
+slab(HATCH.x1, TANK.L, TANK.H, TANK.H + T, HATCH.z0, HATCH.z1, plateMat);
+for (let x = 0.9; x < TANK.L; x += 0.9) if (!FRAMES.some(F => Math.abs(F - x) < 0.2)) slab(x - 0.006, x + 0.006, TANK.H - 0.15, TANK.H, -HW, HW, memberMat);
+for (const z of [HATCH.z0 + 0.15, HATCH.z1 - 0.15]) slab(0.05, 0.09, 0, TANK.H + 0.6, z - 0.02, z + 0.02, memberMat, false);
+for (let y = 0.3; y < TANK.H + 0.5; y += 0.3) slab(0.06, 0.08, y, y + 0.02, HATCH.z0 + 0.15, HATCH.z1 - 0.15, memberMat, false);
+// T longitudinals on the side shell and inner hull (web out of the plate, flange at the tip)
+for (const s of [-1, 1]) for (const y of LONGI.ys) {
+  const zw = s * HW, zt = s * (HW - LONGI.web);
+  slab(0, TANK.L, y - 0.006, y + 0.006, Math.min(zw, zt), Math.max(zw, zt), memberMat);
+  slab(0, TANK.L, y - LONGI.flange / 2, y + LONGI.flange / 2, zt - 0.009 * s, zt + 0.009 * s, memberMat);
+}
+// end-bulkhead vertical stiffeners
+for (const bx of BULKHEADS) for (const z of [-0.75, 0, 0.75]) slab(bx === 0 ? 0 : bx - 0.25, bx === 0 ? 0.25 : bx, 0, TANK.H, z - 0.006, z + 0.006, memberMat);
+
+// transverse web frame: a plate ring with a large rounded opening, a face flat around it, vertical stiffeners
+function roundedRect(hz, y0, y1, r) {
+  const p = new THREE.Path();
+  p.moveTo(-hz + r, y0); p.lineTo(hz - r, y0); p.quadraticCurveTo(hz, y0, hz, y0 + r);
+  p.lineTo(hz, y1 - r); p.quadraticCurveTo(hz, y1, hz - r, y1); p.lineTo(-hz + r, y1);
+  p.quadraticCurveTo(-hz, y1, -hz, y1 - r); p.lineTo(-hz, y0 + r); p.quadraticCurveTo(-hz, y0, -hz + r, y0);
+  return p;
+}
+const webMat = mkPlate(0xa2a2a2);
+for (const F of FRAMES) {
+  const sh = new THREE.Shape(); sh.moveTo(-HW, 0); sh.lineTo(HW, 0); sh.lineTo(HW, TANK.H); sh.lineTo(-HW, TANK.H); sh.lineTo(-HW, 0);
+  const hole = roundedRect(OPEN.hz, OPEN.y0, OPEN.y1, OPEN.r); sh.holes.push(hole);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.014, bevelEnabled: false, curveSegments: 10 });
+  const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * UVK, uv.getY(i) * UVK);
+  const m = new THREE.Mesh(g, webMat); m.rotation.y = Math.PI / 2; m.position.set(F + 0.007, 0, 0);
+  m.castShadow = m.receiveShadow = true; scene.add(m); structure.push(m); occluders.push(m);
+  // face flat (flange) following the opening edge
+  const pts = hole.getSpacedPoints(80), pos = [], idx = [];
+  pts.forEach((p, i) => { pos.push(F - 0.075, p.y, -p.x, F + 0.075, p.y, -p.x); if (i) idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i); });
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setIndex(idx); fg.computeVertexNormals();
+  const fm = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ color: 0xb4b6b4, roughness: 0.8, metalness: 0.3, side: THREE.DoubleSide }));
+  fm.castShadow = true; scene.add(fm); structure.push(fm);
+  for (const z of [-1.08, 1.08]) for (const side of [-1, 1]) slab(F + side * 0.007, F + side * 0.11, 0, TANK.H, z - 0.006, z + 0.006, memberMat);
+}
+
+// ═════════════════════════ welds: 3D beads where no texture strip draws one ═════════════════════════
+// per-bead clones are made before the image arrives, so hand them the image once it has loaded (else they render black)
+const beadTex = [];
+const weldTex = texLoader.load(TEX.weld, img => { for (const t of beadTex) { t.image = weldTex.image; t.needsUpdate = true; } });
+const welds = [];   // {a, b, dir, n, perp, sides, kind, w, surf}
+const beads = [];   // weld bead meshes, hidden in the 3rd-person view together with the member they sit on
+function weld(a, b, n, perp, kind, sides, surf) {
+  const dir = b.clone().sub(a), len = dir.length(); dir.normalize();
+  const t = weldTex.clone(); beadTex.push(t); if (weldTex.image) t.needsUpdate = true; t.wrapS = THREE.RepeatWrapping; t.repeat.set(len / 0.12, 1);
+  const bead = new THREE.Mesh(new THREE.BoxGeometry(len, 0.007, kind === 'butt' ? 0.018 : 0.013),
+    new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, metalness: 0.3, color: 0xd0cbc5 }));
+  const z = new THREE.Vector3().crossVectors(dir, n);
+  bead.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(dir, n, z));
+  bead.position.copy(a).add(b).multiplyScalar(0.5).addScaledVector(n, 0.0035).addScaledVector(perp, kind === 'butt' ? 0 : 0.007);
+  bead.receiveShadow = true; scene.add(bead); beads.push(bead);
+  welds.push({ a, b, dir, n, perp, sides, kind, len, surf, w: kind === 'erection' ? 3 : 1 });
+}
+for (const s of [-1, 1]) {                     // s = -1 side shell, +1 inner hull
+  const z = s * HW, n = V3(0, 0, -s), surf = s < 0 ? 'shell' : 'inner';
+  weld(V3(0, 0, z), V3(TANK.L, 0, z), n, V3(0, 1, 0), 'fillet', 1, surf);                 // stringer to plate (wall side)
+  for (const F of FRAMES) for (const k of [-1, 1])                                         // web frame to plate, both faces
+    weld(V3(F + k * 0.008, 0, z), V3(F + k * 0.008, TANK.H, z), n, V3(k, 0, 0), 'fillet', 1, surf);
+}
+for (const F of FRAMES) for (const k of [-1, 1])                                            // web frame to deck
+  weld(V3(F + k * 0.008, 0, -HW), V3(F + k * 0.008, 0, HW), V3(0, 1, 0), V3(k, 0, 0), 'fillet', 1, 'floor');
+// (longitudinal fillets, deck-side stringer fillets and the erection joint come from the texture strips)
+
+// ═════════════════════════ mapping textures laid along the real weld lines ═════════════════════════
+// tex_assets.js: 20 generated plate images (1000 x 562 mm each) with draft labels and the weld line of each image.
+// A strip maps image point p = c + s·d + t·n (c, d: weld line, n ⟂ d; metres) to world P0 + s·D3 + t·N3.
+const IMW = 1.0, IMH = 0.562;
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function fadeShader(sh) {   // per-vertex fade so strip edges melt into the primer plate
+  sh.vertexShader = 'attribute float aFade;\nvarying float vFade;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFade = aFade;');
+  sh.fragmentShader = 'varying float vFade;\n' + sh.fragmentShader.replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\n  diffuseColor.a *= vFade;');
+}
+const stripMats = TEXSET.map(t => {
+  const map = texLoader.load(t.img); map.anisotropy = 8;
+  const m = new THREE.MeshStandardMaterial({ map, color: 0xa2a2a2, roughness: 0.82, metalness: 0.25, transparent: true, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  m.onBeforeCompile = fadeShader; return m;
+});
+// straight-weld images only (erection_05 is a T crossing)
+const byKind = k => TEXSET.map((t, i) => i).filter(i => TEXSET[i].kind === k && TEXSET[i].axis && TEXSET[i].axis.ratio > 3);
+const KIND = { wall: byKind('wall'), web: byKind('web'), erection: byKind('erection'), deck: byKind('deck') };
+function sRange(ax, t0, t1) {   // weld-direction interval that keeps the strip inside the image
+  const nx = -ax.dy, ny = ax.dx; let lo = -9, hi = 9;
+  for (const t of [t0, t1]) for (const [c, d, nn, max] of [[ax.cx, ax.dx, nx, IMW], [ax.cy, ax.dy, ny, IMH]]) {
+    const base = c + t * nn;
+    if (Math.abs(d) < 1e-4) { if (base < -1e-3 || base > max + 1e-3) return [0, -1]; continue; }
+    let a = -base / d, b = (max - base) / d; if (a > b) [a, b] = [b, a];
+    lo = Math.max(lo, a); hi = Math.min(hi, b);
+  }
+  return [lo + 0.004, hi - 0.004];
+}
+function fitT(ax, t0, t1) {     // narrow the strip until at least 0.3 m of weld stays inside the image
+  for (let k = 1; k > 0.2; k -= 0.05) { const r = sRange(ax, t0 * k, t1 * k); if (r[1] - r[0] >= 0.3) return { t0: t0 * k, t1: t1 * k, lo: r[0], hi: r[1] }; }
+  return null;
+}
+const strips = [], defects = [], bucket = new Map();   // bucket: defects by 0.5 m of x, for the overlay
+function addDefect(strip, cls, sa, sb, ta, tb, poly) {
+  const d = { cls, strip, sa, sb, ta, tb, c: strip.world((sa + sb) / 2, (ta + tb) / 2),
+    corners: [[sa, ta], [sb, ta], [sb, tb], [sa, tb]].map(([s, t]) => strip.world(s, t)),
+    poly: poly ? poly.map(([s, t]) => strip.world(s, t)) : null, n: strip.nrm, surf: strip.surf, removed: false, conf: 0.55 + rnd() * 0.4 };
+  const ix = Math.floor(d.c.x / 0.5); (bucket.get(ix) || bucket.set(ix, []).get(ix)).push(d);
+  defects.push(d);
+}
+function addStrip(ti, P0, D3, N3, nrm, s0, s1, t0, t1, surf, fadeT0 = true) {
+  const ax = TEXSET[ti].axis, d = [ax.dx, ax.dy], n = [-ax.dy, ax.dx];
+  const world = (s, t) => P0.clone().addScaledVector(D3, s).addScaledVector(N3, t);
+  const fs = Math.min(0.06, (s1 - s0) / 4), ft = Math.min(0.04, (t1 - t0) / 4);
+  const S = [s0, s0 + fs, s1 - fs, s1], TT = [t0, t0 + ft, t1 - ft, t1];
+  const pos = [], uv = [], nor = [], fade = [], idx = [];
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
+    const p = world(S[i], TT[j]).addScaledVector(nrm, 0.0015);
+    pos.push(p.x, p.y, p.z); nor.push(nrm.x, nrm.y, nrm.z);
+    uv.push((ax.cx + S[i] * d[0] + TT[j] * n[0]) / IMW, 1 - (ax.cy + S[i] * d[1] + TT[j] * n[1]) / IMH);
+    fade.push((i === 0 || i === 3 ? 0 : 1) * (j === 3 || (j === 0 && fadeT0) ? 0 : 1));
+  }
+  const flip = new THREE.Vector3().crossVectors(D3, N3).dot(nrm) < 0;
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
+    const a = j * 4 + i, b = a + 1, c = a + 4, e = c + 1;
+    if (flip) idx.push(a, c, b, b, c, e); else idx.push(a, b, c, b, e, c);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aFade', new THREE.Float32BufferAttribute(fade, 1)); g.setIndex(idx);
+  const mesh = new THREE.Mesh(g, stripMats[ti]); mesh.renderOrder = 1; mesh.receiveShadow = true; scene.add(mesh);
+  const strip = { ti, mesh, P0, D3, N3, nrm, s0, s1, t0, t1, surf, world };
+  strips.push(strip);
+  // draft labels of this image -> defects at their place on the steel
+  const clus = new Map();   // spatter / rust: dozens of droplets per hand-width, worked as ~6 cm clusters
+  for (const lab of TEXSET[ti].labels) {
+    const cls = lab[0], st = [];
+    for (let k = 1; k < lab.length; k += 2) { const px = lab[k] * IMW - ax.cx, py = lab[k + 1] * IMH - ax.cy; st.push([px * d[0] + py * d[1], px * n[0] + py * n[1]]); }
+    const ss = st.map(q => q[0]), ts = st.map(q => q[1]);
+    const sa = Math.min(...ss), sb = Math.max(...ss), ta = Math.min(...ts), tb = Math.max(...ts);
+    if (cls !== 3) {
+      const sc = (sa + sb) / 2, tc = (ta + tb) / 2;
+      if (sc < s0 + 0.015 || sc > s1 - 0.015 || tc < t0 + 0.01 || tc > t1 - 0.01) continue;
+      if (cls === 2 || cls === 4) {
+        const key = cls + ':' + Math.floor(sc / 0.06) + ':' + Math.floor(tc / 0.06), g = clus.get(key);
+        if (g) { g[1] = Math.min(g[1], sa); g[2] = Math.max(g[2], sb); g[3] = Math.min(g[3], ta); g[4] = Math.max(g[4], tb); }
+        else clus.set(key, [cls, sa, sb, ta, tb]);
+      } else addDefect(strip, cls, sa, sb, ta, tb, null);
+    } else {   // damaged-primer band: cut into 0.3 m pieces along the weld, so one work spot can finish its part
+      for (let a = Math.max(sa, s0 + 0.02); a < Math.min(sb, s1 - 0.02) - 0.03; a += 0.3) {
+        const b = Math.min(a + 0.3, sb, s1 - 0.02);
+        const inn = st.filter(q => q[0] >= a - 0.06 && q[0] <= b + 0.06), tt = (inn.length >= 2 ? inn : st).map(q => q[1]);
+        const lo = Math.max(t0 + 0.005, Math.min(...tt)), hi = Math.min(t1 - 0.005, Math.max(...tt));
+        if (hi - lo > 0.012) addDefect(strip, 3, a, b, lo, hi, null);
+      }
+    }
+  }
+  for (const [cls, sa, sb, ta, tb] of clus.values()) addDefect(strip, cls, sa, sb, ta, tb, null);
+  return strip;
+}
+// fill [a0, a1] along one weld with consecutive tiles; place(a, s0) gives the frame that puts s = s0 at position a
+function stripsAlong(list, a0, a1, place, t0, t1, fadeT0 = true) {
+  let a = a0, guard = 0;
+  while (a < a1 - 0.08 && guard++ < 60) {
+    const ti = list[Math.floor(rnd() * list.length)], f = fitT(TEXSET[ti].axis, t0, t1);
+    if (!f) continue;
+    const len = Math.min(f.hi - f.lo, 1.0, a1 - a), g = place(a, f.lo);
+    addStrip(ti, g.P0, g.D3, g.N3, g.nrm, f.lo, f.lo + len, f.t0, f.t1, g.surf, fadeT0);
+    a += len - 0.04;    // slight overlap, hidden by the fades
+  }
+}
+for (const sd of [-1, 1]) {                    // sd = -1 side shell, +1 inner hull
+  const z = sd * HW, nrm = V3(0, 0, -sd), surf = sd < 0 ? 'shell' : 'inner';
+  for (const y of LONGI.ys) for (let b = 0; b < 3; b++)          // T-longitudinal double fillets (image down = world down)
+    stripsAlong(KIND.wall, b * 5 + 0.02, b * 5 + 4.98, (a, s0) => ({ P0: V3(a - s0, y, z), D3: V3(1, 0, 0), N3: V3(0, -1, 0), nrm, surf }), -0.26, 0.26);
+  stripsAlong(KIND.erection, 0.02, TANK.H - 0.02, (a, s0) => ({ P0: V3(ERECTION_X, TANK.H - a + s0, z), D3: V3(0, -1, 0), N3: V3(1, 0, 0), nrm, surf }), -0.14, 0.14);
+  for (let b = 0; b < 3; b++)                                     // deck: wall-to-deck fillet on the image edge, band into the deck
+    stripsAlong(KIND.deck, b * 5 + 0.12, b * 5 + 4.88, (a, s0) => ({ P0: V3(a - s0, 0, z), D3: V3(1, 0, 0), N3: V3(0, 0, -sd), nrm: V3(0, 1, 0), surf: 'floor' }), 0.003, 0.45, false);
+}
+stripsAlong(KIND.erection, -HW + 0.02, HW - 0.02, (a, s0) => ({ P0: V3(ERECTION_X, 0, a - s0), D3: V3(0, 0, 1), N3: V3(1, 0, 0), nrm: V3(0, 1, 0), surf: 'floor' }), -0.14, 0.14);
+for (const F of FRAMES) for (const side of [-1, 1]) for (const zs of [-1.08, 1.08])   // web frame faces: vertical stiffener fillets
+  stripsAlong(KIND.web, 0.02, TANK.H - 0.02, (a, s0) => ({ P0: V3(F + (side < 0 ? 0.007 : 0.021), TANK.H - a + s0, zs), D3: V3(0, -1, 0), N3: V3(0, 0, Math.sign(zs)), nrm: V3(side, 0, 0), surf: 'web' }), -0.28, 0.28);
+
+// processed spots: bare steel left by each tool, drawn as instanced quads over what was removed
+function patchTex(kind) {   // bare steel left by a tool: drawn, not photographed, so it reads clearly against the primer
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, '#e9ecef'); gr.addColorStop(1, '#c3c8ce');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  g.lineWidth = 1;
+  if (kind === 'disc') for (let r = 6; r < 64; r += 3) { g.strokeStyle = `rgba(90,98,108,${0.10 + 0.12 * Math.random()})`; g.beginPath(); g.arc(64, 64, r, 0, Math.PI * 2); g.stroke(); }
+  if (kind === 'brush') for (let y = 0; y < 128; y += 2) { g.strokeStyle = `rgba(90,98,108,${0.08 + 0.14 * Math.random()})`; g.beginPath(); g.moveTo(0, y); g.lineTo(128, y + (Math.random() - 0.5) * 4); g.stroke(); }
+  if (kind === 'needle') for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(70,76,84,${0.15 + 0.25 * Math.random()})`; g.fillRect(Math.random() * 128, Math.random() * 128, 1.5, 1.5); }
+  const m = document.createElement('canvas'); m.width = m.height = 128; const mg = m.getContext('2d');
+  mg.filter = 'blur(5px)'; mg.fillStyle = '#000';
+  if (kind === 'brush') mg.fillRect(10, 12, 108, 104); else { mg.beginPath(); mg.arc(64, 64, 50, 0, Math.PI * 2); mg.fill(); }
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(m, 0, 0);
+  return new THREE.CanvasTexture(c);
+}
+const PATCH = {
+  needle: { map: patchTex('needle'), color: 0x9c9c9c, pad: 1.15, op: 0.8 },
+  disc:   { map: patchTex('disc'),   color: 0xa6a6a6, pad: 1.2, op: 0.6 },
+  brush:  { map: patchTex('brush'),  color: 0xa0a0a0, pad: 1.1, op: 0.8 },
+};
+const stepOf = d => STEP.find(s => s.cls.includes(d.cls));
+for (const [k, P] of Object.entries(PATCH)) {
+  const cap = defects.filter(d => stepOf(d).tool === k).length + 8;
+  P.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: P.map, color: P.color, opacity: P.op, roughness: 0.5,
+    metalness: 0.3, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), cap);
+  P.mesh.count = 0; P.mesh.frustumCulled = false; P.mesh.renderOrder = 2; scene.add(P.mesh);
+}
+const BX0 = FRAMES[0], BX1 = FRAMES[1];     // the auto tour works the middle bay (it holds the erection joint)
+const inBay = d => d.surf !== 'web' && d.c.x > BX0 + 0.05 && d.c.x < BX1 - 0.05;
+const bayTotal = defects.filter(inBay).length; let bayLeft = bayTotal;
+function markDone(d) {
+  if (d.removed) return;
+  d.removed = true; if (inBay(d)) bayLeft--;
+  const P = PATCH[stepOf(d).tool], S = d.strip, w = Math.max(0.012, (d.sb - d.sa) * P.pad), h = Math.max(0.012, (d.tb - d.ta) * P.pad);
+  const m = new THREE.Matrix4().makeBasis(S.D3.clone().multiplyScalar(w), S.N3.clone().multiplyScalar(h), S.nrm);
+  m.setPosition(d.c.clone().addScaledVector(S.nrm, 0.003));
+  P.mesh.setMatrixAt(P.mesh.count++, m); P.mesh.instanceMatrix.needsUpdate = true;
+}
+function resetDefects() { for (const d of defects) d.removed = false; for (const P of Object.values(PATCH)) P.mesh.count = 0; bayLeft = bayTotal; }
+
+// lighting: a ballast tank has no fixed lights
+scene.add(new THREE.AmbientLight(0xffffff, 0.32));
+scene.add(new THREE.HemisphereLight(0xd7dee8, 0x3b3530, 0.3));
+const ghostMat = new THREE.MeshStandardMaterial({ color: 0x8a97a8, transparent: true, opacity: 0.14, depthWrite: false });
+
+// ═════════════════════════ magnetic-foot crawler (original design) ═════════════════════════
+const robot = new THREE.Group(); scene.add(robot);
+const dark = new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.55, metalness: 0.5 });
+const shellM = new THREE.MeshStandardMaterial({ color: 0x8d949c, roughness: 0.45, metalness: 0.6 });
+const accent = new THREE.MeshStandardMaterial({ color: 0xf0a04b, roughness: 0.5, metalness: 0.2 });
+function part(geo, mat, parent, x, y, z) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; }
+part(new THREE.BoxGeometry(0.40, 0.10, 0.30), shellM, robot, 0, 0, 0);
+part(new THREE.BoxGeometry(0.22, 0.07, 0.20), dark, robot, -0.04, 0.085, 0);
+part(new THREE.BoxGeometry(0.30, 0.012, 0.31), accent, robot, 0, 0.056, 0);
+for (const z of [-0.07, 0.07]) part(new THREE.CylinderGeometry(0.035, 0.035, 0.08, 14), dark, robot, 0.08, 0.09, z);
+// legs: hip yaw → thigh → shin → magnetic pad
+const LEG = { L1: 0.30, L2: 0.36, hips: [[0.17, 0.15], [0.17, -0.15], [-0.17, 0.15], [-0.17, -0.15]], reach: [0.36, 0.40] };
+const legs = LEG.hips.map(([hx, hz]) => {
+  const hip = new THREE.Group(); hip.position.set(hx, -0.01, hz); robot.add(hip);
+  part(new THREE.CylinderGeometry(0.04, 0.04, 0.06, 14), dark, hip, 0, 0, 0);
+  const thigh = new THREE.Group(); hip.add(thigh);
+  part(new THREE.BoxGeometry(LEG.L1, 0.04, 0.045), shellM, thigh, LEG.L1 / 2, 0, 0);
+  const knee = new THREE.Group(); knee.position.x = LEG.L1; thigh.add(knee);
+  part(new THREE.SphereGeometry(0.035, 12, 8), dark, knee, 0, 0, 0);
+  part(new THREE.CylinderGeometry(0.018, 0.022, LEG.L2, 10), dark, knee, LEG.L2 / 2, 0, 0).rotation.z = Math.PI / 2;
+  const pad = new THREE.Group(); scene.add(pad);
+  part(new THREE.CylinderGeometry(0.055, 0.06, 0.025, 20), dark, pad, 0, 0.0125, 0);
+  const ring = part(new THREE.TorusGeometry(0.058, 0.007, 6, 24), new THREE.MeshStandardMaterial({ color: 0x1fe0c0, emissive: 0x1fe0c0, emissiveIntensity: 1 }), pad, 0, 0.026, 0);
+  ring.rotation.x = Math.PI / 2;
+  return { hip, thigh, knee, pad, ring, hx, hz, foot: new THREE.Vector3(), fn: V3(0, 1, 0), on: true, swing: null };
+});
+// camera pod (pan/tilt) + headlight
+const camPan = new THREE.Group(); camPan.position.set(0.23, -0.035, 0); robot.add(camPan);   // front-bottom: sees the work area ahead of the body
+const camTilt = new THREE.Group(); camPan.add(camTilt);
+part(new THREE.BoxGeometry(0.06, 0.06, 0.1), dark, camTilt, 0, 0, 0);
+part(new THREE.CylinderGeometry(0.02, 0.02, 0.02, 14), new THREE.MeshStandardMaterial({ color: 0x1060ff, emissive: 0x0a2a80 }), camTilt, 0.035, 0, 0).rotation.z = Math.PI / 2;
+const fpCam = new THREE.PerspectiveCamera(72, 16 / 9, 0.03, 30);
+fpCam.position.set(0.05, 0, 0); fpCam.rotation.y = -Math.PI / 2; camTilt.add(fpCam);
+const spot = new THREE.SpotLight(0xffffff, 0.55, 9, 0.8, 0.8, 1.2);
+spot.position.set(0.04, 0.03, 0); spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.camera.near = 0.05;
+camTilt.add(spot); const spotT = new THREE.Object3D(); spotT.position.set(3, 0, 0); camTilt.add(spotT); spot.target = spotT;
+// arm under the front of the body, holding a small grinder
+const ARM = { L1: 0.32, L2: 0.30, TOOL: 0.14, SH: -0.05 };
+const armBase = new THREE.Group(); armBase.position.set(0.10, -0.06, 0); robot.add(armBase);
+const armYaw = new THREE.Group(); armBase.add(armYaw);
+part(new THREE.CylinderGeometry(0.045, 0.05, 0.05, 14), dark, armYaw, 0, -0.025, 0);
+const shoulder = new THREE.Group(); shoulder.position.y = ARM.SH; armYaw.add(shoulder);
+part(new THREE.BoxGeometry(ARM.L1, 0.04, 0.04), shellM, shoulder, ARM.L1 / 2, 0, 0);
+const elbow = new THREE.Group(); elbow.position.x = ARM.L1; shoulder.add(elbow);
+part(new THREE.SphereGeometry(0.03, 10, 8), dark, elbow, 0, 0, 0);
+part(new THREE.BoxGeometry(ARM.L2, 0.035, 0.035), shellM, elbow, ARM.L2 / 2, 0, 0);
+const wrist = new THREE.Group(); wrist.position.x = ARM.L2; elbow.add(wrist);
+part(new THREE.CylinderGeometry(0.03, 0.03, 0.09, 12), accent, wrist, 0.05, 0, 0).rotation.z = Math.PI / 2;
+const disc = part(new THREE.CylinderGeometry(0.05, 0.05, 0.01, 22), new THREE.MeshStandardMaterial({ color: 0x5b5f66, roughness: 0.4, metalness: 0.7 }), wrist, ARM.TOOL - 0.006, 0, 0);
+disc.rotation.z = Math.PI / 2;
+const needle = part(new THREE.CylinderGeometry(0.007, 0.004, 0.1, 8), new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.35, metalness: 0.8 }), wrist, ARM.TOOL - 0.04, 0, 0);
+needle.rotation.z = Math.PI / 2;
+const brush = part(new THREE.CylinderGeometry(0.045, 0.04, 0.03, 20), new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: 0.9, metalness: 0.2 }), wrist, ARM.TOOL - 0.015, 0, 0);
+brush.rotation.z = Math.PI / 2;
+let toolName = 'disc';
+function setTool(n) { toolName = n; disc.visible = n === 'disc'; needle.visible = n === 'needle'; brush.visible = n === 'brush'; }
+setTool('disc');
+const tip = new THREE.Object3D(); tip.position.x = ARM.TOOL; wrist.add(tip);
+const sparkLight = new THREE.PointLight(0xffa040, 0, 2, 2); tip.add(sparkLight);
+const REST = { yaw: Math.PI, a1: -0.12, e: -2.95, w: 1.4 };
+const arm = { ...REST };
+function applyArm() { armYaw.rotation.y = arm.yaw; shoulder.rotation.z = arm.a1; elbow.rotation.z = arm.e; wrist.rotation.z = arm.w; }
+const angDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+// 2-link solve with the tool pointing into the plate (along -nPlate)
+function solveArm(T, nPlate) {
+  robot.updateMatrixWorld();
+  const W = T.clone().addScaledVector(nPlate, ARM.TOOL);
+  const p = armBase.worldToLocal(W.clone());
+  const yaw = Math.atan2(-p.z, p.x), r = Math.hypot(p.x, p.z), h = p.y - ARM.SH, d = Math.hypot(r, h);
+  const dc = THREE.MathUtils.clamp(d, 0.05, ARM.L1 + ARM.L2 - 1e-3);
+  const e = -Math.acos(THREE.MathUtils.clamp((dc * dc - ARM.L1 ** 2 - ARM.L2 ** 2) / (2 * ARM.L1 * ARM.L2), -1, 1));
+  const a1 = Math.atan2(h, r) - Math.atan2(ARM.L2 * Math.sin(e), ARM.L1 + ARM.L2 * Math.cos(e));
+  const q = armBase.getWorldQuaternion(new THREE.Quaternion()).invert();
+  const dl = nPlate.clone().negate().applyQuaternion(q);                     // tool direction in arm-base frame
+  const radial = dl.x * Math.cos(yaw) - dl.z * Math.sin(yaw);
+  return { yaw, a1, e, w: Math.atan2(dl.y, radial) - (a1 + e), reach: d <= ARM.L1 + ARM.L2 };
+}
+
+// sparks
+const NSP = 400, spPos = new Float32Array(NSP * 3), spCol = new Float32Array(NSP * 3), spVel = [], spLife = new Float32Array(NSP);
+for (let i = 0; i < NSP; i++) { spPos[i * 3 + 1] = -99; spVel.push(new THREE.Vector3()); }
+const spGeo = new THREE.BufferGeometry();
+spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3)); spGeo.setAttribute('color', new THREE.BufferAttribute(spCol, 3));
+scene.add(new THREE.Points(spGeo, new THREE.PointsMaterial({ size: 0.018, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
+let spIdx = 0;
+function emitSparks(at, normal, n) {
+  for (let k = 0; k < n; k++) {
+    const i = spIdx = (spIdx + 1) % NSP;
+    spPos[i * 3] = at.x; spPos[i * 3 + 1] = at.y; spPos[i * 3 + 2] = at.z;
+    spVel[i].set((Math.random() - 0.5) * 3, Math.random() * 2 - 0.4, (Math.random() - 0.5) * 3).addScaledVector(normal, 1 + Math.random() * 1.5);
+    spLife[i] = 0.3 + Math.random() * 0.4;
+  }
+}
+function updateSparks(dt) {
+  for (let i = 0; i < NSP; i++) {
+    if (spLife[i] <= 0) continue;
+    spLife[i] -= dt; spVel[i].y -= 9.8 * dt;
+    spPos[i * 3] += spVel[i].x * dt; spPos[i * 3 + 1] += spVel[i].y * dt; spPos[i * 3 + 2] += spVel[i].z * dt;
+    if (spPos[i * 3 + 1] < 0.005) { spPos[i * 3 + 1] = 0.005; spVel[i].y *= -0.3; }
+    const f = Math.max(0, spLife[i] / 0.7);
+    spCol[i * 3] = f + 0.2; spCol[i * 3 + 1] = 0.6 * f; spCol[i * 3 + 2] = 0.15 * f;
+    if (spLife[i] <= 0) spPos[i * 3 + 1] = -99;
+  }
+  spGeo.attributes.position.needsUpdate = true; spGeo.attributes.color.needsUpdate = true;
+}
+
+// ═════════════════════════ surfaces the crawler attaches to ═════════════════════════
+// each: plane point from (u, v), its normal, body clearance (walls: above the T flanges), and the body orientation
+const SURF = {
+  floor: { ko: '아래 스트링거(바닥)', n: V3(0, 1, 0), at: (u, v) => V3(u, 0, v), clear: 0.32, q: new THREE.Quaternion() },
+  shell: { ko: '외판', n: V3(0, 0, 1), at: (u, v) => V3(u, v, -HW), clear: 0.56, q: new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), Math.PI / 2) },
+  inner: { ko: '내판', n: V3(0, 0, -1), at: (u, v) => V3(u, v, HW), clear: 0.56, q: new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), -Math.PI / 2) },
+};
+const st = { mode: 'attached', surf: 'floor', u: 1.4, v: 0, lift: 0 };     // attached pose, or free 6-DOF pose below
+const free = { x: 1.4, y: 0.32, z: 0, roll: 0, pitch: 0, yaw: 0 };
+const cam = { pan: 0, tilt: -Math.PI / 2 };   // not user-controlled: follows the work surface normal (see tick)
+const CAM_FWD = 0.28;                          // camera lens ahead of the body centre
+let job = null, queue = [], mode = 'manual', speedMul = 4, aimPt = null;
+const stepEl = document.getElementById('stepName');
+const statusEl = document.getElementById('status');
+const bayOf = x => x < FRAMES[0] ? 0 : x < FRAMES[1] ? 1 : 2;
+const nearFrame = x => FRAMES.reduce((m, F) => Math.min(m, Math.abs(x - F)), 9);
+
+function attachedPose(surf, u, v) {
+  const S = SURF[surf];
+  let clear = S.clear;
+  if (surf === 'floor') clear += Math.max(0, 1 - nearFrame(u) / 0.6) * 0.32;   // rise over the web-opening sill
+  return { pos: S.at(u, v).addScaledVector(S.n, clear), q: S.q.clone() };
+}
+let transit = null;          // { from:{pos,q}, to:{pos,q}, ctrl, t, T }
+function bodyPose() {
+  if (transit) {
+    const s = THREE.MathUtils.smoothstep(transit.t / transit.T, 0, 1), a = transit.from.pos, b = transit.to.pos, c = transit.ctrl;
+    const pos = a.clone().multiplyScalar((1 - s) ** 2).addScaledVector(c, 2 * (1 - s) * s).addScaledVector(b, s * s);
+    return { pos, q: transit.from.q.clone().slerp(transit.to.q, s) };
+  }
+  if (st.mode === 'free') {
+    return { pos: V3(free.x, free.y, free.z), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(free.roll, free.yaw, free.pitch, 'YZX')) };
+  }
+  return attachedPose(st.surf, st.u, st.v);
+}
+function startTransit(toSurf, u, v) {
+  const from = bodyPose(), to = attachedPose(toSurf, u, v);
+  const edge = toSurf === 'floor' ? SURF[st.surf].at(u, 0) : SURF[toSurf].at(u, 0);     // the floor-wall corner
+  const ctrl = edge.clone().addScaledVector(SURF.floor.n, 0.62).addScaledVector(toSurf === 'floor' ? SURF[st.surf].n : SURF[toSurf].n, 0.62);
+  transit = { from, to, ctrl, t: 0, T: 2.6, surf: toSurf, u, v };
+}
+
+// feet: raycast along body-down from each nominal foot spot; step one leg at a time (3 magnets always on)
+const footRay = new THREE.Raycaster();
+function footTarget(leg, pose) {
+  const up = V3(0, 1, 0).applyQuaternion(pose.q), fwd = V3(1, 0, 0).applyQuaternion(pose.q), side = V3(0, 0, 1).applyQuaternion(pose.q);
+  const o = pose.pos.clone().addScaledVector(fwd, Math.sign(leg.hx) * LEG.reach[0]).addScaledVector(side, Math.sign(leg.hz) * LEG.reach[1]).addScaledVector(up, 0.15);
+  footRay.set(o, up.clone().negate()); footRay.far = 1.3;
+  const hit = footRay.intersectObjects(structure, false)[0];
+  if (!hit) return { p: o.addScaledVector(up, -0.6), n: up, ok: false };
+  const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+  if (n.dot(up) < 0) n.negate();
+  return { p: hit.point, n, ok: true };
+}
+function legIK(leg, footWorld) {
+  const f = robot.worldToLocal(footWorld.clone()).sub(leg.hip.position);
+  const yaw = Math.atan2(-f.z, f.x), r = Math.hypot(f.x, f.z), h = f.y, d = Math.hypot(r, h);
+  const dc = THREE.MathUtils.clamp(d, 0.08, LEG.L1 + LEG.L2 - 1e-3);
+  const e = -Math.acos(THREE.MathUtils.clamp((dc * dc - LEG.L1 ** 2 - LEG.L2 ** 2) / (2 * LEG.L1 * LEG.L2), -1, 1));
+  const a1 = Math.atan2(h, r) - Math.atan2(LEG.L2 * Math.sin(e), LEG.L1 + LEG.L2 * Math.cos(e));
+  leg.hip.rotation.y = yaw; leg.thigh.rotation.z = a1; leg.knee.rotation.z = e;
+}
+function updateLegs(dt, pose) {
+  const swinging = legs.find(l => l.swing);
+  if (swinging) {
+    const s = swinging.swing; s.t += dt / 0.24;
+    if (s.t >= 1) { swinging.foot.copy(s.to.p); swinging.fn.copy(s.to.n); swinging.on = s.to.ok; swinging.swing = null; }
+    else swinging.foot.lerpVectors(s.from, s.to.p, s.t).addScaledVector(s.to.n, Math.sin(Math.PI * s.t) * 0.08);
+  } else {
+    let worst = null, wd = 0.15;
+    for (const l of legs) { const t = footTarget(l, pose), dd = t.p.distanceTo(l.foot); if (dd > wd) { wd = dd; worst = { l, t }; } }
+    if (worst) { worst.l.swing = { from: worst.l.foot.clone(), to: worst.t, t: 0 }; worst.l.on = false; }
+  }
+  for (const l of legs) {
+    legIK(l, l.foot.clone().addScaledVector(l.fn, 0.025));
+    l.pad.position.copy(l.foot); l.pad.quaternion.setFromUnitVectors(V3(0, 1, 0), l.fn);
+    l.ring.material = l.on ? ringOn : ringOff;
+  }
+}
+const ringOn = new THREE.MeshStandardMaterial({ color: 0x1fe0c0, emissive: 0x1fe0c0, emissiveIntensity: 1.2 });
+const ringOff = new THREE.MeshStandardMaterial({ color: 0x333a40, emissive: 0x000000 });
+function plantFeet() { const pose = bodyPose(); robot.position.copy(pose.pos); robot.quaternion.copy(pose.q); robot.updateMatrixWorld();
+  for (const l of legs) { const t = footTarget(l, pose); l.foot.copy(t.p); l.fn.copy(t.n); l.on = t.ok; l.swing = null; } }
+
+// ═════════════════════════ tour: the middle bay — deck, then each wall, through the web-frame openings ═════════════════════════
+// at each work spot: B1 -> B2 -> B3 -> B5, each step only for what is in view and in reach, then re-recognise and go on
+const CELL = { floor: [0.45, 0.4], shell: [0.5, 0], inner: [0.5, 0] };
+// on a wall the body rides on the T-longitudinal flanges, centred in a gap so the camera looks between the webs
+const gapOf = y => LONGI.ys.filter(l => l < y).length;
+const GAP_V = [0.48, 1.15, 2.05, 2.95, 3.85, 4.52];
+function workSpots(list, surf, x0, x1) {
+  const cells = new Map();
+  for (const d of list) {
+    const b = surf === 'floor' ? Math.floor(d.c.z / CELL.floor[1]) : gapOf(d.c.y), key = Math.floor(d.c.x / CELL[surf][0]) + ':' + b;
+    (cells.get(key) || cells.set(key, []).get(key)).push(d);
+  }
+  return [...cells.values()].map(ds => {
+    const aim = ds.reduce((s, d) => s.add(d.c), V3(0, 0, 0)).divideScalar(ds.length);
+    const u = THREE.MathUtils.clamp(aim.x - CAM_FWD, x0 + 0.42, x1 - 0.42);
+    const v = surf === 'floor' ? THREE.MathUtils.clamp(aim.z, -1.0, 1.0) : GAP_V[gapOf(ds[0].c.y)];
+    return { ds, aim, u, v };
+  });
+}
+function orderPath(ds) {     // greedy nearest-neighbour tool path
+  const left = ds.slice(), out = [left.shift()];
+  while (left.length) { const p = out[out.length - 1].c; let k = 0; for (let i = 1; i < left.length; i++) if (left[i].c.distanceToSquared(p) < left[k].c.distanceToSquared(p)) k = i; out.push(left.splice(k, 1)[0]); }
+  return out;
+}
+function spotJobs(spot, surf) {
+  const p = attachedPose(surf, spot.u, spot.v); robot.position.copy(p.pos); robot.quaternion.copy(p.q); robot.updateMatrixWorld(true);
+  const ok = spot.ds.filter(d => !d.removed && solveArm(d.c, d.n).reach);
+  const out = [];
+  for (const step of STEP) {
+    const ds = ok.filter(d => step.cls.includes(d.cls));
+    if (ds.length) out.push({ type: 'work', step, ds: orderPath(ds), aim: spot.aim, n: ds[0].n, surf, u: spot.u, v: spot.v });
+  }
+  return out;
+}
+function buildTour() {
+  const jobs = [];
+  const save = { p: robot.position.clone(), q: robot.quaternion.clone() };
+  let cur = { surf: st.surf, u: st.u, v: st.v };
+  const go = (u, v, aim) => { jobs.push({ type: 'walk', u, v, aim }); cur.u = u; cur.v = v; };
+  const toFloor = () => { if (cur.surf !== 'floor') { const v = cur.surf === 'shell' ? -0.75 : 0.75; jobs.push({ type: 'transit', surf: 'floor', u: cur.u, v, aim: null }); cur = { surf: 'floor', u: cur.u, v }; } };
+  toFloor();
+  if (cur.u < BX0) { go(BX0 - 0.9, 0, null); go(BX0 + 0.9, 0, null); }
+  if (cur.u > BX1) { go(BX1 + 0.9, 0, null); go(BX1 - 0.9, 0, null); }
+  for (const surf of ['floor', 'shell', 'inner']) {
+    const list = defects.filter(d => !d.removed && d.surf === surf && inBay(d));
+    if (!list.length) continue;
+    const spots = workSpots(list, surf, BX0, BX1);
+    spots.sort((a, b) => (Math.round(a.v * 2) - Math.round(b.v * 2)) || ((Math.round(a.v * 2) % 2 ? b.u - a.u : a.u - b.u)));
+    if (surf !== 'floor') {
+      toFloor(); go(spots[0].u, surf === 'shell' ? -0.75 : 0.75, null);
+      jobs.push({ type: 'transit', surf, u: spots[0].u, v: 1.15, aim: null }); cur = { surf, u: spots[0].u, v: 1.15 };
+    }
+    for (const sp of spots) { const js = spotJobs(sp, surf); if (js.length) { go(sp.u, sp.v, sp.aim); jobs.push(...js); } }
+  }
+  toFloor(); go(BX0 + 0.9, 0, null); go(BX0 - 0.9, 0, null); go(1.4, 0, null);
+  robot.position.copy(save.p); robot.quaternion.copy(save.q); robot.updateMatrixWorld(true);
+  return jobs;
+}
+// tool tip path over one defect, k: 0..1   (raster: zig-zag over the patch; point: small circle; line: along the weld)
+function toolPoint(step, d, k) {
+  const S = d.strip, sc = (d.sa + d.sb) / 2, tc = (d.ta + d.tb) / 2;
+  if (step.path === 'point') return S.world(sc + Math.cos(k * 12) * 0.003, tc + Math.sin(k * 12) * 0.003);
+  if (step.path === 'raster') { const z = Math.abs(((k * 3) % 2) - 1); return S.world(d.sa + (d.sb - d.sa) * z, d.ta + (d.tb - d.ta) * k); }
+  return S.world(d.sa + (d.sb - d.sa) * k, tc + (d.cls === 3 ? Math.sin(k * Math.PI * 8) * (d.tb - d.ta) * 0.4 : 0));
+}
+
+function stepJobs(dt) {
+  if (transit) {
+    transit.t += dt;
+    statusEl.textContent = transit.surf === 'floor' ? '바닥으로 내려가는 중' : `${SURF[transit.surf].ko}으로 올라가는 중`;
+    if (transit.t >= transit.T) { st.mode = 'attached'; st.surf = transit.surf; st.u = transit.u; st.v = transit.v; transit = null; if (job && job.type === 'transit') job = null; }
+    return;
+  }
+  if (!job) job = queue.shift() || null;
+  if (!job) { if (mode === 'auto') setMode('manual', '순회 완료'); return; }
+  if (job.type === 'walk') {
+    const du = job.u - st.u, dv = job.v - st.v, dist = Math.hypot(du, dv);
+    if (dist < 0.01) { job = null; return; }
+    const s = Math.min(dist, 0.28 * dt); st.u += du / dist * s; st.v += dv / dist * s;
+    statusEl.textContent = '이동 중';
+  } else if (job.type === 'transit') {
+    startTransit(job.surf, job.u, job.v);
+  } else if (job.type === 'work') {
+    const step = job.step;
+    if (job.i === undefined) { job.i = 0; job.ti = 0; job.t = 0; job.ds = job.ds.filter(d => !d.removed); setTool(step.tool); if (!job.ds.length) { job = null; return; } }
+    job.t += dt;
+    const d = job.ds[job.i];
+    if (job.t < 0.5) { job.target = d.c.clone().addScaledVector(d.n, 0.08); job.contact = false; }
+    else {
+      job.ti += dt;
+      const k = Math.min(1, job.ti / CLS[d.cls].dur);
+      job.target = toolPoint(step, d, k).addScaledVector(d.n, -0.003); job.contact = true;
+      if (k >= 1) {
+        markDone(d); job.i++; job.ti = 0;
+        if (job.i >= job.ds.length) { job = null; return; }
+      }
+    }
+    statusEl.textContent = `${step.code} ${step.ko} · ${Math.min(job.i + 1, job.ds.length)}/${job.ds.length}`;
+  }
+}
+
+// ═════════════════════════ renderers / cameras ═════════════════════════
+const tpPane = document.getElementById('tpPane'), fpPane = document.getElementById('fpPane');
+function mkRenderer(pane) {
+  const r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2));
+  r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.outputEncoding = THREE.sRGBEncoding;
+  pane.prepend(r.domElement); return r;
+}
+const tpR = mkRenderer(tpPane), fpR = mkRenderer(fpPane);
+const tpCam = new THREE.PerspectiveCamera(60, 1, 0.3, 60);   // near plane cuts away members right in front of the camera
+const controls = new THREE.OrbitControls(tpCam, tpR.domElement);
+controls.enableDamping = true; controls.maxDistance = 7;
+const overlay = document.getElementById('overlay'), og = overlay.getContext('2d');
+function resize() {
+  for (const [r, c, pane] of [[tpR, tpCam, tpPane], [fpR, fpCam, fpPane]]) {
+    const w = pane.clientWidth, h = pane.clientHeight; r.setSize(w, h, false); c.aspect = w / h; c.updateProjectionMatrix();
+  }
+  overlay.width = fpPane.clientWidth * devicePixelRatio; overlay.height = fpPane.clientHeight * devicePixelRatio;
+}
+addEventListener('resize', resize);
+const clampIn = p => p.set(THREE.MathUtils.clamp(p.x, 0.15, TANK.L - 0.15), THREE.MathUtils.clamp(p.y, 0.15, TANK.H - 0.15), THREE.MathUtils.clamp(p.z, -HW + 0.15, HW - 0.15));
+function placeTpCam() {
+  // behind the robot and out from the surface it is on, so the view is not blocked by the longitudinals
+  const p = bodyPose().pos, n = st.mode === 'attached' ? SURF[st.surf].n : V3(0, 1, 0);
+  controls.target.copy(p);
+  const back = p.x < 2.5 ? 1.6 : -1.6;
+  tpCam.position.copy(clampIn(p.clone().addScaledVector(n, 1.5).add(V3(back, n.y ? 0 : 0.5, n.y ? 0.6 : 0))));
+}
+
+// ═════════════════════════ UI ═════════════════════════
+const deg = r => r * 180 / Math.PI, rad = d => d * Math.PI / 180;
+const SL = [
+  ['X', 'x', 0.3, TANK.L - 0.3, 0.01, v => v.toFixed(2) + ' m'],
+  ['Y', 'y', 0.1, TANK.H - 0.1, 0.01, v => v.toFixed(2) + ' m'],
+  ['Z', 'z', -HW + 0.1, HW - 0.1, 0.01, v => v.toFixed(2) + ' m'],
+  ['Roll', 'roll', -180, 180, 1, v => v.toFixed(0) + '°', true],
+  ['Pitch', 'pitch', -90, 90, 1, v => v.toFixed(0) + '°', true],
+  ['Yaw', 'yaw', -180, 180, 1, v => v.toFixed(0) + '°', true],
+];
+const slEls = [];
+function toFree() {   // switch to free 6-DOF mode keeping the current pose
+  if (st.mode === 'free') return;
+  const p = bodyPose(), e = new THREE.Euler().setFromQuaternion(p.q, 'YZX');
+  Object.assign(free, { x: p.pos.x, y: p.pos.y, z: p.pos.z, roll: e.x, yaw: e.y, pitch: e.z });
+  st.mode = 'free'; transit = null;
+}
+for (const [label, key, min, max, step, fmt, isDeg, obj] of SL) {
+  const row = document.createElement('div'); row.className = 'sl'; const id = 'sl_' + key;
+  row.innerHTML = `<label for="${id}">${label}</label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}"><output></output>`;
+  document.getElementById('sliders').append(row);
+  const inp = row.querySelector('input'), out = row.querySelector('output');
+  inp.addEventListener('input', () => {
+    if (obj === cam) { cam[key] = rad(+inp.value); aimPt = null; return; }
+    if (mode === 'auto') setMode('manual', '수동 조작');
+    toFree(); free[key] = isDeg ? rad(+inp.value) : +inp.value; statusEl.textContent = '자유 이동 (6자유도)';
+  });
+  slEls.push({ inp, out, fmt, get: () => {
+    if (obj === cam) return deg(cam[key]);
+    const p = bodyPose(), e = new THREE.Euler().setFromQuaternion(p.q, 'YZX');
+    return { x: p.pos.x, y: p.pos.y, z: p.pos.z, roll: deg(e.x), yaw: deg(e.y), pitch: deg(e.z) }[key];
+  } });
+}
+function syncSliders() { for (const s of slEls) { const v = s.get(); if (document.activeElement !== s.inp) s.inp.value = v; s.out.textContent = s.fmt(v); } }
+const btnAuto = document.getElementById('btnAuto');
+function setMode(m, msg) {
+  mode = m;
+  if (m === 'auto') {
+    if (st.mode === 'free') attachNearest();
+    queue = buildTour(); job = null; btnAuto.textContent = '자동 순회 정지';
+  } else { queue = []; if (job && job.type !== 'work') job = null; btnAuto.textContent = '자동 순회 시작'; }
+  if (msg) statusEl.textContent = msg;
+}
+function attachNearest() {
+  const p = bodyPose().pos;
+  const cand = [['floor', p.y, p.x, THREE.MathUtils.clamp(p.z, -1.0, 1.0)], ['shell', p.z + HW, p.x, THREE.MathUtils.clamp(p.y, 0.75, TANK.H - 0.75)], ['inner', HW - p.z, p.x, THREE.MathUtils.clamp(p.y, 0.75, TANK.H - 0.75)]];
+  cand.sort((a, b) => a[1] - b[1]);
+  const [surf, , u, v] = cand[0];
+  st.mode = 'attached'; transit = null;
+  const from = { pos: p, q: bodyPose().q };
+  st.surf = surf; st.u = THREE.MathUtils.clamp(u, 0.45, TANK.L - 0.45); st.v = v;
+  transit = { from, to: attachedPose(surf, st.u, st.v), ctrl: from.pos.clone().lerp(attachedPose(surf, st.u, st.v).pos, 0.5), t: 0, T: 1.2, surf, u: st.u, v: st.v };
+}
+btnAuto.onclick = () => setMode(mode === 'auto' ? 'manual' : 'auto', mode === 'auto' ? '정지' : '자동 순회 시작');
+document.getElementById('btnGrind').onclick = workHere;
+document.getElementById('btnClimb').onclick = climb;
+document.getElementById('btnAttach').onclick = () => { setMode('manual'); attachNearest(); };
+document.getElementById('speed').onchange = e => speedMul = +e.target.value;
+document.getElementById('btnReset').onclick = () => {
+  setMode('manual', '대기'); job = null; aimPt = null; transit = null; setTool('disc');
+  resetDefects();
+  Object.assign(st, { mode: 'attached', surf: 'floor', u: 1.4, v: 0 }); 
+  Object.assign(arm, REST); plantFeet(); placeTpCam();
+};
+function climb() {
+  if (transit || (job && job.type === 'work')) return;
+  if (mode === 'auto') setMode('manual', '수동 조작');
+  if (st.mode === 'free') { attachNearest(); return; }
+  if (st.surf === 'floor') {
+    const surf = st.v < 0 ? 'shell' : 'inner';
+    if (Math.abs(st.v) < 0.6) { statusEl.textContent = '벽 가까이(A/D)로 이동한 뒤 오르세요'; return; }
+    if (nearFrame(st.u) < 0.6) { statusEl.textContent = '웹 프레임에서 떨어진 곳에서 오르세요'; return; }
+    startTransit(surf, st.u, 0.75);
+  } else {
+    if (st.v > 1.2) { statusEl.textContent = '벽 아래쪽(A/D)으로 내려온 뒤 내려가세요'; return; }
+    startTransit('floor', st.u, st.surf === 'shell' ? -0.75 : 0.75);
+  }
+}
+function workHere() {   // B1..B5 on what the camera is looking at
+  if (job && job.type === 'work') return;
+  if (st.mode !== 'attached' || transit) { statusEl.textContent = '면에 붙은 상태에서만 작업합니다'; return; }
+  robot.updateMatrixWorld(true);
+  const cp = fpCam.getWorldPosition(V3(0, 0, 0)), fwd = fpCam.getWorldDirection(V3(0, 0, 0));
+  ray.set(cp, fwd); ray.far = 3;
+  const hit = ray.intersectObjects(structure, false)[0], aim = hit ? hit.point : cp.clone().addScaledVector(fwd, 0.5);
+  const ix = Math.floor(aim.x / 0.5), ds = [];
+  for (let i = ix - 1; i <= ix + 1; i++) for (const d of bucket.get(i) || []) if (!d.removed && d.c.distanceTo(aim) < 0.35) ds.push(d);
+  const save = { p: robot.position.clone(), q: robot.quaternion.clone() };
+  const js = spotJobs({ ds, aim, u: st.u, v: st.v }, st.surf);
+  robot.position.copy(save.p); robot.quaternion.copy(save.q); robot.updateMatrixWorld(true);
+  if (!js.length) { statusEl.textContent = '팔이 닿는 결함 없음'; return; }
+  queue.unshift(...js);
+}
+const keys = {};
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+  keys[e.code] = true;
+  if (e.code === 'KeyG') workHere();
+  if (e.code === 'KeyC') climb();
+  if (/^Arrow/.test(e.code)) e.preventDefault();
+});
+addEventListener('keyup', e => keys[e.code] = false);
+function manualDrive(dt) {
+  const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+  if ((f || s) && mode === 'auto') setMode('manual', '수동 조작');
+  if ((f || s) && st.mode === 'attached' && !transit) {
+    let u = st.u + f * 0.3 * dt, v = st.v + (st.surf === 'floor' ? s : -s) * 0.3 * dt;
+    if (st.surf === 'floor') {
+      v = THREE.MathUtils.clamp(v, -1.0, 1.0);
+      if (FRAMES.some(F => Math.abs(u - F) < 0.45) && Math.abs(v) > 0.3) u = st.u;          // only through the opening
+      u = THREE.MathUtils.clamp(u, 0.45, TANK.L - 0.45);
+    } else {
+      v = THREE.MathUtils.clamp(v, 0.75, TANK.H - 0.75);
+      const b = bayOf(st.u); u = THREE.MathUtils.clamp(u, b * 5 + 0.42, b * 5 + 4.58);         // web frames bound a wall bay
+    }
+    st.u = u; st.v = v;
+  }
+}
+
+// ═════════════════════════ detection overlay on the robot camera ═════════════════════════
+const ray = new THREE.Raycaster();
+function drawOverlay() {
+  const W = overlay.width, H = overlay.height, k = devicePixelRatio;
+  og.clearRect(0, 0, W, H);
+  const camPos = fpCam.getWorldPosition(V3(0, 0, 0)), counts = [0, 0, 0, 0, 0]; let seen = 0, rays = 0;
+  const act = job && job.type === 'work' && job.i !== undefined ? job : null, actSet = act ? new Set(act.ds) : null, cur = act ? act.ds[act.i] : null;
+  const scr = v => { const q = v.clone().project(fpCam); return q.z > 1 || q.z < -1 ? null : [(q.x + 1) / 2 * W, (1 - q.y) / 2 * H]; };
+  og.font = `${11 * k}px "Malgun Gothic", sans-serif`;
+  const ix = Math.floor(camPos.x / 0.5);
+  for (let i = ix - 3; i <= ix + 3; i++) for (const d of bucket.get(i) || []) {
+    if (d.removed) continue;
+    const toCam = camPos.clone().sub(d.c), dist = toCam.length();
+    if (dist > 1.6 || toCam.dot(d.n) <= 0) continue;
+    const pts = (d.poly || d.corners).map(scr);
+    if (pts.some(p => !p)) continue;
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    if (x1 < 0 || y1 < 0 || x0 > W || y0 > H) continue;
+    if (dist > 0.35 && rays < 300) {   // hidden behind a T web or frame?
+      rays++; ray.set(camPos, toCam.clone().negate().normalize()); ray.far = dist - 0.03;
+      if (ray.intersectObjects(occluders, false).length) continue;
+    }
+    const cl = CLS[d.cls], mine = actSet && actSet.has(d), now = d === cur;
+    counts[d.cls]++; seen++;
+    og.strokeStyle = now ? '#ffe066' : mine ? '#fff3b0' : cl.color;
+    og.lineWidth = (now ? 3 : d.cls === 2 ? 1 : 1.6) * k;
+    og.beginPath(); pts.forEach((p, j) => j ? og.lineTo(p[0], p[1]) : og.moveTo(p[0], p[1])); og.closePath();
+    if (d.cls >= 3) { og.fillStyle = cl.color + '22'; og.fill(); }
+    og.stroke();
+    if ((x1 - x0 > 40 * k && d.cls !== 3) || now) {
+      const t = `${cl.name} ${d.conf.toFixed(2)}`, tw = og.measureText(t).width + 6 * k;
+      og.fillStyle = now ? '#ffe066' : cl.color; og.fillRect(x0, y0 - 15 * k, tw, 15 * k);
+      og.fillStyle = '#0b0e13'; og.fillText(t, x0 + 3 * k, y0 - 4 * k);
+    }
+  }
+  // remaining tool path of the current step
+  if (act) {
+    const rest = act.ds.slice(act.i).map(d => scr(d.c)).filter(Boolean);
+    og.setLineDash([6 * k, 5 * k]); og.strokeStyle = 'rgba(255,224,102,.85)'; og.lineWidth = 1.5 * k;
+    og.beginPath(); rest.forEach((p, j) => j ? og.lineTo(p[0], p[1]) : og.moveTo(p[0], p[1])); og.stroke(); og.setLineDash([]);
+    const t = `${act.step.code} ${act.step.ko} · ${act.step.toolKo} · ${act.step.pathKo}`;
+    og.font = `bold ${13 * k}px "Malgun Gothic", sans-serif`;
+    const tw = og.measureText(t).width + 16 * k;
+    og.fillStyle = 'rgba(10,14,20,.8)'; og.fillRect(W - tw - 10 * k, 10 * k, tw, 24 * k);
+    og.fillStyle = '#ffe066'; og.fillText(t, W - tw - 2 * k, 27 * k);
+  }
+  og.strokeStyle = 'rgba(255,255,255,.5)'; og.lineWidth = k;
+  og.beginPath(); og.moveTo(W / 2 - 12 * k, H / 2); og.lineTo(W / 2 + 12 * k, H / 2); og.moveTo(W / 2, H / 2 - 12 * k); og.lineTo(W / 2, H / 2 + 12 * k); og.stroke();
+  let lx = 10 * k; const ly = H - 12 * k; og.font = `${12 * k}px "Malgun Gothic", sans-serif`;
+  CLS.forEach((c, i) => {
+    const t = `${c.ko} ${counts[i]}`;
+    og.fillStyle = 'rgba(10,14,20,.75)'; og.fillRect(lx - 4 * k, ly - 14 * k, og.measureText(t).width + 22 * k, 19 * k);
+    og.fillStyle = c.color; og.fillRect(lx, ly - 8 * k, 9 * k, 9 * k);
+    og.fillStyle = '#e6e9ee'; og.fillText(t, lx + 14 * k, ly); lx += og.measureText(t).width + 34 * k;
+  });
+  document.getElementById('seen').textContent = seen;
+}
+
+// ═════════════════════════ main loop ═════════════════════════
+const clock = new THREE.Clock();
+let lastSurf = null, lastPos = null;
+const fpInfo = document.getElementById('fpInfo');
+function tick() {
+  requestAnimationFrame(tick);
+  const rdt = Math.min(clock.getDelta(), 0.05), dt = rdt * speedMul;
+  manualDrive(rdt);
+  stepJobs(dt);
+
+  const pose = bodyPose();
+  robot.position.copy(pose.pos); robot.quaternion.copy(pose.q); robot.updateMatrixWorld();
+  updateLegs(dt, pose);
+
+  // camera: looks along the work surface normal — into the plate being ground, otherwise into the plate the feet hold
+  {
+    const kk = 1 - Math.exp(-3 * rdt);
+    const dirW = job && job.type === 'work' ? job.n.clone().negate() : V3(0, -1, 0).applyQuaternion(robot.quaternion);
+    const dl = dirW.applyQuaternion(robot.quaternion.clone().invert()), h = Math.hypot(dl.x, dl.z);
+    if (h > 0.05) cam.pan += angDiff(cam.pan, Math.atan2(-dl.z, dl.x)) * kk; else cam.pan += (0 - cam.pan) * kk;
+    cam.tilt += (Math.atan2(dl.y, h) - cam.tilt) * kk;
+    camPan.rotation.y = cam.pan; camTilt.rotation.z = cam.tilt;
+  }
+
+  // arm
+  let want = REST;
+  if (job && job.type === 'work' && job.target) want = solveArm(job.target, job.n);
+  const ka = Math.min(1, 6 * dt);
+  arm.yaw += angDiff(arm.yaw, want.yaw) * ka; arm.a1 += (want.a1 - arm.a1) * ka; arm.e += (want.e - arm.e) * ka; arm.w += angDiff(arm.w, want.w) * ka;
+  applyArm();
+  const contact = job && job.type === 'work' && job.contact;
+  disc.rotation.x += contact ? 1.5 : 0; brush.rotation.x += contact ? 1.2 : 0;
+  needle.position.x = ARM.TOOL - 0.04 + (contact && toolName === 'needle' ? Math.sin(performance.now() / 12) * 0.006 : 0);
+  sparkLight.intensity += ((contact ? 1.0 : 0) - sparkLight.intensity) * Math.min(1, 8 * rdt);
+  if (contact && toolName !== 'needle') emitSparks(tip.getWorldPosition(V3(0, 0, 0)), job.n, Math.ceil((toolName === 'brush' ? 2 : 4) * Math.min(2, speedMul / 2)));
+  updateSparks(rdt);
+
+  // follow camera, kept inside the tank
+  const surfKey = st.mode === 'attached' ? st.surf : st.mode;
+  if (surfKey !== lastSurf && st.mode !== 'transit') { lastSurf = surfKey; placeTpCam(); }   // re-frame after moving to another surface
+  else if (lastPos) { const dlt = pose.pos.clone().sub(lastPos); tpCam.position.add(dlt); controls.target.add(dlt); }
+  lastPos = pose.pos.clone();
+  controls.update(); clampIn(tpCam.position);
+
+  // 3rd person: structure between camera and robot turns see-through for this view only
+  const toR = pose.pos.clone().sub(tpCam.position);
+  ray.set(tpCam.position, toR.clone().normalize()); ray.far = toR.length() - 0.25;
+  const ghosts = [...new Set(ray.intersectObjects(structure, false).map(h => h.object))];
+  const hidBeads = [];
+  for (const m of ghosts) {
+    m.userData.mat = m.material; m.material = ghostMat;
+    const box = m.userData.box || (m.userData.box = new THREE.Box3().setFromObject(m).expandByScalar(0.02));
+    for (const b of beads) if (b.visible && box.containsPoint(b.position)) { b.visible = false; hidBeads.push(b); }
+  }
+  tpR.render(scene, tpCam);
+  for (const m of ghosts) m.material = m.userData.mat;
+  for (const b of hidBeads) b.visible = true;
+  // robot camera zooms in while working so the defect fills the view
+  let wantFov = 72;
+  if (job && job.type === 'work') {   // zoom in as far as the work spot stays well inside the frame
+    const cp = fpCam.getWorldPosition(V3(0, 0, 0)), fwd = fpCam.getWorldDirection(V3(0, 0, 0));
+    const a = Math.max(...[job.aim, ...job.ds.slice(0, 40).map(d => d.c)].map(p => fwd.angleTo(p.clone().sub(cp))));
+    wantFov = THREE.MathUtils.clamp(2 * deg(Math.atan(Math.tan(Math.min(a, 1.2)) / 0.8)), 40, 72);
+  }
+  if (Math.abs(fpCam.fov - wantFov) > 0.05) { fpCam.fov += (wantFov - fpCam.fov) * Math.min(1, 3 * rdt); fpCam.updateProjectionMatrix(); }
+  fpR.render(scene, fpCam);
+
+  drawOverlay(); syncSliders();
+  document.getElementById('remain').textContent = `${bayLeft} / ${bayTotal}`;
+  stepEl.textContent = job && job.type === 'work' ? `${job.step.code} ${job.step.toolKo} · ${job.step.pathKo}` : '-';
+  document.getElementById('surfName').textContent = transit ? '이동 중 (면 전환)' : st.mode === 'free' ? '자유 이동 (부착 안 됨)' : SURF[st.surf].ko;
+  document.getElementById('mag').textContent = `${legs.filter(l => l.on).length} / 4 붙음`;
+  fpInfo.textContent = `x ${pose.pos.x.toFixed(2)} · y ${pose.pos.y.toFixed(2)} · z ${pose.pos.z.toFixed(2)}`;
+  if (!job && !queue.length && !transit && mode === 'manual' && /^B\d|이동 중|가는 중/.test(statusEl.textContent)) { statusEl.textContent = '대기'; setTool('disc'); }
+}
+resize(); scene.updateMatrixWorld(true); plantFeet(); placeTpCam(); applyArm(); tick();
+</script>
+</body>
+</html>
