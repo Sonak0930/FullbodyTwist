@@ -1,0 +1,6 @@
+path: .
+train: images
+val: images
+
+nc: 5
+names: ['excess_weld', 'slag', 'spatter', 'damaged_primer', 'rust']
