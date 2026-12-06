@@ -46,12 +46,22 @@
     const dew = dewPoint(p.tAir, p.rh);                       // 가열·제습 시 공기 이슬점은 단순화해서 원래 값 유지하되
     const dewEff = dewPoint(p.tAir, rh);                      // 제습 시에는 낮아진 습도로 다시 계산
     const margin = tSteel - dewEff;
-    const rhOk = rh <= RH_MAX;
+    // 도료 선택 시(opt.paint, paints.js): 시트 RH·최소/최대 온도를 추가한다. RH는 PSPC 85%와 시트 값 중 낮은 값.
+    const paint = opt.paint || null;
+    const rhMax = paint ? Math.min(RH_MAX, paint.rhMax) : RH_MAX;
+    const tLow = Math.min(p.tAir, tSteel), tHigh = Math.max(p.tAir, tSteel);   // 공기·강판 중 불리한 쪽(가정)
+    const tMinOk = !paint || tLow >= paint.tMin;
+    const tMaxOk = !paint || paint.tMax == null || tHigh <= paint.tMax;
+    const rhOk = rh <= rhMax;
     const dewOk = margin >= DEW_MARGIN;
     const reasons = [];
-    if (!rhOk) reasons.push({ rule: 'RH', text: `상대습도 ${rh.toFixed(1)}% > ${RH_MAX}%`, src: 'PSPC Table 1 · 4.2 .1' });
+    if (!rhOk) reasons.push({ rule: 'RH', text: `상대습도 ${rh.toFixed(1)}% > ${rhMax}%`, src: paint ? `PSPC Table 1 · 4.2 .1 / ${paint.sheet}` : 'PSPC Table 1 · 4.2 .1' });
     if (!dewOk) reasons.push({ rule: 'DEW', text: `강판 ${tSteel.toFixed(1)}℃ − 이슬점 ${dewEff.toFixed(1)}℃ = ${margin.toFixed(1)}℃ < ${DEW_MARGIN}℃`, src: 'PSPC Table 1 · 4.2 .2' });
-    return { ok: rhOk && dewOk, rhOk, dewOk, rh, tSteel, dew: dewEff, dewRaw: dew, margin, reasons };
+    if (!tMinOk) reasons.push({ rule: 'TMIN', text: `온도 ${tLow.toFixed(1)}℃ < 최소 ${paint.tMin}℃`, src: `제품 시트 ${paint.sheet}` });
+    if (!tMaxOk) reasons.push({ rule: 'TMAX', text: `온도 ${tHigh.toFixed(1)}℃ > 최대 ${paint.tMax}℃`, src: `제품 시트 ${paint.sheet}` });
+    // 시방서 일반 지침(5℃ 이상 권고)은 경고만 한다(판정에는 쓰지 않음).
+    const warn5 = !!paint && tLow < 5 && tMinOk;
+    return { ok: rhOk && dewOk && tMinOk && tMaxOk, rhOk, dewOk, tMinOk, tMaxOk, rhMax, warn5, rh, tSteel, dew: dewEff, dewRaw: dew, margin, reasons };
   }
 
   const api = { RH_MAX, DEW_MARGIN, SCENARIOS, dewPoint, series, judge };

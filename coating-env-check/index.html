@@ -46,6 +46,7 @@
         <button id="play">▶ 재생</button>
         <label>속도</label><select id="spd"><option value="1">1×</option><option value="4" selected>4×</option><option value="12">12×</option></select>
       </div>
+      <div class="row"><label>도료</label><select id="pt" style="flex:1"></select></div>
       <div class="row"><label>시각</label><input id="t" type="range" min="0" max="95" value="0" style="flex:1"><b id="clock"></b></div>
       <canvas id="cv" width="900" height="300"></canvas>
       <div class="legend"><span><i style="background:var(--air)"></i>공기 온도</span><span><i style="background:var(--steel)"></i>강판 표면 온도</span><span><i style="background:var(--dew)"></i>이슬점(계산)</span><span style="color:var(--ok)">▮ 도장 가능 구간</span><span style="color:var(--ng)">▮ 불가 구간</span></div>
@@ -62,6 +63,14 @@
       <h2>판정</h2>
       <div id="verdict"></div>
       <div id="why" class="note" style="margin-top:4px"></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2>선택 도료 시공 정보 <span class="badge">제품 시트 2023-01</span></h2>
+      <div id="paintinfo"></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2>도료별 하루 도장 가능 시간 (현재 시나리오·조치)</h2>
+      <div id="cmp"></div>
     </div>
     <div class="card" style="margin-top:14px">
       <h2>현재 값</h2>
@@ -82,19 +91,25 @@
       <div class="note">
         · 온도·습도 곡선과 강판 온도 지연(시정수 3 h)은 모두 가정값이며 표준 근거가 없습니다.<br>
         · 이슬점 계산식(Magnus)은 일반 공식이고 PSPC·ABS 원문에는 계산식이 없습니다.<br>
+        · 도료 조건은 CMP Chugoku 제품 시트(2023-01) 값이며, 온도 조건은 공기·강판 중 불리한 쪽을 쓰는 가정입니다. 재도장·가사시간은 현재 온도 일정 가정의 보간값입니다.<br>
         · 영상으로 결로를 보는 기능은 포함하지 않습니다.
       </div>
     </div>
   </aside>
 </main>
 <script src="env_logic.js"></script>
+<script src="paints.js"></script>
 <script>
-const E = EnvLogic, $ = id => document.getElementById(id);
-const sel = $('sc');
+const E = EnvLogic, P = Paints, $ = id => document.getElementById(id);
+const sel = $('sc'), psel = $('pt');
+psel.add(new Option('PSPC 공통 조건만 (도료 미선택)', ''));
+for (const k in P.PAINTS) psel.add(new Option((P.PAINTS[k].kind.startsWith('숍') ? '[숍프라이머] ' : '[탱크] ') + P.PAINTS[k].name, k));
+const curPaint = () => P.PAINTS[psel.value] || null;
 for (const k in E.SCENARIOS) sel.add(new Option(E.SCENARIOS[k].name, k));
 let data = [], idx = 0, timer = null;
 
-const opt = () => ({ heat: +$('heat').value, dehum: +$('dehum').value });
+const opt = () => ({ heat: +$('heat').value, dehum: +$('dehum').value, paint: curPaint() });
+const fmtH = h => h == null ? '표에 없음' : h < 1 ? Math.round(h * 60) + ' 분' : h >= 48 ? (h / 24).toFixed(0) + ' 일' : (+h.toFixed(1)) + ' 시간';
 const clock = h => String(Math.floor(h)).padStart(2,'0') + ':' + String(Math.round((h%1)*60)).padStart(2,'0');
 
 function load() { data = E.series(E.SCENARIOS[sel.value], 0.25); $('t').max = data.length - 1; idx = Math.min(idx, data.length-1); draw(); }
@@ -111,11 +126,38 @@ function draw() {
   $('vDew').textContent = j.dew.toFixed(1) + ' ℃';
   $('vSteel').textContent = j.tSteel.toFixed(1) + ' ℃';
   $('vMargin').textContent = j.margin.toFixed(1) + ' ℃';
-  $('rules').innerHTML = [
-    { ok: j.rhOk, t: `상대습도 ≤ ${E.RH_MAX}%`, s: `현재 ${j.rh.toFixed(1)}%`, src: 'IMO MSC.215(82) PSPC, Table 1 · 4.2 .1 / ABS 2017 Sec.8 3.3.4' },
-    { ok: j.dewOk, t: `강판 온도 ≥ 이슬점 + ${E.DEW_MARGIN}℃`, s: `현재 여유 ${j.margin.toFixed(1)}℃`, src: 'PSPC Table 1 · 4.2 .2 / ABS Sec.5 5.3 (결로 금지)' },
-  ].map(r => `<div class="rule"><div class="dot" style="background:${r.ok?'var(--ok)':'var(--ng)'}"></div><div><b>${r.t}</b> — ${r.ok?'충족':'미충족'}<small>${r.s}</small><small>${r.src}</small></div></div>`).join('');
+  const pt = curPaint();
+  const rules = [
+    { ok: j.rhOk, t: `상대습도 ≤ ${j.rhMax}%`, s: `현재 ${j.rh.toFixed(1)}%` + (pt && pt.rhPspcNote ? ` (시트 ${pt.rhMax}%, PSPC 85% 중 낮은 값 적용)` : ''), src: 'IMO MSC.215(82) PSPC, Table 1 · 4.2 .1 / ABS 2017 Sec.8 3.3.4' + (pt ? ` / 제품 시트 ${pt.sheet}` : '') },
+    { ok: j.dewOk, t: `강판 온도 ≥ 이슬점 + ${E.DEW_MARGIN}℃`, s: `현재 여유 ${j.margin.toFixed(1)}℃`, src: 'PSPC Table 1 · 4.2 .2 / ABS Sec.5 5.3 (결로 금지) / 시방서 p.16 일반 지침' },
+  ];
+  if (pt) {
+    const lo = Math.min(p.tAir, j.tSteel), hi = Math.max(p.tAir, j.tSteel);
+    rules.push({ ok: j.tMinOk, t: `온도 ≥ ${pt.tMin}℃` + (pt.tMinRec ? ` (추천 ${pt.tMinRec}℃)` : ''), s: `공기·강판 중 낮은 값 ${lo.toFixed(1)}℃` + (j.warn5 ? ' — 5℃ 미만: 시방서 일반 지침(5℃ 이상) 경고' : ''), src: `제품 시트 ${pt.sheet} (${pt.pages})` });
+    if (pt.tMax != null) rules.push({ ok: j.tMaxOk, t: `온도 ≤ ${pt.tMax}℃`, s: `공기·강판 중 높은 값 ${hi.toFixed(1)}℃`, src: `제품 시트 ${pt.sheet}` });
+  }
+  $('rules').innerHTML = rules.map(r => `<div class="rule"><div class="dot" style="background:${r.ok?'var(--ok)':'var(--ng)'}"></div><div><b>${r.t}</b> — ${r.ok?'충족':'미충족'}<small>${r.s}</small><small>${r.src}</small></div></div>`).join('');
+  info(p);
   plot();
+}
+
+function info(p) {
+  const pt = curPaint(), box = $('paintinfo');
+  if (!pt) { box.innerHTML = '<div class="note">도료를 고르면 시트의 시공 정보가 나옵니다.</div>'; return; }
+  const tt = Math.min(p.tAir, p.tSteel + (+$('heat').value));   // 불리한 쪽(낮은 온도) 기준 — 가정
+  const rmin = P.interp(pt.recoatMin, tt), rmax = P.interp(pt.recoatMax, tt), pot = P.interp(pt.potLife, tt);
+  const next = rmin == null ? null : (p.h + rmin);
+  const row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
+  box.innerHTML = '<table>' + [
+    row('구분', pt.kind), row('시트 / 쪽', `${pt.sheet} · ${pt.pages}`), row('추천 건도막 · 회수', `${pt.dft} · ${pt.coats}`),
+    row(`재도장 최소 (${tt.toFixed(1)}℃)`, fmtH(rmin)), row('재도장 최대', fmtH(rmax)), row('가사시간', fmtH(pot)),
+    row('다음 도장 가능 시각', next == null ? '표에 없음' : clock(next % 24) + (next >= 24 ? ' (다음 날)' : '') + ' 이후'),
+  ].join('') + '</table>' + `<div class="note">재도장·가사시간은 현재 온도가 계속된다고 가정하고 시트 온도별 표를 선형 보간한 값입니다.${pt.note ? '<br>' + pt.note : ''}</div>`;
+  const opts = opt(), tbl = Object.keys(P.PAINTS).map(k => {
+    const h = data.filter(q => E.judge(q, Object.assign({}, opts, { paint: P.PAINTS[k] })).ok).length * 0.25;
+    return `<tr><td>${P.PAINTS[k].name.split(' (')[0]}</td><td>${h.toFixed(1)} h</td></tr>`;
+  }).join('');
+  $('cmp').innerHTML = '<table>' + tbl + '</table>';
 }
 
 function plot() {
@@ -141,6 +183,7 @@ function plot() {
 
 $('t').oninput = e => { idx = +e.target.value; draw(); };
 sel.onchange = () => { idx = 0; load(); };
+psel.onchange = draw;
 $('heat').oninput = $('dehum').oninput = draw;
 $('play').onclick = () => {
   if (timer) { clearInterval(timer); timer = null; $('play').textContent = '▶ 재생'; return; }
