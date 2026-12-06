@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>도장 환경 판정 시뮬레이터</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#12161c; --panel:#1b212b; --line:#2c3441; --txt:#e6ebf2; --sub:#9aa6b5; --ok:#3ddc84; --ng:#ff6b5b; --air:#6cb6ff; --steel:#ffb454; --dew:#c792ea; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:14px/1.5 -apple-system,"Segoe UI","Malgun Gothic",sans-serif; }
+  header { padding:14px 20px; border-bottom:1px solid var(--line); }
+  header h1 { margin:0; font-size:17px; }
+  header .sub { color:var(--sub); font-size:12px; }
+  main { display:grid; grid-template-columns: 1fr 340px; gap:14px; padding:14px 20px; max-width:1200px; margin:0 auto; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px 14px; }
+  .card h2 { margin:0 0 8px; font-size:13px; color:var(--sub); font-weight:600; }
+  #verdict { font-size:22px; font-weight:700; }
+  #verdict.ok { color:var(--ok); } #verdict.ng { color:var(--ng); }
+  canvas { width:100%; height:300px; display:block; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  td { padding:4px 0; } td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+  .rule { display:flex; gap:8px; align-items:flex-start; padding:6px 0; border-top:1px solid var(--line); }
+  .dot { width:10px; height:10px; border-radius:50%; margin-top:5px; flex:none; }
+  .rule small { color:var(--sub); display:block; }
+  select, button, input[type=range] { font:inherit; }
+  select, button { background:#242c38; color:var(--txt); border:1px solid var(--line); border-radius:6px; padding:5px 10px; }
+  button { cursor:pointer; }
+  .row { display:flex; gap:10px; align-items:center; margin:6px 0; flex-wrap:wrap; }
+  .row label { color:var(--sub); }
+  .legend span { margin-right:14px; font-size:12px; color:var(--sub); } .legend i { display:inline-block; width:10px; height:3px; margin-right:5px; vertical-align:middle; }
+  .note { color:var(--sub); font-size:12px; }
+  .badge { font-size:11px; padding:1px 6px; border-radius:4px; background:#2c3441; color:var(--sub); margin-left:4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>도장 환경 판정 시뮬레이터 <span class="badge">보호도장 작업 흐름 ③ 도장 · D0</span></h1>
+  <div class="sub">시간에 따라 변하는 값(시뮬레이션)으로 "지금 도장해도 되는가"와 그 근거를 보여 줍니다. 실측 센서는 연결되어 있지 않습니다.</div>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <div class="row">
+        <label>시나리오</label><select id="sc"></select>
+        <button id="play">▶ 재생</button>
+        <label>속도</label><select id="spd"><option value="1">1×</option><option value="4" selected>4×</option><option value="12">12×</option></select>
+      </div>
+      <div class="row"><label>시각</label><input id="t" type="range" min="0" max="95" value="0" style="flex:1"><b id="clock"></b></div>
+      <canvas id="cv" width="900" height="300"></canvas>
+      <div class="legend"><span><i style="background:var(--air)"></i>공기 온도</span><span><i style="background:var(--steel)"></i>강판 표면 온도</span><span><i style="background:var(--dew)"></i>이슬점(계산)</span><span style="color:var(--ok)">▮ 도장 가능 구간</span><span style="color:var(--ng)">▮ 불가 구간</span></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2>불가일 때 대기 중 조치 <span class="badge">우리 설계 가정</span></h2>
+      <div class="row"><label>강판 가열 +<b id="hv">0</b>℃</label><input id="heat" type="range" min="0" max="10" value="0"></div>
+      <div class="row"><label>제습 −<b id="dv">0</b>%p</label><input id="dehum" type="range" min="0" max="30" value="0"></div>
+      <div class="note">제습·가열은 흐름도의 "D0a 작업 대기 · 제습/가열" 분기를 모사한 것입니다. PSPC 원문에는 이 조치의 규정이 없고(조건 충족 전 도장 금지만 규정), 효과 크기는 임의 가정입니다.</div>
+    </div>
+  </section>
+  <aside>
+    <div class="card">
+      <h2>판정</h2>
+      <div id="verdict"></div>
+      <div id="why" class="note" style="margin-top:4px"></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2>현재 값</h2>
+      <table>
+        <tr><td>공기 온도</td><td id="vAir"></td></tr>
+        <tr><td>상대습도</td><td id="vRh"></td></tr>
+        <tr><td>이슬점 (Magnus 식)</td><td id="vDew"></td></tr>
+        <tr><td>강판 표면 온도</td><td id="vSteel"></td></tr>
+        <tr><td>강판 − 이슬점</td><td id="vMargin"></td></tr>
+      </table>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2>판정 근거</h2>
+      <div id="rules"></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2>이 시뮬레이션의 한계</h2>
+      <div class="note">
+        · 온도·습도 곡선과 강판 온도 지연(시정수 3 h)은 모두 가정값이며 표준 근거가 없습니다.<br>
+        · 이슬점 계산식(Magnus)은 일반 공식이고 PSPC·ABS 원문에는 계산식이 없습니다.<br>
+        · 영상으로 결로를 보는 기능은 포함하지 않습니다.
+      </div>
+    </div>
+  </aside>
+</main>
+<script src="env_logic.js"></script>
+<script>
+const E = EnvLogic, $ = id => document.getElementById(id);
+const sel = $('sc');
+for (const k in E.SCENARIOS) sel.add(new Option(E.SCENARIOS[k].name, k));
+let data = [], idx = 0, timer = null;
+
+const opt = () => ({ heat: +$('heat').value, dehum: +$('dehum').value });
+const clock = h => String(Math.floor(h)).padStart(2,'0') + ':' + String(Math.round((h%1)*60)).padStart(2,'0');
+
+function load() { data = E.series(E.SCENARIOS[sel.value], 0.25); $('t').max = data.length - 1; idx = Math.min(idx, data.length-1); draw(); }
+
+function draw() {
+  const p = data[idx], j = E.judge(p, opt());
+  $('t').value = idx; $('clock').textContent = clock(p.h);
+  $('hv').textContent = $('heat').value; $('dv').textContent = $('dehum').value;
+  const v = $('verdict'); v.className = j.ok ? 'ok' : 'ng';
+  v.textContent = j.ok ? '도장 가능' : '도장 불가 — 대기';
+  $('why').textContent = j.ok ? '두 조건을 모두 만족합니다.' : j.reasons.map(r => r.text).join(' / ');
+  $('vAir').textContent = p.tAir.toFixed(1) + ' ℃';
+  $('vRh').textContent = j.rh.toFixed(1) + ' %';
+  $('vDew').textContent = j.dew.toFixed(1) + ' ℃';
+  $('vSteel').textContent = j.tSteel.toFixed(1) + ' ℃';
+  $('vMargin').textContent = j.margin.toFixed(1) + ' ℃';
+  $('rules').innerHTML = [
+    { ok: j.rhOk, t: `상대습도 ≤ ${E.RH_MAX}%`, s: `현재 ${j.rh.toFixed(1)}%`, src: 'IMO MSC.215(82) PSPC, Table 1 · 4.2 .1 / ABS 2017 Sec.8 3.3.4' },
+    { ok: j.dewOk, t: `강판 온도 ≥ 이슬점 + ${E.DEW_MARGIN}℃`, s: `현재 여유 ${j.margin.toFixed(1)}℃`, src: 'PSPC Table 1 · 4.2 .2 / ABS Sec.5 5.3 (결로 금지)' },
+  ].map(r => `<div class="rule"><div class="dot" style="background:${r.ok?'var(--ok)':'var(--ng)'}"></div><div><b>${r.t}</b> — ${r.ok?'충족':'미충족'}<small>${r.s}</small><small>${r.src}</small></div></div>`).join('');
+  plot();
+}
+
+function plot() {
+  const cv = $('cv'), g = cv.getContext('2d'), W = cv.width, H = cv.height, L = 40, R = 10, T = 10, B = 24;
+  g.clearRect(0,0,W,H);
+  const opts = opt(), js = data.map(p => E.judge(p, opts));
+  const all = js.flatMap((j,i) => [data[i].tAir, j.tSteel, j.dew]);
+  const lo = Math.floor(Math.min(...all) - 1), hi = Math.ceil(Math.max(...all) + 1);
+  const X = i => L + (W - L - R) * i / (data.length - 1), Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  // 가능/불가 구간 배경
+  js.forEach((j,i) => { if (i === data.length-1) return; g.fillStyle = j.ok ? 'rgba(61,220,132,.13)' : 'rgba(255,107,91,.13)'; g.fillRect(X(i), T, X(i+1)-X(i)+1, H-T-B); });
+  // 격자·축
+  g.strokeStyle = '#2c3441'; g.fillStyle = '#9aa6b5'; g.font = '11px sans-serif'; g.lineWidth = 1;
+  for (let v = lo; v <= hi; v += Math.max(1, Math.round((hi-lo)/5))) { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W-R, Y(v)); g.stroke(); g.fillText(v + '℃', 4, Y(v)+4); }
+  for (let h = 0; h <= 24; h += 4) { const x = L + (W-L-R) * h / 24; g.fillText(String(h).padStart(2,'0') + 'h', x-10, H-6); }
+  const line = (f, c) => { g.strokeStyle = c; g.lineWidth = 2; g.beginPath(); data.forEach((p,i) => i ? g.lineTo(X(i), Y(f(p,i))) : g.moveTo(X(i), Y(f(p,i)))); g.stroke(); };
+  line(p => p.tAir, '#6cb6ff'); line((p,i) => js[i].tSteel, '#ffb454'); line((p,i) => js[i].dew, '#c792ea');
+  // 현재 시각
+  g.strokeStyle = '#e6ebf2'; g.lineWidth = 1; g.setLineDash([4,3]); g.beginPath(); g.moveTo(X(idx), T); g.lineTo(X(idx), H-B); g.stroke(); g.setLineDash([]);
+  const okH = js.filter(j => j.ok).length * 0.25;
+  g.fillStyle = '#e6ebf2'; g.fillText(`가능 시간 ${okH.toFixed(1)} h / 24 h`, W-170, T+14);
+}
+
+$('t').oninput = e => { idx = +e.target.value; draw(); };
+sel.onchange = () => { idx = 0; load(); };
+$('heat').oninput = $('dehum').oninput = draw;
+$('play').onclick = () => {
+  if (timer) { clearInterval(timer); timer = null; $('play').textContent = '▶ 재생'; return; }
+  $('play').textContent = '⏸ 정지';
+  timer = setInterval(() => { idx = (idx + 1) % data.length; draw(); }, 600 / +$('spd').value);
+};
+$('spd').onchange = () => { if (timer) { $('play').onclick(); $('play').onclick(); } };
+load();
+</script>
+</body>
+</html>
