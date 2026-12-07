@@ -17,6 +17,7 @@
   .tag { position: absolute; left: 10px; top: 8px; padding: 3px 9px; border-radius: 4px; background: rgba(10,14,20,.78); font-size: 13px; font-weight: 700; pointer-events: none; }
   .tag small { font-weight: 400; color: #9aa6b5; margin-left: 6px; }
   #overlay { position: absolute; inset: 0; pointer-events: none; }
+  .panoBtn { position: absolute; right: 10px; bottom: 34px; min-height: 28px; font-size: 12px; background: rgba(10,14,20,.8); }
   #panel { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 10px 16px 12px; border-top: 1px solid #222a35; background: #131820; }
   fieldset { border: 1px solid #263040; border-radius: 6px; margin: 0; padding: 6px 10px 8px; }
   legend { color: #9aa6b5; font-size: 12px; padding: 0 4px; }
@@ -45,12 +46,12 @@
 
 <div id="views">
   <div class="pane" id="tpPane"><div class="tag">3인칭 뷰<small>드래그 회전 · 휠 확대 · 우클릭 이동</small></div></div>
-  <div class="pane" id="fpPane"><canvas id="overlay"></canvas><div class="tag">로봇 카메라 (1인칭)<small id="fpInfo"></small></div></div>
+  <div class="pane" id="fpPane"><canvas id="overlay"></canvas><div class="tag">로봇 360 카메라 (몸통 아래)<small id="fpInfo"></small></div><button id="btnPano" class="panoBtn">360 펼쳐 보기</button></div>
 </div>
 
 <div id="panel">
   <fieldset>
-    <legend>로봇 베이스 6자유도 (슬라이더를 움직이면 자유 이동 모드) · 카메라는 작업면 법선 방향 고정</legend>
+    <legend>로봇 베이스 6자유도 (슬라이더를 움직이면 자유 이동 모드) · 카메라는 몸통 아래 360 카메라 (작업 위치를 잘라 보여줌)</legend>
     <div class="sliders" id="sliders"></div>
   </fieldset>
   <fieldset>
@@ -113,7 +114,7 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x05070a);
-scene.fog = new THREE.Fog(0x05070a, 7, 18);
+scene.fog = new THREE.Fog(0x05070a, 2.5, 9);   // no light inside: what the lamps miss fades to black
 
 const texLoader = new THREE.TextureLoader();
 function tex(src, rx = 1, ry = 1, mirror = true) {
@@ -121,31 +122,24 @@ function tex(src, rx = 1, ry = 1, mirror = true) {
   t.wrapS = t.wrapT = mirror ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8;
   return t;
 }
-// Plate texture: a clean shop-primer patch (~0.31 m) cut from the generated textures, so the strips blend in.
-// Made seamless (blend with a half-shifted copy toward the edges) so it can repeat without the mirrored 'ink-blot' look.
-const plateTex = (() => {
-  const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
-  const img = new Image();
-  img.onload = () => {
-    const g = c.getContext('2d'), h = N / 2;
-    for (const [x, y] of [[-h, -h], [h, -h], [-h, h], [h, h]]) g.drawImage(img, x, y, N, N);   // shifted copy: seams in the middle
-    const m = document.createElement('canvas'); m.width = m.height = N; const mg = m.getContext('2d');
-    mg.drawImage(img, 0, 0, N, N); mg.globalCompositeOperation = 'destination-in';
-    const r = mg.createRadialGradient(h, h, N * 0.18, h, h, N * 0.5); r.addColorStop(0, '#000'); r.addColorStop(1, 'rgba(0,0,0,0)');
-    mg.fillStyle = r; mg.fillRect(0, 0, N, N);
-    g.drawImage(m, 0, 0);
-    g.fillStyle = `rgba(${PRIMER.rgb.join(',')},0.55)`; g.fillRect(0, 0, N, N);   // flatten: a repeating tile must not show its spots
-    t.needsUpdate = true;
-  };
-  img.src = PRIMER.img; return t;
-})();
-const mkPlate = (color) => new THREE.MeshStandardMaterial({ map: plateTex, color, roughness: 0.82, metalness: 0.25 });
+// Plate texture: a seamless 1.2 m sheet of clean shop primer assembled from the generated images (gen_tex_assets.py).
+// A world-space brightness wash on top (two scales of value noise) hides the 1.2 m repeat.
+const plateTex = tex(PRIMER.img, 1, 1, false);
+function macroShader(sh) {
+  sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  sh.fragmentShader = `varying vec3 vWP;
+float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float vn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+` + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb *= 0.9 + 0.13 * vn(vWP * 1.3) + 0.07 * vn(vWP * 4.1 + 7.0);');
+}
+const mkPlate = (color) => { const m = new THREE.MeshStandardMaterial({ map: plateTex, color, roughness: 0.82, metalness: 0.25 }); m.onBeforeCompile = macroShader; return m; };
 const plateMat = mkPlate(0xa4a4a4), memberMat = mkPlate(0x989898), floorMat = mkPlate(0xa0a0a0);
 plateTex.repeat.set(1, 1);
 
 const structure = [], occluders = [];
-const UVK = 3;   // plate texture repeats per metre (the texture window is ~0.34 m of steel)
+const UVK = 1 / PRIMER.size;   // plate texture repeats per metre
 // box between two corners; world-space UVs are faked by scaling each box's texture repeat with its size
 function slab(x0, x1, y0, y1, z0, z1, mat, occ = true) {
   const w = Math.abs(x1 - x0), h = Math.abs(y1 - y0), d = Math.abs(z1 - z0);
@@ -206,7 +200,7 @@ for (const F of FRAMES) {
   const hole = roundedRect(OPEN.hz, OPEN.y0, OPEN.y1, OPEN.r); sh.holes.push(hole);
   const g = new THREE.ExtrudeGeometry(sh, { depth: 0.014, bevelEnabled: false, curveSegments: 10 });
   const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * UVK, uv.getY(i) * UVK);
-  const m = new THREE.Mesh(g, webMat); m.rotation.y = Math.PI / 2; m.position.set(F + 0.007, 0, 0);
+  const m = new THREE.Mesh(g, webMat); m.rotation.y = Math.PI / 2; m.position.set(F - 0.007, 0, 0);   // plate F-0.007..F+0.007
   m.castShadow = m.receiveShadow = true; scene.add(m); structure.push(m); occluders.push(m);
   // face flat (flange) following the opening edge
   const pts = hole.getSpacedPoints(80), pos = [], idx = [];
@@ -284,7 +278,7 @@ function addDefect(strip, cls, sa, sb, ta, tb, poly) {
   const ix = Math.floor(d.c.x / 0.5); (bucket.get(ix) || bucket.set(ix, []).get(ix)).push(d);
   defects.push(d);
 }
-function addStrip(ti, P0, D3, N3, nrm, s0, s1, t0, t1, surf, fadeT0 = true) {
+function addStrip(ti, P0, D3, N3, nrm, s0, s1, t0, t1, surf, fadeT0 = true, fadeT1 = true) {
   const ax = TEXSET[ti].axis, d = [ax.dx, ax.dy], n = [-ax.dy, ax.dx];
   const world = (s, t) => P0.clone().addScaledVector(D3, s).addScaledVector(N3, t);
   const fs = Math.min(0.06, (s1 - s0) / 4), ft = Math.min(0.04, (t1 - t0) / 4);
@@ -294,7 +288,7 @@ function addStrip(ti, P0, D3, N3, nrm, s0, s1, t0, t1, surf, fadeT0 = true) {
     const p = world(S[i], TT[j]).addScaledVector(nrm, 0.0015);
     pos.push(p.x, p.y, p.z); nor.push(nrm.x, nrm.y, nrm.z);
     uv.push((ax.cx + S[i] * d[0] + TT[j] * n[0]) / IMW, 1 - (ax.cy + S[i] * d[1] + TT[j] * n[1]) / IMH);
-    fade.push((i === 0 || i === 3 ? 0 : 1) * (j === 3 || (j === 0 && fadeT0) ? 0 : 1));
+    fade.push((i === 0 || i === 3 ? 0 : 1) * ((j === 3 && fadeT1) || (j === 0 && fadeT0) ? 0 : 1));
   }
   const flip = new THREE.Vector3().crossVectors(D3, N3).dot(nrm) < 0;
   for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
@@ -334,28 +328,54 @@ function addStrip(ti, P0, D3, N3, nrm, s0, s1, t0, t1, surf, fadeT0 = true) {
   for (const [cls, sa, sb, ta, tb] of clus.values()) addDefect(strip, cls, sa, sb, ta, tb, null);
   return strip;
 }
-// fill [a0, a1] along one weld with consecutive tiles; place(a, s0) gives the frame that puts s = s0 at position a
-function stripsAlong(list, a0, a1, place, t0, t1, fadeT0 = true) {
+// fill [a0, a1] along one weld with consecutive tiles; place(a) gives the frame (P0 at position a, D3 along the weld,
+// N3 across it). pieces(axis) cuts each image across the weld: image t in [t0, t1] goes to world off + ns·t along N3,
+// which is how a bead in the image is put right against the member it joins.
+// Against repetition: never the same image twice in a row, a random part of each image, and half the tiles mirrored along the weld.
+let lastTi = -1;
+function stripsAlong(list, a0, a1, place, pieces) {
   let a = a0, guard = 0;
   while (a < a1 - 0.08 && guard++ < 60) {
-    const ti = list[Math.floor(rnd() * list.length)], f = fitT(TEXSET[ti].axis, t0, t1);
-    if (!f) continue;
-    const len = Math.min(f.hi - f.lo, 1.0, a1 - a), g = place(a, f.lo);
-    addStrip(ti, g.P0, g.D3, g.N3, g.nrm, f.lo, f.lo + len, f.t0, f.t1, g.surf, fadeT0);
+    const ti = list[Math.floor(rnd() * list.length)];
+    if (ti === lastTi && list.length > 1) continue;
+    const ax = TEXSET[ti].axis, pcs = pieces(ax);
+    const r = sRange(ax, Math.min(...pcs.map(q => q.t0)), Math.max(...pcs.map(q => q.t1)));
+    if (r[1] - r[0] < 0.3) continue;
+    lastTi = ti;
+    const len = Math.min(r[1] - r[0], 0.3 + rnd() * 0.7, a1 - a), lo = r[0] + rnd() * (r[1] - r[0] - len);
+    const mir = rnd() < 0.5, g = place(mir ? a + len : a), D3 = mir ? g.D3.clone().negate() : g.D3;
+    for (const q of pcs)       // mirrored: s runs backwards along the weld, so s = lo lands at a + len
+      addStrip(ti, g.P0.clone().addScaledVector(D3, -lo).addScaledVector(g.N3, q.off), D3, g.N3.clone().multiplyScalar(q.ns),
+        g.nrm, lo, lo + len, q.t0, q.t1, g.surf, q.f0 !== false, q.f1 !== false);
     a += len - 0.04;    // slight overlap, hidden by the fades
   }
 }
+const BEAD_R = 0.011;      // fillet bead centre from the member face it is laid against
+const LW = 0.006;          // half thickness of T-longitudinal webs and flat-bar stiffeners
+// T longitudinal: the image has both fillet beads; each half goes against its own face of the web
+const wallPieces = ax => {
+  const g = ax.beads[1], cut = g - LW - BEAD_R;     // each half ends at the web centre line, under the web
+  return [{ t0: -0.26, t1: -cut, off: cut, ns: 1, f1: false }, { t0: cut, t1: 0.26, off: -cut, ns: 1, f0: false }];
+};
+// web-frame stiffener: one bead in the image, a burn-through band on one side; use the clean side on both faces
+const webPieces = side => ax => {
+  const k = ax.burn ? -ax.burn : 1;
+  return [{ t0: k > 0 ? -0.008 : -0.22, t1: k > 0 ? 0.22 : 0.008, off: side * (LW + BEAD_R), ns: side * k, f0: k < 0, f1: k > 0 }];
+};
+// wall-to-deck corner: the image edge strip above the bead is the wall, cut it off and put the bead against the wall
+const deckPieces = ax => [{ t0: ax.bead - 0.008, t1: 0.45, off: BEAD_R - ax.bead, ns: 1, f0: false }];
+const buttPieces = ax => [{ t0: -0.14, t1: 0.14, off: 0, ns: 1 }];
 for (const sd of [-1, 1]) {                    // sd = -1 side shell, +1 inner hull
   const z = sd * HW, nrm = V3(0, 0, -sd), surf = sd < 0 ? 'shell' : 'inner';
   for (const y of LONGI.ys) for (let b = 0; b < 3; b++)          // T-longitudinal double fillets (image down = world down)
-    stripsAlong(KIND.wall, b * 5 + 0.02, b * 5 + 4.98, (a, s0) => ({ P0: V3(a - s0, y, z), D3: V3(1, 0, 0), N3: V3(0, -1, 0), nrm, surf }), -0.26, 0.26);
-  stripsAlong(KIND.erection, 0.02, TANK.H - 0.02, (a, s0) => ({ P0: V3(ERECTION_X, TANK.H - a + s0, z), D3: V3(0, -1, 0), N3: V3(1, 0, 0), nrm, surf }), -0.14, 0.14);
-  for (let b = 0; b < 3; b++)                                     // deck: wall-to-deck fillet on the image edge, band into the deck
-    stripsAlong(KIND.deck, b * 5 + 0.12, b * 5 + 4.88, (a, s0) => ({ P0: V3(a - s0, 0, z), D3: V3(1, 0, 0), N3: V3(0, 0, -sd), nrm: V3(0, 1, 0), surf: 'floor' }), 0.003, 0.45, false);
+    stripsAlong(KIND.wall, b * 5 + 0.02, b * 5 + 4.98, a => ({ P0: V3(a, y, z), D3: V3(1, 0, 0), N3: V3(0, -1, 0), nrm, surf }), wallPieces);
+  stripsAlong(KIND.erection, 0.02, TANK.H - 0.02, a => ({ P0: V3(ERECTION_X, TANK.H - a, z), D3: V3(0, -1, 0), N3: V3(1, 0, 0), nrm, surf }), buttPieces);
+  for (let b = 0; b < 3; b++)                                     // deck: wall-to-deck fillet, band into the deck
+    stripsAlong(KIND.deck, b * 5 + 0.12, b * 5 + 4.88, a => ({ P0: V3(a, 0, z), D3: V3(1, 0, 0), N3: V3(0, 0, -sd), nrm: V3(0, 1, 0), surf: 'floor' }), deckPieces);
 }
-stripsAlong(KIND.erection, -HW + 0.02, HW - 0.02, (a, s0) => ({ P0: V3(ERECTION_X, 0, a - s0), D3: V3(0, 0, 1), N3: V3(1, 0, 0), nrm: V3(0, 1, 0), surf: 'floor' }), -0.14, 0.14);
-for (const F of FRAMES) for (const side of [-1, 1]) for (const zs of [-1.08, 1.08])   // web frame faces: vertical stiffener fillets
-  stripsAlong(KIND.web, 0.02, TANK.H - 0.02, (a, s0) => ({ P0: V3(F + (side < 0 ? 0.007 : 0.021), TANK.H - a + s0, zs), D3: V3(0, -1, 0), N3: V3(0, 0, Math.sign(zs)), nrm: V3(side, 0, 0), surf: 'web' }), -0.28, 0.28);
+stripsAlong(KIND.erection, -HW + 0.02, HW - 0.02, a => ({ P0: V3(ERECTION_X, 0, a), D3: V3(0, 0, 1), N3: V3(1, 0, 0), nrm: V3(0, 1, 0), surf: 'floor' }), buttPieces);
+for (const F of FRAMES) for (const side of [-1, 1]) for (const zs of [-1.08, 1.08]) for (const fs of [-1, 1])   // both fillets of each web-frame stiffener
+  stripsAlong(KIND.web, 0.02, TANK.H - 0.02, a => ({ P0: V3(F + side * 0.007, TANK.H - a, zs), D3: V3(0, -1, 0), N3: V3(0, 0, 1), nrm: V3(side, 0, 0), surf: 'web' }), webPieces(fs));
 
 // processed spots: bare steel left by each tool, drawn as instanced quads over what was removed
 function patchTex(kind) {   // bare steel left by a tool: drawn, not photographed, so it reads clearly against the primer
@@ -398,8 +418,13 @@ function markDone(d) {
 function resetDefects() { for (const d of defects) d.removed = false; for (const P of Object.values(PATCH)) P.mesh.count = 0; bayLeft = bayTotal; }
 
 // lighting: a ballast tank has no fixed lights
-scene.add(new THREE.AmbientLight(0xffffff, 0.32));
-scene.add(new THREE.HemisphereLight(0xd7dee8, 0x3b3530, 0.3));
+scene.add(new THREE.AmbientLight(0xffffff, 0.04));
+scene.add(new THREE.HemisphereLight(0xd7dee8, 0x3b3530, 0.05));
+// 3rd-person view only (switched off for the robot camera): a shadow-casting inspection lamp near the viewer,
+// so the longitudinals, frames and openings throw shadows and read as structure
+const tpLamp = new THREE.PointLight(0xfff2e0, 0.45, 6, 1.6);
+tpLamp.castShadow = true; tpLamp.shadow.mapSize.set(1024, 1024); tpLamp.shadow.camera.near = 0.05; tpLamp.shadow.bias = -0.002;
+scene.add(tpLamp);
 const ghostMat = new THREE.MeshStandardMaterial({ color: 0x8a97a8, transparent: true, opacity: 0.14, depthWrite: false });
 
 // ═════════════════════════ magnetic-foot crawler (original design) ═════════════════════════
@@ -408,12 +433,17 @@ const dark = new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.55, 
 const shellM = new THREE.MeshStandardMaterial({ color: 0x8d949c, roughness: 0.45, metalness: 0.6 });
 const accent = new THREE.MeshStandardMaterial({ color: 0xf0a04b, roughness: 0.5, metalness: 0.2 });
 function part(geo, mat, parent, x, y, z) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; }
-part(new THREE.BoxGeometry(0.40, 0.10, 0.30), shellM, robot, 0, 0, 0);
-part(new THREE.BoxGeometry(0.22, 0.07, 0.20), dark, robot, -0.04, 0.085, 0);
-part(new THREE.BoxGeometry(0.30, 0.012, 0.31), accent, robot, 0, 0.056, 0);
-for (const z of [-0.07, 0.07]) part(new THREE.CylinderGeometry(0.035, 0.035, 0.08, 14), dark, robot, 0.08, 0.09, z);
+// body: an open frame like the shipyard walking welders — the tool reaches the plate through the middle,
+// between the legs, so the work point sits right under the arm and the push is shared by all four magnets
+for (const x of [-0.17, 0.17]) part(new THREE.BoxGeometry(0.06, 0.10, 0.36), shellM, robot, x, 0, 0);
+for (const z of [-0.15, 0.15]) {
+  part(new THREE.BoxGeometry(0.40, 0.10, 0.06), shellM, robot, 0, 0, z);
+  part(new THREE.BoxGeometry(0.40, 0.012, 0.062), accent, robot, 0, 0.056, z);
+}
+part(new THREE.BoxGeometry(0.08, 0.03, 0.36), shellM, robot, 0, -0.035, 0);           // cross beam under the middle: arm mount
+part(new THREE.BoxGeometry(0.10, 0.08, 0.26), dark, robot, -0.17, 0.09, 0);           // electronics / battery on the back bar
 // legs: hip yaw → thigh → shin → magnetic pad
-const LEG = { L1: 0.30, L2: 0.36, hips: [[0.17, 0.15], [0.17, -0.15], [-0.17, 0.15], [-0.17, -0.15]], reach: [0.36, 0.40] };
+const LEG = { L1: 0.48, L2: 0.58, hips: [[0.17, 0.15], [0.17, -0.15], [-0.17, 0.15], [-0.17, -0.15]], reach: [0.50, 0.54] };
 const legs = LEG.hips.map(([hx, hz]) => {
   const hip = new THREE.Group(); hip.position.set(hx, -0.01, hz); robot.add(hip);
   part(new THREE.CylinderGeometry(0.04, 0.04, 0.06, 14), dark, hip, 0, 0, 0);
@@ -429,25 +459,24 @@ const legs = LEG.hips.map(([hx, hz]) => {
   return { hip, thigh, knee, pad, ring, hx, hz, foot: new THREE.Vector3(), fn: V3(0, 1, 0), on: true, swing: null };
 });
 // camera pod (pan/tilt) + headlight
-const camPan = new THREE.Group(); camPan.position.set(0.23, -0.035, 0); robot.add(camPan);   // front-bottom: sees the work area ahead of the body
-const camTilt = new THREE.Group(); camPan.add(camTilt);
-part(new THREE.BoxGeometry(0.06, 0.06, 0.1), dark, camTilt, 0, 0, 0);
-part(new THREE.CylinderGeometry(0.02, 0.02, 0.02, 14), new THREE.MeshStandardMaterial({ color: 0x1060ff, emissive: 0x0a2a80 }), camTilt, 0.035, 0, 0).rotation.z = Math.PI / 2;
-const fpCam = new THREE.PerspectiveCamera(72, 16 / 9, 0.03, 30);
-fpCam.position.set(0.05, 0, 0); fpCam.rotation.y = -Math.PI / 2; camTilt.add(fpCam);
-const spot = new THREE.SpotLight(0xffffff, 0.55, 9, 0.8, 0.8, 1.2);
-spot.position.set(0.04, 0.03, 0); spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.camera.near = 0.05;
-camTilt.add(spot); const spotT = new THREE.Object3D(); spotT.position.set(3, 0, 0); camTilt.add(spotT); spot.target = spotT;
-// arm under the front of the body, holding a small grinder
-const ARM = { L1: 0.32, L2: 0.30, TOOL: 0.14, SH: -0.05 };
-const armBase = new THREE.Group(); armBase.position.set(0.10, -0.06, 0); robot.add(armBase);
+const fpCam = new THREE.PerspectiveCamera(72, 16 / 9, 0.06, 30);
+const spot = new THREE.SpotLight(0xffffff, 0.45, 9, 0.85, 0.9, 1.2);
+spot.castShadow = false;   // sits under the body: its shadows would only be the robot's own legs across the picture
+// arm under the body centre, holding a small grinder
+// SCARA arm under the body centre: a lift column comes down from the body, two links swing flat just above the plate.
+// The links only move parallel to the plate, inside the four feet, so they cannot sweep into a leg.
+// (armBase is turned over: its +y points at the plate)
+const ARM = { L1: 0.30, L2: 0.30, TOOL: 0.14, SH: 0.10, LIFT: 0.45 };
+const armBase = new THREE.Group(); armBase.position.set(0, -0.05, 0); armBase.rotation.x = Math.PI; robot.add(armBase);
+part(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 16), dark, armBase, 0, 0.025, 0);              // lift housing under the cross beam
 const armYaw = new THREE.Group(); armBase.add(armYaw);
-part(new THREE.CylinderGeometry(0.045, 0.05, 0.05, 14), dark, armYaw, 0, -0.025, 0);
+const liftCol = part(new THREE.CylinderGeometry(0.03, 0.03, 1, 12), shellM, armYaw, 0, 0.5, 0);   // telescoping column, scaled to the lift
 const shoulder = new THREE.Group(); shoulder.position.y = ARM.SH; armYaw.add(shoulder);
-part(new THREE.BoxGeometry(ARM.L1, 0.04, 0.04), shellM, shoulder, ARM.L1 / 2, 0, 0);
+part(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 14), dark, shoulder, 0, 0, 0);
+part(new THREE.BoxGeometry(ARM.L1, 0.035, 0.05), shellM, shoulder, ARM.L1 / 2, 0, 0);
 const elbow = new THREE.Group(); elbow.position.x = ARM.L1; shoulder.add(elbow);
-part(new THREE.SphereGeometry(0.03, 10, 8), dark, elbow, 0, 0, 0);
-part(new THREE.BoxGeometry(ARM.L2, 0.035, 0.035), shellM, elbow, ARM.L2 / 2, 0, 0);
+part(new THREE.CylinderGeometry(0.035, 0.035, 0.05, 12), dark, elbow, 0, 0, 0);
+part(new THREE.BoxGeometry(ARM.L2, 0.03, 0.045), shellM, elbow, ARM.L2 / 2, 0, 0);
 const wrist = new THREE.Group(); wrist.position.x = ARM.L2; elbow.add(wrist);
 part(new THREE.CylinderGeometry(0.03, 0.03, 0.09, 12), accent, wrist, 0.05, 0, 0).rotation.z = Math.PI / 2;
 const disc = part(new THREE.CylinderGeometry(0.05, 0.05, 0.01, 22), new THREE.MeshStandardMaterial({ color: 0x5b5f66, roughness: 0.4, metalness: 0.7 }), wrist, ARM.TOOL - 0.006, 0, 0);
@@ -460,24 +489,79 @@ let toolName = 'disc';
 function setTool(n) { toolName = n; disc.visible = n === 'disc'; needle.visible = n === 'needle'; brush.visible = n === 'brush'; }
 setTool('disc');
 const tip = new THREE.Object3D(); tip.position.x = ARM.TOOL; wrist.add(tip);
+// 360 camera hanging under the front bar (two back-to-back fisheye lenses), LED ring around it.
+// The robot-camera pane shows a steady view cut out of the 360 image, turned toward the work spot (virtual pan/tilt):
+// the camera itself never moves with the arm. "360 펼쳐 보기" shows the whole sphere.
+const cam360 = new THREE.Group(); cam360.position.set(0.17, -0.1, 0); robot.add(cam360);
+part(new THREE.CylinderGeometry(0.012, 0.012, 0.05, 10), dark, cam360, 0, 0.03, 0);
+part(new THREE.SphereGeometry(0.03, 18, 12), dark, cam360, 0, 0, 0);
+for (const z of [-1, 1]) part(new THREE.CylinderGeometry(0.018, 0.022, 0.008, 18), new THREE.MeshStandardMaterial({ color: 0x1060ff, emissive: 0x0a2a80 }), cam360, 0, 0, z * 0.028).rotation.x = Math.PI / 2;
+part(new THREE.TorusGeometry(0.045, 0.005, 6, 24), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.8 }), cam360, 0, 0.012, 0).rotation.x = Math.PI / 2;
+cam360.add(fpCam); cam360.add(spot);
+const spotT = new THREE.Object3D(); scene.add(spotT); spot.target = spotT;
+const camLook = V3(0, 0, 0); let camLookInit = false;
+// while the robot works at one spot the view is locked: direction and zoom are worked out once on arrival, from the spot
+// and the defects of every process step queued there (B1..B5), and kept until it walks on, so nothing drifts or zooms
+const lock = { key: null, aim: V3(0, 0, 0), fov: 72 };
+const cubeRT = new THREE.WebGLCubeRenderTarget(512), cubeCam = new THREE.CubeCamera(0.06, 30, cubeRT); scene.add(cubeCam);   // world-aligned, moved to the lens each frame
+const panoMat = new THREE.ShaderMaterial({
+  uniforms: { env: { value: cubeRT.texture }, rot: { value: new THREE.Matrix3() } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader: `uniform samplerCube env; uniform mat3 rot; varying vec2 vUv;
+    void main() {   // equirectangular: centre column = robot forward, bottom = the plate under the robot
+      float lon = (vUv.x - 0.5) * 6.2831853, lat = (vUv.y - 0.5) * 3.1415927;
+      vec3 d = rot * vec3(cos(lat) * cos(lon), sin(lat), -cos(lat) * sin(lon));
+      gl_FragColor = textureCube(env, d);
+    }`,
+  depthTest: false, depthWrite: false,
+});
+const panoScene = new THREE.Scene(), panoCam = new THREE.Camera();
+panoScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), panoMat));
+let pano = false;
 const sparkLight = new THREE.PointLight(0xffa040, 0, 2, 2); tip.add(sparkLight);
-const REST = { yaw: Math.PI, a1: -0.12, e: -2.95, w: 1.4 };
+const REST = { yaw: 0.2, a1: 0, e: 2.75, w: Math.PI / 2 };   // a1 = lift (m); column up, links folded under the body
 const arm = { ...REST };
-function applyArm() { armYaw.rotation.y = arm.yaw; shoulder.rotation.z = arm.a1; elbow.rotation.z = arm.e; wrist.rotation.z = arm.w; }
+function applyArm() {
+  const y = ARM.SH + arm.a1;
+  armYaw.rotation.y = arm.yaw; shoulder.position.y = y; liftCol.scale.y = y; liftCol.position.y = y / 2;
+  elbow.rotation.y = arm.e; wrist.rotation.z = arm.w;
+}
 const angDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
-// 2-link solve with the tool pointing into the plate (along -nPlate)
-function solveArm(T, nPlate) {
+let armCfg = 0;
+const segDist = (p1, q1, p2, q2) => {
+  const d1 = q1.clone().sub(p1), d2 = q2.clone().sub(p2), r = p1.clone().sub(p2);
+  const a = d1.dot(d1), e = d2.dot(d2), f = d2.dot(r), c = d1.dot(r), b = d1.dot(d2), den = a * e - b * b;
+  let s = den > 1e-9 ? THREE.MathUtils.clamp((b * f - c * e) / den, 0, 1) : 0, t = (b * s + f) / e;
+  if (t < 0) { t = 0; s = THREE.MathUtils.clamp(-c / a, 0, 1); } else if (t > 1) { t = 1; s = THREE.MathUtils.clamp((b - c) / a, 0, 1); }
+  return p1.clone().addScaledVector(d1, s).distanceTo(p2.clone().addScaledVector(d2, t));
+};
+function armPoints(c) {          // shoulder, elbow, wrist, tool tip in the arm-base frame
+  const y = ARM.SH + c.a1, dir = a => V3(Math.cos(a), 0, -Math.sin(a));
+  const S = V3(0, y, 0), E = S.clone().addScaledVector(dir(c.yaw), ARM.L1), Wr = E.clone().addScaledVector(dir(c.yaw + c.e), ARM.L2);
+  return [S, E, Wr, Wr.clone().add(V3(0, ARM.TOOL, 0))];
+}
+function armClear(c) {           // smallest gap between the links and a leg
+  const P = armPoints(c); let m = 9;
+  for (const l of legs) {
+    const L = [l.thigh, l.knee].map(o => armBase.worldToLocal(o.getWorldPosition(V3(0, 0, 0)))).concat([armBase.worldToLocal(l.foot.clone())]);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) m = Math.min(m, segDist(P[i], P[i + 1], L[j], L[j + 1]));
+  }
+  return m;
+}
+// SCARA solve: the lift sets the height, the two flat links reach the point; elbow left or right of the line to the
+// target, picked (with pick) for the larger gap to the legs and kept unless the other is clearly better
+function solveArm(T, nPlate, pick = false) {
   robot.updateMatrixWorld();
-  const W = T.clone().addScaledVector(nPlate, ARM.TOOL);
-  const p = armBase.worldToLocal(W.clone());
-  const yaw = Math.atan2(-p.z, p.x), r = Math.hypot(p.x, p.z), h = p.y - ARM.SH, d = Math.hypot(r, h);
-  const dc = THREE.MathUtils.clamp(d, 0.05, ARM.L1 + ARM.L2 - 1e-3);
-  const e = -Math.acos(THREE.MathUtils.clamp((dc * dc - ARM.L1 ** 2 - ARM.L2 ** 2) / (2 * ARM.L1 * ARM.L2), -1, 1));
-  const a1 = Math.atan2(h, r) - Math.atan2(ARM.L2 * Math.sin(e), ARM.L1 + ARM.L2 * Math.cos(e));
-  const q = armBase.getWorldQuaternion(new THREE.Quaternion()).invert();
-  const dl = nPlate.clone().negate().applyQuaternion(q);                     // tool direction in arm-base frame
-  const radial = dl.x * Math.cos(yaw) - dl.z * Math.sin(yaw);
-  return { yaw, a1, e, w: Math.atan2(dl.y, radial) - (a1 + e), reach: d <= ARM.L1 + ARM.L2 };
+  const p = armBase.worldToLocal(T.clone().addScaledVector(nPlate, ARM.TOOL));
+  const lift = p.y - ARM.SH, r = Math.hypot(p.x, p.z), th = Math.atan2(-p.z, p.x);
+  const rc = THREE.MathUtils.clamp(r, 0.02, ARM.L1 + ARM.L2 - 1e-3);
+  const ce = Math.acos(THREE.MathUtils.clamp((rc * rc - ARM.L1 ** 2 - ARM.L2 ** 2) / (2 * ARM.L1 * ARM.L2), -1, 1));
+  const reach = r <= ARM.L1 + ARM.L2 && lift >= -0.02 && lift <= ARM.LIFT;
+  const one = k => { const e = k ? -ce : ce; return { yaw: th - Math.atan2(ARM.L2 * Math.sin(e), ARM.L1 + ARM.L2 * Math.cos(e)), a1: THREE.MathUtils.clamp(lift, 0, ARM.LIFT), e, w: Math.PI / 2, reach, cfg: k }; };
+  if (!pick) return one(0);
+  const cs = [one(0), one(1)]; for (const c of cs) c.clear = armClear(c);
+  const cur = cs[armCfg], oth = cs[1 - armCfg], c = oth.clear > cur.clear + 0.05 || cur.clear < 0.06 && oth.clear > cur.clear ? oth : cur;
+  armCfg = c.cfg; return c;
 }
 
 // sparks
@@ -511,14 +595,12 @@ function updateSparks(dt) {
 // ═════════════════════════ surfaces the crawler attaches to ═════════════════════════
 // each: plane point from (u, v), its normal, body clearance (walls: above the T flanges), and the body orientation
 const SURF = {
-  floor: { ko: '아래 스트링거(바닥)', n: V3(0, 1, 0), at: (u, v) => V3(u, 0, v), clear: 0.32, q: new THREE.Quaternion() },
-  shell: { ko: '외판', n: V3(0, 0, 1), at: (u, v) => V3(u, v, -HW), clear: 0.56, q: new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), Math.PI / 2) },
-  inner: { ko: '내판', n: V3(0, 0, -1), at: (u, v) => V3(u, v, HW), clear: 0.56, q: new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), -Math.PI / 2) },
+  floor: { ko: '아래 스트링거(바닥)', n: V3(0, 1, 0), at: (u, v) => V3(u, 0, v), clear: 0.60, q: new THREE.Quaternion() },
+  shell: { ko: '외판', n: V3(0, 0, 1), at: (u, v) => V3(u, v, -HW), clear: 0.66, q: new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), Math.PI / 2) },
+  inner: { ko: '내판', n: V3(0, 0, -1), at: (u, v) => V3(u, v, HW), clear: 0.66, q: new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), -Math.PI / 2) },
 };
 const st = { mode: 'attached', surf: 'floor', u: 1.4, v: 0, lift: 0 };     // attached pose, or free 6-DOF pose below
 const free = { x: 1.4, y: 0.32, z: 0, roll: 0, pitch: 0, yaw: 0 };
-const cam = { pan: 0, tilt: -Math.PI / 2 };   // not user-controlled: follows the work surface normal (see tick)
-const CAM_FWD = 0.28;                          // camera lens ahead of the body centre
 let job = null, queue = [], mode = 'manual', speedMul = 4, aimPt = null;
 const stepEl = document.getElementById('stepName');
 const statusEl = document.getElementById('status');
@@ -606,7 +688,7 @@ function workSpots(list, surf, x0, x1) {
   }
   return [...cells.values()].map(ds => {
     const aim = ds.reduce((s, d) => s.add(d.c), V3(0, 0, 0)).divideScalar(ds.length);
-    const u = THREE.MathUtils.clamp(aim.x - CAM_FWD, x0 + 0.42, x1 - 0.42);
+    const u = THREE.MathUtils.clamp(aim.x, x0 + 0.42, x1 - 0.42);
     const v = surf === 'floor' ? THREE.MathUtils.clamp(aim.z, -1.0, 1.0) : GAP_V[gapOf(ds[0].c.y)];
     return { ds, aim, u, v };
   });
@@ -744,12 +826,10 @@ for (const [label, key, min, max, step, fmt, isDeg, obj] of SL) {
   document.getElementById('sliders').append(row);
   const inp = row.querySelector('input'), out = row.querySelector('output');
   inp.addEventListener('input', () => {
-    if (obj === cam) { cam[key] = rad(+inp.value); aimPt = null; return; }
     if (mode === 'auto') setMode('manual', '수동 조작');
     toFree(); free[key] = isDeg ? rad(+inp.value) : +inp.value; statusEl.textContent = '자유 이동 (6자유도)';
   });
   slEls.push({ inp, out, fmt, get: () => {
-    if (obj === cam) return deg(cam[key]);
     const p = bodyPose(), e = new THREE.Euler().setFromQuaternion(p.q, 'YZX');
     return { x: p.pos.x, y: p.pos.y, z: p.pos.z, roll: deg(e.x), yaw: deg(e.y), pitch: deg(e.z) }[key];
   } });
@@ -776,6 +856,7 @@ function attachNearest() {
 }
 btnAuto.onclick = () => setMode(mode === 'auto' ? 'manual' : 'auto', mode === 'auto' ? '정지' : '자동 순회 시작');
 document.getElementById('btnGrind').onclick = workHere;
+document.getElementById('btnPano').onclick = e => { pano = !pano; e.target.textContent = pano ? '작업 화면으로' : '360 펼쳐 보기'; };
 document.getElementById('btnClimb').onclick = climb;
 document.getElementById('btnAttach').onclick = () => { setMode('manual'); attachNearest(); };
 document.getElementById('speed').onchange = e => speedMul = +e.target.value;
@@ -845,6 +926,7 @@ const ray = new THREE.Raycaster();
 function drawOverlay() {
   const W = overlay.width, H = overlay.height, k = devicePixelRatio;
   og.clearRect(0, 0, W, H);
+  if (pano) { document.getElementById('seen').textContent = '-'; return; }   // boxes only on the cut-out view
   const camPos = fpCam.getWorldPosition(V3(0, 0, 0)), counts = [0, 0, 0, 0, 0]; let seen = 0, rays = 0;
   const act = job && job.type === 'work' && job.i !== undefined ? job : null, actSet = act ? new Set(act.ds) : null, cur = act ? act.ds[act.i] : null;
   const scr = v => { const q = v.clone().project(fpCam); return q.z > 1 || q.z < -1 ? null : [(q.x + 1) / 2 * W, (1 - q.y) / 2 * H]; };
@@ -903,6 +985,14 @@ function drawOverlay() {
 const clock = new THREE.Clock();
 let lastSurf = null, lastPos = null;
 const fpInfo = document.getElementById('fpInfo');
+const edgeLines = [];
+function addEdges() {   // dark outlines on the structure members, 3rd-person view only
+  const mat = new THREE.LineBasicMaterial({ color: 0x14171c, transparent: true, opacity: 0.6 });
+  for (const m of structure) {
+    const l = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 25), mat);
+    l.visible = false; m.add(l); edgeLines.push(l);
+  }
+}
 function tick() {
   requestAnimationFrame(tick);
   const rdt = Math.min(clock.getDelta(), 0.05), dt = rdt * speedMul;
@@ -913,19 +1003,32 @@ function tick() {
   robot.position.copy(pose.pos); robot.quaternion.copy(pose.q); robot.updateMatrixWorld();
   updateLegs(dt, pose);
 
-  // camera: looks along the work surface normal — into the plate being ground, otherwise into the plate the feet hold
+  // robot camera: a view cut out of the 360 image, turned toward the work spot (or the plate ahead)
   {
-    const kk = 1 - Math.exp(-3 * rdt);
-    const dirW = job && job.type === 'work' ? job.n.clone().negate() : V3(0, -1, 0).applyQuaternion(robot.quaternion);
-    const dl = dirW.applyQuaternion(robot.quaternion.clone().invert()), h = Math.hypot(dl.x, dl.z);
-    if (h > 0.05) cam.pan += angDiff(cam.pan, Math.atan2(-dl.z, dl.x)) * kk; else cam.pan += (0 - cam.pan) * kk;
-    cam.tilt += (Math.atan2(dl.y, h) - cam.tilt) * kk;
-    camPan.rotation.y = cam.pan; camTilt.rotation.z = cam.tilt;
+    const n = st.mode === 'attached' ? SURF[st.surf].n : V3(0, 1, 0).applyQuaternion(robot.quaternion);
+    const camW = cam360.getWorldPosition(V3(0, 0, 0)), fwd = V3(1, 0, 0).applyQuaternion(robot.quaternion);
+    const plateD = st.mode === 'attached' && !transit ? camW.clone().sub(SURF[st.surf].at(0, 0)).dot(n) : 0.4;
+    const want = job && job.type === 'work' && job.aim ? job.aim.clone() : camW.clone().addScaledVector(fwd, 0.45).addScaledVector(n, -plateD);
+    if (job && job.type === 'work' && job.aim && lock.key !== job.aim) {   // arrived at a new spot (steps there share one aim)
+      const dir = job.aim.clone().sub(camW).normalize(), all = [job, ...queue.filter(q => q.type === 'work' && q.aim === job.aim)];
+      const a = Math.max(0, ...all.flatMap(q => q.ds).map(d => dir.angleTo(d.c.clone().sub(camW))));
+      lock.fov = THREE.MathUtils.clamp(2 * deg(Math.atan(Math.tan(Math.min(a, 1.2)) / 0.8)), 40, 72);
+      lock.key = job.aim; lock.aim.copy(job.aim);
+    }
+    if (job && job.type !== 'work') lock.key = null;                   // walking on / changing surface
+    if (job && job.type === 'work' && !job.aim) lock.key = null;        // manual "work here"
+    if (!job && mode !== 'auto') lock.key = null;                     // driven by hand
+    const working = !!lock.key;
+    if (working) want.copy(lock.aim);
+    if (!camLookInit) { camLook.copy(want); camLookInit = true; }
+    if (working) camLook.lerp(want, 1 - Math.exp(-10 * rdt));        // settles in ~0.3 s, then holds still
+    else camLook.lerp(want, 1 - Math.exp(-2.5 * rdt));
+    fpCam.up.copy(fwd); fpCam.lookAt(camLook); spotT.position.copy(camLook);
   }
 
   // arm
   let want = REST;
-  if (job && job.type === 'work' && job.target) want = solveArm(job.target, job.n);
+  if (job && job.type === 'work' && job.target) want = solveArm(job.target, job.n, true);
   const ka = Math.min(1, 6 * dt);
   arm.yaw += angDiff(arm.yaw, want.yaw) * ka; arm.a1 += (want.a1 - arm.a1) * ka; arm.e += (want.e - arm.e) * ka; arm.w += angDiff(arm.w, want.w) * ka;
   applyArm();
@@ -953,18 +1056,23 @@ function tick() {
     const box = m.userData.box || (m.userData.box = new THREE.Box3().setFromObject(m).expandByScalar(0.02));
     for (const b of beads) if (b.visible && box.containsPoint(b.position)) { b.visible = false; hidBeads.push(b); }
   }
+  if (!edgeLines.length) addEdges();
+  tpLamp.position.copy(clampIn(controls.target.clone().lerp(tpCam.position, 0.55).add(V3(0, 0.7, 0))));
+  tpLamp.visible = true; for (const l of edgeLines) l.visible = !ghosts.includes(l.parent);
   tpR.render(scene, tpCam);
+  tpLamp.visible = false; for (const l of edgeLines) l.visible = false;
   for (const m of ghosts) m.material = m.userData.mat;
   for (const b of hidBeads) b.visible = true;
   // robot camera zooms in while working so the defect fills the view
-  let wantFov = 72;
-  if (job && job.type === 'work') {   // zoom in as far as the work spot stays well inside the frame
-    const cp = fpCam.getWorldPosition(V3(0, 0, 0)), fwd = fpCam.getWorldDirection(V3(0, 0, 0));
-    const a = Math.max(...[job.aim, ...job.ds.slice(0, 40).map(d => d.c)].map(p => fwd.angleTo(p.clone().sub(cp))));
-    wantFov = THREE.MathUtils.clamp(2 * deg(Math.atan(Math.tan(Math.min(a, 1.2)) / 0.8)), 40, 72);
-  }
-  if (Math.abs(fpCam.fov - wantFov) > 0.05) { fpCam.fov += (wantFov - fpCam.fov) * Math.min(1, 3 * rdt); fpCam.updateProjectionMatrix(); }
-  fpR.render(scene, fpCam);
+  const wantFov = lock.key ? lock.fov : 72;      // zoom fixed while working at one spot (see lock)
+  if (Math.abs(fpCam.fov - wantFov) > 0.05) { fpCam.fov += (wantFov - fpCam.fov) * Math.min(1, (lock.key ? 10 : 3) * rdt); fpCam.updateProjectionMatrix(); }
+  else if (fpCam.fov !== wantFov) { fpCam.fov = wantFov; fpCam.updateProjectionMatrix(); }
+  if (pano) {
+    cam360.getWorldPosition(cubeCam.position); cubeCam.updateMatrixWorld();
+    cubeCam.update(fpR, scene);
+    panoMat.uniforms.rot.value.setFromMatrix4(new THREE.Matrix4().extractRotation(cam360.matrixWorld));
+    fpR.render(panoScene, panoCam);
+  } else fpR.render(scene, fpCam);
 
   drawOverlay(); syncSliders();
   document.getElementById('remain').textContent = `${bayLeft} / ${bayTotal}`;
