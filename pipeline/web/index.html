@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>라벨링·학습 파이프라인</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,'Malgun Gothic',sans-serif;background:#f4f5f7;color:#222}
+header{background:#1f2937;color:#fff;display:flex;align-items:center;gap:6px;padding:0 14px;height:44px}
+header b{margin-right:14px}header button{background:none;border:0;color:#cbd5e1;padding:12px 14px;cursor:pointer;font-size:14px}
+header button.on{color:#fff;border-bottom:3px solid #38bdf8}
+main{padding:14px;max-width:1500px;margin:auto}.tab{display:none}.tab.on{display:block}
+.card{background:#fff;border:1px solid #dde1e6;border-radius:8px;padding:12px;margin-bottom:12px}
+button.b,select,input{font:inherit}button.b{background:#2563eb;color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
+button.b.g{background:#e5e7eb;color:#222}button.b.r{background:#dc2626}button.b.tl.on{background:#2563eb;color:#fff}button.b:disabled{opacity:.5}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #eee;padding:5px 8px;text-align:left}
+tr.sel{background:#e0f2fe}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.muted{color:#6b7280}
+#ed{display:grid;grid-template-columns:230px 1fr 210px;gap:12px}
+#list{height:78vh;overflow:auto;background:#fff;border:1px solid #dde1e6;border-radius:8px}
+#list div{padding:5px 8px;border-bottom:1px solid #f0f0f0;cursor:pointer;display:flex;justify-content:space-between}
+#list div.cur{background:#dbeafe}.ok{color:#16a34a}.rv{color:#d97706}
+canvas{background:#222;max-width:100%;cursor:crosshair;border-radius:6px}
+.sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px}
+.msg{padding:6px 10px;background:#fef9c3;border-radius:6px;margin:6px 0;display:none;white-space:pre-wrap}
+pre{background:#111;color:#ddd;padding:8px;border-radius:6px;max-height:220px;overflow:auto;font-size:12px}
+.bar{height:10px;background:#e5e7eb;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:#2563eb}
+#gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+#gal div{background:#fff;border:1px solid #dde1e6;border-radius:6px;padding:6px;cursor:pointer;font-size:12px}
+</style></head><body>
+<header><b>YOLO 라벨링·학습 파이프라인</b>
+<button data-t="data" class="on">1 데이터</button><button data-t="review">2 검수</button>
+<button data-t="train">3 학습</button><button data-t="result">4 결과</button>
+<span style="margin-left:auto" class="muted" id="cur"></span></header>
+<main>
+<div id="msg" class="msg"></div>
+
+<section class="tab on" id="data">
+ <div class="card"><div class="row"><b>새 데이터셋 버전</b><input id="nv" placeholder="이름 (예: tex_v2)">
+  <select id="nt"><option value="detect">박스</option><option value="segment">영역(세그멘테이션)</option></select><button class="b" id="mk">만들기</button></div></div>
+ <div class="card"><b>버전 목록</b><table id="vt"></table></div>
+ <div class="card" id="vact" style="display:none"><b id="vname"></b>
+  <div class="row" style="margin:8px 0"><input type="file" id="up" multiple accept="image/*,.zip"><button class="b" id="upb">업로드</button>
+   <span class="muted">이미지 또는 ZIP</span></div>
+  <div class="row" style="margin:8px 0"><button class="b" id="al">자동 라벨 (검수 전 이미지)</button>
+   <label><input type="checkbox" id="alall"> 검수한 이미지도 덮어쓰기</label>
+   <label>conf <input id="alc" value="0.2" size="3"></label><label>imgsz <input id="ali" value="1280" size="5"></label>
+   <span class="muted" id="alw"></span></div>
+  <div class="row" style="margin:8px 0"><input id="ip" placeholder="서버 폴더 경로 (images/+labels/ 또는 Roboflow export)" size="60">
+   <select id="ik"><option value="folder">폴더(images+labels)</option><option value="roboflow">Roboflow YOLOv8</option></select>
+   <select id="itk"><option value="detect">박스로</option><option value="segment">영역으로</option></select><input id="in" placeholder="새 버전 이름" size="14"><button class="b g" id="ib">가져오기</button></div>
+ </div>
+</section>
+
+<section class="tab" id="review">
+ <div class="row card"><b id="rv">-</b><span class="muted" id="rst"></span>
+  <span style="margin-left:auto" class="muted"><span id="bxhelp">드래그=새 박스 · 클릭=선택/이동 · 모서리=크기 · 1~5=클래스 · Del=삭제 · S=저장 · A=승인+다음 · ←→=이동</span><span id="sghelp" style="display:none">V 선택 · P 다각형(클릭으로 점, 더블클릭/Enter 완료, Esc 취소) · R 사각형 · 점 드래그=이동 · 변 더블클릭=점 추가 · 점 우클릭=점 삭제 · 1~5=클래스 · Del=삭제 · A=승인+다음</span></span></div>
+ <div id="ed">
+  <div id="list"></div>
+  <div><canvas id="cv"></canvas></div>
+  <div class="card"><b>클래스</b><div id="cls"></div><hr>
+   <div class="row"><button class="b" id="sv">저장(S)</button><button class="b" id="ap">승인+다음(A)</button></div><br>
+   <button class="b g" id="un">승인 해제</button><br><br>
+   <div id="segtools" style="display:none"><b>도구</b><div class="row" style="margin:4px 0"><button class="b g tl on" data-tool="sel">선택(V)</button><button class="b g tl" data-tool="poly">다각형(P)</button><button class="b g tl" data-tool="rect">사각형(R)</button></div>
+   <b>영역 묶기</b><div class="muted">작은 개별 모양들을 합쳐 영역으로 (이미 묶인 영역에 다시 쓰면 사라질 수 있음)</div>
+   <div class="row"><select id="rgc"></select></div><div class="row" style="margin:4px 0">간격(px) <input id="rgg" value="64" size="3"> 최소 개수 <input id="rgn" value="5" size="2"></div>
+   <label class="muted"><input type="checkbox" id="rgd"> rust 위의 점은 제외</label>
+   <div class="row" style="margin:4px 0"><button class="b g" id="rg1">이 이미지</button><button class="b g" id="rga">미승인 전체</button></div><hr></div>
+   <b>일괄</b><div class="muted">spatter 최소 크기(px)</div>
+   <div class="row"><input id="mins" value="10" size="3"><button class="b g" id="dm">이하 삭제</button></div><br>
+   <button class="b g" id="apall">전체 승인</button><hr>
+   <button class="b g" id="ai">AI 검수 (준비중)</button>
+   <div class="muted" id="bi"></div></div>
+ </div>
+</section>
+
+<section class="tab" id="train">
+ <div class="card"><b>학습 시작</b>
+  <div class="row" style="margin:8px 0"><select id="tv"></select>
+   <label>epochs <input id="te" value="50" size="4"></label><label>imgsz <input id="ts" value="640" size="5"></label>
+   <label>batch <input id="tb" value="4" size="3"></label>
+   <label>시작 가중치 <input id="tw" size="30" placeholder="비우면 직전 학습 best.pt 또는 yolo11n"></label>
+   <button class="b" id="ts_go">학습 시작</button></div>
+  <div class="muted" id="tinfo"></div></div>
+ <div class="card"><b id="rn">진행</b><div class="bar"><i id="pb" style="width:0"></i></div><div id="rinfo" class="muted"></div><pre id="rlog"></pre></div>
+ <div class="card"><b>학습 기록</b><table id="rt"></table></div>
+</section>
+
+<section class="tab" id="result">
+ <div class="card"><div class="row"><select id="rr"></select><label>conf <input id="rc" value="0.25" size="4"></label>
+  <button class="b" id="re">평가 실행</button><span class="muted" id="rm"></span></div></div>
+ <div class="card" id="mt"></div>
+ <div class="card"><b>오검출(FP)·미검출(FN) 많은 이미지</b> <span class="muted">클릭 → 예측 확인, 수정은 "검수에서 열기"</span><div id="gal"></div></div>
+ <div class="card" id="pv" style="display:none"><div class="row"><b id="pvt"></b><button class="b" id="pvo">검수에서 열기</button>
+  <span><span class="sw" style="background:#22c55e"></span>정답(GT) <span class="sw" style="background:#ef4444"></span>예측</span></div><canvas id="pc"></canvas></div>
+</section>
+</main>
+<script src="/static/app.js"></script>
+</body></html>
