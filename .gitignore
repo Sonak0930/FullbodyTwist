@@ -13,3 +13,7 @@ yolo11n.pt
 
 pipeline/exp_*.log
 pipeline/app.err
+
+labels.cache
+*.cache
+yolo11n-seg.pt
