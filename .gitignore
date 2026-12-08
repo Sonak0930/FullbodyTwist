@@ -1,4 +1,4 @@
-# 로컬 도구 설정
+﻿# 로컬 도구 설정
 .claude/
 
 # 파이썬 가상환경과 캐시
@@ -6,7 +6,11 @@
 __pycache__/
 
 # 라벨링·학습 파이프라인 산출물
-pipeline/data/
+# 데이터셋: 이미지는 한 세트(tex_raw, rf_640)만 추적하고 나머지 버전 폴더의 이미지는 제외.
+# 버전별 라벨(labels/*.txt)과 meta.json은 추적한다. (나머지 폴더 이미지는 tex_raw/rf_640과 동일한 파일)
+pipeline/data/*/images/
+!pipeline/data/tex_raw/images/
+!pipeline/data/rf_640/images/
 pipeline/runs/
 pipeline/app.log
 yolo11n.pt
@@ -17,3 +21,4 @@ pipeline/app.err
 labels.cache
 *.cache
 yolo11n-seg.pt
+
