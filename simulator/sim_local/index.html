@@ -949,8 +949,9 @@ body.wson.issmode .wsinsp>.side{padding:12px 16px}
    </div>
   </aside>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="vendor/three.r128.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="hullsurf.js"></script>
 <script>
 {
 const V3 = THREE.Vector3, PI = Math.PI;
@@ -3263,7 +3264,11 @@ function tabSync(world, surf) { TABS.world = world; TABS.surf = surf; try { if (
   clearTimeout(TABS.tm); TABS.tm = setTimeout(() => fetch('/api/tablet_state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: TABS.last }).catch(() => {}), 160); }
 function scnDraw(world, surf) {
   tabSync(world, surf);
-  if (!world || !world.length) { if (SCN.ov) SCN.ov.visible = false; return; }
+  if (!world || !world.length) { if (SCN.ov) SCN.ov.visible = false; if (window.HullSurf) HullSurf.hide(); return; }
+  // 실사 작업면(hullsurf.js): 준비되면 강판·녹·슬래그·스패터·비드를 PBR 로 그리고, 캔버스 오버레이는 상태 테두리·라벨만 남김. 준비 전/실패 시 예전 2D 그림
+  let hsOn = false;
+  if (window.HullSurf) { if (!HullSurf.ok) { HullSurf.onReady = () => scnDraw(world, surf); HullSurf.ensure({ ren, scBoard, scx: PAN.x + KV.near + KV.bodyD / 2, ztop: SC.ztop, KV }); }
+    else hsOn = HullSurf.paint(world, surf, { isWeld, weldDots }); }
   if (!SCN.ov) { SCN.cv = mkCv(); SCN.tex = new THREE.CanvasTexture(SCN.cv); const scx = PAN.x + KV.near + KV.bodyD / 2;
     SCN.ov = new THREE.Mesh(new THREE.PlaneGeometry(KV.scrW / 1000, KV.scrH / 1000), new THREE.MeshBasicMaterial({ map: SCN.tex, transparent: true, depthWrite: false }));
     SCN.ov.rotation.z = PI / 2; SCN.ov.position.set(scx, 0, SC.ztop + 0.0005); scBoard.add(SCN.ov); }
@@ -3277,12 +3282,13 @@ function scnDraw(world, surf) {
     const [X0, Y0] = P(b[0], b[1]), [X1, Y1] = P(b[2], b[3]);
     if (!isWeld(st)) {         // 예전 녹·도장 버전
       const rust = +st.rust || 0, coat = +st.coat || 0;
-      x.fillStyle = rust > 0.1 ? `rgba(150,62,22,${(0.3 + 0.6 * Math.min(1, rust)).toFixed(2)})` : coat > 0 ? 'rgba(25,113,194,0.6)' : 'rgba(173,181,189,0.45)'; x.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+      x.fillStyle = rust > 0.1 ? `rgba(150,62,22,${(0.3 + 0.6 * Math.min(1, rust)).toFixed(2)})` : coat > 0 ? 'rgba(25,113,194,0.6)' : 'rgba(173,181,189,0.45)'; if (!hsOn) x.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
       x.lineWidth = 3; x.strokeStyle = rust > 0.1 ? '#ff6a13' : coat > 0 ? '#74c0fc' : '#f1f3f5'; x.strokeRect(X0, Y0, X1 - X0, Y1 - Y0);
       scnLabel(x, `${w.id} · 녹 ${Math.round(rust * 100)}%${coat ? ' · 도장' + coat : ''}`, X0, Y0); return; }
     const kind = st.kind || w.kind, [fill, line] = weldLook(st); let sd = 131 * (+w.id || 1); const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     x.save(); x.beginPath(); x.rect(X0, Y0, X1 - X0, Y1 - Y0); x.clip();
-    if (kind === 'slag') {            // 슬래그: 검은 회색 딱지 조각 (덮인 비율만큼), 가장자리 갈라짐
+    if (hsOn && kind !== 'marking') {            // 실사 표면이 그리므로 여기서는 그리지 않음
+    } else if (kind === 'slag') {            // 슬래그: 검은 회색 딱지 조각 (덮인 비율만큼), 가장자리 갈라짐
       const cov = Math.min(1, +st.cover || 0), area = (X1 - X0) * (Y1 - Y0), n = Math.round(10 + 50 * cov);
       for (let i = 0; i < n; i++) { const cx = X0 + rnd() * (X1 - X0), cy = Y0 + rnd() * (Y1 - Y0), r = Math.sqrt(area * cov / n / PI) * (0.7 + 0.6 * rnd());
         x.fillStyle = `rgba(${40 + rnd() * 25 | 0},${36 + rnd() * 20 | 0},${32 + rnd() * 15 | 0},0.92)`; x.beginPath();
@@ -3304,7 +3310,7 @@ function scnDraw(world, surf) {
       x.beginPath(); x.moveTo(X0 + 6, my); x.lineTo(X1 - 6, my); x.moveTo(mx, Y0 + 6); x.lineTo(mx, Y1 - 6); x.stroke(); x.setLineDash([]);
     }
     x.restore();
-    x.fillStyle = fill; x.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+    x.globalAlpha = hsOn ? 0.18 : 1; x.fillStyle = fill; x.fillRect(X0, Y0, X1 - X0, Y1 - Y0); x.globalAlpha = 1;   // 실사 표면 위에서는 합격·보류 색을 옅게만
     x.lineWidth = 3; x.strokeStyle = line; x.setLineDash(kind === 'marking' || st.held || (st.shown && st.shown !== kind && st.conf < 0.9) ? [10, 6] : []); x.strokeRect(X0, Y0, X1 - X0, Y1 - Y0); x.setLineDash([]);
     scnLabel(x, `${w.id} · ${weldTxt(st)}`, X0, Y0); });
   SCN.tex.needsUpdate = true; SCN.ov.visible = true;
