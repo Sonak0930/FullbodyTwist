@@ -1,0 +1,47 @@
+{
+ "classes": [
+  "excess_weld",
+  "slag",
+  "spatter",
+  "damaged_primer",
+  "rust"
+ ],
+ "status": {
+  "deck_02": {
+   "image": "deck_02.png",
+   "approved": true,
+   "reviewed": true,
+   "source": "claude-draft(human review pending)"
+  },
+  "deck_05": {
+   "image": "deck_05.png",
+   "approved": true,
+   "reviewed": true,
+   "source": "claude-draft(human review pending)"
+  },
+  "erection_01": {
+   "image": "erection_01.png",
+   "approved": true,
+   "reviewed": true,
+   "source": "claude-draft(human review pending)"
+  },
+  "wall_03": {
+   "image": "wall_03.png",
+   "approved": false,
+   "reviewed": false,
+   "source": "claude-draft(human review pending)"
+  },
+  "web_02": {
+   "image": "web_02.png",
+   "approved": false,
+   "reviewed": false,
+   "source": "claude-draft(human review pending)"
+  },
+  "web_05": {
+   "image": "web_05.png",
+   "approved": false,
+   "reviewed": false,
+   "source": "claude-draft(human review pending)"
+  }
+ }
+}
