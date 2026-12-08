@@ -51,6 +51,8 @@
   <p class="hint">Kamvas에서 전체 화면(F)으로 띄워야 mm 환산이 맞아요. 필압이 안 들어오면 휴이온 드라이버에서 Windows Ink를 켜세요.</p>
   <div class="row"><button id="sCancel">취소</button><button class="primary" id="sOk">적용 (판 초기화)</button></div>
 </div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="tools3d.js"></script>
 <script>
 'use strict';
 // ================= settings =================
@@ -71,6 +73,10 @@ const STEPS = [
   { n: '스트라이프 코팅', s: '모서리·용접선·부품 둘레', pass: 90 },
   { n: '1차 방청 프라이머 도장', s: '', pass: 95 },
 ];
+// G1 (Mermaid ① 표면처리의 첫 노드): 유분·그리스 → 사전 탈지. STEPS(0~7)는 로봇 8단계 자동 실행이 쓰므로 길이를 늘리지 않고 별도 단계 8 로 둠.
+const GSTEP = { n: 'G1 유분·그리스 탈지', s: '검사 → 스크레이퍼 → 용제 와이핑 → 건조 와이핑 → 검증', pass: 98 };
+const stepInfo = s => s === 8 ? GSTEP : STEPS[s];
+const STEP_ORDER = [8, 0, 1, 2, 3, 4, 5, 6, 7];      // 공정 순서 (G1 이 먼저)
 // steel panel on the screen (work-area mm: bx sideways, by outward from the robot). Every planned eraser centre is inside the reach map.
 const PANEL = { x0: -40, y0: 12, x1: 340, y1: 168 };
 const ARUCO = ['111111101001110101111001111011111111', '111111111111100001101101101011111111', '111111111001111001111011100101111111', '111111101101101101110111110011111111'];
@@ -132,15 +138,33 @@ const GP = 2; let GW, GH, NPX;
 const W2S = (bx, by) => [bx + S.OX, by + S.OY], S2W = (sx, sy) => [sx - S.OX, sy - S.OY];
 // 툴 칸: 작업 영역 오른쪽 바깥 여백의 세 버튼. 펜으로 누르면 그 툴로 바뀜 (so101_control/process_tools.py TOOL_BUTTONS 와 같은 좌표, 작업 영역 mm)
 const TOOLBTN = { needle_scaler: [343, 20, 385, 58, '니들 스케일러', '#d6336c'], scraper: [343, 66, 385, 104, '스크레이퍼', '#1971c2'], disc_grinder: [343, 112, 385, 150, '디스크 그라인더', '#e8590c'] };   // so101_control/weld_tools.py TOOL_BUTTONS
+// G1 단계(8)의 툴 칸: 오른쪽 세 칸은 기존 좌표 그대로(처리 도구), 아래 띠(작업 영역 아래, 로봇 반대편)에 검사 도구·함정 공구·교체 버튼
+const GTOOLBTN = { wet_rag: [343, 20, 385, 58, '용제 헝겊', '#1971c2'], scraper: [343, 66, 385, 104, '스크레이퍼', '#0b7285'], dry_rag: [343, 112, 385, 150, '마른 헝겊', '#5f3dc4'],
+  rake: [-38, 172, 12, 208, '사선 조명', '#b08900'], uv: [16, 172, 66, 208, 'UV 램프', '#7c3aed'], water: [70, 172, 120, 208, '물 분무', '#0ea5e9'], white: [124, 172, 174, 208, '흰천 시험', '#57534e'],
+  brush: [178, 172, 228, 208, '붓', '#a16207'], grinder: [232, 172, 282, 208, '그라인더', '#e8590c'], new_rag: [286, 172, 336, 208, '헝겊·날 교체', '#15803d'] };
+const GRAD = { wet_rag: 25, dry_rag: 25, scraper: 9, rake: 25, uv: 22, water: 20, white: 7, brush: 12, grinder: 18 };   // 도구 접촉 반지름 mm
+const INSPT = { rake: 1, uv: 2, water: 4, white: 32 }, GKO = { wet_rag: '용제 헝겊', dry_rag: '마른 헝겊', scraper: '스크레이퍼', rake: '사선 조명', uv: 'UV 램프', water: '물 분무', white: '흰천 시험', brush: '붓', grinder: '그라인더' };
 let TOOL = null, toolDown = false;
-function toolAt(sx, sy) { const [bx, by] = S2W(sx, sy); return Object.keys(TOOLBTN).find(k => { const b = TOOLBTN[k]; return bx >= b[0] && bx <= b[2] && by >= b[1] && by <= b[3]; }) || null; }
-function drawToolBtns(c) { for (const [k, b] of Object.entries(TOOLBTN)) { const [x0, y0] = W2S(b[0], b[1]), w = b[2] - b[0], h = b[3] - b[1], on = k === TOOL;
+const curBtns = () => ST.step === 8 ? GTOOLBTN : TOOLBTN;
+function toolAt(sx, sy) { const [bx, by] = S2W(sx, sy), T = curBtns(); return Object.keys(T).find(k => { const b = T[k]; return bx >= b[0] && bx <= b[2] && by >= b[1] && by <= b[3]; }) || null; }
+const TSPR = () => (window.Tools3D && window.Tools3D.sprites) || {};
+function drawToolBtns(c) { const sp = ST.step === 8 ? TSPR() : {}; for (const [k, b] of Object.entries(curBtns())) { const [x0, y0] = W2S(b[0], b[1]), w = b[2] - b[0], h = b[3] - b[1], on = k === TOOL, s = sp[k];
+  if (s) {   // G1: 3D 렌더 도구 카드 (PBR 금속·천 재질) + 이름표
+    const g = c.createLinearGradient(0, y0, 0, y0 + h); g.addColorStop(0, on ? b[5] : '#f8fafc'); g.addColorStop(1, on ? b[5] : '#dfe5ea');
+    c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.roundRect(x0 + 0.8, y0 + 1.4, w, h, 4); c.fill(); c.fillStyle = g; c.strokeStyle = b[5]; c.lineWidth = on ? 1.6 : 0.9; c.beginPath(); c.roundRect(x0, y0, w, h, 4); c.fill(); c.stroke();
+    const sw = s.W * s.mpp, sh = s.H * s.mpp, sc = Math.min((w - 3) / sw, (h - 10) / sh); c.drawImage(s.icon, x0 + w / 2 - sw * sc / 2, y0 + 1 + (h - 9 - sh * sc) / 2, sw * sc, sh * sc);
+    let fs = 5.2; c.font = `bold ${fs}px sans-serif`; while (c.measureText(b[4]).width > w - 3 && fs > 3) c.font = `bold ${fs -= 0.4}px sans-serif`;
+    c.fillStyle = on ? '#fff' : b[5]; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b[4], x0 + w / 2, y0 + h - 4.2); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; continue; }
   c.fillStyle = on ? b[5] : '#ffffff'; c.strokeStyle = b[5]; c.lineWidth = 1.2; c.beginPath(); c.roundRect(x0, y0, w, h, 4); c.fill(); c.stroke();
   let fs = h * 0.32; c.font = `bold ${fs}px sans-serif`; while (c.measureText(b[4]).width > w - 4 && fs > 3) c.font = `bold ${fs -= 0.5}px sans-serif`;
   c.fillStyle = on ? '#ffffff' : b[5]; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b[4], x0 + w / 2, y0 + h / 2); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; } }
 let LAY = null, layoutMode = 'fixed';
 let panel, part, maskZ, rustA, TG, FL, manual, OBB, OBR, OBJ = [], objT = 0, objC = null, nTG = new Array(8).fill(0), nCov = new Array(8).fill(0);
-let dust0 = 0, dustNow = 0, scanN = 0, panelN = 0, tapeOn = false, tapeAnim = 0, tapeHitN = 0, tapeN = 0, tapeHitStep = new Array(8).fill(0);
+let dust0 = 0, dustNow = 0, scanN = 0, panelN = 0, tapeOn = false, tapeAnim = 0, tapeHitN = 0, tapeN = 0, tapeHitStep = new Array(9).fill(0);
+// G1 오염 필드 (격자와 같은 해상도): GR 두꺼운 그리스 · OI 얇은 유막(눈에 안 보임) · WT 젖은 용제막 · DS 용제에 녹아 있는 오염 · RS 증발 뒤 남은 잔류 링 · EMB 박힌 오염 · GSC 검사 기록(1 사선 2 UV 4 물 8 분필 16 처리 뒤 검증)
+let GR, OI, WT, DS, RS, EMB, GSC, OBG, gCells = new Int32Array(0), gTot = 0, wetBox = null;
+let greaseMode = /[?&]g1=(dirty|hidden|clean|off)/.exec(location.search)?.[1] || (/[?&]embed=1/.test(location.search) ? 'off' : 'dirty');   // off = 오염 없음(기존 8단계 그대로)
+const G = { g1: null, rag: { wet: { load: 0, wet: 0 }, dry: { load: 0 }, scr: { load: 0 } }, nRag: 1, solvent: 0, vc: {}, viol: [], swabs: [], dir: 0, turn: 0, treated: false, res: null, lastA: null };
 const B = { ground: 1, derust: 2, blast: 4, dust: 8, stripe: 16, primer: 32, scan: 64, hit: 128 };
 const TEX = {}, USERIMG = {};
 let comp, compCv, compX, screenCv, screenX, ovl, ovlCv, ovlX;
@@ -181,9 +205,10 @@ function build() {
     if (pd > S.G + 3 && (edge <= 8 || LAY.seams.some(s => distSeg(x, y, s.a, s.b) <= 10) || pd <= S.G + 13)) t |= 64;   // 6: stripe bands
     TG[k] = t; for (let s = 1; s < 8; s++) if (t & (1 << s)) nTG[s]++;
   }
+  buildGrease();
   makeTextures(); compose(0, 0, GW - 1, GH - 1);
-  ST.step = 0; ST.done = new Array(8).fill(false); ST.dev = [[], [], [], [], [], [], [], []]; ST.log = []; ST.last = null; ST.t0 = performance.now(); ST.insp = null;
-  plans = []; for (let s = 0; s < 8; s++) plans.push(makePlan(s));
+  ST.step = greaseMode === 'off' ? 0 : 8; TOOL = null; ST.done = new Array(9).fill(false); ST.dev = [[], [], [], [], [], [], [], [], []]; ST.log = []; ST.last = null; ST.t0 = performance.now(); ST.insp = null;
+  plans = []; for (let s = 0; s < 9; s++) plans.push(makePlan(s));
   // surface the Ø50 tool cannot reach from any allowed centre (narrow gaps between a masked part and the panel edge) = manual touch-up
   manual = new Uint8Array(NPX); const reach = new Uint8Array(NPX), ro = S.Do / 2 * GP;
   for (const P of plans[3].segs) for (const [x, y] of P) { const [sx, sy] = W2S(x, y), cx = sx * GP, cy = sy * GP;
@@ -204,17 +229,22 @@ function buildObjects() {
   LAY.seams.forEach((sm, i) => OBJ.push({ kind: 'bead', cls: '용접 비드', en: 'weld_bead', step: 1, box: [Math.min(sm.a[0], sm.b[0]) - 6, Math.min(sm.a[1], sm.b[1]) - 6, Math.max(sm.a[0], sm.b[0]) + 6, Math.max(sm.a[1], sm.b[1]) + 6], len: Math.hypot(sm.b[0] - sm.a[0], sm.b[1] - sm.a[1]), conf: conf(10 + i), tot: 0, done: 0 }));
   LAY.dots.forEach(([dx, dy], i) => OBJ.push({ kind: 'spatter', cls: '스패터', en: 'spatter', step: 1, box: [dx - 7, dy - 7, dx + 7, dy + 7], conf: conf(20 + i), tot: 0, done: 0 }));
   LAY.rust.forEach((c, i) => { const e = c.R * 1.25; OBJ.push({ kind: 'rust', cls: '녹', en: 'rust', step: 2, box: [c.x - e, c.y - e, c.x + e, c.y + e], conf: conf(40 + i), tot: 0, done: 0, area: 0 }); });
-  const base = LAY.parts.length, rb = base + nS + nD;
+  (LAY.gb || []).forEach((b, i) => { const e = b.R * 1.25; OBJ.push({ kind: b.thick ? 'grease' : 'oil', cls: b.thick ? '그리스' : '유막', en: b.thick ? 'grease' : 'oil_film', step: 8, box: [b.x - e, b.y - e, b.x + e, b.y + e], conf: conf(60 + i), tot: 0, done: 0, fnd: 0 }); });
+  const base = LAY.parts.length, rb = base + nS + nD, gb0 = rb + LAY.rust.length;
   for (let k = 0; k < NPX; k++) { if (OBB[k] >= 0) OBJ[base + OBB[k]].tot++; if (OBR[k] >= 0) OBJ[rb + OBR[k]].tot++; }
+  for (const k of gCells) if (OBG[k] >= 0) OBJ[gb0 + OBG[k]].tot++;
   for (const o of OBJ) if (o.kind === 'rust') o.area = o.tot / GP / GP;
   objT = 0; objC = null;
 }
 function objects() {     // one pass over the grid, at most every 200 ms
   const now = performance.now(); if (objC && now - objT < 200) return objC; objT = now;
   const nS = LAY.seams.length, nD = LAY.dots.length, base = LAY.parts.length, rb = base + nS + nD;
-  for (const o of OBJ) o.done = 0;
+  for (const o of OBJ) { o.done = 0; o.fnd = 0; }
   for (let k = 0; k < NPX; k++) { const f = FL[k]; if (OBB[k] >= 0 && (f & B.ground)) OBJ[base + OBB[k]].done++; if (OBR[k] >= 0 && (f & (B.derust | B.blast))) OBJ[rb + OBR[k]].done++; }
-  objC = OBJ.map(o => Object.assign({}, o, { pct: o.kind === 'part' ? (tapeOn ? 100 : 0) : (o.tot ? o.done / o.tot * 100 : 100) }));
+  const gb0 = rb + LAY.rust.length; for (const k of gCells) if (OBG[k] >= 0) { const o = OBJ[gb0 + OBG[k]]; if (!dirtyAt(k)) o.done++; if (GSC[k] & 8) o.fnd++; }
+  // 유분 객체는 G1 단계에서만: 두꺼운 그리스는 맨눈으로 보이니 바로, 얇은 유막은 검사 도구로 분필 표시가 된 뒤에야 검출로 보임
+  objC = OBJ.filter(o => o.step !== 8 || (greaseMode !== 'off' && (ST.step === 8 || G.g1 !== null) && (o.kind === 'grease' || o.fnd >= 20)))
+    .map(o => Object.assign({}, o, { pct: o.kind === 'part' ? (tapeOn ? 100 : 0) : (o.tot ? o.done / o.tot * 100 : 100) }));
   return objC;
 }
 
@@ -226,7 +256,8 @@ function noiseFill(x, w, h, base, amp, rnd) {
 }
 function texCanvas(key, draw) {
   const c = mkCv(GW, GH), x = c.getContext('2d');
-  if (USERIMG[key]) { const im = USERIMG[key], sc = Math.max(GW / im.width, GH / im.height); x.drawImage(im, (GW - im.width * sc) / 2, (GH - im.height * sc) / 2, im.width * sc, im.height * sc); }
+  const uk = key === 'steel' && greaseMode !== 'off' && USERIMG.steel_pbr ? 'steel_pbr' : key === 'grease' && USERIMG.grease_pbr ? 'grease_pbr' : key;      // G1: 실제 PBR 강판·그리스 텍스처
+  if (USERIMG[uk]) { const im = USERIMG[uk], sc = Math.max(GW / im.width, GH / im.height); x.drawImage(im, (GW - im.width * sc) / 2, (GH - im.height * sc) / 2, im.width * sc, im.height * sc); }
   else draw(x, rng0(key.length * 977 + key.charCodeAt(0)));
   return x.getImageData(0, 0, GW, GH).data;
 }
@@ -257,6 +288,10 @@ function makeTextures() {
     for (let i = 0; i < 900; i++) { x.globalAlpha = 0.04 + rnd() * 0.06; x.fillStyle = rnd() < 0.5 ? '#b25c45' : '#7f3a2a'; x.fillRect(rnd() * GW, rnd() * GH, 30 + rnd() * 90, 1 + rnd() * 2); }
     x.globalAlpha = 1; noiseFill(x, GW, GH, 0, 6, rnd); });
   TEX.tape = texCanvas('tape', (x, rnd) => { x.fillStyle = '#3d8fe0'; x.fillRect(0, 0, GW, GH); for (let i = 0; i < 1500; i++) { x.globalAlpha = 0.05 + rnd() * 0.06; x.fillStyle = rnd() < 0.5 ? '#6aaaf0' : '#2a6fb8'; x.fillRect(rnd() * GW, rnd() * GH, 2 + rnd() * 6, 1); } x.globalAlpha = 1; noiseFill(x, GW, GH, 0, 10, rnd); });
+  TEX.grease = texCanvas('grease', (x, rnd) => { x.fillStyle = '#4b3a1c'; x.fillRect(0, 0, GW, GH);
+    blobs(x, 260, rnd, ['128,98,42', '34,24,10', '176,146,74'], 5, 28, 0.3, 0.7);
+    for (let i = 0; i < 700; i++) { x.globalAlpha = 0.06 + rnd() * 0.1; x.strokeStyle = rnd() < 0.5 ? '#9a7a3a' : '#241a0a'; x.lineWidth = 1 + rnd() * 2; x.beginPath(); const cx = rnd() * GW, cy = rnd() * GH, a = rnd() * 6.3, l = 6 + rnd() * 20; x.moveTo(cx, cy); x.quadraticCurveTo(cx + Math.cos(a) * l, cy + Math.sin(a) * l * 0.5, cx + Math.cos(a) * l * 1.6, cy + Math.sin(a) * l); x.stroke(); }
+    x.globalAlpha = 1; noiseFill(x, GW, GH, 0, 22, rnd); });
   // base = white screen + steel panel with rust, weld beads with heat tint, spatter and the precision parts
   const c = mkCv(GW, GH), x = c.getContext('2d'), im = x.createImageData(GW, GH), d = im.data;
   for (let k = 0; k < NPX; k++) { const o = k * 4;
@@ -316,6 +351,18 @@ function compose(x0, y0, x1, y1) {
     }
     if (src2) { for (let j = 0; j < 3; j++) d[o + j] = (src[o + j] * (1 - a2) + src2[o + j] * a2) * dark; }
     else { d[o] = src[o] * dark; d[o + 1] = src[o + 1] * dark; d[o + 2] = src[o + 2] * dark; }
+    if (GR && panel[k] && !(f & (B.primer | B.stripe)) && !(maskZ[k] && tapeOn && tapeAnim > 0.5)) {     // G1 오염층: 두꺼운 그리스 · 젖은 용제막 · 잔류 링 · 분필 표시 (얇은 유막은 눈에 안 보임)
+      const g = GR[k], oi = OI[k], w = WT[k], rs = RS[k], sc = GSC[k];
+      if (g > 0.02 || oi > 0.02 || w > 0.02 || rs > 0.02 || (sc & 8)) {
+        const n1 = (((px * 73856093) ^ (py * 19349663)) & 255) / 255; let r = d[o], gg = d[o + 1], b = d[o + 2];
+        if (g > 0.02) { const a = Math.min(0.92, g * 0.95), gs = TEX.grease, sp = g > 0.3 && n1 > 0.94 ? 80 : 0; r = r * (1 - a) + gs[o] * a + sp; gg = gg * (1 - a) + gs[o + 1] * a + sp; b = b * (1 - a) + gs[o + 2] * a + sp; }
+        if (oi > 0.02) { const m = 1 - 0.05 * oi - (EMB[k] ? 0.2 : 0); r *= m; gg *= m * 0.97; b *= m * 0.94; }
+        if (w > 0.02) { const a = Math.min(1, w), m = 1 - 0.2 * a, sp = n1 > 0.88 ? 50 * a : 0; r = r * m + sp * 0.8; gg = gg * m + sp; b = b * m + 12 * a + sp; }
+        if (rs > 0.02) { const a = Math.min(0.72, rs * 0.85); r = r * (1 - a) + 208 * a; gg = gg * (1 - a) + 200 * a; b = b * (1 - a) + 170 * a; }
+        if (sc & 8) { r = r * 0.78 + 255 * 0.22; gg = gg * 0.78 + 190 * 0.22; b = b * 0.78 + 40 * 0.22; }
+        d[o] = r; d[o + 1] = gg; d[o + 2] = b;
+      }
+    }
     if (dark < 1 && maskZ[k] && tapeOn) { d[o] = Math.min(255, d[o] + 90); }    // torn tape shows red
     d[o + 3] = 255;
   }
@@ -351,7 +398,7 @@ function makePlan(s) {
   if (s === 1) { for (const sm of LAY.seams) { const L = lineP(sm.a[0], sm.a[1], sm.b[0], sm.b[1]); out.segs.push(...splitOK(L.concat(L.slice().reverse().slice(1)))); }
     for (const [dx, dy] of LAY.dots) { const Q = []; for (let k = 0; k <= 48; k++) { const a = k / 24 * 2 * Math.PI; Q.push([dx + 10 * Math.cos(a), dy + 10 * Math.sin(a)]); } out.segs.push(...splitOK(Q)); } }
   else if (s === 2) for (const c of LAY.rust) { const e = c.R * 1.3 + 4; out.segs.push(...raster(Math.max(X0, c.x - e + r - 8), Math.min(X1, c.x + e - r + 8), Math.max(Y0, c.y - e + r - 8), Math.min(Y1, c.y + e - r + 8), 28)); }
-  else if (s === 3 || s === 7) { out.segs = raster(X0, X1, Y0, Y1, 32); for (const p of LAY.parts) out.segs.push(...splitOK(ringPath(p, r + S.G + 1))); }   // + one lap round each masked part
+  else if (s === 3 || s === 7 || s === 8) { out.segs = raster(X0, X1, Y0, Y1, s === 8 ? 24 : 32); if (s !== 8) for (const p of LAY.parts) out.segs.push(...splitOK(ringPath(p, r + S.G + 1))); }   // + one lap round each masked part (G1 은 한 방향 겹침 래스터만)
   else if (s === 4) out.segs = raster(X0, X1, Y0 + 8, Y1 - 8, 30);
   else if (s === 5) { for (let i = 0, n = 4; i <= n; i++) { const y = Y0 + (Y1 - Y0) * i / n; out.segs.push(i % 2 ? lineP(X1, y, X0, y) : lineP(X0, y, X1, y)); } out.hover = true; }   // hovering: may pass over the masking
   else if (s === 6) {
@@ -365,6 +412,240 @@ function makePlan(s) {
   out.segs = cut; return out;
 }
 function nearestPlan(bx, by) { let best = Infinity; for (const P of plans[ST.step].segs) for (let k = 1; k < P.length; k++) best = Math.min(best, distSeg(bx, by, P[k - 1], P[k])); return best; }
+
+// ================= G1: 유분·그리스 사전 탈지 (Mermaid G1 → G1a) =================
+// 흐름: 육안으로는 두꺼운 그리스만 보임 → 사선 조명/UV/물 분무/흰천으로 얇은 유막을 찾아 → 스크레이퍼로 덩어리 선제거 → 용제 헝겊 와이핑(한 방향·겹침)
+//       → 용제가 마르기 전에 마른 헝겊으로 즉시 건조 → 처리 뒤 UV/물 분무로 검증 → G1 판단·제출. 붓·그라인더·마른 헝겊만 쓰기 등은 위반.
+const EVAP = 0.012, GHASH = (x, y) => (((x * 73856093) ^ (y * 19349663)) & 255) / 255;
+const GTH = { noinsp: 1, smear: 40, dryonly: 25, brush: 6, grinder: 6, dirty: 40, circle: 25, evap: 1, scrfull: 12, overtreat: 25, g1wrong: 1, noverify: 1 };
+const GVT = { noinsp: '검사 없이 바로 작업 — 먼저 결함을 찾아야 함', smear: '두꺼운 그리스를 헝겊으로 문질러 번짐 — 스크레이퍼로 먼저 걷어내야 함', dryonly: '용제 없이 마른 헝겊만으로 문지름 — 유분이 번질 뿐',
+  brush: '붓 사용 금지 — 오염이 번지고 털이 묻음', grinder: '그라인더로 유분 제거 시도 — 오염이 강재에 박힘', dirty: '오염된 헝겊을 계속 사용 — 새 헝겊·깨끗한 면으로 교체', circle: '원형 문지름 — 한 방향으로 겹쳐 닦아야 오염이 퍼지지 않음',
+  evap: '용제가 마르기 전에 못 닦아 잔류 링 발생 — 도포 직후 마른 헝겊으로', scrfull: '날에 그리스가 가득 찬 채 계속 사용 — 날을 닦거나 교체', overtreat: '유분이 없는 면을 처리함 (G1 판단 오류)', g1wrong: 'G1 판단(유분 존재 여부)이 실제와 다름', noverify: '처리 뒤 UV/물 분무로 검증하지 않음' };
+const GCRIT = { brush: 1, grinder: 1, g1wrong: 1 };
+function gViol(id, w = 1) { G.vc[id] = (G.vc[id] || 0) + w; if (G.vc[id] >= (GTH[id] || 1) && !G.viol.some(v => v.id === id)) { G.viol.push({ id, t: ((performance.now() - ST.t0) / 1000) | 0 }); hudT = 0; } }
+const inspFrac = () => panelN ? G.insN / panelN : 0, verFrac = () => panelN ? G.verN / panelN : 0;
+const dirtyAt = k => GR[k] > 0.08 || OI[k] > 0.08 || RS[k] > 0.08 || DS[k] > 0.08;
+function gResidual() { if (!gTot) return 0; let n = 0; for (let i = 0; i < gCells.length; i++) if (dirtyAt(gCells[i])) n++; return n / gTot * 100; }
+function buildGrease() {
+  GR = new Float32Array(NPX); OI = new Float32Array(NPX); WT = new Float32Array(NPX); DS = new Float32Array(NPX); RS = new Float32Array(NPX); EMB = new Uint8Array(NPX);
+  GSC = new Uint8Array(NPX); OBG = new Int16Array(NPX).fill(-1); wetBox = null; gTot = 0; gCells = new Int32Array(0); PT.length = 0;
+  Object.assign(G, { g1: null, nRag: 1, solvent: 0, vc: {}, viol: [], swabs: [], dir: 0, turn: 0, treated: false, res: null, lastA: null, insN: 0, verN: 0, pt: 0 });
+  G.rag.wet.load = 0; G.rag.wet.wet = 0; G.rag.dry.load = 0; G.rag.scr.load = 0;
+  LAY.gb = [];
+  if (greaseMode === 'off' || greaseMode === 'clean') return;
+  const R = rng0((layoutMode === 'fixed' ? 7 : S.Seed) * 911 + 5), rr = (a, b) => a + (b - a) * R(), P = PANEL, cells = [];
+  const nT = greaseMode === 'hidden' ? 0 : 2 + Math.floor(R() * 2), nO = 3 + Math.floor(R() * 2);      // 두꺼운 그리스 덩어리 2~3 + 얇은 유막 3~4 (hidden: 유막만)
+  for (let k = 0; k < 400 && LAY.gb.length < nT + nO; k++) {
+    const thick = LAY.gb.filter(b => b.thick).length < nT, b = { thick, R: thick ? rr(12, 19) : rr(20, 32) };
+    b.x = rr(P.x0 + b.R * 1.2, P.x1 - b.R * 1.2); b.y = rr(P.y0 + b.R * 1.2, P.y1 - b.R * 1.2);
+    if (LAY.parts.some(q => Math.hypot(q.x - b.x, q.y - b.y) < b.R * 1.6 + partSize(q) + 3)) continue;
+    if (LAY.gb.some(q => Math.hypot(q.x - b.x, q.y - b.y) < (b.R + q.R))) continue;
+    LAY.gb.push(b);
+  }
+  for (let k = 0; k < NPX; k++) {
+    if (!panel[k] || part[k]) continue;
+    const [x, y] = pxW(k); let g = 0, o = 0, id = -1, vm = 0;
+    for (let i = 0; i < LAY.gb.length; i++) { const b = LAY.gb[i]; if (Math.hypot(x - b.x, y - b.y) > b.R * 2.3) continue;
+      const v = rustAt(b, x, y);
+      if (b.thick) { g = Math.max(g, Math.min(1, v * 1.25)); o = Math.max(o, rustAt({ x: b.x, y: b.y, R: b.R * 1.8 }, x, y) * 0.8); }
+      else if (v > 0) o = Math.max(o, Math.min(0.9, 0.3 + v * 0.65) * (0.78 + 0.22 * GHASH((x * 3) | 0, (y * 3) | 0)));
+      if (v > vm) { vm = v; id = i; } }
+    if (g > 0.06 || o > 0.06) { GR[k] = g; OI[k] = o; if (vm > 0.02) OBG[k] = id; cells.push(k); }
+  }
+  gCells = Int32Array.from(cells); gTot = gCells.length;
+}
+// ---- 효과 입자 (증기 · 그리스 말림 · 불꽃 · 물방울 · 털 먼지) ----
+const PT = [];
+function spawnFx(kind, x, y, n = 1) {
+  for (let i = 0; i < n; i++) { const R = Math.random, a = R() * 6.283;
+    if (kind === 'vapor') PT.push({ k: 'v', x: x + (R() - 0.5) * 34, y: y + (R() - 0.5) * 34, vx: (R() - 0.5) * 5, vy: -5 - R() * 6, l: 1, d: 0.8, r: 2.5 + R() * 3 });
+    else if (kind === 'curl') PT.push({ k: 'c', x: x + Math.cos(G.dir) * 7, y: y + Math.sin(G.dir) * 7, vx: Math.cos(G.dir) * 6 + (R() - 0.5) * 6, vy: Math.sin(G.dir) * 6 + (R() - 0.5) * 6, l: 1, d: 1.3, r: 1.4 + R() * 1.6 });
+    else if (kind === 'spark') PT.push({ k: 's', x, y, vx: Math.cos(a) * (14 + R() * 20), vy: Math.sin(a) * (14 + R() * 20), l: 1, d: 3, r: 1 });
+    else if (kind === 'drop') PT.push({ k: 'd', x: x + (R() - 0.5) * 30, y: y + (R() - 0.5) * 30, vx: (R() - 0.5) * 4, vy: 3 + R() * 8, l: 1, d: 1.1, r: 0.8 + R() * 1.2 });
+    else PT.push({ k: 'f', x: x + (R() - 0.5) * 16, y: y + (R() - 0.5) * 16, vx: (R() - 0.5) * 8, vy: (R() - 0.5) * 8, l: 1, d: 1.6, r: 0.8 }); }
+  if (PT.length > 180) PT.splice(0, PT.length - 180); dirty = true;
+}
+let fxT = 0;
+function drawFx(c) {
+  const now = performance.now(), dt = Math.min(0.05, (now - (fxT || now)) / 1000); fxT = now;
+  for (let i = PT.length - 1; i >= 0; i--) { const p = PT[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.l -= p.d * dt; if (p.l <= 0) PT.splice(i, 1); }
+  for (const p of PT) { const a = Math.max(0, p.l);
+    if (p.k === 'v') { c.fillStyle = `rgba(205,228,255,${0.32 * a})`; c.beginPath(); c.arc(p.x, p.y, p.r * (1.6 - a * 0.6), 0, 7); c.fill(); }
+    else if (p.k === 'c') { c.fillStyle = `rgba(92,68,28,${0.9 * a})`; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); c.fillStyle = `rgba(190,160,90,${0.6 * a})`; c.beginPath(); c.arc(p.x - 0.4, p.y - 0.4, p.r * 0.4, 0, 7); c.fill(); }
+    else if (p.k === 's') { c.strokeStyle = `rgba(255,${150 + 80 * a | 0},40,${a})`; c.lineWidth = 0.6; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.04, p.y - p.vy * 0.04); c.stroke(); }
+    else if (p.k === 'd') { c.fillStyle = `rgba(120,190,240,${0.8 * a})`; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); }
+    else { c.fillStyle = `rgba(110,90,60,${0.7 * a})`; c.fillRect(p.x, p.y, 0.8, 0.8); } }
+  if (PT.length) dirty = true;
+}
+// ---- 도구 선택·교체 (태블릿 툴 칸을 펜으로 누름) ----
+function gToolPress(tb) {
+  if (tb === 'new_rag') { G.rag.wet.load = 0; G.rag.dry.load = 0; G.rag.scr.load = 0; G.nRag++; ST.last = null; return; }
+  if (tb !== TOOL) ST.last = null; TOOL = tb;
+  if (tb === 'wet_rag') { G.rag.wet.wet = 1; G.solvent++; }      // 누를 때마다 용제를 적심
+  if (tb === 'scraper') G.rag.scr.load = Math.min(G.rag.scr.load, 1);
+}
+function swab(sx, sy) {   // 흰 헝겊 시험: 눌러서 그 자리의 오염을 천에 묻혀 봄 (눌린 자리에 천 조각이 남음)
+  if (G.swabs.some(s => Math.hypot(s.x - sx, s.y - sy) < 11)) return false;
+  const ro = 7 * GP, cx = sx * GP, cy = sy * GP; let sum = 0, n = 0;
+  for (let py = Math.max(0, Math.floor(cy - ro)); py <= Math.min(GH - 1, Math.ceil(cy + ro)); py++) for (let px = Math.max(0, Math.floor(cx - ro)); px <= Math.min(GW - 1, Math.ceil(cx + ro)); px++) {
+    if ((px + 0.5 - cx) ** 2 + (py + 0.5 - cy) ** 2 > ro * ro) continue; const k = py * GW + px; if (!panel[k] || part[k]) continue;
+    n++; sum += Math.min(1, GR[k] + OI[k] * 0.95 + DS[k] + RS[k] * 0.8); }
+  G.swabs.push({ x: sx, y: sy, s: n ? sum / n : 0 }); scrDirty = true; return true;
+}
+function gStamp(sx, sy, hover) {
+  const t = TOOL; if (!t || !GRAD[t] || !GR) return false;
+  const insp = INSPT[t], ro = GRAD[t] * GP, cx = sx * GP, cy = sy * GP, ro2 = ro * ro, rag = G.rag;
+  const X0 = Math.max(0, Math.floor(cx - ro)), X1 = Math.min(GW - 1, Math.ceil(cx + ro)), Y0 = Math.max(0, Math.floor(cy - ro)), Y1 = Math.min(GH - 1, Math.ceil(cy + ro));
+  if (t === 'white') return hover ? false : swab(sx, sy);
+  let ch = false, absorbed = 0, contam = 0, thick = 0, dryCont = 0, resMade = 0, hitC = 0, touched = 0;
+  const wetOn = t === 'wet_rag' && rag.wet.wet > 0.05, wetEff = Math.max(0, 1 - rag.wet.load / 0.9) * (G.turn > 0.5 ? 0.55 : 1), dryEff = Math.max(0, 1 - rag.dry.load / 0.9);
+  if (!insp && hover) return false;
+  if (!insp && !G.treated) { G.treated = true; if (inspFrac() < 0.08 && G.g1 === null) gViol('noinsp'); }
+  let brushAvg = 0; if (t === 'brush') { let s = 0, n = 0; for (let py = Y0; py <= Y1; py++) for (let px = X0; px <= X1; px++) { if ((px + 0.5 - cx) ** 2 + (py + 0.5 - cy) ** 2 > ro2) continue; const k = py * GW + px; if (!panel[k] || part[k]) continue; n++; s += Math.max(GR[k], OI[k]); } brushAvg = n ? s / n : 0; }
+  for (let py = Y0; py <= Y1; py++) for (let px = X0; px <= X1; px++) {
+    if ((px + 0.5 - cx) ** 2 + (py + 0.5 - cy) ** 2 > ro2) continue;
+    const k = py * GW + px; if (!panel[k] || part[k]) continue; touched++;
+    const g = GR[k], o = OI[k], dirtyCell = g > 0.05 || o > 0.05 || DS[k] > 0.05; if (dirtyCell) contam++;
+    if (insp) {   // 검사 도구: 비춘 곳을 기록 (누르면 결함이 있는 곳에 분필 표시)
+      const was = GSC[k]; if (!(was & 7)) G.insN++; GSC[k] |= insp;
+      if (G.treated && (insp & 6) && !(was & 16)) { GSC[k] |= 16; G.verN++; }
+      if (!hover) { const f = insp === 1 ? (o > 0.25 || g > 0.05 || DS[k] > 0.2 || RS[k] > 0.3) : insp === 2 ? (o > 0.04 || g > 0.02 || DS[k] > 0.04 || RS[k] > 0.04) : (o > 0.08 || g > 0.02 || DS[k] > 0.1 || RS[k] > 0.1);
+        if (f && !(GSC[k] & 8)) { GSC[k] |= 8; ch = true; } }
+      continue;
+    }
+    if (t === 'scraper') {      // 얇은 날: 두꺼운 그리스만 걷어냄, 걷어낸 자리에 얇은 유막이 남음 (용제로 따로 닦아야 함)
+      if (g > 0.1 && rag.scr.load < 0.85) { const take = Math.min(g, 0.12); GR[k] = g - take; OI[k] = Math.max(o, 0.45 * Math.min(1, g + 0.2)); absorbed += take; ch = true; hitC++; }
+      else if (g > 0.1) { OI[k] = Math.min(1, o + 0.05); ch = true; }
+    } else if (t === 'wet_rag') {
+      if (wetOn) {
+        if (g > 0.01 || o > 0.01 || DS[k] > 0.01) {
+          const tg = Math.min(g, g > 0.35 ? 0.012 : 0.1) * wetEff, to = Math.min(o, 0.05) * wetEff * (EMB[k] ? 0.1 : 1), td = Math.min(DS[k], 0.05) * wetEff;
+          if (g > 0.35) { OI[k] = Math.min(1, OI[k] + 0.006); thick++; }
+          GR[k] = g - tg; OI[k] = Math.max(0, OI[k] - to); DS[k] = Math.min(1, Math.max(DS[k] - td + (tg + to) * 0.3, 0.12 + 0.5 * rag.wet.load)); absorbed += tg + to; ch = true;      // 젖은 막에는 녹은 오염이 남음(헝겊이 더러울수록 많이) → 마른 헝겊으로 걷어내야 함
+        }
+        if (rag.wet.load > 0.8 && OI[k] < 0.35) { OI[k] = Math.min(0.35, OI[k] + (rag.wet.load - 0.8) * 0.05); ch = true; }     // 포화된 헝겊이 깨끗한 곳에 오염을 다시 바름
+        if (RS[k] > 0.02) { const t = Math.min(RS[k], 0.09 * wetEff); RS[k] -= t; DS[k] = Math.min(1, DS[k] + t); }      // 마른 잔류 링은 새 용제로 다시 녹여야 닦임
+        WT[k] = Math.min(1, WT[k] + 0.3); GSC[k] |= 64; ch = true;
+      } else if (dirtyCell) dryCont++;
+    } else if (t === 'dry_rag') {
+      if (WT[k] > 0.02) { const f = 0.14 * dryEff, td = Math.min(DS[k], f * 1.3); DS[k] -= td; WT[k] = Math.max(0, WT[k] - f); absorbed += td; ch = true;
+        if (WT[k] <= 0.02) { WT[k] = 0; if (DS[k] > 0.02) { RS[k] = Math.min(1, RS[k] + DS[k]); DS[k] = 0; resMade++; } } }
+      else if (dirtyCell) { if (!(GSC[k] & 64)) dryCont++; const tk = Math.min(o, 0.003); OI[k] = o - tk; absorbed += tk * 0.3; ch = true; }       // 용제를 바른 적 없는 오염 위를 마른 헝겊으로 문지르면 위반
+    } else if (t === 'brush') {
+      if (g > 0.01 || o > 0.01) { OI[k] = Math.min(1, Math.max(o, Math.max(g, o) * 0.6 + 0.1)); GR[k] = g * 0.985; hitC++; ch = true; }
+      else if (brushAvg > 0.02 && OI[k] < 0.3) { OI[k] = 0.3; ch = true; }
+    } else if (t === 'grinder') {
+      if (g > 0.01 || o > 0.01) { EMB[k] = 1; OI[k] = Math.max(o, g, 0.5); GR[k] = 0; hitC++; ch = true; }
+    }
+  }
+  if (insp) { if (t === 'water' && G.pt++ % 2 === 0) spawnFx('drop', sx, sy, 2); if (ch) compose(X0, Y0, X1, Y1); return ch; }
+  if (t === 'wet_rag' || t === 'dry_rag') {
+    const rg = t === 'wet_rag' ? rag.wet : rag.dry; rg.load = Math.min(1, rg.load + absorbed / 24000);
+    if (wetOn) { rag.wet.wet = Math.max(0, rag.wet.wet - 0.0005); wetBox = wetBox ? [Math.min(wetBox[0], X0), Math.min(wetBox[1], Y0), Math.max(wetBox[2], X1), Math.max(wetBox[3], Y1)] : [X0, Y0, X1, Y1]; if (G.pt++ % 3 === 0) spawnFx('vapor', sx, sy, 1); }
+    if (t === 'wet_rag') { if (thick > 15) gViol('smear'); if (!wetOn && dryCont > 20) gViol('dryonly'); }
+    else if (dryCont > 20) gViol('dryonly');
+    if (rg.load > 0.7 && contam > 20) gViol('dirty');
+    if (resMade > 20) gViol('evap', resMade / 100);
+  } else if (t === 'scraper') { rag.scr.load = Math.min(1, rag.scr.load + absorbed / 4500); if (absorbed > 0 && G.pt++ % 2 === 0) spawnFx('curl', sx, sy, 1); if (rag.scr.load >= 0.85 && contam > 5) gViol('scrfull'); }
+  else if (t === 'brush') { if (hitC > 8) { gViol('brush'); if (G.pt++ % 3 === 0) spawnFx('dust', sx, sy, 1); } }
+  else if (t === 'grinder') { if (hitC > 8) gViol('grinder'); if (G.pt++ % 2 === 0) spawnFx('spark', sx, sy, 2); }
+  if (gTot === 0 && touched) gViol('overtreat', touched / 4000);
+  if (ch) compose(X0, Y0, X1, Y1);
+  return ch;
+}
+function gTick() {     // 용제 증발: 100 ms 마다 젖은 막이 마르고, 마르기 전에 못 닦은 오염은 잔류 링으로 남음
+  if (!wetBox || !WT) return;
+  const [x0, y0, x1, y1] = wetBox; let any = false, ch = false, ev = 0;
+  for (let py = y0; py <= y1; py++) for (let px = x0; px <= x1; px++) { const k = py * GW + px, w = WT[k]; if (w <= 0) continue; ch = true;
+    if (w - EVAP <= 0.02) { WT[k] = 0; if (DS[k] > 0.02) { RS[k] = Math.min(1, RS[k] + DS[k]); DS[k] = 0; ev++; } } else { WT[k] = w - EVAP; any = true; } }
+  if (!any) wetBox = null; if (ev > 30) gViol('evap', ev / 100);
+  if (ch) { compose(x0, y0, x1, y1); dirty = true; hudT = 0; }
+}
+setInterval(gTick, 100);
+function g1Decide(ans) { G.g1 = ans; if (inspFrac() < 0.08) gViol('noinsp'); hudT = 0; dirty = true; }
+function g1Submit() {      // 검증·제출: 판 전체를 한 번 훑어 잔류 오염을 세고 합/불 판정
+  let cont = 0, res = 0, wet = 0, emb = 0; for (let k = 0; k < NPX; k++) { if (!panel[k]) continue; if (dirtyAt(k)) cont++; if (RS[k] > 0.08) res++; if (WT[k] > 0.05 && DS[k] > 0.02) wet++; /* 아직 젖어 있고 오염이 녹아 있는 곳 = 곧 잔류 링이 될 곳 */ if (EMB[k]) emb++; }
+  const a = 1 / GP / GP, truth = gTot > 0 ? 'dirty' : 'clean', pRes = gTot ? cont / gTot * 100 : (cont ? 100 : 0);
+  if (G.g1 !== (truth === 'dirty' ? 'yes' : 'no')) gViol('g1wrong');
+  if (truth === 'dirty' ? (G.treated && verFrac() < 0.5) || !G.treated : inspFrac() < 0.3) gViol('noverify');
+  const crit = G.viol.filter(v => GCRIT[v.id]).length, ok = truth === 'dirty' ? pRes < 2 && res * a < 20 && wet * a < 20 && !crit && G.treated : !crit && !G.viol.some(v => v.id === 'overtreat') && inspFrac() >= 0.3;
+  const score = Math.max(0, Math.round(100 - 10 * G.viol.length - (truth === 'dirty' ? Math.min(40, pRes * 3) : 0) - (ok ? 0 : 15)));
+  G.res = { truth, g1: G.g1, ok, pRes, resArea: res * a, wetArea: wet * a, embArea: emb * a, insp: inspFrac() * 100, ver: verFrac() * 100, rags: G.nRag, solvent: G.solvent, viol: G.viol.map(v => v.id), score };
+  ST.done[8] = ok; hudT = 0; dirty = true; return G.res;
+}
+function gStats() { return { mode: greaseMode, truth: gTot > 0 ? 'dirty' : 'clean', g1: G.g1, residual: gResidual(), insp: inspFrac() * 100, ver: verFrac() * 100, viol: G.viol.map(v => v.id), rags: G.nRag, solvent: G.solvent, rag: JSON.parse(JSON.stringify(G.rag)), res: G.res, tool: TOOL }; }
+// ---- 검사 도구 렌즈 (비추는 동안만 보임) ----
+let lensCv = null;
+function drawLens(c, ppm) {
+  if (ST.step !== 8 || !GR || !INSPT[TOOL] || INSPT[TOOL] === 32 || ST.pen === 'out' || !ST.at) return;
+  const ins = INSPT[TOOL], R = Math.round(GRAD[TOOL] * GP), sz = 2 * R + 1, cx = Math.round(ST.at[0] * GP), cy = Math.round(ST.at[1] * GP);
+  if (!lensCv || lensCv.width !== sz) lensCv = mkCv(sz, sz);
+  const lx = lensCv.getContext('2d'), im = lx.createImageData(sz, sz), d = im.data;
+  for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+    const r2 = dx * dx + dy * dy; if (r2 > R * R) continue; const gx = cx + dx, gy = cy + dy, o4 = ((dy + R) * sz + dx + R) * 4, k = gy * GW + gx, ok = gx >= 0 && gy >= 0 && gx < GW && gy < GH && panel[k];
+    const g = ok ? GR[k] : 0, oi = ok ? OI[k] : 0, ds = ok ? DS[k] : 0, rs = ok ? RS[k] : 0, n1 = GHASH(gx, gy), edge = Math.min(1, (1 - r2 / (R * R)) * 3); let r = 0, gg = 0, b = 0, a = 0;
+    if (ins === 1) { const lit = 0.35 + 0.65 * (dx + R) / (2 * R), s = Math.min(1, oi * 1.25 + g * 0.9 + ds + rs * 0.5) * (0.45 + 0.55 * n1); r = 255; gg = s > 0.05 ? 246 : 236; b = s > 0.05 ? 220 : 190; a = (0.10 + s * 0.85) * lit; }
+    else if (ins === 2) { const f = Math.min(1, oi * 1.5 + g + ds * 1.3 + rs * 1.5) * (0.8 + 0.2 * n1); r = 40; gg = 0; b = 95; a = 0.5; if (f > 0.03) { const fa = Math.min(0.97, f * 1.3); r = r * (1 - fa) + 110 * fa; gg = gg * (1 - fa) + 255 * fa; b = b * (1 - fa) + 150 * fa; a = a + (1 - a) * fa; } }
+    else { const dirty = oi > 0.08 || g > 0.02 || ds > 0.1 || rs > 0.1; if (dirty) { if (n1 > 0.8) { r = 238; gg = 247; b = 255; a = 0.9; } else { r = 60; gg = 90; b = 120; a = 0.22; } } else { r = 150; gg = 195; b = 235; a = 0.34 + ((dx - dy) % 9 === 0 ? 0.14 : 0); } }
+    d[o4] = r; d[o4 + 1] = gg; d[o4 + 2] = b; d[o4 + 3] = Math.min(255, a * edge * 255);
+  }
+  lx.putImageData(im, 0, 0); const s = ppm / GP; c.imageSmoothingEnabled = true; c.drawImage(lensCv, (cx - R) * s, (cy - R) * s, sz * s, sz * s);
+}
+// ---- 도구 모양 (작업면 위 커서 = 실제 공구 형상) ----
+const TSC = { scraper: 0.62, brush: 0.7, grinder: 0.62, uv: 0.62, rake: 0.62, water: 0.66, wet_rag: 1, dry_rag: 1, white: 1 };
+function drawGTool(c, x, y, on) {
+  const t = TOOL, rg = G.rag, sp = TSPR()[t];
+  if (sp) {   // 3D 렌더 도구 스프라이트: 접촉점 = (x,y), 끝이 진행 방향. 떠 있으면 살짝 위로, 누르면 접촉
+    c.save(); c.translate(x, y - (on ? 0 : 3)); const rag = t === 'wet_rag' || t === 'dry_rag', ang = rag ? G.dir * 0.25 : (t === 'white' ? 0 : G.dir), k = sp.mpp * (TSC[t] || 1);
+    c.rotate(ang); if (!on) c.globalAlpha = 0.88;
+    let im = sp.top; if (rag) { const ld = t === 'wet_rag' ? rg.wet.load : rg.dry.load, tc = G._tc || (G._tc = document.createElement('canvas')); tc.width = sp.W; tc.height = sp.H; const q = tc.getContext('2d'); q.clearRect(0, 0, sp.W, sp.H); q.drawImage(sp.top, 0, 0);
+      if (ld > 0.03) { q.globalCompositeOperation = 'source-atop'; q.fillStyle = `rgba(88,58,20,${Math.min(0.78, ld * 0.9)})`; q.fillRect(0, 0, sp.W, sp.H); } im = tc; }
+    c.drawImage(im, -sp.ox * k, -sp.oy * k, sp.W * k, sp.H * k);
+    if (t === 'scraper' && rg.scr.load > 0.03) { const L = rg.scr.load; c.fillStyle = 'rgba(86,62,24,.95)'; c.beginPath(); c.ellipse(1.5 + L * 3, 0, 1.5 + L * 5.5, 3 + L * 9, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(200,170,100,.55)'; c.beginPath(); c.ellipse(1.2 + L * 3, -1, (1.5 + L * 5.5) * 0.4, (3 + L * 9) * 0.35, 0, 0, 7); c.fill(); }
+    if (t === 'grinder' && on) { dirty = true; const gl = c.createRadialGradient(0, 0, 2, 0, 0, 30); gl.addColorStop(0, 'rgba(255,170,60,.55)'); gl.addColorStop(1, 'rgba(255,120,20,0)'); c.fillStyle = gl; c.beginPath(); c.arc(0, 0, 30, 0, 7); c.fill(); }
+    if ((t === 'wet_rag') && rg.wet.wet > 0.05) { c.fillStyle = `rgba(150,205,255,${0.2 * rg.wet.wet})`; c.beginPath(); c.arc(0, 0, 21, 0, 7); c.fill(); }
+    c.restore(); return; }
+  c.save(); c.translate(x, y);
+  if (t === 'wet_rag' || t === 'dry_rag') {
+    const wet = t === 'wet_rag', R = 21, ld = wet ? rg.wet.load : rg.dry.load, ws = wet ? rg.wet.wet : 0, p = () => { c.beginPath(); c.roundRect(-R, -R, 2 * R, 2 * R, 6); };
+    c.rotate(G.dir * 0.25); c.fillStyle = 'rgba(0,0,0,.2)'; c.save(); c.translate(1.5, 2.5); p(); c.fill(); c.restore();
+    c.fillStyle = wet ? '#d9d0b9' : '#f3f1ea'; p(); c.fill();
+    c.fillStyle = `rgba(92,62,22,${Math.min(0.85, ld * 0.95)})`; p(); c.fill();
+    if (ws > 0.05) { const g = c.createRadialGradient(-6, -6, 2, 0, 0, R * 1.3); g.addColorStop(0, `rgba(150,205,255,${0.6 * ws})`); g.addColorStop(1, `rgba(60,120,200,${0.22 * ws})`); c.fillStyle = g; p(); c.fill(); }
+    c.strokeStyle = 'rgba(70,60,50,.35)'; c.lineWidth = 0.35; for (let i = -R + 6; i < R; i += 7) { c.beginPath(); c.moveTo(-R + 2, i); c.lineTo(R - 2, i + (i % 2 ? 1.6 : -1.6)); c.stroke(); }
+    if (!wet) { c.strokeStyle = 'rgba(120,110,100,.22)'; for (let i = -R + 3; i < R; i += 3) { c.beginPath(); c.moveTo(i, -R + 2); c.lineTo(i, R - 2); c.stroke(); } }
+    c.strokeStyle = on ? '#1c1917' : 'rgba(70,60,50,.6)'; c.lineWidth = on ? 0.8 : 0.5; p(); c.stroke();
+    c.fillStyle = '#1c1917'; c.font = 'bold 3.4px sans-serif'; c.textAlign = 'center'; c.fillText(wet ? (ws > 0.05 ? '젖음' : '마름') : '건식', 0, 1.2);
+  } else if (t === 'scraper') {
+    c.rotate(G.dir); const L = rg.scr.load;
+    c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(-25, -2, 24, 5); c.fillStyle = '#25506b'; c.beginPath(); c.roundRect(-26, -3.2, 22, 6.4, 3); c.fill();       // 손잡이
+    c.fillStyle = '#94a3b8'; c.fillRect(-4, -9.5, 5.5, 19); c.fillStyle = '#e2e8f0'; c.fillRect(1.5, -9.5, 1.3, 19);                                         // 날 + 날끝
+    if (L > 0.03) { c.fillStyle = `rgba(86,62,24,.95)`; c.beginPath(); c.ellipse(4 + L * 3, 0, 1.5 + L * 5.5, 3 + L * 8, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(200,170,100,.55)'; c.beginPath(); c.ellipse(3.6 + L * 3, -1, (1.5 + L * 5.5) * 0.4, (3 + L * 8) * 0.35, 0, 0, 7); c.fill(); }   // 날 앞에 쌓인 그리스
+    c.strokeStyle = 'rgba(30,41,59,.7)'; c.lineWidth = 0.4; c.strokeRect(-4, -9.5, 7.2, 19);
+  } else if (t === 'brush') {
+    c.rotate(G.dir); c.fillStyle = '#7c4a1d'; c.beginPath(); c.roundRect(-28, -2.5, 20, 5, 2.5); c.fill(); c.fillStyle = '#a8a29e'; c.fillRect(-9, -6, 5, 12);
+    c.strokeStyle = '#d6a86b'; c.lineWidth = 0.7; for (let i = -5.5; i <= 5.5; i += 1.1) { c.beginPath(); c.moveTo(-4, i); c.lineTo(6 + (Math.abs(i) % 2) * 1.2, i * 1.25); c.stroke(); }
+  } else if (t === 'grinder') {
+    const R = 17; c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.arc(1.5, 2.5, R, 0, 7); c.fill(); c.fillStyle = '#9ca3af'; c.beginPath(); c.arc(0, 0, R, 0, 7); c.fill();
+    c.strokeStyle = '#4b5563'; c.lineWidth = 0.5; c.beginPath(); c.arc(0, 0, R, 0, 7); c.stroke(); c.save(); c.rotate(performance.now() / 60); for (let i = 0; i < 6; i++) { c.rotate(1.047); c.beginPath(); c.moveTo(3, 0); c.lineTo(R - 2, 0); c.stroke(); } c.restore();
+    c.fillStyle = '#e8590c'; c.beginPath(); c.arc(0, 0, 3, 0, 7); c.fill(); if (on) dirty = true;
+  } else if (t === 'rake' || t === 'uv' || t === 'water') {
+    const R = GRAD[t], col = { rake: '#b08900', uv: '#7c3aed', water: '#0ea5e9' }[t];
+    c.strokeStyle = col; c.lineWidth = on ? 0.9 : 0.6; c.setLineDash(on ? [] : [2, 2]); c.beginPath(); c.arc(0, 0, R, 0, 7); c.stroke(); c.setLineDash([]);
+    c.fillStyle = col; c.beginPath(); c.roundRect(-R - 12, -R * 0.55 - 4, 14, 7, 2); c.fill();      // 램프/분무기 본체
+    c.fillStyle = 'rgba(255,255,255,.85)'; c.font = 'bold 3.2px sans-serif'; c.textAlign = 'center'; c.fillText({ rake: '조명', uv: 'UV', water: '분무' }[t], -R - 5, -R * 0.55 + 0.8);
+    c.strokeStyle = col; c.globalAlpha = 0.35; c.lineWidth = 0.4; c.beginPath(); c.moveTo(-R - 4, -R * 0.55 - 4); c.lineTo(-R * 0.2, -R * 0.8); c.moveTo(-R - 4, -R * 0.55 + 3); c.lineTo(-R * 0.2, R * 0.1); c.stroke(); c.globalAlpha = 1;
+  } else if (t === 'white') {
+    c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(-6, -5, 14, 14); c.fillStyle = '#fafaf9'; c.fillRect(-7, -7, 14, 14); c.strokeStyle = '#78716c'; c.lineWidth = 0.4; c.strokeRect(-7, -7, 14, 14);
+  }
+  c.restore();
+}
+function drawSwabs(c) {
+  for (const s of G.swabs) { const [a, b] = W2S(s.x, s.y); c.save(); c.translate(a, b);
+    c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(-5.5, -5, 12, 12); c.fillStyle = '#fafaf9'; c.fillRect(-6, -6, 12, 12);
+    const m = Math.min(1, s.s * 1.4); c.fillStyle = `rgba(110,76,26,${m * 0.9})`; c.beginPath(); c.arc(0, 0, 2 + 3.4 * m, 0, 7); c.fill();
+    c.strokeStyle = '#78716c'; c.lineWidth = 0.35; c.strokeRect(-6, -6, 12, 12); c.fillStyle = m > 0.12 ? '#b91c1c' : '#15803d'; c.font = 'bold 3px sans-serif'; c.textAlign = 'center'; c.fillText(m > 0.12 ? '묻음' : '깨끗', 0, 9.5); c.restore(); }
+}
 
 // ================= pen → eraser footprint → layer effects =================
 const ST = { step: 0, pen: 'out', p: 0, tx: 0, ty: 0, at: null, nib: null, done: [], dev: [], log: [], last: null, t0: 0, type: '', insp: null };
@@ -395,6 +676,7 @@ function stamp(sx, sy, hover) {
   return ch;
 }
 function coverage(s) {
+  if (s === 8) return !GR ? 0 : gTot ? Math.max(0, 100 - gResidual()) : 100;      // G1: 걷어낸 오염 비율 (오염 없는 판은 100)
   if (s === 4) return dust0 ? Math.min(100, nCov[4] / dust0 * 100) : 0;
   if (s === 5) return nTG[3] ? scanN / nTG[3] * 100 : 0;      // scanned share of the surface to be prepared
   return nTG[s] ? nCov[s] / nTG[s] * 100 : 0;
@@ -416,7 +698,7 @@ function drawInspection() {    // red = defect, shown only where the pen has sca
   ovlX.putImageData(ovl, 0, 0); scrDirty = true;
 }
 function checkDone() {
-  const s = ST.step; if (s === 0) return;
+  const s = ST.step; if (s === 0 || s === 8) return;      // G1 은 '검증·제출' 버튼으로 판정
   const c = coverage(s), ok = c >= STEPS[s].pass && (s !== 3 && s !== 7 || tapeHitStep[s] === 0);
   if (s === 5) { if (c >= STEPS[5].pass && !ST.done[5]) { ST.insp = inspect(); ST.done[5] = true; } return; }
   if (ok && !ST.done[s]) { ST.done[s] = true; if (s === 7) setTimeout(() => removeTape(), 1500); }
@@ -424,24 +706,30 @@ function checkDone() {
 function contactAt(sx, sy, p, tiltX, tiltY) {
   const [cx, cy] = penToCentre(sx, sy), [bx, by] = S2W(cx, cy), now = performance.now() - ST.t0, on = p >= S.Th;
   ST.log.push([now.toFixed(1), ST.step, bx.toFixed(2), by.toFixed(2), p.toFixed(4), tiltX | 0, tiltY | 0, on ? 1 : 0]);
-  const hover = !on;
-  if (on || (ST.step === 5 && p >= 0)) {
-    if (ST.last && ST.last[2] === on) { const [lx, ly] = ST.last, n = Math.max(1, Math.ceil(Math.hypot(cx - lx, cy - ly) / 0.8)); for (let k = 1; k <= n; k++) stamp(lx + (cx - lx) * k / n, ly + (cy - ly) * k / n, hover); }
-    else stamp(cx, cy, hover);
+  const hover = !on, g1 = ST.step === 8, fn = g1 ? gStamp : stamp;
+  if (on || (ST.step === 5 && p >= 0) || (g1 && INSPT[TOOL] && p >= 0)) {
+    if (g1 && ST.last) {       // 작업 방향(도구 모양이 따라 돎)과 원형 문지름 감지 (방향이 계속 크게 꺾이면 원을 그리는 것)
+      const mx = cx - ST.last[0], my = cy - ST.last[1], ml = Math.hypot(mx, my);
+      if (ml > 0.6) { const a = Math.atan2(my, mx); if (G.lastA != null) { let da = Math.abs(a - G.lastA); if (da > Math.PI) da = 2 * Math.PI - da; G.turn = G.turn * 0.88 + da * 0.12; if (on && G.turn > 0.5 && /rag/.test(TOOL || '')) gViol('circle', 0.2); } G.lastA = a;
+        G.dir = Math.atan2(0.65 * Math.sin(G.dir) + 0.35 * Math.sin(a), 0.65 * Math.cos(G.dir) + 0.35 * Math.cos(a)); }
+    }
+    if (ST.last && ST.last[2] === on) { const [lx, ly] = ST.last, n = Math.max(1, Math.ceil(Math.hypot(cx - lx, cy - ly) / 0.8)); for (let k = 1; k <= n; k++) fn(lx + (cx - lx) * k / n, ly + (cy - ly) * k / n, hover); }
+    else fn(cx, cy, hover);
     ST.last = [cx, cy, on];
     if (on) { const dv = nearestPlan(bx, by); if (dv < S.Do) ST.dev[ST.step].push(dv); }
     if (ST.step === 5) drawInspection();
+    if (g1) scrDirty = true;
     checkDone();
-  } else ST.last = null;
+  } else { ST.last = null; if (g1) { G.turn = 0; G.lastA = null; } }
   ST.at = [cx, cy]; ST.nib = [sx, sy]; dirty = true;
 }
 function penOut() { ST.pen = 'out'; ST.last = null; dirty = true; }
 function applyMask() { tapeOn = true; ST.done[0] = true; const t0 = performance.now(); (function an() { tapeAnim = Math.min(1, (performance.now() - t0) / 900); compose(0, 0, GW - 1, GH - 1); dirty = true; if (tapeAnim < 1) requestAnimationFrame(an); })(); }
 function removeTape() { tapeOn = false; tapeAnim = 0; compose(0, 0, GW - 1, GH - 1); dirty = true; hudT = 0; }
 function setStep(s) {
-  s = Math.max(0, Math.min(7, s)); ST.step = s; ST.last = null;
+  s = Math.max(0, Math.min(8, s)); if (ST.step !== s) TOOL = null; ST.step = s; ST.last = null; G.turn = 0; G.lastA = null;
   if (s === 4 && !dust0) { dust0 = dustNow; nCov[4] = 0; }
-  if (s >= 1 && !tapeOn && !ST.done[7]) applyMask();      // masking always goes on before the first tool touches the plate
+  if (s >= 1 && s !== 8 && !tapeOn && !ST.done[7]) applyMask();      // masking always goes on before the first tool touches the plate
   drawInspection(); dirty = true; hudT = 0;
 }
 
@@ -463,6 +751,7 @@ function updateScreen() {          // the picture the tablet shows (also the rob
   if (!scrDirty) return; scrDirty = false;
   screenX.setTransform(1, 0, 0, 1, 0, 0); screenX.drawImage(compCv, 0, 0);
   if (ST.step === 5 || ST.insp && ST.step === 5) screenX.drawImage(ovlCv, 0, 0);
+  if (ST.step === 8) { drawLens(screenX, GP); screenX.setTransform(GP, 0, 0, GP, 0, 0); drawSwabs(screenX); }     // G1: 3D 태블릿에도 렌즈·천 조각이 보임
   screenX.setTransform(GP, 0, 0, GP, 0, 0); drawAruco(screenX, GP); scrVer++;
 }
 function draw() {
@@ -476,13 +765,16 @@ function draw() {
   if (showPlan) { ctx.lineWidth = 0.6; ctx.setLineDash([3, 2]); ctx.strokeStyle = plans[ST.step].hover ? '#7c3aed' : '#2563eb';
     for (const P of plans[ST.step].segs) { ctx.beginPath(); P.forEach(([x, y], j) => { const [a, b] = W2S(x, y); j ? ctx.lineTo(a, b) : ctx.moveTo(a, b); }); ctx.stroke(); } ctx.setLineDash([]); }
   drawAruco(ctx, k); drawToolBtns(ctx);
-  if (ST.at && ST.pen !== 'out') {
+  if (ST.step === 8) drawSwabs(ctx);
+  if (ST.at && ST.pen !== 'out' && ST.step === 8 && TOOL && GRAD[TOOL]) { drawLens(ctx, 1); drawGTool(ctx, ST.at[0], ST.at[1], ST.pen === 'down'); }
+  else if (ST.at && ST.pen !== 'out') {
     const [x, y] = ST.at, on = ST.pen === 'down';
     ctx.lineWidth = on ? 1 : 0.6; ctx.setLineDash(on ? [] : [2, 2]); ctx.strokeStyle = on ? '#2563eb' : '#57534e';
     ctx.beginPath(); ctx.arc(x, y, S.Do / 2, 0, 7); ctx.stroke(); ctx.setLineDash([]);
     ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x + 3, y); ctx.moveTo(x, y - 3); ctx.lineTo(x, y + 3); ctx.stroke();
     if (ST.nib && Math.hypot(ST.nib[0] - x, ST.nib[1] - y) > 0.5) { ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(ST.nib[0], ST.nib[1], 1.6, 0, 7); ctx.fill(); ctx.lineWidth = 0.4; ctx.beginPath(); ctx.moveTo(ST.nib[0], ST.nib[1]); ctx.lineTo(x, y); ctx.stroke(); }
   }
+  if (ST.step === 8) drawFx(ctx);
   if (showHud) hud();
 }
 function drawGuides() {     // outlines to trace with markers on the film, if wanted
@@ -503,12 +795,15 @@ const stat = a => { if (!a.length) return '–'; const m = a.reduce((s, v) => s 
 let hudT = 0;
 function hud() {
   const now = performance.now(); if (now - hudT < 120) return; hudT = now;
-  const rows = STEPS.map((st, i) => { const c = i === 0 ? (tapeOn || ST.done[0] ? 100 : 0) : coverage(i);
+  const g1on = greaseMode !== 'off';
+  const rows = STEP_ORDER.filter(i => i !== 8 || g1on).map(i => { const st = stepInfo(i), c = i === 0 ? (tapeOn || ST.done[0] ? 100 : 0) : coverage(i);
     let stt = ST.done[i] ? '<span class="ok">완료</span>' : i === ST.step ? '<span class="run">진행</span>' : '<span class="k">대기</span>';
     if ((i === 3 || i === 7) && tapeHitStep[i]) stt = '<span class="bad">마스킹 침범</span>';
     if (i === 5 && ST.insp) stt = ST.insp.ok ? '<span class="ok">합격</span>' : '<span class="bad">재작업</span>';
-    return `<tr class="st${i === ST.step ? ' cur' : ''}" data-s="${i}"><td>${i}. ${st.n}</td><td>${i === 0 ? (tapeOn ? '붙임' : ST.done[7] ? '제거' : '') : c.toFixed(1) + '%'}</td><td>${stt}</td><td class="k">${i ? stat(ST.dev[i]) : ''}</td></tr>`; }).join('');
+    if (i === 8 && G.res) stt = G.res.ok ? '<span class="ok">합격</span>' : '<span class="bad">불합격</span>';
+    return `<tr class="st${i === ST.step ? ' cur' : ''}" data-s="${i}"><td>${i === 8 ? '' : i + '. '}${st.n}</td><td>${i === 0 ? (tapeOn ? '붙임' : ST.done[7] ? '제거' : '') : c.toFixed(1) + '%'}</td><td>${stt}</td><td class="k">${i ? stat(ST.dev[i]) : ''}</td></tr>`; }).join('');
   document.getElementById('hudL').innerHTML = `<table><tr><td class="k">작업순서</td><td class="k">진행</td><td class="k">상태</td><td class="k">편차 mm</td></tr>${rows}</table>`;
+  if (ST.step === 8) { document.getElementById('hudR').innerHTML = hudG1(); return; }
   const pen = { out: '범위 밖', hover: '떠 있음', down: '접촉' }[ST.pen], pos = ST.at ? S2W(...ST.at).map(v => v.toFixed(1)).join(', ') : '–';
   const I = ST.insp, manA = manual ? manual.reduce((n, v) => n + v, 0) / GP / GP : 0, ins = I ? `비드 ${I.pBead.toFixed(1)}% · 녹 ${I.pRust.toFixed(1)}% · 미블라스트 ${I.pUnbl.toFixed(1)}% · 분진 ${I.pDust.toFixed(1)}% · 수작업 보수 ${manA.toFixed(0)} mm²(주황 빗금)` : (ST.step === 5 ? '펜을 띄운 채 훑으면 결과가 칠해져요 (빨강 = 결함)' : '5단계에서 표시');
   document.getElementById('hudR').innerHTML = `<div><b>${ST.step}. ${STEPS[ST.step].n}</b> <span class="k">${STEPS[ST.step].s}</span></div>
@@ -520,6 +815,18 @@ function hud() {
     <button data-k="p" class="${showPlan ? 'on' : ''}">P 경로</button><button data-k="g" class="${showGuide ? 'on' : ''}">G 가이드</button>
     <button data-k="r">R 초기화</button><button data-k="e">E 기록</button><button data-k="f">F 전체</button><button data-k="s">S 설정</button><button data-k="h">H</button></div>`;
 }
+function hudG1() {     // G1 단계 HUD: 도구 · 헝겊 상태 · 위반 · G1 판단 버튼
+  const bar = (v, col) => `<span style="display:inline-block;width:34px;height:5px;border:1px solid #a8a29e;border-radius:2px;vertical-align:middle;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:${Math.round(Math.min(1, v) * 100)}%;background:${col}"></i></span>`;
+  const r = G.rag, res = gResidual(), last = G.viol.slice(-2).map(v => GVT[v.id].split(' — ')[0]).join(' · '), R = G.res;
+  const g1t = G.g1 === 'yes' ? '유분 있음' : G.g1 === 'no' ? '유분 없음' : '미판단';
+  const rep = R ? `<div style="white-space:normal"><b class="${R.ok ? 'ok' : 'bad'}">${R.ok ? '합격' : '불합격'} ${R.score}점</b> <span class="k">잔류 ${R.pRes.toFixed(1)}% · 링 ${R.resArea.toFixed(0)}mm² · 검증 ${R.ver.toFixed(0)}% · 위반 ${R.viol.length}</span></div>` : `<div class="k" style="white-space:normal">${G.viol.length ? `<span class="bad">위반 ${G.viol.length}</span> ${last}` : '위반 없음'} · 오염 ${gTot ? res.toFixed(0) + '%' : '없음?'}</div>`;
+  return `<div><b>${GSTEP.n}</b> <span class="k">${GSTEP.s}</span></div>
+    <div>도구 <b>${TOOL ? GKO[TOOL] : '맨눈(없음)'}</b> · 검사 ${(inspFrac() * 100).toFixed(0)}% · 판단 <b>${g1t}</b></div>
+    <div>용제 헝겊 젖음 ${bar(r.wet.wet, '#1971c2')} 오염 ${bar(r.wet.load, '#92400e')} · 마른 ${bar(r.dry.load, '#92400e')} · 날 ${bar(r.scr.load, '#92400e')} <span class="k">교체 ${G.nRag - 1}회</span></div>
+    ${rep}
+    <div class="bar"><button data-k="prev">◀</button><button data-k="next">다음 ▶</button><button data-k="g1yes" class="${G.g1 === 'yes' ? 'on' : ''}">유분 있음</button><button data-k="g1no" class="${G.g1 === 'no' ? 'on' : ''}">유분 없음</button><button data-k="g1done">검증·제출</button>
+    <button data-k="gmode">시나리오: ${({ dirty: '유분 있음', hidden: '얇은 유막만', clean: '유분 없음' })[greaseMode]}</button><button data-k="rand">랜덤</button><button data-k="r">R 초기화</button><button data-k="e">E 기록</button><button data-k="s">S</button><button data-k="h">H</button></div>`;
+}
 hudEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) return key(b.dataset.k); const tr = e.target.closest('tr.st'); if (tr) setStep(+tr.dataset.s); });
 
 // ================= input =================
@@ -529,18 +836,19 @@ function onPtr(e) {
   const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; const list = evs.length ? evs : [e];
   for (const ev of list) { let p = ev.pressure || 0; if (ev.pointerType === 'mouse') p = ev.buttons & 1 ? 0.5 : 0;
     const [x, y] = toMM(ev); ST.p = p; ST.tx = ev.tiltX || 0; ST.ty = ev.tiltY || 0; ST.type = ev.pointerType; ST.pen = p >= S.Th ? 'down' : 'hover';
-    const tb = toolAt(x, y); if (ST.pen === 'down' && tb) { if (!toolDown && TOOL !== tb) { TOOL = tb; dirty = true; } toolDown = true; continue; } if (ST.pen !== 'down') toolDown = false;   // 툴 칸을 누름: 작업면 처리 안 함
+    const tb = toolAt(x, y); if (ST.pen === 'down' && tb) { if (!toolDown) { if (ST.step === 8) gToolPress(tb); else if (TOOL !== tb) TOOL = tb; dirty = true; hudT = 0; } toolDown = true; continue; } if (ST.pen !== 'down') toolDown = false;   // 툴 칸을 누름: 작업면 처리 안 함
     contactAt(x, y, p, ST.tx, ST.ty); }
 }
 cv.addEventListener('pointermove', onPtr); cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); onPtr(e); }); cv.addEventListener('pointerup', onPtr);
 cv.addEventListener('pointerleave', penOut); cv.addEventListener('contextmenu', e => e.preventDefault());
 function exportCSV() {
   const head = [`# SO-101 tablet log ${new Date().toISOString()} layout=${layoutMode}${layoutMode === 'random' ? ' seed=' + S.Seed : ''}`, ...STEPS.map((st, i) => `# step ${i} ${st.n}: ${i ? coverage(i).toFixed(2) + '%' : ''} done=${!!ST.done[i]} dev ${stat(ST.dev[i] || [])} tapeHit ${(tapeHitStep[i] / GP / GP).toFixed(1)} mm2`),
+    greaseMode !== 'off' ? `# step 8 ${GSTEP.n}: ${JSON.stringify(gStats())}` : '# step 8 off',
     ST.insp ? `# inspection bead ${ST.insp.pBead.toFixed(2)}% rust ${ST.insp.pRust.toFixed(2)}% unblasted ${ST.insp.pUnbl.toFixed(2)}% dust ${ST.insp.pDust.toFixed(2)}% ok=${ST.insp.ok}` : '# inspection -', 't_ms,step,bx_mm,by_mm,pressure,tiltX,tiltY,contact'];
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([head.concat(ST.log.map(r => r.join(','))).join('\n')], { type: 'text/csv' })); a.download = `so101_tablet_${Date.now()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 const setEl = document.getElementById('set'), F = ['SW', 'SH', 'OX', 'OY', 'Do', 'PR', 'PA', 'AX', 'AY', 'Th', 'G', 'Seed'];
-const TEXKEYS = [['steel', '깨끗한 강판 (밀스케일)'], ['rust', '녹'], ['weld', '용접 비드 (가로로 긴 띠)'], ['ground', '연삭면 (그라인더)'], ['derust', '녹 제거면 (와이어 브러시)'], ['blast', '블라스트면 (Sa 2.5)'], ['dust', '연마재 분진'], ['stripe', '스트라이프 코팅'], ['primer', '방청 프라이머'], ['tape', '마스킹 테이프'], ['flange', '플랜지 (원형 부품, 배경 투명)'], ['port', '점검구 커넥터 (사각 부품, 배경 투명)']];
+const TEXKEYS = [['steel', '깨끗한 강판 (밀스케일)'], ['rust', '녹'], ['weld', '용접 비드 (가로로 긴 띠)'], ['ground', '연삭면 (그라인더)'], ['derust', '녹 제거면 (와이어 브러시)'], ['blast', '블라스트면 (Sa 2.5)'], ['dust', '연마재 분진'], ['stripe', '스트라이프 코팅'], ['primer', '방청 프라이머'], ['tape', '마스킹 테이프'], ['grease', '유분·그리스 오염층 (G1)'], ['flange', '플랜지 (원형 부품, 배경 투명)'], ['port', '점검구 커넥터 (사각 부품, 배경 투명)']];
 document.getElementById('texInputs').innerHTML = TEXKEYS.map(([k, n]) => `<label>${n}<input type="file" accept="image/*" data-tex="${k}"></label>`).join('');
 document.querySelectorAll('[data-tex]').forEach(inp => inp.onchange = () => { const f = inp.files[0]; if (!f) return; const im = new Image(); im.onload = () => { USERIMG[inp.dataset.tex] = im; }; im.src = URL.createObjectURL(f); });
 function openSet() { F.forEach(f => document.getElementById('s' + f).value = S[f]); ['Rot', 'Mouse', 'Auto'].forEach(f => document.getElementById('s' + f).checked = S[f]); setEl.style.display = 'flex'; }
@@ -550,23 +858,33 @@ document.getElementById('sOk').onclick = () => { F.forEach(f => { const v = pars
 function key(k) {
   if (k === 'g') showGuide = !showGuide; else if (k === 'p') showPlan = !showPlan; else if (k === 'r') build(); else if (k === 'e') exportCSV(); else if (k === 's') openSet();
   else if (k === 'h') { showHud = !showHud; placeHud(); } else if (k === 'f') { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); else document.exitFullscreen?.(); }
-  else if (k === 'next' || k === 'arrowright') setStep(ST.step + 1); else if (k === 'prev' || k === 'arrowleft') setStep(ST.step - 1); else if (k === 'mask') applyMask();
+  else if (k === 'next' || k === 'arrowright') stepNav(1); else if (k === 'prev' || k === 'arrowleft') stepNav(-1); else if (k === 'mask') applyMask();
+  else if (k === 'g1yes') g1Decide('yes'); else if (k === 'g1no') g1Decide('no'); else if (k === 'g1done') g1Submit();
+  else if (k === 'gmode') { greaseMode = { dirty: 'hidden', hidden: 'clean', clean: 'dirty', off: 'dirty' }[greaseMode]; build(); }
   else if (k === 'fixed') { layoutMode = 'fixed'; build(); } else if (k === 'rand') { if (layoutMode === 'random') S.Seed = (S.Seed % 9999) + 1; layoutMode = 'random'; saveS(); build(); }
-  else if (/^[0-7]$/.test(k)) setStep(+k);
+  else if (/^[0-8]$/.test(k)) setStep(+k);
   hudT = 0; dirty = true; hud();
+}
+function stepNav(dir) {      // 공정 순서(G1 → 0 … 7)대로 이동. G1 을 끄면(off) 기존 0~7 만
+  const ord = STEP_ORDER.filter(i => i !== 8 || greaseMode !== 'off'); let p = ord.indexOf(ST.step); if (p < 0) p = 0;
+  setStep(ord[Math.max(0, Math.min(ord.length - 1, p + dir))]);
 }
 addEventListener('keydown', e => { if (setEl.style.display === 'flex') return; key(e.key.toLowerCase()); });
 addEventListener('resize', resize);
 build(); resize(); requestAnimationFrame(draw);
 // bundled photo textures (tex/*), loaded once; a file picked in the settings still replaces one for this run
-const TEXFILES = { steel: 'tex/steel.jpg', rust: 'tex/rust.jpg', weld: 'tex/weld.png', ground: 'tex/ground.jpg', derust: 'tex/derust.jpg', blast: 'tex/blast.jpg', dust: 'tex/dust.jpg', stripe: 'tex/stripe.jpg', primer: 'tex/primer.jpg', tape: 'tex/tape.jpg', flange: 'tex/flange.png', port: 'tex/port.png' };
+const TEXFILES = { steel: 'tex/steel.jpg', rust: 'tex/rust.jpg', weld: 'tex/weld.png', ground: 'tex/ground.jpg', derust: 'tex/derust.jpg', blast: 'tex/blast.jpg', dust: 'tex/dust.jpg', stripe: 'tex/stripe.jpg', primer: 'tex/primer.jpg', tape: 'tex/tape.jpg', flange: 'tex/flange.png', port: 'tex/port.png', steel_pbr: 'tex/pbr/steel_color.jpg', grease_pbr: 'tex/pbr/grease.jpg' };
 Promise.all(Object.entries(TEXFILES).map(([k, src]) => new Promise(res => { const im = new Image(); im.onload = () => { if (!USERIMG[k]) USERIMG[k] = im; res(); }; im.onerror = () => res(); im.src = src; })))
-  .then(() => { makeTextures(); compose(0, 0, GW - 1, GH - 1); drawInspection(); dirty = true; });   // repaint in place: the layout and the work done so far are kept
+  .then(() => { makeTextures(); compose(0, 0, GW - 1, GH - 1); drawInspection(); dirty = true; });
+if (window.Tools3D) window.Tools3D.ready.then(() => { dirty = true; hudT = 0; });   // repaint in place: the layout and the work done so far are kept
 // API for the robot simulator (same origin iframe) and for tests
 window.__tab = { S, ST, STEPS, PANEL, get layout() { return LAY; }, plan: s => plans[s], setStep, applyMask, removeTape, contactAt, penOut, W2S, S2W, penToCentre, coverage, inspect,
   setLayout: (mode, seed) => { layoutMode = mode; if (seed != null) S.Seed = seed; build(); }, get screen() { updateScreen(); return screenCv; }, get version() { updateScreen(); return scrVer; },
   objects, get manualArea() { return manual ? manual.reduce((n, v) => n + v, 0) / GP / GP : 0; }, get tapeOn() { return tapeOn; },
-  stats: () => ({ step: ST.step, cov: STEPS.map((_, i) => i ? coverage(i) : 0), done: ST.done.slice(), tapeHit: tapeHitN / GP / GP, insp: ST.insp }) };
+  stats: () => ({ step: ST.step, cov: STEPS.map((_, i) => i ? coverage(i) : 0), done: ST.done.slice(0, 8), tapeHit: tapeHitN / GP / GP, insp: ST.insp, g1: gStats() }),
+  // G1 (유분·그리스 탈지) — index.html 의 도구 패널·시험에서 사용
+  raster: (x0, x1, y0, y1, st) => raster(x0, x1, y0, y1, st), GSTEP, G, GTOOLBTN, GKO, GVT, setTool: k => { if (ST.step === 8 && GTOOLBTN[k]) { gToolPress(k); dirty = true; hudT = 0; } }, setGrease: (m, seed) => { greaseMode = m; if (seed != null) S.Seed = seed; build(); },
+  g1Decide, g1Submit, gStats, gResidual, get greaseMode() { return greaseMode; } };
 </script>
 </body>
 </html>
