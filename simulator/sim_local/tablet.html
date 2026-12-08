@@ -357,8 +357,8 @@ function compose(x0, y0, x1, y1) {
         const n1 = (((px * 73856093) ^ (py * 19349663)) & 255) / 255; let r = d[o], gg = d[o + 1], b = d[o + 2];
         if (g > 0.02) { const a = Math.min(0.92, g * 0.95), gs = TEX.grease, sp = g > 0.3 && n1 > 0.94 ? 80 : 0; r = r * (1 - a) + gs[o] * a + sp; gg = gg * (1 - a) + gs[o + 1] * a + sp; b = b * (1 - a) + gs[o + 2] * a + sp; }
         if (oi > 0.02) { const m = 1 - 0.05 * oi - (EMB[k] ? 0.2 : 0); r *= m; gg *= m * 0.97; b *= m * 0.94; }
-        if (w > 0.02) { const a = Math.min(1, w), m = 1 - 0.2 * a, sp = n1 > 0.88 ? 50 * a : 0; r = r * m + sp * 0.8; gg = gg * m + sp; b = b * m + 12 * a + sp; }
-        if (rs > 0.02) { const a = Math.min(0.72, rs * 0.85); r = r * (1 - a) + 208 * a; gg = gg * (1 - a) + 200 * a; b = b * (1 - a) + 170 * a; }
+        if (w > 0.02) { const a = Math.min(1, w), m = 1 - 0.2 * a, rim = (WT[k - 1] < 0.02 || WT[k + 1] < 0.02 || WT[k - GW] < 0.02 || WT[k + GW] < 0.02) ? 38 * a : 0, sp = (n1 > 0.88 ? 50 * a : 0) + rim; r = r * m + sp * 0.8; gg = gg * m + sp; b = b * m + 12 * a + sp; }   // 젖은 막: 어두워지고 테두리(메니스커스)·점 반사가 밝음
+        if (rs > 0.02) { const ed = (RS[k - 1] < rs * 0.55 || RS[k + 1] < rs * 0.55 || RS[k - GW] < rs * 0.55 || RS[k + GW] < rs * 0.55) ? 0.18 : 0, a = Math.min(0.78, rs * 0.85 + ed); r = r * (1 - a) + 214 * a; gg = gg * (1 - a) + 205 * a; b = b * (1 - a) + 172 * a; }   // 건조 잔류: 커피링처럼 가장자리가 진함
         if (sc & 8) { r = r * 0.78 + 255 * 0.22; gg = gg * 0.78 + 190 * 0.22; b = b * 0.78 + 40 * 0.22; }
         d[o] = r; d[o + 1] = gg; d[o + 2] = b;
       }
@@ -461,21 +461,35 @@ function spawnFx(kind, x, y, n = 1) {
     if (kind === 'vapor') PT.push({ k: 'v', x: x + (R() - 0.5) * 34, y: y + (R() - 0.5) * 34, vx: (R() - 0.5) * 5, vy: -5 - R() * 6, l: 1, d: 0.8, r: 2.5 + R() * 3 });
     else if (kind === 'curl') PT.push({ k: 'c', x: x + Math.cos(G.dir) * 7, y: y + Math.sin(G.dir) * 7, vx: Math.cos(G.dir) * 6 + (R() - 0.5) * 6, vy: Math.sin(G.dir) * 6 + (R() - 0.5) * 6, l: 1, d: 1.3, r: 1.4 + R() * 1.6 });
     else if (kind === 'spark') PT.push({ k: 's', x, y, vx: Math.cos(a) * (14 + R() * 20), vy: Math.sin(a) * (14 + R() * 20), l: 1, d: 3, r: 1 });
-    else if (kind === 'drop') PT.push({ k: 'd', x: x + (R() - 0.5) * 30, y: y + (R() - 0.5) * 30, vx: (R() - 0.5) * 4, vy: 3 + R() * 8, l: 1, d: 1.1, r: 0.8 + R() * 1.2 });
+    else if (kind === 'drop') { const sp = (R() - 0.5) * 0.5, ca = G.dir + Math.PI + sp, tx = x + (R() - 0.5) * 36, ty = y + (R() - 0.5) * 36, T = 0.18 + R() * 0.12;      // 분무 노즐(도구 뒤쪽)에서 날아가 목표 근처에 착지
+      PT.push({ k: 'd', x: x + Math.cos(ca) * 14, y: y + Math.sin(ca) * 14, tx, ty, vx: (tx - x - Math.cos(ca) * 14) / T, vy: (ty - y - Math.sin(ca) * 14) / T, l: 1, d: 1 / T, r: 0.5 + R() * 0.9, fly: true }); }
+    else if (kind === 'drip') PT.push({ k: 'g', x: x + (R() - 0.5) * 18, y: y + 10 + R() * 6, vx: 0, vy: 4, l: 1, d: 0.7, r: 0.9 + R() * 0.6 });
     else PT.push({ k: 'f', x: x + (R() - 0.5) * 16, y: y + (R() - 0.5) * 16, vx: (R() - 0.5) * 8, vy: (R() - 0.5) * 8, l: 1, d: 1.6, r: 0.8 }); }
   if (PT.length > 180) PT.splice(0, PT.length - 180); dirty = true;
+}
+const BD = [];   // 표면에 맺힌 물방울: 기름기 있는 곳은 둥글게 맺혀 오래 남고(접촉각 큼), 깨끗한 곳은 얇게 퍼져 빨리 마름
+function addBead(x, y, r) {
+  const k = Math.round(y * GP) * GW + Math.round(x * GP); if (!GR || !panel[k]) return;
+  const dirt = Math.min(1, Math.max(GR[k] * 2, OI[k] * 1.6, DS[k]) + RS[k] * 0.5);
+  BD.push({ x, y, r: r * (0.8 + dirt * 0.9), dirt, t: 0, life: 2.5 + dirt * 7 + Math.random() * 2 }); if (BD.length > 260) BD.shift();
 }
 let fxT = 0;
 function drawFx(c) {
   const now = performance.now(), dt = Math.min(0.05, (now - (fxT || now)) / 1000); fxT = now;
-  for (let i = PT.length - 1; i >= 0; i--) { const p = PT[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.l -= p.d * dt; if (p.l <= 0) PT.splice(i, 1); }
+  for (let i = PT.length - 1; i >= 0; i--) { const p = PT[i]; p.x += p.vx * dt; p.y += p.vy * dt; if (p.k === 'g') p.vy += 40 * dt; p.l -= p.d * dt;
+    if (p.l <= 0) { if (p.fly || p.k === 'g') addBead(p.fly ? p.tx : p.x, p.fly ? p.ty : p.y, p.r * (p.fly ? 1.4 : 1.2)); PT.splice(i, 1); } }
+  for (let i = BD.length - 1; i >= 0; i--) { const b = BD[i]; b.t += dt; if (b.t > b.life) BD.splice(i, 1); }
   for (const p of PT) { const a = Math.max(0, p.l);
     if (p.k === 'v') { c.fillStyle = `rgba(205,228,255,${0.32 * a})`; c.beginPath(); c.arc(p.x, p.y, p.r * (1.6 - a * 0.6), 0, 7); c.fill(); }
     else if (p.k === 'c') { c.fillStyle = `rgba(92,68,28,${0.9 * a})`; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); c.fillStyle = `rgba(190,160,90,${0.6 * a})`; c.beginPath(); c.arc(p.x - 0.4, p.y - 0.4, p.r * 0.4, 0, 7); c.fill(); }
     else if (p.k === 's') { c.strokeStyle = `rgba(255,${150 + 80 * a | 0},40,${a})`; c.lineWidth = 0.6; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.04, p.y - p.vy * 0.04); c.stroke(); }
-    else if (p.k === 'd') { c.fillStyle = `rgba(120,190,240,${0.8 * a})`; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); }
+    else if (p.k === 'd') { c.strokeStyle = 'rgba(170,215,255,.35)'; c.lineWidth = p.r * 0.8; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.012, p.y - p.vy * 0.012); c.stroke(); c.fillStyle = 'rgba(190,225,255,.85)'; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); }
+    else if (p.k === 'g') { c.fillStyle = 'rgba(180,215,245,.8)'; c.beginPath(); c.ellipse(p.x, p.y, p.r * 0.7, p.r * 1.2, 0, 0, 7); c.fill(); }
     else { c.fillStyle = `rgba(110,90,60,${0.7 * a})`; c.fillRect(p.x, p.y, 0.8, 0.8); } }
-  if (PT.length) dirty = true;
+  for (const b of BD) { const f = 1 - b.t / b.life, shrink = b.dirt > 0.2 ? 1 - 0.3 * (1 - f) : f * 0.8 + 0.2, rr = b.r * shrink;    // 증발하며 줄어듦
+    if (b.dirt > 0.2) { const g = c.createRadialGradient(b.x - rr * 0.35, b.y - rr * 0.35, rr * 0.1, b.x, b.y, rr); g.addColorStop(0, `rgba(255,255,255,${0.95 * f})`); g.addColorStop(0.35, `rgba(150,205,245,${0.55 * f})`); g.addColorStop(1, `rgba(40,80,130,${0.6 * f})`); c.fillStyle = g; c.beginPath(); c.arc(b.x, b.y, rr, 0, 7); c.fill(); }   // 둥근 렌즈형 방울 + 하이라이트
+    else { c.fillStyle = `rgba(110,160,210,${0.22 * f})`; c.beginPath(); c.ellipse(b.x, b.y, rr * 1.8, rr * 1.3, 0, 0, 7); c.fill(); c.fillStyle = `rgba(235,245,255,${0.5 * f})`; c.fillRect(b.x - rr * 0.6, b.y - rr * 0.5, rr * 0.5, rr * 0.3); } }   // 깨끗한 면: 납작하게 퍼진 막
+  if (PT.length || BD.length) dirty = true;
 }
 // ---- 도구 선택·교체 (태블릿 툴 칸을 펜으로 누름) ----
 function gToolPress(tb) {
@@ -538,10 +552,10 @@ function gStamp(sx, sy, hover) {
       if (g > 0.01 || o > 0.01) { EMB[k] = 1; OI[k] = Math.max(o, g, 0.5); GR[k] = 0; hitC++; ch = true; }
     }
   }
-  if (insp) { if (t === 'water' && G.pt++ % 2 === 0) spawnFx('drop', sx, sy, 2); if (ch) compose(X0, Y0, X1, Y1); return ch; }
+  if (insp) { if (t === 'water' && !hover) spawnFx('drop', sx, sy, 3); if (ch) compose(X0, Y0, X1, Y1); return ch; }
   if (t === 'wet_rag' || t === 'dry_rag') {
     const rg = t === 'wet_rag' ? rag.wet : rag.dry; rg.load = Math.min(1, rg.load + absorbed / 24000);
-    if (wetOn) { rag.wet.wet = Math.max(0, rag.wet.wet - 0.0005); wetBox = wetBox ? [Math.min(wetBox[0], X0), Math.min(wetBox[1], Y0), Math.max(wetBox[2], X1), Math.max(wetBox[3], Y1)] : [X0, Y0, X1, Y1]; if (G.pt++ % 3 === 0) spawnFx('vapor', sx, sy, 1); }
+    if (wetOn) { rag.wet.wet = Math.max(0, rag.wet.wet - 0.0005); wetBox = wetBox ? [Math.min(wetBox[0], X0), Math.min(wetBox[1], Y0), Math.max(wetBox[2], X1), Math.max(wetBox[3], Y1)] : [X0, Y0, X1, Y1]; if (G.pt++ % 3 === 0) spawnFx('vapor', sx, sy, 1); if (rag.wet.wet > 0.7 && Math.random() < 0.04) spawnFx('drip', sx, sy, 1); }
     if (t === 'wet_rag') { if (thick > 15) gViol('smear'); if (!wetOn && dryCont > 20) gViol('dryonly'); }
     else if (dryCont > 20) gViol('dryonly');
     if (rg.load > 0.7 && contam > 20) gViol('dirty');
@@ -580,16 +594,30 @@ function drawLens(c, ppm) {
   if (ST.step !== 8 || !GR || !INSPT[TOOL] || INSPT[TOOL] === 32 || ST.pen === 'out' || !ST.at) return;
   const ins = INSPT[TOOL], R = Math.round(GRAD[TOOL] * GP), sz = 2 * R + 1, cx = Math.round(ST.at[0] * GP), cy = Math.round(ST.at[1] * GP);
   if (!lensCv || lensCv.width !== sz) lensCv = mkCv(sz, sz);
-  const lx = lensCv.getContext('2d'), im = lx.createImageData(sz, sz), d = im.data;
+  const lx = lensCv.getContext('2d'), im = lx.createImageData(sz, sz), d = im.data, gim = lx.createImageData(sz, sz), gd = gim.data, flick = 0.95 + 0.05 * Math.sin(performance.now() * 0.09) + (Math.random() - 0.5) * 0.04;
   for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
     const r2 = dx * dx + dy * dy; if (r2 > R * R) continue; const gx = cx + dx, gy = cy + dy, o4 = ((dy + R) * sz + dx + R) * 4, k = gy * GW + gx, ok = gx >= 0 && gy >= 0 && gx < GW && gy < GH && panel[k];
     const g = ok ? GR[k] : 0, oi = ok ? OI[k] : 0, ds = ok ? DS[k] : 0, rs = ok ? RS[k] : 0, n1 = GHASH(gx, gy), edge = Math.min(1, (1 - r2 / (R * R)) * 3); let r = 0, gg = 0, b = 0, a = 0;
     if (ins === 1) { const lit = 0.35 + 0.65 * (dx + R) / (2 * R), s = Math.min(1, oi * 1.25 + g * 0.9 + ds + rs * 0.5) * (0.45 + 0.55 * n1); r = 255; gg = s > 0.05 ? 246 : 236; b = s > 0.05 ? 220 : 190; a = (0.10 + s * 0.85) * lit; }
-    else if (ins === 2) { const f = Math.min(1, oi * 1.5 + g + ds * 1.3 + rs * 1.5) * (0.8 + 0.2 * n1); r = 40; gg = 0; b = 95; a = 0.5; if (f > 0.03) { const fa = Math.min(0.97, f * 1.3); r = r * (1 - fa) + 110 * fa; gg = gg * (1 - fa) + 255 * fa; b = b * (1 - fa) + 150 * fa; a = a + (1 - a) * fa; } }
+    else if (ins === 2) {   // UV(365nm) 램프: 어두운 보라 + 가장자리로 갈수록 약해지는 조도 + 형광 (그리스=황록, 유막=청백, 녹은 오염=청록, 건조 잔류=연노랑 링)
+      const I = (1 / (1 + 2.2 * r2 / (R * R))) * flick, f = Math.min(1, (oi * 1.5 + g + ds * 1.3 + rs * 1.5) * (0.8 + 0.2 * n1)) * I;
+      r = 38 + 22 * I; gg = 0; b = 92 + 40 * I; a = 0.52 - 0.12 * I;
+      if (n1 > 0.97) { r += 60 * I; gg += 30 * I; b += 90 * I; }         // 금속면 반짝임 (보라 난반사)
+      if (f > 0.02) {
+        const wg = g * 2.5 + 0.001, wo = oi * 0.9, wd = ds, wr = rs * 1.3, S = wg + wo + wd + wr + 1e-6;
+        const fr = (170 * wg + 120 * wo + 90 * wd + 235 * wr) / S, fg = (255 * wg + 205 * wo + 255 * wd + 240 * wr) / S, fb = (80 * wg + 255 * wo + 200 * wd + 150 * wr) / S, fa = Math.min(0.98, f * 1.5);
+        r = r * (1 - fa) + fr * fa; gg = gg * (1 - fa) + fg * fa; b = b * (1 - fa) + fb * fa; a = a + (1 - a) * fa;
+        if (rs > 0.05 && ok) { const kl = k - 1, kr = k + 1; if ((RS[kl] || 0) < rs * 0.6 || (RS[kr] || 0) < rs * 0.6) { r = Math.min(255, r + 30); gg = Math.min(255, gg + 30); } }   // 커피링 가장자리가 더 밝음
+        gd[o4] = fr; gd[o4 + 1] = fg; gd[o4 + 2] = fb; gd[o4 + 3] = Math.min(255, 255 * fa * edge);
+      } }
     else { const dirty = oi > 0.08 || g > 0.02 || ds > 0.1 || rs > 0.1; if (dirty) { if (n1 > 0.8) { r = 238; gg = 247; b = 255; a = 0.9; } else { r = 60; gg = 90; b = 120; a = 0.22; } } else { r = 150; gg = 195; b = 235; a = 0.34 + ((dx - dy) % 9 === 0 ? 0.14 : 0); } }
     d[o4] = r; d[o4 + 1] = gg; d[o4 + 2] = b; d[o4 + 3] = Math.min(255, a * edge * 255);
   }
-  lx.putImageData(im, 0, 0); const s = ppm / GP; c.imageSmoothingEnabled = true; c.drawImage(lensCv, (cx - R) * s, (cy - R) * s, sz * s, sz * s);
+  lx.putImageData(im, 0, 0); const s = ppm / GP; c.imageSmoothingEnabled = true;
+  if (ins === 2) { const vg = c.createRadialGradient(cx * s, cy * s, R * s * 0.8, cx * s, cy * s, R * s * 2.6); vg.addColorStop(0, 'rgba(30,0,70,.30)'); vg.addColorStop(1, 'rgba(30,0,70,0)'); c.fillStyle = vg; c.beginPath(); c.arc(cx * s, cy * s, R * s * 2.6, 0, 7); c.fill(); dirty = true; }
+  c.drawImage(lensCv, (cx - R) * s, (cy - R) * s, sz * s, sz * s);
+  if (ins === 2) { const gc = G._gc || (G._gc = mkCv(sz, sz)); if (gc.width !== sz) { gc.width = sz; gc.height = sz; } const gx2 = gc.getContext('2d'); gx2.putImageData(gim, 0, 0);
+    c.save(); c.globalCompositeOperation = 'lighter'; c.filter = 'blur(' + (1.6 * s) + 'px)'; c.globalAlpha = 0.4; c.drawImage(gc, (cx - R) * s, (cy - R) * s, sz * s, sz * s); c.restore(); }
 }
 // ---- 도구 모양 (작업면 위 커서 = 실제 공구 형상) ----
 const TSC = { scraper: 0.62, brush: 0.7, grinder: 0.62, uv: 0.62, rake: 0.62, water: 0.66, wet_rag: 1, dry_rag: 1, white: 1 };
@@ -878,7 +906,15 @@ Promise.all(Object.entries(TEXFILES).map(([k, src]) => new Promise(res => { cons
   .then(() => { makeTextures(); compose(0, 0, GW - 1, GH - 1); drawInspection(); dirty = true; });
 if (window.Tools3D) window.Tools3D.ready.then(() => { dirty = true; hudT = 0; });   // repaint in place: the layout and the work done so far are kept
 // API for the robot simulator (same origin iframe) and for tests
-window.__tab = { S, ST, STEPS, PANEL, get layout() { return LAY; }, plan: s => plans[s], setStep, applyMask, removeTape, contactAt, penOut, W2S, S2W, penToCentre, coverage, inspect,
+// 3D 태블릿(index.html) 텍스처용 오버레이: UV/사선 조명 렌즈 · 분무 방울 · 증기 · 맺힌 물방울 (화면 캔버스와 같은 격자 좌표)
+let ovCv2 = null;
+function overlayFrame() {
+  const lens = ST.step === 8 && GR && INSPT[TOOL] && INSPT[TOOL] !== 32 && ST.pen !== 'out' && ST.at;
+  if (!lens && !PT.length && !BD.length) return null;
+  if (!ovCv2) ovCv2 = mkCv(GW, GH); const x = ovCv2.getContext('2d'); x.clearRect(0, 0, GW, GH); x.save(); x.scale(GP, GP);
+  if (lens) drawLens(x, 1); drawFx(x); x.restore(); return ovCv2;
+}
+window.__tab = { S, ST, STEPS, PANEL, overlayFrame, get tool() { return TOOL; }, get layout() { return LAY; }, plan: s => plans[s], setStep, applyMask, removeTape, contactAt, penOut, W2S, S2W, penToCentre, coverage, inspect,
   setLayout: (mode, seed) => { layoutMode = mode; if (seed != null) S.Seed = seed; build(); }, get screen() { updateScreen(); return screenCv; }, get version() { updateScreen(); return scrVer; },
   objects, get manualArea() { return manual ? manual.reduce((n, v) => n + v, 0) / GP / GP : 0; }, get tapeOn() { return tapeOn; },
   stats: () => ({ step: ST.step, cov: STEPS.map((_, i) => i ? coverage(i) : 0), done: ST.done.slice(0, 8), tapeHit: tapeHitN / GP / GP, insp: ST.insp, g1: gStats() }),

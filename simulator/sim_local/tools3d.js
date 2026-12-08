@@ -34,7 +34,7 @@
       cylX(5.2, 5.6, 56, fc, -30, 11, 0, 20).rotation.z = Math.PI / 2 - 0.5; add(new THREE.SphereGeometry(5.6, 20, 16), fc, 1, 6.4, 0);
     } else if (key === 'brush') {                              // 붓: 나무 손잡이 + 금속 페룰 + 털
       cylX(4.5, 6, 70, std({ color: 0x8a5a2b, roughness: 0.6 }), -72, 3); cylX(7, 7, 22, M.blade, -24, 3);
-      const bm = std({ color: 0xd9b57a, roughness: 0.9 }); for (let i = 0; i < 90; i++) { const a = Math.random() * 6.28, r = Math.random() * 6.5, L = 22 + Math.random() * 5; const m = add(new THREE.CylinderGeometry(0.28, 0.4, L, 5), bm, -2 + L / 2 - 6, 1.2 + Math.cos(a) * r * 0.6, Math.sin(a) * r * 1.5); m.rotation.z = Math.PI / 2; }
+      const bm = std({ color: 0xd9b57a, roughness: 0.9 }); for (let i = 0; i < 90; i++) { const a = Math.random() * 6.28, r = Math.random() * 6.5, L = 22 + Math.random() * 5; const m = add(new THREE.CylinderGeometry(0.4, 0.28, L, 5), bm, -14 + L / 2, 3 + Math.cos(a) * r * 0.6, Math.sin(a) * r * 1.5); m.rotation.z = Math.PI / 2; }
       add(new THREE.BoxGeometry(2, 1.5, 17), std({ color: 0xc89a55, roughness: 0.9 }), 14, 0.3, 0);
     } else if (key === 'grinder') {                            // 앵글 그라인더 + 플랩 디스크
       const orange = std({ color: 0xe8590c, roughness: 0.5, metalness: 0.1 }), dk = std({ color: 0x2b2f36, roughness: 0.6, metalness: 0.4 });
@@ -50,7 +50,7 @@
       g.rotation.z = 0.22; cylX(10, 10, 80, body, -52, 18, 0, 28); cylX(13, 14, 22, std({ color: 0x15171c, roughness: 0.3, metalness: 0.8 }), -4, 18, 0, 28);
       for (let i = 0; i < 6; i++) cylX(10.4, 10.4, 2, std({ color: 0x15171c, roughness: 0.9 }), -78 + i * 6, 18, 0, 24);
       add(new THREE.CircleGeometry(12, 28), new THREE.MeshBasicMaterial({ color: col }), 8, 18, 0).rotation.y = Math.PI / 2;
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(34, 62, 28, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(34, 62, 28, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }));   // 가산 합성은 투명 캔버스에서 흰색으로 떠서 일반 합성으로
       cone.rotation.z = -Math.PI / 2 - 0.34; cone.position.set(36, 10, 0); g.add(cone);
     } else if (key === 'water') {                              // 분무기
       const pl = std({ color: 0x4aa8e8, transparent: true, opacity: 0.55, roughness: 0.15, metalness: 0 }), wh = std({ color: 0xf1f5f9, roughness: 0.4 });
@@ -83,7 +83,7 @@
     const ren = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); ren.setSize(W, H); ren.setPixelRatio(1);
     ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; ren.outputEncoding = THREE.sRGBEncoding; ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.05;
     const sprites = {}; for (const k of Object.keys(EXT)) { try { const mpp = 2 * EXT[k] / W; sprites[k] = { top: render(ren, k, 'top', M), icon: render(ren, k, 'icon', M), mpp, W, H, ox: W / 2 - CEN[k] / mpp, oy: H / 2 + 4 / mpp }; } catch (e) { console.warn('tools3d', k, e); } }
-    ren.dispose(); window.Tools3D.sprites = sprites; return sprites;
+    ren.dispose(); window.Tools3D.sprites = sprites; window.Tools3D.M = M; return sprites;
   })();
-  window.Tools3D = { ready, sprites: {}, EXT };
+  window.Tools3D = { ready, sprites: {}, EXT, M: null, mesh: key => window.Tools3D.M ? build(key, window.Tools3D.M) : null };   // mesh: 같은 모델을 3D 장면에 직접 넣을 때 (단위 mm · 접촉점 원점 · 끝이 +x)
 })();
