@@ -4,3 +4,16 @@
 # 파이썬 가상환경과 캐시
 .venv*/
 __pycache__/
+
+# 라벨링·학습 파이프라인 산출물
+pipeline/data/
+pipeline/runs/
+pipeline/app.log
+yolo11n.pt
+
+pipeline/exp_*.log
+pipeline/app.err
+
+labels.cache
+*.cache
+yolo11n-seg.pt
