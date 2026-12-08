@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>신조 밸러스트 탱크 도장 전 표면처리 — 참고 자료</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700&display=swap">
+<style>
+/* VOICE: 팀 공유용 조사 메모. 결론 먼저, 담담하게.
+   IDEA: 조선소 공정 체크시트 — 단계가 좌우로 흐르는 공정 띠.
+   PICTURE: 8단계 공정 띠, 로봇 담당 구간(B1~B5)을 숍 프라이머 적갈색으로 강조.
+   COLOUR/TYPE: 흰 바탕, 먹색, 숍 프라이머 적갈색 #a4462c 한 가지 강조. Noto Sans KR.
+   LAYOUT: 한 단 메모, 공정 띠, 표, 분류별 링크 목록. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141312);--ink:light-dark(#1b1a19,#ecebe8);--mute:light-dark(#5f5c58,#a8a49e);--line:light-dark(#e4e1dc,#34322f);--acc:light-dark(#a4462c,#e0805f);--accbg:light-dark(#f7e9e3,#3a231b);--card:light-dark(#f6f5f2,#1e1d1b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:860px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px)}
+h1{font-size:clamp(28px,4.4vw,40px);line-height:1.15;margin:0 0 8px;text-wrap:balance}
+h2{font-size:22px;line-height:1.3;margin:48px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:28px 0 6px}
+.meta{color:var(--mute);font-size:14px;margin:0 0 24px}
+.nav{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:14px;margin:0 0 8px}
+a{color:var(--acc)}
+.lead{font-size:17px}
+.lead li{margin:6px 0}
+.flow{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:28px 0 8px}
+.st{background:var(--card);border-radius:6px;padding:10px 8px;font-size:13px;line-height:1.35;min-height:96px}
+.st b{display:block;font-size:20px;line-height:1;margin-bottom:6px;color:var(--mute)}
+.st.r{background:var(--accbg)}.st.r b{color:var(--acc)}
+.st.t{outline:2px solid var(--acc);outline-offset:-2px}
+.cap{font-size:13px;color:var(--mute);margin:0 0 8px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+th{font-weight:600;background:var(--card)}
+ol.proc li{margin:8px 0}
+.tag{display:inline-block;font-size:12px;font-weight:600;color:var(--acc);background:var(--accbg);border-radius:4px;padding:0 6px;margin-left:4px;white-space:nowrap}
+.note{font-size:14px;color:var(--mute);background:var(--card);border-radius:6px;padding:10px 14px}
+ul.links{padding-left:20px}ul.links li{margin:7px 0}
+.d{color:var(--mute);font-size:14px}
+@media(max-width:700px){.flow{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:600}}
+</style></head><body><div class="wrap">
+
+<h1>신조 밸러스트 탱크, 도장 전 표면처리는 이렇게 진행된다</h1>
+<p class="meta">텍스처 제작을 위한 자료 조사 정리 · 2026-12-07</p>
+<nav class="nav"><a href="#s1">요약</a><a href="#s2">자료 구분</a><a href="#s3">공정과 B1~B5</a><a href="#s4">텍스처 방향</a><a href="#s5">참고 영상</a><a href="#s6">참고 문서</a><a href="#s7">제외한 자료</a></nav>
+
+<h2 id="s1">요약</h2>
+<ul class="lead">
+<li>우리 시뮬레이터가 다루는 단계는 <b>신조 블록 단계의 강재 결함 처리와 2차 표면처리</b>(IMO PSPC, MSC.215(82))입니다. 용접은 끝났고 도장은 하기 전인 상태입니다.</li>
+<li>녹물이나 도막 박리가 보이는 탱크 사진·영상은 <b>운항 중 검사</b> 단계라 텍스처 참고로는 맞지 않습니다. 다만 "B1~B5를 안 하면 이렇게 된다"는 동기 자료로는 좋습니다.</li>
+<li>텍스처 핵심 단서: 실제 블록 내부는 대개 <b>적갈색 숍 프라이머</b> 위에 은색 비드, 검은 그을음, 슬래그 조각이 있습니다. 지금 텍스처는 회색 바탕입니다.</li>
+</ul>
+
+<div class="flow" role="img" aria-label="신조 도장 전 8단계 공정, 4·5단계가 로봇 담당">
+<div class="st"><b>1</b>1차 표면처리 + 숍 프라이머</div>
+<div class="st t"><b>2</b>블록 조립·용접 (텍스처 상태)</div>
+<div class="st"><b>3</b>블록 완성 검사</div>
+<div class="st r"><b>4</b>강재 결함 처리 B1~B4</div>
+<div class="st r"><b>5</b>2차 표면처리 B5</div>
+<div class="st"><b>6</b>도장 직전 검사</div>
+<div class="st"><b>7</b>스트라이프 + 본도장</div>
+<div class="st"><b>8</b>탑재 이음부 반복</div>
+</div>
+<p class="cap">테두리: 우리 텍스처가 보여 주는 상태 · 색칠: 로봇이 맡는 구간</p>
+
+<h2 id="s2">자료를 고를 때: 신조인가, 운항선인가</h2>
+<table class="stack"><thead><tr><th></th><th>우리 시뮬레이터 (신조)</th><th>운항선 검사</th></tr></thead><tbody>
+<tr><td>시점</td><td>블록 용접 직후, 도장 전</td><td>진수 후 수년 운항</td></tr>
+<tr><td>표면</td><td>숍 프라이머 + 용접 비드</td><td>회백색 에폭시 본도장</td></tr>
+<tr><td>결함</td><td>슬래그, 스패터, 덧살, 날카로운 모서리, 탄 프라이머 (B1~B5)</td><td>녹물 흐름, 점녹, 도막 부풀음·박리</td></tr>
+<tr><td>작업</td><td>연삭·청소 → 블라스팅 → 도장</td><td>상태 판정 → 국부 보수</td></tr>
+</tbody></table>
+
+<h2 id="s3">PSPC 기준 공정과 B1~B5</h2>
+<ol class="proc">
+<li><b>1차 표면처리</b>: 강재 입고 시 Sa 2.5 쇼트 블라스팅 후 숍 프라이머를 얇게 칠합니다.</li>
+<li><b>블록 조립</b>(절단·취부·용접): 프라이머가 타고 슬래그·스패터·비드가 남습니다. <span class="tag">우리 텍스처</span></li>
+<li><b>블록 완성 검사</b>: 조선소 품질관리, 선주 감독관, 선급 검사관이 강재 상태를 확인합니다.</li>
+<li><b>강재 결함 처리</b> (ISO 8501-3 P2): 슬래그 제거 <span class="tag">B1</span>, 스패터 제거 <span class="tag">B2</span>, 비드 연삭 <span class="tag">B3</span>, 모서리 R2 mm 이상 또는 3회 연삭 <span class="tag">B4</span></li>
+<li><b>2차 표면처리</b>: 손상 프라이머·용접부를 Sa 2.5로 블라스팅 <span class="tag">B5</span>. 멀쩡한 프라이머는 남기되, 사전 인증 안 된 프라이머면 Sa 2로 70% 이상 제거합니다. 그라인더는 탑재 이음·수밀시험 용접부에만, 탱크 면적의 2% 미만.</li>
+<li><b>도장 직전 검사</b>: 분진(ISO 8502-3), 염분 50 mg/m² 이하, 거칠기 30~75 μm, 습도 85% 이하, 강판 온도 이슬점 +3 °C 이상.</li>
+<li><b>도장</b>: 스트라이프 코팅 2회 + 본도장 2회, 목표 도막 320 μm.</li>
+<li><b>탑재 후</b>: 탑재 이음 용접부만 4~7단계를 다시 거칩니다. <span class="tag">erection 텍스처</span></li>
+</ol>
+<p class="note">분진·염분·거칠기·도막 두께 수치는 PSPC 표 1 기준 기억치입니다. 보고서에 인용하기 전에 IMO 원문으로 확인해 주세요.</p>
+
+<h2 id="s4">텍스처 방향</h2>
+<ul>
+<li><b>바탕</b>: 적갈색 숍 프라이머에 가벼운 점녹(야드 대기 기간). 참고: Chemco 영상의 "Before Application" 장면.</li>
+<li><b>용접부</b>: 은색 비드, 검은 그을음 띠, 슬래그 조각, 스패터. 참고: "Block of ships welding" 영상.</li>
+<li><b>결함 클로즈업</b>: ISO 8501-3 설명 영상의 결함 사진.</li>
+</ul>
+
+<h2 id="s5">참고 영상</h2>
+<h3>결함 클로즈업 (텍스처용 최우선)</h3>
+<ul class="links">
+<li><a href="https://www.youtube.com/watch?v=uOxm_DJCqrE">Fabrication defects and their treatment to AS 8501-3</a> <span class="d">Rob Francis, 7:49 · 비드·스패터 클로즈업</span></li>
+<li><a href="https://www.youtube.com/watch?v=fpLPa0GSM_s">STEEL PREPARATION ISO 8501 part 3</a> <span class="d">3:03 · 연삭된 용접부, 날카로운 모서리(B3·B4)</span></li>
+<li><a href="https://www.youtube.com/watch?v=-rTNp551K2A">Check the Steel Before You Prepare It (ISO 8501-3)</a> <span class="d">5:33 · 최근 업로드, AI 제작 가능성 있어 확인 필요</span></li>
+<li><a href="https://www.youtube.com/watch?v=grZch5jwNWk">BGAS-CSWIP 녹 등급과 표면처리 등급</a> <span class="d">7:17 · ISO 8501-1 사진 비교(B5 기준)</span></li>
+</ul>
+<h3>신조 블록 표면</h3>
+<ul class="links">
+<li><a href="https://www.youtube.com/watch?v=-YUPCeHqh3I">Block of ships welding</a> <span class="d">2:14 · 프라이머 위 비드·슬래그 클로즈업(B1·B3)</span></li>
+<li><a href="https://www.youtube.com/watch?v=Xy0-aK3y5GU">Ballast Tank Refurbishment Over Shop Primed Surface</a> <span class="d">Chemco, 2:45 · 적갈색 숍 프라이머 + 점녹 → 스트라이프 코팅 → 상도. 신조/운항 여부는 불명확하지만 화면은 도장 전 상태와 가장 가깝습니다.</span></li>
+<li><a href="https://www.youtube.com/watch?v=CtF0GhwmY3E">Shipwelder in the double bottom block</a> <span class="d">9:42 · 이중저 블록 내부</span></li>
+<li><a href="https://www.youtube.com/watch?v=65JLLM85CpA">이중저 탱크 안 용접 (히로시마)</a> <span class="d">9:32</span></li>
+<li><a href="https://www.youtube.com/watch?v=bE_QRuPFYVw">DB 블록 벌크선 쇼츠</a> <span class="d">0:37</span></li>
+<li><a href="https://www.youtube.com/watch?v=kPUvN6YGJ04">ship Grinding (한국 조선소)</a> <span class="d">1:24 · 사상 작업</span></li>
+<li><a href="https://www.youtube.com/watch?v=HCo3314DcY0">HD현대삼호 "선박취부" 교육</a> <span class="d">4:51</span></li>
+</ul>
+<h3>표면처리·도장 단계</h3>
+<ul class="links">
+<li>Sponge-Jet 조선소 밸러스트 탱크 블라스팅 <a href="https://www.youtube.com/watch?v=f92drhWkvqA">1편</a>, <a href="https://www.youtube.com/watch?v=Xi_H7psXlqw">2편</a></li>
+<li><a href="https://www.youtube.com/watch?v=PvZmsxVWoS8">블라스팅 내부작업</a>, <a href="https://www.youtube.com/watch?v=ONZYrT9w3lU">블라스팅</a> <span class="d">블록 내부 1인칭 · 로봇 카메라 연출 참고</span></li>
+<li><a href="https://www.youtube.com/watch?v=q2SBP8B9mHc">전남 조선소 도장 직무 소개</a> <span class="d">6:15</span></li>
+</ul>
+<h3>전체 흐름·발표용</h3>
+<ul class="links">
+<li><a href="https://www.youtube.com/watch?v=LhMOIXCKQv4">조선소 블록 제작 과정 설명</a> <span class="d">7:52</span></li>
+<li><a href="https://www.youtube.com/watch?v=f7_FC_ecPQc">KBS광주 다큐 "블록 – 쇠와 땀과 꿈을 싣고"</a> <span class="d">1시간</span></li>
+<li><a href="https://www.youtube.com/watch?v=LgYg92og5dc">EBS 극한직업 조선소 24시</a>, <a href="https://www.youtube.com/watch?v=HE2x8OAf-6M">EBS 선박 용접</a>, <a href="https://www.youtube.com/watch?v=DrzAeol2Uoo">KBS 다큐3일 조선소 72시간</a></li>
+<li><a href="https://www.youtube.com/watch?v=sPge54DWGeQ">일본 내항선 조선소 투어</a> <span class="d">14:43</span></li>
+</ul>
+<h3>유사 로봇 사례</h3>
+<ul class="links">
+<li><a href="https://www.youtube.com/watch?v=-mPg3cQ_2IQ">SABRE 밸러스트 탱크 자율 블라스팅 로봇</a> <span class="d">0:41</span></li>
+<li><a href="https://www.youtube.com/watch?v=I5ualut3KPU">Qlayers 신조 도장 로봇 시연</a> <span class="d">2:52</span></li>
+</ul>
+
+<h2 id="s6">참고 문서</h2>
+<ul class="links">
+<li><a href="https://wwwcdn.imo.org/localresources/en/OurWork/Safety/Documents/215(82).pdf">IMO MSC.215(82) PSPC 원문</a> <span class="d">표 1: 1·2차 표면처리, 모서리 R2, 분진·염분 · 보고서 인용용</span></li>
+<li><a href="https://wwwcdn.imo.org/localresources/en/OurWork/Safety/Documents/1198.pdf">IMO MSC.1/Circ.1198 PSPC 해석 지침</a> <span class="d">그라인더 허용 범위 등</span></li>
+<li><a href="https://www.hempel.com/-/media/Hempel/Files/Technical-Guidelines/Application-Methods/IMO-PSPC-Ballast-Tanks.pdf">Hempel IMO-PSPC 밸러스트 탱크 가이드</a> <span class="d">실무 순서, 짧음</span></li>
+<li><a href="https://maritimesafetyinnovationlab.org/wp-content/uploads/2015/06/abs-guiance-notes-on-coatings-pub49_coatingsnov07.pdf">ABS 도장 가이드</a> <span class="d">블록 단계 검사 흐름</span></li>
+<li><a href="https://marinecoatings.brand.akzonobel.com/m/1f7247d92f93358d/original/Intergard-7600-Ballast-Tanks.pdf">AkzoNobel Intergard 7600</a>, <a href="https://marinecoatings.brand.akzonobel.com/m/5fc698d624fb0daf/original/Interline-644-Ballast-Tanks.pdf">Interline 644</a> <span class="d">숍 프라이머, 스윕 블라스팅</span></li>
+<li><a href="https://inspenet.com/en/articles/ballast-tanks-application-marine-coatings/">Inspenet: 밸러스트 탱크 해양 도장</a> <span class="d">PSPC QA/QC 개요 · R2 등 수치 없음</span></li>
+<li><a href="https://materialsperformance.com/articles/coating-linings/2024/12/pspc-requirements-and-ultra-high-pressure-water-jetting">MP: PSPC와 초고압 워터젯</a></li>
+<li><a href="https://pdhonline.com/courses/m478/m478content.pdf">PDHonline 도장 검사 기초</a>, <a href="https://www.scribd.com/document/442455568/11-Performance-Standard-Protective-Coating-PSPC-pdf">Scribd PSPC 발표자료</a> <span class="d">사진 수록 여부 미확인</span></li>
+<li>국내 논문: <a href="https://koreascience.or.kr/article/JAKO200665771824108.pdf">koreascience 1</a>, <a href="https://koreascience.kr/article/JAKO200721161769132.pdf">koreascience 2</a>, <a href="https://www.j-cst.org/data/issue/CST/C000704/C00070400219.pdf">부식과학기술</a></li>
+</ul>
+
+<h2 id="s7">제외한 자료 (운항선 단계)</h2>
+<ul class="links">
+<li><a href="https://teslanano.com/eliminate-stripe-coating-with-teslan/">Teslanano: 스트라이프 코팅 대체</a> <span class="d">운항 수년 후 도막 파손 사진 · 동기 자료로만</span></li>
+<li><a href="https://www.youtube.com/watch?v=SfFR3TFuHYo">Elios 3 드론 밸러스트 탱크 검사</a> <span class="d">운항선 정기 검사</span></li>
+<li>"Repair Vessel" 영상, Chemco Refurbishment 시리즈 대부분, 승선 검사 브이로그</li>
+</ul>
+<p class="note">사진 검색 팁: "ISO 8501-3 weld spatter", "ISO 8501-3 sharp edge", "damaged shop primer weld", "블록 사상 전"처럼 표준 용어로 찾으면 검사관 교육자료의 결함 사진이 잘 나옵니다.</p>
+
+</div></body></html>
