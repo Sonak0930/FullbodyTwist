@@ -25,6 +25,39 @@ def zigzag(x0, y0, x1, y1, spacing=4.0, margin=0.0, along="x"):
     return [pts]
 
 
+def classify(rect, width):
+    """영역 rect=(x0,y0,x1,y1) 과 도구 폭 → 'POINT' | 'LINE' | 'AREA'. (sim_local/motion_prim.js classify 와 같은 규칙)
+    두 변 모두 ≤ 폭: 점, 한 변만 ≤ 폭: 선, 둘 다 폭보다 큼: 면(ㄹ자)."""
+    x0, y0, x1, y1 = rect
+    W, H = abs(x1 - x0), abs(y1 - y0)
+    if W <= width and H <= width:
+        return "POINT"
+    return "LINE" if min(W, H) <= width else "AREA"
+
+
+def point_hits(points, n=1):
+    """점 작업(치핑 해머 등): 점마다 스트로크 1개(제자리), 같은 점을 n 번 반복."""
+    return [[(float(x), float(y))] for x, y in points for _ in range(max(1, int(n)))]
+
+
+def line_pass(p0, p1, passes=1):
+    """선 작업(와이핑 등): p0→p1 직선, passes>1 이면 같은 선을 왕복."""
+    pts = [tuple(p0)]
+    for k in range(max(1, int(passes))):
+        pts.append(tuple(p1) if k % 2 == 0 else tuple(p0))
+    return [pts]
+
+
+def area_fill(rect, width, overlap=0.2):
+    """면 작업: 도구 폭 width 로 사각 rect 를 ㄹ자로 채움. 줄 간격 = width×(1-overlap),
+    도구 가장자리가 영역 밖으로 안 나가게 width/2 안쪽 여백. 긴 변 방향으로 왕복."""
+    x0, y0, x1, y1 = rect
+    x0, x1 = sorted((x0, x1))
+    y0, y1 = sorted((y0, y1))
+    along = "x" if (x1 - x0) >= (y1 - y0) else "y"
+    return zigzag(x0, y0, x1, y1, spacing=width * (1 - overlap), margin=width / 2, along=along)
+
+
 def outline(x0, y0, x1, y1):
     """사각 테두리 한 바퀴 (지운 뒤 가장자리 정리용)."""
     return [[(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]]
