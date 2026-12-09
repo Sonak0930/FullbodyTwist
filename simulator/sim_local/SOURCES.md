@@ -15,6 +15,8 @@
 | tex/pbr/steel_color.jpg, steel_rough.jpg | ambientCG Metal055A 축소 | CC0 | 사용 중 |
 | tex/pbr/grease.jpg | ambientCG Rust004 축소 | CC0 | 사용 중 (유분 아님 → 1단계에서 교체 예정) |
 | tex/pbr/blade_*, disc_* | ambientCG 계열 축소 (`make_pbr.py`) | CC0 | 도구 PBR |
+| brushset_test/tex/hull_{steel,rust}_{color,height,rough}.jpg | ambientCG Metal055A / Rust004 1K (tex/pbr/hull_* 복사, make_hull.py) | CC0 | brushset_test 작업면 바탕. 라이선스 미확인 cutouts/·Gemini PNG·tex/*.jpg 는 사용 안 함(참조만) |
+| brushset_test/vendor/three.r128.min.js | vendor/ 와 동일 | MIT | 오프라인 번들 |
 | tex/steel,rust,weld,ground,derust,blast,dust,stripe,primer,tape,flange,port | **출처 미확인** | 미확인 | 기존 자산. 교체 대상, 확인 전까지 외부 배포 금지 |
 
 ## 참조 사진 (erection_weld_images/)
