@@ -674,6 +674,8 @@ function stepJobs(dt) {
     statusEl.textContent = '이동 중';
   } else if (job.type === 'transit') {
     startTransit(job.surf, job.u, job.v);
+  } else if (job.type === 'paint') {
+    PaintSim.stepJob(dt);      // paint_sim.js: 펜 도장 (표면처리 B1~B5 와 별개)
   } else if (job.type === 'work') {
     const step = job.step;
     if (job.i === undefined) { job.i = 0; job.ti = 0; job.t = 0; job.ds = job.ds.filter(d => !d.removed); setTool(step.tool); if (!job.ds.length) { job = null; return; } }
@@ -926,9 +928,10 @@ function tick() {
   // arm
   let want = REST;
   if (job && job.type === 'work' && job.target) want = solveArm(job.target, job.n);
-  const ka = Math.min(1, 6 * dt);
+  const painting = job && job.type === 'paint', ka = painting ? 0 : Math.min(1, 6 * dt);   // 도장 중 팔 각도는 paint_sim.js 가 직접 정한다
   arm.yaw += angDiff(arm.yaw, want.yaw) * ka; arm.a1 += (want.a1 - arm.a1) * ka; arm.e += (want.e - arm.e) * ka; arm.w += angDiff(arm.w, want.w) * ka;
   applyArm();
+  if (typeof PaintSim !== 'undefined') { PaintSim.pen.visible = painting; if (painting) disc.visible = needle.visible = brush.visible = false; }
   const contact = job && job.type === 'work' && job.contact;
   disc.rotation.x += contact ? 1.5 : 0; brush.rotation.x += contact ? 1.2 : 0;
   needle.position.x = ARM.TOOL - 0.04 + (contact && toolName === 'needle' ? Math.sin(performance.now() / 12) * 0.006 : 0);
@@ -976,5 +979,6 @@ function tick() {
 }
 resize(); scene.updateMatrixWorld(true); plantFeet(); placeTpCam(); applyArm(); tick();
 </script>
+<script src="paint_sim.js"></script>
 </body>
 </html>
