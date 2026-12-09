@@ -2,861 +2,195 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>Brush Editor</title>
+<title>Surface Prep Physics — PBR 높이장 시뮬레이터</title>
 <style>
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: #1e1e1e; color: #ddd;
-    font: 13px/1.4 system-ui, "Malgun Gothic", sans-serif; overflow: hidden; }
-  #bar { position: fixed; top: 0; left: 0; right: 0; background: #2b2b2b; border-bottom: 1px solid #111; z-index: 2; }
-  .row { height: 44px; display: flex; gap: 18px; align-items: center; padding: 0 14px; }
+  html, body { margin: 0; height: 100%; background: #1b1c1f; color: #ddd; font: 13px/1.4 system-ui, "Malgun Gothic", sans-serif; overflow: hidden; }
+  #bar { position: fixed; top: 0; left: 0; right: 0; background: #2b2b2b; border-bottom: 1px solid #111; z-index: 3; }
+  .row { min-height: 42px; display: flex; gap: 16px; align-items: center; padding: 4px 14px; flex-wrap: wrap; }
   .row + .row { border-top: 1px solid #222; gap: 6px; }
   #bar label { display: flex; align-items: center; gap: 6px; }
   #bar input[type=range] { width: 110px; }
-  #bar output { width: 38px; text-align: right; font-variant-numeric: tabular-nums; color: #fff; }
-  #bar input[type=color] { width: 34px; height: 26px; border: 0; padding: 0; background: none; }
+  #bar output { min-width: 34px; text-align: right; color: #fff; font-variant-numeric: tabular-nums; }
   #bar button { background: #3a3a3a; color: #ddd; border: 1px solid #555; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
   #bar button:hover { background: #474747; }
-  #tools button { font-size: 12px; padding: 4px 9px; }
-  #tools button small { color: #888; margin-left: 4px; }
   #tools button.on { background: #c96a1b; border-color: #e88a3a; color: #fff; }
-  #tools button.on small { color: #ffe0c0; }
-  #dab { width: 40px; height: 40px; background: #fff; border-radius: 4px; }
-  #hint { margin-left: auto; color: #888; font-size: 12px; }
-  #view { position: fixed; left: 0; right: 0; bottom: 0; cursor: none; touch-action: none; }
-  #view.pan { cursor: grab; }
+  #stage { position: fixed; left: 0; right: 0; bottom: 0; touch-action: none; cursor: none; }
+  #stage canvas { position: absolute; left: 0; top: 0; }
+  #ov { pointer-events: none; }
+  #info { position: fixed; right: 12px; bottom: 12px; z-index: 3; width: 330px; background: rgba(22,22,24,.88); border: 1px solid #444; border-radius: 6px; padding: 9px 12px; font-size: 12px; }
+  #info b { color: #fff; } .tmp { background: #7a4a14; color: #ffd9a8; border-radius: 3px; padding: 0 5px; font-size: 11px; margin-left: 4px; }
+  .ok { background: #1f5a2b; color: #bff0c8; border-radius: 3px; padding: 0 5px; font-size: 11px; margin-left: 4px; }
+  #info.min #ti, #info.min hr { display: none; }
+  #met div { display: flex; justify-content: space-between; } #met span { color: #fff; font-variant-numeric: tabular-nums; }
+  #hud { position: fixed; left: 10px; bottom: 8px; z-index: 3; color: #888; font-size: 11px; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; background: #1b1c1f; z-index: 9; font-size: 16px; }
 </style>
 </head>
 <body>
+<div id="loading">작업면 생성 중… (PBR 타일 → 높이장)</div>
 <div id="bar">
   <div class="row">
-    <label>크기 <input id="size" type="range" min="1" max="400" value="40"><output id="sizeO"></output></label>
-    <label>경도 <input id="hard" type="range" min="0" max="100" value="60"><output id="hardO"></output></label>
-    <label>불투명도 <input id="opac" type="range" min="1" max="100" value="100"><output id="opacO"></output></label>
-    <label>흐름 <input id="flow" type="range" min="1" max="100" value="50"><output id="flowO"></output></label>
-    <label>색 <input id="color" type="color" value="#8a8a8a"></label>
-    <canvas id="dab" width="64" height="64" title="브러시 미리보기"></canvas>
-    <button id="undo">되돌리기</button>
-    <button id="save">PNG 저장</button>
-    <span id="hint">1–8 브러시 · [ ] 크기 · Alt+클릭 스포이드 · Space+드래그 이동 · 휠 확대 · Ctrl+Z / Ctrl+Shift+Z</span>
+    <label>조명 방위 <input id="az" type="range" min="0" max="360" value="35"><output id="azO">35°</output></label>
+    <label>고도 <input id="el" type="range" min="6" max="85" value="28"><output id="elO">28°</output></label>
+    <label>전 ◀▶ 후 <input id="split" type="range" min="0" max="100" value="0"><output id="splitO">후</output></label>
+    <label><input id="spk" type="checkbox"> 불꽃(와이어휠/절단휠형)</label>
+    <button id="mx">결함×도구 표</button>
+    <button id="reset">초기화</button>
+    <button id="png">PNG 저장</button>
+    <span style="margin-left:auto;color:#888;font-size:12px">1–6 도구 · Space+드래그 이동 · 휠 확대 · 0 맞춤 · 클릭 유지 = 접촉 시간만큼 가공</span>
   </div>
   <div class="row" id="tools"></div>
 </div>
-<canvas id="view"></canvas>
-
+<div id="stage"><canvas id="ov"></canvas></div>
+<div id="info"><div id="infoT" style="cursor:pointer;color:#aaa" title="접기/펼치기">▾ 도구 정보 (클릭: 접기)</div><div id="ti"></div><hr style="border-color:#333"><div id="met"></div></div>
+<div id="hud"></div>
+<script src="vendor/three.r128.min.js"></script>
+<script src="surface.js"></script>
+<script src="tools.js"></script>
+<script src="fx.js"></script>
+<script src="render.js"></script>
 <script>
-const IMG_SRC = 'Gemini_Generated_Image_hbzsk2hbzsk2hbzs.png';
 const $ = id => document.getElementById(id);
-const view = $('view'), vctx = view.getContext('2d');
-const mk = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
-
-// 문서(원본 해상도) + 기본 브러시용 스트로크 버퍼 + 공구 브러시 되돌리기용 스냅샷
-const doc = mk(1), dctx = doc.getContext('2d', { willReadFrequently: true });
-const stroke = mk(1), sctx = stroke.getContext('2d');
-const before = mk(1), bctx = before.getContext('2d', { willReadFrequently: true });
-const tmp = mk(1), tctx = tmp.getContext('2d');
-
-const brush = { size: 40, hard: 0.6, opac: 1, flow: 0.5, color: '#8a8a8a' };
-let BAR_H = 88;
-let cam = { x: 0, y: 0, z: 1 };       // 화면 = 문서 * z + (x,y)
-let mouse = { x: -1e9, y: -1e9 };
-let drawing = false, panning = false, spaceDown = false, curAng = 0;
-let last = null, dirty = null, panStart = null;
-const undoStack = [], redoStack = [], MAX_UNDO = 30;
-
-function hexA(hex, a) {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
-}
-const light = a => `rgba(255,255,255,${a})`, dark = a => `rgba(0,0,0,${a})`;
-
-// 부드러운 원형 마스크 (경도 = 단단한 중심의 비율)
-function softMask(g, d, hard) {
-  const r = d / 2, grad = g.createRadialGradient(r, r, 0, r, r, r);
-  grad.addColorStop(0, '#000'); grad.addColorStop(Math.min(hard, 0.99), '#000'); grad.addColorStop(1, 'rgba(0,0,0,0)');
-  g.globalCompositeOperation = 'destination-in'; g.fillStyle = grad; g.fillRect(0, 0, d, d);
-  g.globalCompositeOperation = 'source-over';
-}
-const GRIND_W = 0.3;
-// 타원형 부드러운 마스크 (ratio = 세로/가로)
-function softMaskEllipse(g, d, hard, ratio) {
-  g.save(); g.globalCompositeOperation = 'destination-in';
-  g.translate(d / 2, d / 2); g.scale(1, ratio);
-  const grad = g.createRadialGradient(0, 0, 0, 0, 0, d / 2);
-  grad.addColorStop(0, '#000'); grad.addColorStop(Math.min(hard, 0.99), '#000'); grad.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = grad; g.fillRect(-d, -d / ratio, d * 2, d * 2 / ratio);
-  g.restore();
-}
-function softDisc(d, color, hard) {
-  const c = mk(d), g = c.getContext('2d'); g.fillStyle = color; g.fillRect(0, 0, d, d); softMask(g, d, hard); return c;
-}
-function stamp(ctx, img, x, y, s, ang, alpha, op = 'source-over') {
-  ctx.save(); ctx.globalAlpha = alpha; ctx.globalCompositeOperation = op;
-  ctx.translate(x, y); ctx.rotate(ang); ctx.drawImage(img, -s / 2, -s / 2, s, s); ctx.restore();
-}
-const pick = arr => arr[(Math.random() * arr.length) | 0];
-
-// ================= 실사 연마 처리 (공용) =================
-// 색을 덮어 칠하지 않고, 닿는 부분의 실제 픽셀을 가공함:
-//  ① 흐리게 펴서 돌기를 깎아 냄 → ② 원래 명암을 일부 남기고 금속 톤으로 → ③ 채도 제거(녹·탄 자국 제거)
-//  → ④ 연마 결 텍스처(overlay) → ⑤ 부드러운 마스크로 다시 붙임
-const ab0 = mk(1), ab0g = ab0.getContext('2d'), ab = mk(1), abg = ab.getContext('2d');
-function abrade(ctx, x, y, s, ang, a, o) {
-  const d = Math.max(4, Math.ceil(s)), D = Math.ceil(d * 1.5);
-  if (ab0.width !== D) ab0.width = ab0.height = D; else ab0g.clearRect(0, 0, D, D);
-  if (ab.width !== d) ab.width = ab.height = d; else abg.clearRect(0, 0, d, d);
-  ab0g.drawImage(ctx.canvas, x - D / 2, y - D / 2, D, D, 0, 0, D, D);
-  abg.save();
-  abg.filter = o.blur > 0 ? `blur(${Math.max(0.3, o.blur * s)}px)` : 'none';
-  abg.translate(d / 2, d / 2); abg.rotate(-ang); abg.drawImage(ab0, -D / 2, -D / 2);
-  abg.restore(); abg.filter = 'none';
-  abg.globalCompositeOperation = 'source-atop';
-  abg.globalAlpha = 1 - o.keep; abg.fillStyle = brush.color; abg.fillRect(0, 0, d, d);
-  abg.globalCompositeOperation = 'saturation';
-  abg.globalAlpha = o.desat; abg.fillStyle = '#808080'; abg.fillRect(0, 0, d, d);
-  abg.globalCompositeOperation = 'overlay';
-  abg.globalAlpha = o.texA; abg.drawImage(pick(o.tex), 0, 0, d, d);
-  abg.globalCompositeOperation = 'destination-in';
-  abg.globalAlpha = 1; abg.drawImage(o.mask, 0, 0, d, d);
-  abg.globalCompositeOperation = 'source-over';
-  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(ang);
-  ctx.drawImage(ab, -d / 2, -d / 2); ctx.restore();
-}
-// 연마 결 텍스처: 128 회색 기준 위의 밝고 어두운 결 (overlay 용)
-function grayData(d, fn) {
-  const c = mk(d), g = c.getContext('2d'), id = g.createImageData(d, d), p = id.data;
-  fn(p, d); for (let i = 3; i < p.length; i += 4) p[i] = 255;
-  g.putImageData(id, 0, 0); return c;
-}
-// 한 방향으로 곧게 뻗은 미세 연삭 결 (줄마다 밝기가 다르고, 중간중간 끊기며, 가끔 깊은 흠)
-function brushedTex(d, amp = 110) {
-  return grayData(d, (p, d) => {
-    for (let y = 0; y < d; y++) {
-      let v = (Math.random() - 0.5) * amp, target = v, x = 0;
-      const deep = Math.random() < 0.05 ? (Math.random() < 0.6 ? 70 : -60) : 0;
-      while (x < d) {
-        const seg = Math.max(4, d * rnd(0.15, 0.8)) | 0; target = (Math.random() - 0.5) * amp;
-        for (let k = 0; k < seg && x < d; k++, x++) {
-          v += (target - v) * 0.08;
-          const val = 128 + v + deep + (Math.random() - 0.5) * 18, i = (y * d + x) * 4;
-          p[i] = p[i + 1] = p[i + 2] = val;
-        }
-      }
-    }
-  });
-}
-function noiseTex(d, amp = 150) {
-  return grayData(d, (p) => { for (let i = 0; i < p.length; i += 4) p[i] = p[i + 1] = p[i + 2] = 128 + (Math.random() - 0.5) * amp; });
-}
-function strokeTex(d, draw) {
-  const c = mk(d), g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, d, d); draw(g, d); return c;
-}
-function maskCanvas(d, ratio) {
-  const c = mk(d), g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, d, d);
-  ratio ? softMaskEllipse(g, d, brush.hard, ratio) : softMask(g, d, brush.hard); return c;
-}
-
-// ================= 브러시 정의 =================
-// tips(d): 크기가 바뀔 때 미리 만들어 두는 텍스처, dab(ctx, x, y, s, ang, a, st): 한 번 찍기
-const TOOLS = [
-  { id: 'basic', name: '기본', tag: '', spacing: 0.12,
-    def: { size: 40, hard: 60, opac: 100, flow: 50, color: '#8a8a8a' } },
-
-  { id: 'brush_grinder', name: '그라인더', tag: '비드·스패터 연삭', spacing: 0.06,
-    def: { size: 50, hard: 35, opac: 100, flow: 40, color: '#b4b8bc' },
-    // 디스크를 비스듬히 세워 날 가장자리만 닿음 → 진행 방향의 짧고 가는 직선 접촉면
-    // 크기 = 접촉선 길이, 폭은 그 GRIND_W 배. 줄무늬는 날이 도는 방향(접촉선 방향)으로 곧게.
-    tips(d) {
-      const v = [0, 1, 2, 3].map(() => brushedTex(d, 120));
-      // 접촉선 양옆으로 번지는 열변색 (파랑 → 황금)
-      const t = mk(d), g = t.getContext('2d');
-      g.save(); g.translate(d / 2, d / 2); g.scale(1, GRIND_W * 2.4);
-      const grad = g.createRadialGradient(0, 0, 0, 0, 0, d / 2);
-      grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(0.45, 'rgba(0,0,0,0)');
-      grad.addColorStop(0.65, 'rgba(70,95,170,.9)'); grad.addColorStop(0.85, 'rgba(185,135,60,.8)');
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = grad; g.beginPath(); g.arc(0, 0, d / 2, 0, 7); g.fill(); g.restore();
-      return { v, heat: t, mask: maskCanvas(d, GRIND_W) };
-    },
-    reach: 3.2,
-    dab(ctx, x, y, s, ang, a, st, T) {
-      stamp(ctx, T.heat, x, y, s * 1.15, ang, a * 0.1, 'soft-light');
-      abrade(ctx, x, y, s, ang, a, { blur: 0.05, keep: 0.45, desat: 0.85, texA: 0.75, tex: T.v, mask: T.mask });
-      grindDust(ctx, x, y, s, ang, a);
-    } },
-
-  { id: 'brush_disksander', name: '디스크 샌더', tag: '평판 고착 녹', spacing: 0.1,
-    def: { size: 120, hard: 30, opac: 100, flow: 30, color: '#a6a9ac' },
-    // 돌기를 펴고 녹 색을 뺀 뒤, 디스크가 돌며 남기는 원형 스월 결
-    tips(d) {
-      const v = [0, 1, 2, 3].map(() => strokeTex(d, (g, d) => {
-        const n = Math.max(40, d * 2.2), lw = Math.max(0.6, d / 200);
-        for (let i = 0; i < n; i++) {
-          const r = d * rnd(0.05, 0.7), cx = d / 2 + rnd(-0.15, 0.15) * d, cy = d / 2 + rnd(-0.15, 0.15) * d, a0 = rnd(Math.PI * 2);
-          g.strokeStyle = Math.random() < 0.55 ? light(rnd(0.15, 0.5)) : dark(rnd(0.1, 0.4));
-          g.lineWidth = rnd(0.5, 1.4) * lw;
-          g.beginPath(); g.arc(cx, cy, r, a0, a0 + rnd(0.4, 2)); g.stroke();
-        }
-      }));
-      return { v, mask: maskCanvas(d) };
-    },
-    dab(ctx, x, y, s, ang, a, st, T) {
-      abrade(ctx, x, y, s, rnd(Math.PI * 2), a, { blur: 0.015, keep: 0.55, desat: 0.9, texA: 0.85, tex: T.v, mask: T.mask });
-    } },
-
-  { id: 'brush_scraper', name: '스크레이퍼', tag: '스패터 긁어내기', spacing: 0.05,
-    def: { size: 40, hard: 70, opac: 100, flow: 85, color: '#9a9c9e' },
-    // 진행 방향에 수직인 납작한 날: 앞에 있던 픽셀을 끌고 가며 긁힌 줄을 남김
-    tips() { return {}; },
-    dab(ctx, x, y, s, ang, a, st) {
-      const th = Math.max(2, s * 0.16), T = Math.ceil(s + 6);
-      const px = st.px ?? x, py = st.py ?? y;
-      if (tmp.width < T || tmp.height < T) { tmp.width = tmp.height = T; }
-      tctx.setTransform(1, 0, 0, 1, 0, 0); tctx.clearRect(0, 0, T, T);
-      tctx.translate(T / 2, T / 2); tctx.rotate(-ang); tctx.translate(-px, -py);
-      tctx.drawImage(ctx.canvas, 0, 0);
-      tctx.setTransform(1, 0, 0, 1, 0, 0);
-      // 날 모양 마스크 (양 끝은 경도에 따라 흐려짐)
-      const fade = (1 - brush.hard) * 0.5 + 0.02;
-      const grad = tctx.createLinearGradient(0, T / 2 - s / 2, 0, T / 2 + s / 2);
-      grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(fade, '#000');
-      grad.addColorStop(1 - fade, '#000'); grad.addColorStop(1, 'rgba(0,0,0,0)');
-      tctx.globalCompositeOperation = 'destination-in'; tctx.fillStyle = grad;
-      tctx.fillRect(T / 2 - th / 2, T / 2 - s / 2, th, s);
-      tctx.globalCompositeOperation = 'source-over';
-      ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
-      ctx.globalAlpha = a * 0.55; ctx.drawImage(tmp, 0, 0, T, T, -T / 2, -T / 2, T, T);
-      // 날이 지나간 자리는 약간 밝게, 날 양끝에는 긁힌 줄
-      ctx.globalAlpha = a * 0.05; ctx.fillStyle = brush.color; ctx.fillRect(-th / 2, -s / 2 * (1 - fade), th, s * (1 - fade));
-      ctx.globalAlpha = a * 0.5; ctx.fillStyle = dark(0.35);
-      const e = s / 2 * (1 - fade);
-      ctx.fillRect(-th / 2, -e, th, Math.max(0.6, s / 70)); ctx.fillRect(-th / 2, e, th, Math.max(0.6, s / 70));
-      if (Math.random() < 0.25) { ctx.fillStyle = light(0.5); ctx.fillRect(-th / 2, rnd(-e, e), th, Math.max(0.5, s / 90)); }
-      ctx.restore();
-      st.px = x; st.py = y;
-    } },
-
-  { id: 'brush_chipping_hammer', name: '치핑 해머', tag: '슬래그 타격', spacing: 0.45,
-    def: { size: 50, hard: 60, opac: 100, flow: 80, color: '#8f9194' },
-    // 타격 자국(움푹 패인 크레이터) + 주변에 떨어져 나간 슬래그 조각 → 금속 노출
-    tips() { return {}; },
-    dab(ctx, x, y, s, ang, a) {
-      const n = 1 + ((Math.random() * 2) | 0);
-      for (let k = 0; k < n; k++) {
-        const r = s * rnd(0.11, 0.22), cx = x + rnd(-0.32, 0.32) * s, cy = y + rnd(-0.32, 0.32) * s;
-        ctx.save();
-        // 떨어져 나간 조각
-        const chips = 4 + ((Math.random() * 4) | 0);
-        for (let i = 0; i < chips; i++) {
-          const t = rnd(Math.PI * 2), dist = r * rnd(0.9, 1.8), fr = r * rnd(0.25, 0.55);
-          const fx = cx + Math.cos(t) * dist, fy = cy + Math.sin(t) * dist;
-          ctx.beginPath();
-          for (let j = 0; j < 6; j++) {
-            const u = j / 6 * Math.PI * 2, rr = fr * rnd(0.5, 1.1);
-            j ? ctx.lineTo(fx + Math.cos(u) * rr, fy + Math.sin(u) * rr) : ctx.moveTo(fx + Math.cos(u) * rr, fy + Math.sin(u) * rr);
-          }
-          ctx.closePath();
-          // 슬래그가 떨어진 자리: 질감은 남기고 밝게(screen) + 깨진 가장자리는 어둡게(multiply)
-          ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = `rgba(128,128,128,${0.8 * a})`; ctx.fill();
-          ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = `rgba(95,97,100,${a})`; ctx.fill();
-          ctx.globalCompositeOperation = 'multiply'; ctx.lineWidth = Math.max(0.5, r * 0.07); ctx.strokeStyle = `rgba(90,80,70,${0.8 * a})`; ctx.stroke();
-          ctx.globalCompositeOperation = 'source-over';
-        }
-        // 크레이터
-        ctx.translate(cx, cy); ctx.rotate(rnd(Math.PI)); ctx.scale(1, rnd(0.75, 1));
-        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-        // 움푹 들어간 자국: 표면 질감 위에 음영만 곱하고(multiply) 빛 받는 벽은 밝힘(screen)
-        g.addColorStop(0, `rgba(70,62,55,${a})`); g.addColorStop(0.6, `rgba(140,130,120,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
-        ctx.lineWidth = r * 0.22; ctx.filter = `blur(${Math.max(0.5, r * 0.08)}px)`;
-        ctx.globalCompositeOperation = 'screen'; ctx.strokeStyle = `rgba(120,120,120,${a})`;
-        ctx.beginPath(); ctx.arc(0, 0, r * 0.66, -0.1 * Math.PI, 0.6 * Math.PI); ctx.stroke();
-        ctx.globalCompositeOperation = 'multiply'; ctx.strokeStyle = `rgba(120,110,100,${a})`;
-        ctx.beginPath(); ctx.arc(0, 0, r * 0.66, 0.95 * Math.PI, 1.6 * Math.PI); ctx.stroke();
-        ctx.filter = 'none'; ctx.globalCompositeOperation = 'source-over';
-        ctx.restore();
-      }
-    } },
-
-  { id: 'brush_needle_scaler', name: '니들 스케일러', tag: '요철면 슬래그', spacing: 0.3,
-    def: { size: 70, hard: 50, opac: 100, flow: 60, color: '#8a8d90' },
-    // 수십 개의 바늘이 찍는 미세한 점 자국
-    tips(d) { return { clean: softDisc(d, brush.color, brush.hard) }; },
-    dab(ctx, x, y, s, ang, a, st, T) {
-      stamp(ctx, T.clean, x, y, s, 0, a * 0.12);
-      const n = Math.min(300, Math.max(10, s * s / 50)), base = Math.max(0.6, s / 55);
-      const pts = [];
-      for (let i = 0; i < n; i++) {
-        const t = rnd(Math.PI * 2), rr = Math.sqrt(Math.random()) * s / 2;
-        pts.push([x + Math.cos(t) * rr, y + Math.sin(t) * rr, base * rnd(0.5, 1.4)]);
-      }
-      ctx.save();
-      ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgba(170,162,155,${a})`; ctx.beginPath();
-      for (const [px, py, r] of pts) { ctx.moveTo(px + r, py); ctx.arc(px, py, r, 0, 7); }
-      ctx.fill();
-      ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = `rgba(90,90,90,${a})`; ctx.beginPath();
-      for (const [px, py, r] of pts) { const q = r * 0.45; ctx.moveTo(px - r * 0.4 + q, py - r * 0.4); ctx.arc(px - r * 0.4, py - r * 0.4, q, 0, 7); }
-      ctx.fill();
-      ctx.restore();
-    } },
-
-  { id: 'brush_wirebrush', name: '파워 브러시', tag: '탄 프라이머·들뜬 녹', spacing: 0.07,
-    def: { size: 60, hard: 30, opac: 100, flow: 35, color: '#a0a3a6' },
-    // 형태는 거의 그대로 두고 표면만 닦아 냄: 약한 채도 제거 + 진행 방향 위주의 짧은 와이어 긁힘
-    tips(d) {
-      const v = [0, 1, 2, 3].map(() => strokeTex(d, (g, d) => {
-        const n = Math.max(40, d * 3), lw = Math.max(0.5, d / 220);
-        for (let i = 0; i < n; i++) {
-          const t = rnd(-0.35, 0.35), len = d * rnd(0.08, 0.4), cx = rnd(d), cy = rnd(d);
-          const dx = Math.cos(t) * len / 2, dy = Math.sin(t) * len / 2;
-          g.strokeStyle = Math.random() < 0.65 ? light(rnd(0.2, 0.6)) : dark(rnd(0.15, 0.4));
-          g.lineWidth = rnd(0.5, 1.2) * lw;
-          g.beginPath(); g.moveTo(cx - dx, cy - dy); g.lineTo(cx + dx, cy + dy); g.stroke();
-        }
-      }));
-      return { v, mask: maskCanvas(d) };
-    },
-    dab(ctx, x, y, s, ang, a, st, T) {
-      abrade(ctx, x, y, s, ang + rnd(-0.1, 0.1), a, { blur: 0.004, keep: 0.75, desat: 0.5, texA: 0.8, tex: T.v, mask: T.mask });
-    } },
-
-  { id: 'brush_blasting', name: '블라스팅', tag: '전면 Sa 2.5', spacing: 0.15,
-    def: { size: 160, hard: 10, opac: 100, flow: 55, color: '#bdbebf' },
-    // 원래 명암은 조금만 남기고 균일한 무광 회백색으로, 표면엔 미세한 요철(앵커 프로파일)
-    tips(d) {
-      const v = [0, 1, 2].map(() => noiseTex(d, 170));
-      return { v, mask: maskCanvas(d) };
-    },
-    dab(ctx, x, y, s, ang, a, st, T) {
-      abrade(ctx, x, y, s, ((Math.random() * 4) | 0) * Math.PI / 2, a, { blur: 0.02, keep: 0.3, desat: 1, texA: 0.7, tex: T.v, mask: T.mask });
-    } },
-];
-const settings = Object.fromEntries(TOOLS.map(t => [t.id, { ...t.def }]));
-let tool = TOOLS[0], tipData = null, tip = null;
-
-// ---------- 팁 생성 ----------
-function buildTip() {
-  const d = Math.max(2, Math.ceil(brush.size));
-  if (tool.id === 'basic') {
-    const c = mk(d + 2), g = c.getContext('2d'), r = d / 2, cx = (d + 2) / 2;
-    const grad = g.createRadialGradient(cx, cx, 0, cx, cx, r);
-    grad.addColorStop(0, brush.color); grad.addColorStop(Math.min(brush.hard, 0.99), brush.color);
-    grad.addColorStop(1, hexA(brush.color, 0));
-    g.fillStyle = grad; g.beginPath(); g.arc(cx, cx, r, 0, Math.PI * 2); g.fill();
-    tip = c;
-  } else tipData = tool.tips(d);
-  drawPreview();
-}
-let tipTimer = 0;
-function rebuildSoon() { clearTimeout(tipTimer); tipTimer = setTimeout(buildTip, 40); }
-
-// 쇳가루: 불꽃이 튀는 쪽(진행 반대 방향)으로 부채꼴로 흩어져 이미지에 남음
-function grindDust(ctx, x, y, s, ang, a) {
-  const k = Math.max(0.6, s / 45), n = 2 + ((Math.random() * 5) | 0);
-  ctx.save();
-  // 가까운 곳에 옅게 깔리는 회색 분진
-  const hx = x + Math.cos(ang + Math.PI) * s * 0.9, hy = y + Math.sin(ang + Math.PI) * s * 0.9;
-  const hz = ctx.createRadialGradient(hx, hy, 0, hx, hy, s * 0.9);
-  hz.addColorStop(0, `rgba(45,43,40,${0.012 * a})`); hz.addColorStop(1, 'rgba(45,43,40,0)');
-  ctx.fillStyle = hz; ctx.beginPath(); ctx.arc(hx, hy, s * 0.9, 0, 7); ctx.fill();
-  const darkP = new Path2D(), brightP = new Path2D();
-  for (let i = 0; i < n; i++) {
-    const t = ang + Math.PI + rnd(-0.5, 0.5);
-    const d = s * (0.45 + Math.min(2.6, -Math.log(1 - Math.random()) * 0.7));   // 대부분 가까이, 일부 멀리
-    const px = x + Math.cos(t) * d, py = y + Math.sin(t) * d, r = k * rnd(0.35, 1.3);
-    const P = Math.random() < 0.22 ? brightP : darkP;
-    if (Math.random() < 0.3) {   // 길쭉한 가루(칩)
-      const l = r * rnd(2, 4), dx = Math.cos(t) * l, dy = Math.sin(t) * l;
-      P.moveTo(px - dx, py - dy); P.lineTo(px + dx, py + dy);
-      P.lineTo(px + dx + 0.01, py + dy + r); P.lineTo(px - dx, py - dy + r); P.closePath();
-    } else { P.moveTo(px + r, py); P.arc(px, py, r, 0, 7); }
-  }
-  ctx.fillStyle = `rgba(38,36,34,${0.6 * a})`; ctx.fill(darkP);
-  ctx.fillStyle = `rgba(225,226,230,${0.65 * a})`; ctx.fill(brightP);
-  ctx.restore();
-}
-
-// ================= 그라인더 불꽃 · 회전 디스크 =================
-// 불꽃은 화면에만 그리는 효과이고 이미지에는 남지 않음
-const sparks = [];
-// ---------- 떨어져 나가는 슬래그·스패터 덩어리 ----------
-// 브러시가 닿는 곳에 대비가 큰 돌기(스패터 알갱이, 슬래그)가 있으면
-// 그 부분의 실제 픽셀을 떼어 내어 회전하며 튀어 오르다 떨어지는 조각으로 날림 (화면 효과)
-const debris = [];
-const DEBRIS = {
-  brush_grinder:         { tries: 1, p: 0.45, size: [0.12, 0.26], dir: 'back',    spread: 0.55, speed: [0.06, 0.14] },
-  brush_chipping_hammer: { tries: 3, p: 1.0, size: [0.14, 0.32], dir: 'radial',  spread: 0,    speed: [0.04, 0.1] },
-  brush_scraper:         { tries: 1, p: 0.4, size: [0.12, 0.26], dir: 'forward', spread: 0.45, speed: [0.04, 0.09] },
-  brush_needle_scaler:   { tries: 2, p: 0.45, size: [0.06, 0.13], dir: 'radial',  spread: 0,    speed: [0.03, 0.07] },
-};
-function bumpiness(cx, cy, r) {
-  const x0 = Math.max(0, Math.floor(cx - r)), y0 = Math.max(0, Math.floor(cy - r));
-  const w = Math.min(doc.width, Math.ceil(cx + r)) - x0, h = Math.min(doc.height, Math.ceil(cy + r)) - y0;
-  if (w < 3 || h < 3) return 0;
-  const d = dctx.getImageData(x0, y0, w, h).data;
-  let sum = 0, sq = 0, n = 0;
-  for (let i = 0; i < d.length; i += 8) { const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; sum += l; sq += l * l; n++; }
-  const m = sum / n; return Math.sqrt(Math.max(0, sq / n - m * m));
-}
-function maybeDebris(x, y, s, ang) {
-  const c = DEBRIS[tool.id]; if (!c) return;
-  for (let k = 0; k < c.tries; k++) {
-    if (Math.random() > c.p || debris.length > 160) continue;
-    // 접촉 범위 안의 한 점
-    let px, py;
-    if (tool.id === 'brush_grinder' || tool.id === 'brush_scraper') {
-      const u = rnd(-0.5, 0.5) * s, perp = tool.id === 'brush_scraper' ? 1 : 0;
-      px = x + Math.cos(ang + perp * Math.PI / 2) * u; py = y + Math.sin(ang + perp * Math.PI / 2) * u;
-    } else { const t = rnd(Math.PI * 2), rr = Math.sqrt(Math.random()) * s * 0.4; px = x + Math.cos(t) * rr; py = y + Math.sin(t) * rr; }
-    const cs = Math.max(4, s * rnd(c.size[0], c.size[1]));
-    const b = bumpiness(px, py, cs * 0.6);
-    if (b < 12 || Math.random() > Math.min(1, (b - 12) / 22)) continue;   // 평평한 곳에선 안 떨어짐
-    let dir = c.dir === 'back' ? ang + Math.PI : c.dir === 'forward' ? ang : Math.atan2(py - y, px - x) + rnd(-0.4, 0.4);
-    if (c.dir === 'radial' && Math.hypot(px - x, py - y) < 1) dir = rnd(Math.PI * 2);
-    dir += rnd(-c.spread, c.spread);
-    spawnChunk(px, py, cs, dir, s * rnd(c.speed[0], c.speed[1]));
-  }
-}
-function spawnChunk(x, y, cs, dir, speed) {
-  const S = Math.ceil(cs) + 2, spr = mk(S), g = spr.getContext('2d');
-  g.drawImage(doc, x - S / 2, y - S / 2, S, S, 0, 0, S, S);
-  // 울퉁불퉁한 덩어리 모양으로 오려냄
-  const poly = new Path2D(), pts = 7 + ((Math.random() * 4) | 0);
-  for (let i = 0; i < pts; i++) {
-    const u = i / pts * Math.PI * 2, rr = cs / 2 * rnd(0.55, 1);
-    i ? poly.lineTo(S / 2 + Math.cos(u) * rr, S / 2 + Math.sin(u) * rr) : poly.moveTo(S / 2 + Math.cos(u) * rr, S / 2 + Math.sin(u) * rr);
-  }
-  poly.closePath();
-  g.globalCompositeOperation = 'destination-in'; g.fill(poly);
-  g.globalCompositeOperation = 'source-over';
-  // 깨진 면: 한쪽은 밝게, 테두리는 어둡게
-  g.lineWidth = Math.max(0.8, cs * 0.07); g.strokeStyle = 'rgba(20,18,16,.7)'; g.stroke(poly);
-  g.save(); g.clip(poly); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, 0, S / 2, S / 2); g.restore();
-  // 덩어리 실루엣을 흐리게 한 그림자 (모양을 따라가는 부드러운 그림자)
-  const P = Math.ceil(cs * 0.6) + 4, shd = mk(S + P * 2), shg = shd.getContext('2d');
-  shg.filter = `blur(${Math.max(1, cs * 0.12)}px)`; shg.translate(P, P);
-  shg.fillStyle = '#000'; shg.fill(poly); shg.filter = 'none';
-  // 떨어져 나간 자리: 주변 픽셀로 번지게 메우고, 드러난 금속과 가장자리 자국을 남김 (이미지에 반영)
-  const B = S * 2, scr = mk(B), sg = scr.getContext('2d');
-  sg.filter = `blur(${Math.max(1.5, cs * 0.35)}px)`;
-  sg.drawImage(doc, x - B / 2, y - B / 2, B, B, 0, 0, B, B);
-  dctx.save(); dctx.translate(x - S / 2, y - S / 2);
-  const grown = new Path2D(); grown.addPath(poly, new DOMMatrix().translate(S / 2, S / 2).scale(1.15).translate(-S / 2, -S / 2));
-  dctx.clip(grown);
-  dctx.drawImage(scr, -S / 2, -S / 2);
-  dctx.globalAlpha = 0.3; dctx.fillStyle = brush.color; dctx.fill(poly);
-  dctx.globalAlpha = 0.35; dctx.lineWidth = Math.max(0.6, cs * 0.05); dctx.strokeStyle = '#2a2622'; dctx.stroke(poly);
-  dctx.restore();
-  const life = rnd(28, 55) | 0;
-  debris.push({ spr, S, x, y, vx: Math.cos(dir) * speed, vy: Math.sin(dir) * speed, rot: rnd(Math.PI * 2),
-    vr: rnd(-0.35, 0.35), life, max: life, hop: cs * rnd(0.6, 1.6), shd, P });
-  ensureAnim();
-}
-function updateDebris() {
-  for (let i = debris.length - 1; i >= 0; i--) {
-    const d = debris[i];
-    d.x += d.vx; d.y += d.vy; d.vx *= 0.94; d.vy *= 0.94; d.rot += d.vr; d.vr *= 0.97;
-    if (--d.life <= 0) debris.splice(i, 1);
-  }
-}
-function drawDebris(g) {
-  for (const d of debris) {
-    const t = 1 - d.life / d.max;                       // 0 → 1
-    const h = Math.max(0, Math.sin(Math.min(1, t * 1.4) * Math.PI)) * d.hop;   // 튀어 오른 높이
-    const k = 1 + h / d.hop * 0.5, fade = Math.min(1, d.life / 10);
-    // 바닥 그림자
-    // 높이 뜰수록 그림자는 멀어지고 옅어짐
-    const sk = 1 + h / d.hop * 0.25;
-    g.save(); g.globalAlpha = (0.6 - h / d.hop * 0.3) * fade;
-    g.translate(d.x + h * 0.35, d.y + h * 0.5); g.rotate(d.rot); g.scale(sk, sk);
-    g.drawImage(d.shd, -d.S / 2 - d.P, -d.S / 2 - d.P); g.restore();
-    g.save(); g.globalAlpha = fade; g.translate(d.x, d.y - h); g.rotate(d.rot); g.scale(k, k);
-    g.drawImage(d.spr, -d.S / 2, -d.S / 2); g.restore();
-  }
-}
-let spin = 0, animOn = false;
-const pvBase = mk(64);
-function spawnSparks(x, y, s, ang) {
-  const n = 2 + ((Math.random() * 4) | 0);
-  for (let i = 0; i < n && sparks.length < 900; i++) {
-    // 디스크 회전 방향으로 접점에서 뒤쪽으로 튀어나감
-    const a = ang + Math.PI + rnd(-0.32, 0.32), sp = s * rnd(0.08, 0.26);
-    const life = rnd(18, 48) | 0;
-    const e = s * rnd(0.25, 0.5), ex = x - Math.cos(ang) * e, ey = y - Math.sin(ang) * e;
-    sparks.push({ x: ex, y: ey, px: ex, py: ey, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - s * 0.02,
-      g: s * 0.004, w: Math.max(0.8, s * rnd(0.015, 0.035)), life, max: life, burst: Math.random() < 0.12 });
-  }
-  ensureAnim();
-}
-function updateSparks() {
-  for (let i = sparks.length - 1; i >= 0; i--) {
-    const p = sparks[i];
-    p.px = p.x; p.py = p.y; p.x += p.vx; p.y += p.vy;
-    p.vy += p.g; p.vx *= 0.96; p.vy *= 0.96;
-    // 일부 불티는 날아가다 '팍' 하고 여러 갈래로 갈라짐 (탄소 성분 연소)
-    if (p.burst && p.life < p.max * 0.55 && sparks.length < 1100) {
-      p.burst = false; const sp = Math.hypot(p.vx, p.vy) * 0.8 + 0.5, k = 3 + ((Math.random() * 4) | 0);
-      for (let j = 0; j < k; j++) {
-        const a = Math.random() * Math.PI * 2, l = rnd(5, 12) | 0;
-        sparks.push({ x: p.x, y: p.y, px: p.x, py: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-          g: p.g * 0.5, w: p.w * 0.6, life: l, max: l, burst: false });
-      }
-    }
-    if (--p.life <= 0) sparks.splice(i, 1);
-  }
-}
-function drawSparks(g) {
-  // 밝은 강판 위에서도 보이도록: 진한 주황 테두리 + 노란 심
-  g.save(); g.lineCap = 'round';
-  for (const pass of [0, 1]) {
-    for (const p of sparks) {
-      // 식어 가면서 흰색 → 노랑 → 주황 → 붉은색
-      const t = p.life / p.max, w = p.w * (0.5 + t * 0.6);
-      g.strokeStyle = pass ? `hsla(${10 + t * 45},100%,${45 + t * 50}%,${Math.min(1, t * 2.2)})`
-                           : `hsla(${5 + t * 25},100%,${35 + t * 10}%,${Math.min(0.8, t * 1.3)})`;
-      g.lineWidth = pass ? w : w * 2.4;
-      g.beginPath(); g.moveTo(p.px - p.vx * 2.5, p.py - p.vy * 2.5); g.lineTo(p.x, p.y); g.stroke();
-    }
-  }
-  g.restore();
-}
-// 위에서 본 연마 디스크 (플랩 디스크 모양)
-function drawDisc(g, x, y, r, a, busy) {
-  g.save(); g.translate(x, y); g.rotate(a);
-  g.fillStyle = 'rgba(55,57,62,.55)'; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
-  const flaps = 14;
-  for (let i = 0; i < flaps; i++) {
-    const u = i / flaps * Math.PI * 2;
-    g.strokeStyle = i % 2 ? `rgba(255,255,255,${busy ? 0.25 : 0.55})` : `rgba(200,140,60,${busy ? 0.3 : 0.6})`;
-    g.lineWidth = Math.max(1, r * 0.07);
-    g.beginPath();
-    g.moveTo(Math.cos(u) * r * 0.42, Math.sin(u) * r * 0.42);
-    g.lineTo(Math.cos(u + 0.35) * r * 0.95, Math.sin(u + 0.35) * r * 0.95);
-    g.stroke();
-  }
-  g.fillStyle = 'rgba(190,192,198,.9)'; g.beginPath(); g.arc(0, 0, r * 0.3, 0, 7); g.fill();
-  g.fillStyle = 'rgba(40,40,44,.9)'; g.beginPath(); g.arc(0, 0, r * 0.12, 0, 7); g.fill();
-  g.fillStyle = '#e8892e'; g.fillRect(r * 0.14, -r * 0.04, r * 0.14, r * 0.08);   // 회전이 보이게 하는 표시
-  g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke();
-  g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke();
-  g.restore();
-}
-// 비스듬히 세운 그라인더: 접촉선(길이 2r, 진행 방향) 위로 기울어진 디스크가 타원으로 보임
-const TILT = 0.32;
-function drawTiltedGrinder(g, x, y, r, ang, a, busy) {
-  const R = r * 1.55, ry = R * TILT;
-  g.save(); g.translate(x, y); g.rotate(ang);
-  g.save(); g.translate(0, -ry * 0.8); g.scale(1, TILT);
-  drawDisc(g, 0, 0, R, a, busy);
-  g.restore();
-  // 날이 닿는 짧은 직선
-  g.lineCap = 'round';
-  g.lineWidth = Math.max(2, r * 0.12) + 2; g.strokeStyle = 'rgba(0,0,0,.55)';
-  g.beginPath(); g.moveTo(-r, 0); g.lineTo(r, 0); g.stroke();
-  g.lineWidth = Math.max(2, r * 0.12); g.strokeStyle = busy ? 'rgba(255,190,90,.95)' : 'rgba(255,255,255,.9)';
-  g.beginPath(); g.moveTo(-r, 0); g.lineTo(r, 0); g.stroke();
-  g.restore();
-}
-function drawGrinderPreview() {
-  const P = $('dab'), p = P.getContext('2d'), W = P.width;
-  p.setTransform(1, 0, 0, 1, 0, 0); p.globalAlpha = 1; p.globalCompositeOperation = 'source-over';
-  p.drawImage(pvBase, 0, 0);
-  const cx = W * 0.6, cy = W * 0.62, r = W * 0.2;
-  // 접촉선 뒤쪽 끝에서 진행 반대 방향(왼쪽)으로 튀는 작은 불꽃
-  p.save(); p.lineCap = 'round';
-  for (let i = 0; i < 8; i++) {
-    const a = Math.PI + rnd(-0.3, 0.3), l = rnd(6, 24), sx = cx - r * rnd(0.5, 1), sy = cy;
-    p.strokeStyle = `hsla(${rnd(28, 50)},100%,${rnd(55, 85)}%,${rnd(0.5, 1)})`; p.lineWidth = rnd(0.8, 1.8);
-    p.beginPath(); p.moveTo(sx, sy); p.lineTo(sx + Math.cos(a) * l, sy + Math.sin(a) * l + l * l * 0.004); p.stroke();
-  }
-  p.restore();
-  p.save();
-  drawTiltedGrinder(p, cx, cy, r, 0, spin, true);
-  p.restore();
-}
-function ensureAnim() { if (!animOn) { animOn = true; requestAnimationFrame(tick); } }
-function tick() {
-  const grinder = tool.id === 'brush_grinder';
-  updateSparks(); updateDebris();
-  spin += drawing ? 0.55 : 0.22;
-  if (grinder) drawGrinderPreview();
-  render();
-  if (sparks.length || debris.length || grinder) requestAnimationFrame(tick); else animOn = false;
-}
-
-// 미리보기: 녹슨 판 위에 짧게 한 번 그어 봄
-function drawPreview() {
-  const P = $('dab'), p = P.getContext('2d'), W = P.width;
-  p.setTransform(1, 0, 0, 1, 0, 0); p.globalAlpha = 1; p.globalCompositeOperation = 'source-over';
-  if (tool.id === 'basic') {
-    p.fillStyle = '#fff'; p.fillRect(0, 0, W, W);
-    p.globalAlpha = brush.opac; p.drawImage(tip, 4, 4, W - 8, W - 8); p.globalAlpha = 1; return;
-  }
-  p.fillStyle = '#6b4a34'; p.fillRect(0, 0, W, W);
-  p.fillStyle = '#4a3a30'; p.fillRect(0, W * 0.42, W, W * 0.16);
-  const s = W * 0.45, st = {}, a = Math.min(1, brush.flow * brush.opac * 1.5);
-  const step = Math.max(1, s * tool.spacing);
-  for (let x = W * 0.2; x <= W * 0.8; x += step) tool.dab(p, x, W / 2, s, 0, a, st, tipData);
-  if (tool.id === 'brush_grinder') { pvBase.getContext('2d').clearRect(0, 0, 64, 64); pvBase.getContext('2d').drawImage(P, 0, 0); drawGrinderPreview(); }
-}
-
-// ---------- 스트로크 ----------
-function dab(x, y, pressure, ang) {
-  const s = brush.size * pressure;
-  if (tool.id === 'basic') {
-    sctx.globalAlpha = brush.flow;
-    sctx.drawImage(tip, x - s / 2 - 1, y - s / 2 - 1, s + 2, s + 2);
-    grow(x - s / 2 - 2, y - s / 2 - 2, x + s / 2 + 2, y + s / 2 + 2);
-  } else {
-    maybeDebris(x, y, s, ang);   // 깎이기 전 픽셀로 조각을 만듦
-    tool.dab(dctx, x, y, s, ang, brush.flow * brush.opac, last.st, tipData);
-    if (tool.id === 'brush_grinder') spawnSparks(x, y, s, ang);
-    const R = s * (tool.reach || 1.2);
-    grow(x - R, y - R, x + R, y + R);
-  }
-}
-function grow(x0, y0, x1, y1) {
-  if (!dirty) dirty = { x0, y0, x1, y1 };
-  else { dirty.x0 = Math.min(dirty.x0, x0); dirty.y0 = Math.min(dirty.y0, y0);
-         dirty.x1 = Math.max(dirty.x1, x1); dirty.y1 = Math.max(dirty.y1, y1); }
-}
-function strokeTo(p) {
-  const dx = p.x - last.x, dy = p.y - last.y, dist = Math.hypot(dx, dy);
-  if (dist > 0.01) {   // 진행 방향을 부드럽게 따라감
-    last.vx = last.vx * 0.7 + dx / dist * 0.3; last.vy = last.vy * 0.7 + dy / dist * 0.3;
-  }
-  const ang = Math.atan2(last.vy, last.vx);
-  const spacing = Math.max(tool.id === 'brush_scraper' ? 1 : 0.5, brush.size * tool.spacing);
-  let t = last.rest;
-  while (t <= dist) {
-    const k = dist ? t / dist : 0;
-    dab(last.x + dx * k, last.y + dy * k, last.p + (p.p - last.p) * k, ang);
-    t += spacing;
-  }
-  Object.assign(last, { x: p.x, y: p.y, p: p.p, rest: t - dist });
-  curAng = ang;
-}
-function beginStroke(p) {
-  dirty = null; last = { ...p, rest: 0, vx: 1, vy: 0, st: {} };
-  if (tool.id === 'basic') sctx.clearRect(0, 0, stroke.width, stroke.height);
-  else { bctx.clearRect(0, 0, before.width, before.height); bctx.drawImage(doc, 0, 0); }
-  strokeTo(p);
-}
-function endStroke() {
-  if (!dirty) return;
-  const r = clampRect(dirty);
-  if (r.w > 0 && r.h > 0) {
-    if (tool.id === 'basic') {
-      pushUndo(dctx, r);
-      dctx.globalAlpha = brush.opac;
-      dctx.drawImage(stroke, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h);
-      dctx.globalAlpha = 1;
-    } else pushUndo(bctx, r);
-  }
-  sctx.clearRect(0, 0, stroke.width, stroke.height);
-  dirty = null;
-}
-function clampRect(d) {
-  const x = Math.max(0, Math.floor(d.x0)), y = Math.max(0, Math.floor(d.y0));
-  const x1 = Math.min(doc.width, Math.ceil(d.x1)), y1 = Math.min(doc.height, Math.ceil(d.y1));
-  return { x, y, w: x1 - x, h: y1 - y };
-}
-
-// ---------- 되돌리기 (변경 영역만 저장) ----------
-function pushUndo(src, r) {
-  undoStack.push({ r, data: src.getImageData(r.x, r.y, r.w, r.h) });
-  if (undoStack.length > MAX_UNDO) undoStack.shift();
-  redoStack.length = 0;
-}
-function swap(from, to) {
-  const e = from.pop(); if (!e) return;
-  to.push({ r: e.r, data: dctx.getImageData(e.r.x, e.r.y, e.r.w, e.r.h) });
-  dctx.putImageData(e.data, e.r.x, e.r.y);
-  render();
-}
-
-// ---------- 화면 ----------
-function resize() {
-  BAR_H = $('bar').offsetHeight;
-  view.style.top = BAR_H + 'px';
-  view.width = innerWidth * devicePixelRatio;
-  view.height = (innerHeight - BAR_H) * devicePixelRatio;
-  view.style.width = innerWidth + 'px'; view.style.height = (innerHeight - BAR_H) + 'px';
-  render();
-}
-function fit() {
-  const w = innerWidth, h = innerHeight - BAR_H;
-  cam.z = Math.min(w / doc.width, h / doc.height) * 0.95;
-  cam.x = (w - doc.width * cam.z) / 2; cam.y = (h - doc.height * cam.z) / 2;
-}
-let raf = 0;
-function render() { if (!raf) raf = requestAnimationFrame(draw); }
-function draw() {
-  raf = 0;
-  const dpr = devicePixelRatio;
-  vctx.setTransform(1, 0, 0, 1, 0, 0);
-  vctx.fillStyle = '#1e1e1e'; vctx.fillRect(0, 0, view.width, view.height);
-  vctx.setTransform(cam.z * dpr, 0, 0, cam.z * dpr, cam.x * dpr, cam.y * dpr);
-  vctx.imageSmoothingEnabled = cam.z < 2;
-  vctx.drawImage(doc, 0, 0);
-  if (debris.length) drawDebris(vctx);
-  if (sparks.length) drawSparks(vctx);
-  if (drawing && tool.id === 'basic') { vctx.globalAlpha = brush.opac; vctx.drawImage(stroke, 0, 0); vctx.globalAlpha = 1; }
-  // 브러시 커서 (스크레이퍼는 날 모양)
-  if (!panning && !spaceDown) {
-    vctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const r = Math.max(1, brush.size * cam.z / 2);
-    vctx.lineWidth = 1;
-    const shape = () => {
-      vctx.beginPath();
-      if (tool.id === 'brush_scraper') {
-        const a = drawing ? Math.atan2(last.vy, last.vx) + Math.PI / 2 : Math.PI / 2;
-        vctx.moveTo(mouse.x - Math.cos(a) * r, mouse.y - Math.sin(a) * r);
-        vctx.lineTo(mouse.x + Math.cos(a) * r, mouse.y + Math.sin(a) * r);
-      } else vctx.arc(mouse.x, mouse.y, r, 0, 7);
-    };
-    if (tool.id === 'brush_grinder') {
-      if (drawing) {   // 접점의 주황색 열기
-        vctx.save(); vctx.translate(mouse.x, mouse.y); vctx.rotate(curAng); vctx.scale(1, 0.35);
-        const gl = vctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.1);
-        gl.addColorStop(0, 'rgba(255,170,60,.6)'); gl.addColorStop(1, 'rgba(255,100,20,0)');
-        vctx.fillStyle = gl; vctx.beginPath(); vctx.arc(0, 0, r * 1.1, 0, 7); vctx.fill(); vctx.restore();
-      }
-      drawTiltedGrinder(vctx, mouse.x, mouse.y, r, curAng, spin, drawing);
-    } else {
-    vctx.lineWidth = 3; vctx.strokeStyle = 'rgba(0,0,0,.6)'; shape(); vctx.stroke();
-    vctx.lineWidth = 1; vctx.strokeStyle = 'rgba(255,255,255,.9)'; shape(); vctx.stroke();
-    }
-  }
-}
-const toDoc = (sx, sy) => ({ x: (sx - cam.x) / cam.z, y: (sy - cam.y) / cam.z });
-
-// ---------- 입력 ----------
-view.addEventListener('pointerdown', e => {
-  view.setPointerCapture(e.pointerId);
-  const rect = view.getBoundingClientRect(), sx = e.clientX - rect.left, sy = e.clientY - rect.top;
-  if (spaceDown || e.button === 1) { panning = true; panStart = { sx, sy, x: cam.x, y: cam.y }; view.classList.add('pan'); return; }
-  if (e.button !== 0) return;
-  const p = toDoc(sx, sy);
-  if (e.altKey) { pickColor(p); return; }
-  drawing = true;
-  beginStroke({ ...p, p: pressureOf(e) });
-  render();
-});
-view.addEventListener('pointermove', e => {
-  const rect = view.getBoundingClientRect(), sx = e.clientX - rect.left, sy = e.clientY - rect.top;
-  mouse = { x: sx, y: sy };
-  if (panning) { cam.x = panStart.x + sx - panStart.sx; cam.y = panStart.y + sy - panStart.sy; }
-  else if (drawing) {
-    let evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
-    if (!evs.length) evs = [e];
-    for (const ev of evs) {
-      const p = toDoc(ev.clientX - rect.left, ev.clientY - rect.top);
-      strokeTo({ ...p, p: pressureOf(ev) });
-    }
-  }
-  render();
-});
-const finish = () => {
-  if (drawing) { drawing = false; endStroke(); }
-  if (panning) { panning = false; view.classList.remove('pan'); }
-  render();
-};
-view.addEventListener('pointerup', finish);
-view.addEventListener('pointercancel', finish);
-view.addEventListener('pointerleave', () => { mouse = { x: -1e9, y: -1e9 }; render(); });
-view.addEventListener('wheel', e => {
-  e.preventDefault();
-  const rect = view.getBoundingClientRect(), sx = e.clientX - rect.left, sy = e.clientY - rect.top;
-  const p = toDoc(sx, sy), z = Math.min(32, Math.max(0.05, cam.z * Math.exp(-e.deltaY * 0.0015)));
-  cam.z = z; cam.x = sx - p.x * z; cam.y = sy - p.y * z;
-  render();
-}, { passive: false });
-
-function pressureOf(e) {
-  // 펜이면 압력, 마우스면 1
-  return e.pointerType === 'pen' && e.pressure > 0 ? Math.max(0.05, e.pressure) : 1;
-}
-function pickColor(p) {
-  const x = Math.floor(p.x), y = Math.floor(p.y);
-  if (x < 0 || y < 0 || x >= doc.width || y >= doc.height) return;
-  const d = dctx.getImageData(x, y, 1, 1).data;
-  const hex = '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('');
-  $('color').value = hex; brush.color = hex; settings[tool.id].color = hex; buildTip();
-}
-
-addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
-  if (e.code === 'Space') { spaceDown = true; view.classList.add('pan'); e.preventDefault(); render(); }
-  else if (e.key === '[') setSize(brush.size / 1.15);
-  else if (e.key === ']') setSize(brush.size * 1.15);
-  else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); e.shiftKey ? swap(redoStack, undoStack) : swap(undoStack, redoStack); }
-  else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') { e.preventDefault(); swap(redoStack, undoStack); }
-  else if (e.key === '0' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); fit(); render(); }
-  else if (!e.ctrlKey && !e.metaKey && !e.altKey && /^[1-9]$/.test(e.key) && TOOLS[e.key - 1]) selectTool(TOOLS[e.key - 1]);
-});
-addEventListener('keyup', e => { if (e.code === 'Space') { spaceDown = false; if (!panning) view.classList.remove('pan'); render(); } });
-addEventListener('resize', resize);
+const stage = $('stage'), ov = $('ov'), og = ov.getContext('2d');
+const S = Surf, R = Render, T = Tools;
+let tool = T.list[0], BAR_H = 90, down = false, panning = false, space = false, panStart = null;
+let mouse = { x: -1e9, y: -1e9 }, tstate = {}, fpsA = 60, last = performance.now(), metT = 0, metDirty = true, pressure = 1;
+let ang = 0, vx = 1, vy = 0, sparkOn = false, cpuMs = 0;
 
 // ---------- 툴바 ----------
-const RANGES = [['size', 1], ['hard', 100], ['opac', 100], ['flow', 100]];
-for (const [id, scale] of RANGES) {
-  $(id).addEventListener('input', () => {
-    settings[tool.id][id] = +$(id).value;
-    brush[id] = $(id).value / scale; $(id + 'O').textContent = $(id).value + (scale === 1 ? '' : '%');
-    rebuildSoon(); render();
-  });
-}
-function setSize(v) { v = Math.round(Math.min(400, Math.max(1, v))); $('size').value = v; $('size').dispatchEvent(new Event('input')); }
-$('color').addEventListener('input', e => { brush.color = settings[tool.id].color = e.target.value; rebuildSoon(); });
-
+T.list.forEach((t, i) => {
+  const b = document.createElement('button'); b.dataset.id = t.id; b.textContent = (i + 1) + ' ' + t.name; b.onclick = () => selectTool(t); $('tools').appendChild(b);
+});
+function badge(known, note, src) { return known ? `<span class="ok">근거</span> ${src}` : `<span class="tmp">임시</span> ${note}`; }
 function selectTool(t) {
-  tool = t;
-  const s = settings[t.id];
-  for (const [id, scale] of RANGES) {
-    $(id).value = s[id]; brush[id] = s[id] / scale; $(id + 'O').textContent = s[id] + (scale === 1 ? '' : '%');
-  }
-  brush.color = $('color').value = s.color;
+  tool = t; tstate = { sparks: sparkOn };
   for (const b of $('tools').children) b.classList.toggle('on', b.dataset.id === t.id);
-  buildTip(); render();
-  if (t.id === 'brush_grinder') ensureAnim();
+  const p = t.phys; let h = `<b>${p.label}</b><br>`;
+  if (t.id === 'grinder') h += `디스크 Ø${p.disc_mm} mm ${badge(true, '', p.disc_src)}<br>기울기 ${p.tilt_deg}° ${badge(false, p.tilt_note)}<br>접촉 호 ${t.shape().v.toFixed(0)} mm × 두께 ≤${p.ring_mm} mm ${badge(false, p.patch_note)}<br>연마지형은 불꽃 거의 없음(영상 확인) — 가루 위주`;
+  if (t.id === 'scraper') h += `날 폭 ${p.blade_mm} mm ${badge(true, '', p.blade_src)}<br>접촉 두께 ${p.thick_mm} mm ${badge(false, p.thick_note)}`;
+  if (t.id === 'wire') h += `컵 Ø${p.dia_mm} mm ${badge(true, '', p.dia_src)}<br>접촉 패치 ${p.patch_mm[0]}×${p.patch_mm[1]} mm ${badge(false, p.patch_note)}`;
+  if (t.id === 'needle') h += `바늘 Ø${p.needle_dia_mm} mm × ${p.n}개, ${p.bpm} bpm ${badge(true, '', p.src)}<br>다발 Ø${p.bundle_mm} mm ${badge(false, p.bundle_note)}`;
+  if (t.id === 'hammer') h += `타격 ${p.hz} Hz ${badge(false, p.hz_note)}<br>정 폭 ${p.tip_mm} mm ${badge(false, p.tip_note)}`;
+  if (t.id === 'blast') h += `오리피스 Ø${p.orifice_mm} mm ${badge(true, '', p.orifice_src)}<br>패턴 Ø${p.pattern_mm} mm ${badge(false, p.pattern_note)}`;
+  const mm = T.KEY[t.id]; h += '<hr style="border-color:#333"><b>이 도구가 지우는 결함</b> <small>(문서/부분/임시)</small><br>' + Object.entries(T.MATRIX).map(([k, r]) => { const c = r[mm], lv = c[1], cls = lv === 'doc' ? 'ok' : lv === 'partial' ? 'ok' : 'tmp'; return `${r.name}: ${c[0] === 0 ? '못 지움' : Math.round(c[0] * 100) + '%'} <span class="${cls}" title="${c[2].replace(/"/g, "'")}">${lv === 'doc' ? '문서' : lv === 'partial' ? '문서(부분)' : '임시'}</span>`; }).join('<br>');
+  const D = S.DIM; h += `<hr style="border-color:#333">결함 치수 <span class="tmp" title="${D.note}">임시</span> 비드 높이 ${D.bead_h_mm} mm·폭 ${(D.bead_hw_mm * 2).toFixed(1)} mm, 스패터 r ${D.spat_r_mm[0]}~${D.spat_r_mm[1]} mm`;
+  $('ti').innerHTML = h;
 }
-TOOLS.forEach((t, i) => {
-  const b = document.createElement('button');
-  b.dataset.id = t.id; b.title = t.id + (t.tag ? ' — ' + t.tag : '');
-  b.innerHTML = `${i + 1} ${t.name}` + (t.tag ? `<small>${t.tag}</small>` : '');
-  b.onclick = () => selectTool(t);
-  $('tools').appendChild(b);
-});
-
-$('undo').onclick = () => swap(undoStack, redoStack);
-$('save').onclick = () => doc.toBlob(b => {
-  const a = document.createElement('a'); a.href = URL.createObjectURL(b);
-  a.download = IMG_SRC.replace(/\.png$/i, '') + '_edited.png'; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}, 'image/png');
-
-// 이미지 끌어다 놓기로 교체
-addEventListener('dragover', e => e.preventDefault());
-addEventListener('drop', e => {
-  e.preventDefault();
-  const f = e.dataTransfer.files[0]; if (f) load(URL.createObjectURL(f));
-});
-
-function load(src) {
-  const img = new Image();
-  img.onload = () => {
-    doc.width = stroke.width = before.width = img.naturalWidth;
-    doc.height = stroke.height = before.height = img.naturalHeight;
-    dctx.drawImage(img, 0, 0);
-    undoStack.length = redoStack.length = 0;
-    resize(); fit(); render();
-  };
-  img.src = src;
+function showMatrix() {
+  const ids = T.ID, names = { grinder: '그라인더', scraper: '스크레이퍼', wire: '와이어', needle: '니들', hammer: '해머', blast: '블라스팅' };
+  let h = '<table style="border-collapse:collapse;font-size:12px"><tr><th style="text-align:left;padding:3px 8px">결함</th>' + ids.map(i => `<th style="padding:3px 8px">${names[i]}</th>`).join('') + '</tr>';
+  for (const [k, r] of Object.entries(T.MATRIX)) {
+    h += `<tr><td style="padding:3px 8px;border-top:1px solid #333">${r.name}</td>` + ids.map(i => { const c = r[T.KEY[i]], col = c[1] === 'doc' ? '#1f5a2b' : c[1] === 'partial' ? '#4d5a1f' : '#7a4a14'; return `<td style="padding:3px 8px;border-top:1px solid #333;text-align:center;background:${col}33" title="${c[2].replace(/"/g, "'")}">${c[0] === 0 ? '✕' : Math.round(c[0] * 100) + '%'}<br><small>${c[1] === 'doc' ? '문서' : c[1] === 'partial' ? '부분' : '임시'}</small></td>`; }).join('') + '</tr>';
+  }
+  h += '</table><p style="color:#aaa;max-width:640px">문서 = 규정·해설이 그 도구로 그 결함을 다룸 / 부분 = loose 한정 등 일부만 / 임시 = 문서 없음(추정). 퍼센트는 상대 제거 능력이며 크기는 모두 임시. 칸에 마우스를 올리면 근거.</p><button onclick="this.parentNode.remove()">닫기</button>';
+  const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:110px;transform:translateX(-50%);z-index:8;background:#202226;border:1px solid #555;border-radius:6px;padding:12px 16px'; d.innerHTML = h; document.body.appendChild(d);
 }
-selectTool(TOOLS[0]);
-resize();
-load(IMG_SRC);
+$('mx').onclick = showMatrix; $('infoT').onclick = () => { const m = $('info').classList.toggle('min'); $('infoT').textContent = (m ? '▸' : '▾') + ' 도구 정보 (클릭: ' + (m ? '펼치기' : '접기') + ')'; };
+$('az').oninput = $('el').oninput = () => { R.setLight(+$('az').value, +$('el').value); $('azO').textContent = $('az').value + '°'; $('elO').textContent = $('el').value + '°'; };
+$('split').oninput = () => { R.setSplit($('split').value / 100); $('splitO').textContent = $('split').value == 0 ? '후' : $('split').value + '%'; };
+$('spk').onchange = () => { sparkOn = $('spk').checked; tstate.sparks = sparkOn; };
+$('reset').onclick = () => { S.reset(); R.reuploadAll(); metDirty = true; };
+$('png').onclick = () => { R.render(); R.ren.domElement.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'surface_' + Date.now() + '.png'; a.click(); }, 'image/png'); };
+
+// ---------- 입력 ----------
+const rectOf = () => stage.getBoundingClientRect();
+stage.addEventListener('pointerdown', e => {
+  stage.setPointerCapture(e.pointerId); const r = rectOf(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+  if (space || e.button === 1) { panning = true; panStart = { sx, sy, x: R.cam.x, y: R.cam.y }; return; }
+  if (e.button !== 0) return;
+  down = true; mouse = { x: sx, y: sy }; pressure = e.pointerType === 'pen' && e.pressure > 0 ? Math.max(0.1, e.pressure) : 1; tstate = { sparks: sparkOn };
+});
+stage.addEventListener('pointermove', e => {
+  const r = rectOf(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+  if (panning) { R.cam.x = panStart.x - (sx - panStart.sx) / R.cam.z; R.cam.y = panStart.y + (sy - panStart.sy) / R.cam.z; R.apply(); }
+  mouse = { x: sx, y: sy }; if (e.pointerType === 'pen' && e.pressure > 0) pressure = Math.max(0.1, e.pressure);
+});
+const up = () => { down = false; panning = false; };
+stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+stage.addEventListener('pointerleave', () => { mouse = { x: -1e9, y: -1e9 }; });
+stage.addEventListener('wheel', e => {
+  e.preventDefault(); const r = rectOf(), sx = e.clientX - r.left, sy = e.clientY - r.top, p = R.toMM(sx, sy);
+  R.cam.z = Math.min(60, Math.max(0.6, R.cam.z * Math.exp(-e.deltaY * 0.0015)));
+  R.cam.x = p.x - (sx - R.vw / 2) / R.cam.z; R.cam.y = p.y + (sy - R.vh / 2) / R.cam.z; R.apply();
+}, { passive: false });
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') return;
+  if (e.code === 'Space') { space = true; e.preventDefault(); }
+  else if (/^[1-6]$/.test(e.key) && T.list[e.key - 1]) selectTool(T.list[e.key - 1]);
+  else if (e.key === '0') R.fit();
+});
+addEventListener('keyup', e => { if (e.code === 'Space') space = false; });
+
+// ---------- 이펙트 연결 ----------
+T.fx = (kind, xmm, ymm, n, a) => { const s = R.toScreen(xmm, ymm); Fx.emit(kind, s.x, s.y, -a, n, R.cam.z); };
+
+// ---------- 메인 루프 ----------
+let prev = null;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; fpsA = fpsA * 0.9 + (1 / Math.max(dt, 1e-3)) * 0.1;
+  const tc = performance.now();
+  if (down && !panning && !space) {
+    const m = R.toMM(mouse.x, mouse.y), p = { x: m.x, y: m.y, pressure, ang };
+    if (prev) {
+      const dx = m.x - prev.x, dy = m.y - prev.y, dist = Math.hypot(dx, dy);
+      if (dist > 0.05) { vx = vx * 0.6 + dx / dist * 0.4; vy = vy * 0.6 + dy / dist * 0.4; ang = Math.atan2(vy, vx); }
+      const fp = tool.shape(), minD = Math.min(fp.u, fp.v), n = Math.max(1, Math.min(60, Math.ceil(dist / Math.max(0.5, minD * 0.4))));
+      for (let k = 1; k <= n; k++) tool.apply(dt / n, { x: prev.x + dx * k / n, y: prev.y + dy * k / n, pressure, ang }, tstate);
+    } else tool.apply(dt, p, tstate);
+    prev = m; metDirty = true;
+  } else prev = null;
+  const rect = S.refreshDirty(); cpuMs = cpuMs * 0.8 + (performance.now() - tc) * 0.2; R.upload(rect);
+  R.render();
+  Fx.update(dt); drawOverlay();
+  if (metDirty && now - metT > 600) { metT = now; metDirty = false; showMetrics(); }
+  $('hud').textContent = `${fpsA.toFixed(0)} fps · 상태 연산 ${cpuMs.toFixed(1)} ms · 업로드 ${R.uploadMs.toFixed(1)} ms · 격자 ${S.W}×${S.H} (${S.PXMM} px/mm) · 작업면 ${S.WMM}×${S.HMM} mm · 확대 ${R.cam.z.toFixed(2)} px/mm`;
+  requestAnimationFrame(frame);
+}
+function showMetrics() {
+  const m = S.metrics();
+  $('met').innerHTML = `<div>스패터 부피 잔량<span>${(m.spatter * 100).toFixed(1)} %</span></div><div>도막 잔존<span>${(m.paint * 100).toFixed(1)} %</span></div><div>녹 잔량<span>${(m.rust * 100).toFixed(1)} %</span></div><div>이음부 높이 RMS<span>${m.sq_um.toFixed(0)} µm</span></div><div>평균 연마도<span>${(m.polish * 100).toFixed(1)} %</span></div>`;
+}
+
+// ---------- 오버레이: 입자, 커서(실제 mm 크기), 눈금, 분할선 ----------
+function drawOverlay() {
+  const dpr = ov.width / R.vw; og.setTransform(dpr, 0, 0, dpr, 0, 0); og.clearRect(0, 0, R.vw, R.vh);
+  Fx.draw(og);
+  if (Fx.light > 0.02) { const m = mouse; const g = og.createRadialGradient(m.x, m.y, 0, m.x, m.y, 160); g.addColorStop(0, `rgba(255,170,70,${0.28 * Fx.light})`); g.addColorStop(1, 'rgba(255,120,30,0)'); og.fillStyle = g; og.fillRect(m.x - 160, m.y - 160, 320, 320); }
+  if (R.split > 0) { const s = R.toScreen(R.split * S.WMM, 0).x; og.strokeStyle = 'rgba(255,255,255,.85)'; og.lineWidth = 1.5; og.beginPath(); og.moveTo(s, 0); og.lineTo(s, R.vh); og.stroke(); og.fillStyle = '#fff'; og.font = '12px sans-serif'; og.fillText('작업 전', s - 56, 18); og.fillText('작업 후', s + 8, 18); }
+  const a = R.toScreen(0, S.HMM), b = R.toScreen(S.WMM, 0); og.strokeStyle = 'rgba(255,255,255,.25)'; og.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
+  const bx = 24, by = R.vh - 40, len = 50 * R.cam.z; og.strokeStyle = '#fff'; og.lineWidth = 2; og.beginPath(); og.moveTo(bx, by); og.lineTo(bx + len, by); og.moveTo(bx, by - 5); og.lineTo(bx, by + 5); og.moveTo(bx + len, by - 5); og.lineTo(bx + len, by + 5); og.stroke(); og.fillStyle = '#fff'; og.font = '12px sans-serif'; og.fillText('50 mm', bx + len / 2 - 16, by - 8);
+  if (mouse.x > -1e8 && !space) {
+    const sh = tool.shape(), mm = R.toMM(mouse.x, mouse.y), c = Math.cos(ang), s = Math.sin(ang);
+    const pts = n => { const o = []; for (let k = 0; k < n; k++) { const th = k / n * 2 * Math.PI; o.push([Math.cos(th) * sh.u / 2, Math.sin(th) * sh.v / 2]); } return o; };
+    if (sh.kind === 'disc') {
+      const P = (u, v) => R.toScreen(mm.x + u * c - v * s, mm.y + u * s + v * c);
+      og.beginPath(); for (let k = 0; k <= 72; k++) { const t = k / 72 * 2 * Math.PI, q = P(sh.cu + sh.R * Math.cos(t), sh.R * Math.sin(t)); k ? og.lineTo(q.x, q.y) : og.moveTo(q.x, q.y); }
+      og.lineWidth = 1; og.strokeStyle = 'rgba(255,255,255,.35)'; og.stroke();
+      og.beginPath(); sh.poly.forEach(([u, v], k) => { const q = P(u, v); k ? og.lineTo(q.x, q.y) : og.moveTo(q.x, q.y); }); og.closePath();
+      og.fillStyle = down ? 'rgba(255,170,70,.35)' : 'rgba(255,255,255,.18)'; og.fill(); og.lineWidth = 1.4; og.strokeStyle = down ? 'rgba(255,170,70,.95)' : 'rgba(255,255,255,.9)'; og.stroke();
+      og.fillStyle = '#fff'; og.font = '11px sans-serif'; og.fillText(sh.label, mouse.x + 12, mouse.y - 12); return;
+    }
+    const corners = sh.kind === 'rect' ? [[-sh.u / 2, -sh.v / 2], [sh.u / 2, -sh.v / 2], [sh.u / 2, sh.v / 2], [-sh.u / 2, sh.v / 2]] : pts(40);
+    og.beginPath();
+    corners.forEach(([u, v], k) => { const p = R.toScreen(mm.x + u * c - v * s, mm.y + u * s + v * c); k ? og.lineTo(p.x, p.y) : og.moveTo(p.x, p.y); });
+    og.closePath(); og.lineWidth = 3; og.strokeStyle = 'rgba(0,0,0,.6)'; og.stroke(); og.lineWidth = 1.2; og.strokeStyle = down ? 'rgba(255,170,70,.95)' : 'rgba(255,255,255,.9)'; og.stroke();
+    og.fillStyle = '#fff'; og.font = '11px sans-serif'; og.fillText(sh.kind === 'rect' ? `${sh.v}×${sh.u} mm` : `Ø${sh.v} mm`, mouse.x + 12, mouse.y - 12);
+  }
+}
+
+// ---------- 시작 ----------
+function resize() {
+  BAR_H = $('bar').offsetHeight; stage.style.top = BAR_H + 'px';
+  const w = innerWidth, h = innerHeight - BAR_H; stage.style.width = w + 'px'; stage.style.height = h + 'px';
+  R.resize(w, h); const dpr = Math.min(2, devicePixelRatio); ov.width = w * dpr; ov.height = h * dpr; ov.style.width = w + 'px'; ov.style.height = h + 'px';
+}
+S.build().then(() => {
+  R.init(stage); stage.prepend(R.ren.domElement); R.ren.domElement.style.position = 'absolute';
+  resize(); R.fit(); addEventListener('resize', resize);
+  selectTool(T.list[0]); showMetrics();
+  $('loading').remove(); requestAnimationFrame(frame);
+}).catch(err => { $('loading').textContent = '오류: ' + err.message + ' (http 서버로 열어야 텍스처를 읽을 수 있음)'; console.error(err); });
 </script>
 </body>
 </html>
