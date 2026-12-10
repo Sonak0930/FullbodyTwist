@@ -1,0 +1,25 @@
+{
+ "sign": {
+  "shoulder_pan": 1.0,
+  "shoulder_lift": 1.0,
+  "elbow_flex": 1.0,
+  "wrist_flex": 1.0,
+  "wrist_roll": 1.0
+ },
+ "offset_deg": {
+  "shoulder_pan": 0.75,
+  "shoulder_lift": -7.13,
+  "elbow_flex": 4.92,
+  "wrist_flex": 26.03,
+  "wrist_roll": -28.53
+ },
+ "checked": "2026-12-07 14:48",
+ "checked_answers": {
+  "shoulder_pan": "같음",
+  "shoulder_lift": "같음",
+  "elbow_flex": "같음",
+  "wrist_flex": "같음",
+  "wrist_roll": "같음"
+ },
+ "zeroed": "2026-12-07 15:40"
+}

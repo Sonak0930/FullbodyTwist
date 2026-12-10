@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SO-101 태블릿 작업판 · 2차 표면처리</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; }
+  canvas#cv { position: fixed; inset: 0; width: 100vw; height: 100vh; touch-action: none; cursor: crosshair; display: block; }
+  #hud { position: fixed; background: rgba(250,250,249,.96); border: 1px solid #d6d3d1; border-radius: 6px; padding: 4px 8px; color: #1c1917; line-height: 1.35;
+         box-sizing: border-box; user-select: none; overflow: hidden; display: flex; flex-direction: column; gap: 2px; }
+  #hud .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; white-space: nowrap; }
+  #hud .k { color: #78716c; } #hud .ok { color: #15803d; font-weight: 600; } #hud .bad { color: #b91c1c; font-weight: 600; } #hud .run { color: #c2410c; font-weight: 600; }
+  #hud button, #hud select, #hud label.btn { font: inherit; font-size: .92em; padding: 0 6px; border: 1px solid #d6d3d1; background: #fff; border-radius: 4px; cursor: pointer; color: inherit; }
+  #hud button.on { background: #1c1917; color: #fff; border-color: #1c1917; }
+  #hud .sep { width: 1px; align-self: stretch; background: #e7e5e4; }
+  #hud .pbar { display: inline-block; width: 7em; height: .7em; border: 1px solid #a8a29e; border-radius: 3px; position: relative; vertical-align: middle; }
+  #hud .pbar i { position: absolute; left: 0; top: 0; bottom: 0; background: #2563eb; border-radius: 2px; }
+  #hud .pbar b { position: absolute; top: -2px; bottom: -2px; width: 1px; background: #b91c1c; }
+  #hud input[type=range] { width: 5em; vertical-align: middle; }
+  #set { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(28,25,23,.35); }
+  #set .box { background: #fff; border-radius: 8px; padding: 14px 18px; width: 520px; max-height: 92vh; overflow: auto; font-size: 13px; color: #1c1917; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+  #set h3 { margin: 0 0 6px; font-size: 15px; }
+  #set label { display: grid; grid-template-columns: 1fr 150px; align-items: center; margin: 4px 0; gap: 8px; }
+  #set input[type=number] { width: 66px; font: inherit; padding: 2px 4px; }
+  #set .hint { color: #78716c; font-size: 12px; margin: 8px 0 0; line-height: 1.5; }
+  #set .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+  #set button { font: inherit; padding: 4px 12px; border-radius: 5px; border: 1px solid #d6d3d1; background: #fff; cursor: pointer; }
+  #set button.primary { background: #1c1917; color: #fff; border-color: #1c1917; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud"></div>
+<input type="file" id="photoIn" accept="image/*" hidden><input type="file" id="hullIn" accept=".json,application/json" hidden>
+<div id="set"><div class="box">
+  <h3>설정</h3>
+  <label>화면 가로 / 세로 (mm)<span><input type="number" step="0.01" id="sSW"> <input type="number" step="0.01" id="sSH"></span></label>
+  <label>작업 영역 원점 X / Y (화면 mm)<span><input type="number" step="0.1" id="sOX"> <input type="number" step="0.1" id="sOY"></span></label>
+  <label>접촉 판정 필압 (0~1)<input type="number" step="0.01" min="0" max="1" id="sTh"></label>
+  <label>화면 180° 회전<input type="checkbox" id="sRot"></label>
+  <label>마우스로 시험 (누르면 필압 0.5)<input type="checkbox" id="sMouse"></label>
+  <p class="hint">작업 영역은 300 × 200 mm (위 = 로봇 쪽), 툴 칸은 작업 영역 오른쪽 바깥, ArUco 마커 4개는 모서리 바깥이에요. 좌표는 시뮬레이터·so101_control 과 같아요.<br>
+    Kamvas 에서 전체 화면(F)으로 띄워야 mm 환산이 맞아요. 필압이 안 들어오면 휴이온 드라이버에서 Windows Ink 를 켜세요.</p>
+  <div class="row"><button id="sCancel">취소</button><button class="primary" id="sOk">적용</button></div>
+</div></div>
+<script>
+'use strict';
+// ================= 설정 (예전 tablet.html 의 화면 크기·원점 값을 그대로 이어받음) =================
+const DEF = { SW: 476.64, SH: 268.11, OX: 88.32, OY: 50.96, Th: 0.02, Rot: true, Mouse: true };
+const F = ['SW', 'SH', 'OX', 'OY', 'Th'];
+let S = Object.assign({}, DEF);
+try { const o = JSON.parse(localStorage.getItem('so101tab3') || 'null'); if (o) F.concat(['Rot']).forEach(k => { if (o[k] !== undefined) S[k] = o[k]; }); } catch (e) {}
+try { Object.assign(S, JSON.parse(localStorage.getItem('so101tabW') || '{}')); } catch (e) {}
+const saveS = () => { try { localStorage.setItem('so101tabW', JSON.stringify(S)); } catch (e) {} };
+// 주소에 ?rot=1 (또는 ?rot=0) 을 붙이면 작업면 180° 회전을 켜고(끄고) 이 브라우저에 기억. 펜 좌표는 toMM 에서 되돌려서 작업 좌표는 그대로
+// 실물 태블릿을 180° 돌려 놓았으므로 기본은 회전 켬 (12-08: 예전에 꺼 둔 값도 한 번 켬). 시뮬레이터 '작업면 180°' 버튼으로 바꾸면 열린 태블릿 창도 바로 따라감
+try { if (!localStorage.getItem('so101tabW_rot1')) { S.Rot = true; saveS(); localStorage.setItem('so101tabW_rot1', '1'); } } catch (e) {}
+addEventListener('storage', e => { if (e.key !== 'so101tabW') return; try { const r = !!JSON.parse(e.newValue || '{}').Rot; if (r !== S.Rot) { S.Rot = r; resize(); } } catch (x) {} });
+{ const r = new URLSearchParams(location.search).get('rot'); if (r === '1' || r === '0') { S.Rot = r === '1'; saveS(); } }
+const API = /^https?:$/.test(location.protocol);
+const EMBED = /[?&]embed=1/.test(location.search);       // 시뮬레이터 안의 '태블릿' 뷰: 화면 전체를 창에 맞춰 줄이고 위 HUD 는 숨김
+
+// ================= 고정 배치 (작업 영역 mm, so101_control 과 같음) =================
+const WORK = [0, 0, 300, 200];
+const TOOLBTN = { needle_scaler: [343, 20, 385, 58, '니들 스케일러', '#d6336c'], scraper: [343, 66, 385, 104, '스크레이퍼', '#1971c2'], disc_grinder: [343, 112, 385, 150, '디스크 그라인더', '#e8590c'] };   // weld_tools.py TOOL_BUTTONS
+const ARUCO = ['111111101001110101111001111011111111', '111111111111100001101101101011111111', '111111111001111001111011100101111111', '111111101101101101110111110011111111'];
+const ARUCO_POS = [[-82, -47], [352, -47], [-82, 167], [352, 167]], ARUCO_MM = 30;
+const KIND = { slag: ['슬래그', '#d6336c'], spatter: ['스패터', '#1971c2'], bead: ['비드', '#2b8a3e'], excess_weld: ['비드 돌출', '#2b8a3e'], marking: ['마킹', '#1c7ed6'], unknown: ['애매', '#7c3aed'] };
+const W2S = (bx, by) => [bx + S.OX, by + S.OY], S2W = (sx, sy) => [sx - S.OX, sy - S.OY];
+
+// ================= 상태 =================
+const ST = { follow: true, scene: null, ver: null, tool: null, scnList: [], msg: '' };
+const PEN = { state: 'out', p: 0, pmax: 0, tx: 0, ty: 0, at: null, type: '', t0: performance.now() };
+let INK = [], LOG = [], stroke = null;                       // 잉크(필압 굵기) · 기록
+// 실제 접촉 반영 (real_run 이 켬, W 키): 처음 표면에서 펜이 '실제로' 닿은 곳만 지움. 시나리오 계산값은 안 씀 → 카메라 재검사가 진짜 결과를 봄
+// 규칙은 llm_check/fake_tablet.py 와 같음: 발자국 반지름 WEAR_R, 한 칸을 지난 뒤 발자국 지름보다 멀리 갔다 다시 오면(또는 펜을 들었다 내리면) 1패스 더, 툴은 마지막으로 누른 툴 칸
+const WEAR_R = 2.5, WEAR_CELL = 0.5, WNX = 601, WNY = 401, WTOOLS = ['needle_scaler', 'scraper', 'disc_grinder'];
+const WEAR = { on: false, rec: false, run: null, cnt: {}, last: {}, stroke: 0, down: false, prev: null, n: 0, dist: 0 };
+function wearReset(init) { WTOOLS.forEach(t => { WEAR.cnt[t] = new Int16Array(WNX * WNY); WEAR.last[t] = new Float64Array(WNX * WNY).fill(-1e9); }); WEAR.stroke = 0; WEAR.down = false; WEAR.prev = null; WEAR.n = 0; WEAR.dist = 0; if (!init) dirty = true; }
+wearReset(true);
+function wearStamp(x, y, t) { const r = Math.ceil(WEAR_R / WEAR_CELL), cx = Math.round(x / WEAR_CELL), cy = Math.round(y / WEAR_CELL), c = WEAR.cnt[t], l = WEAR.last[t];
+  for (let j = Math.max(0, cy - r); j <= Math.min(WNY - 1, cy + r); j++) for (let i = Math.max(0, cx - r); i <= Math.min(WNX - 1, cx + r); i++) {
+    const k = j * WNX + i; if ((i - cx) ** 2 + (j - cy) ** 2 <= r * r) { if (WEAR.dist - l[k] > 2 * WEAR_R + 1) c[k]++; l[k] = WEAR.dist; } } }
+function wearAdd(bx, by, down, t) {
+  if (!down || !WTOOLS.includes(t) || bx < 0 || bx > 300 || by < 0 || by > 200) { if (WEAR.down) { WEAR.stroke++; WEAR.dist += 1000; } WEAR.down = false; WEAR.prev = null; return; }
+  WEAR.down = true; let pts = [[bx, by]];
+  if (WEAR.prev) { const [px, py] = WEAR.prev, k = Math.floor(Math.hypot(bx - px, by - py) / WEAR_CELL); pts = []; for (let j = 1; j <= k + 1; j++) pts.push([px + (bx - px) * j / (k + 1), py + (by - py) * j / (k + 1)]); }
+  let [qx, qy] = WEAR.prev || [bx, by]; pts.forEach(([x, y]) => { WEAR.dist += Math.hypot(x - qx, y - qy); qx = x; qy = y; wearStamp(x, y, t); }); WEAR.prev = [bx, by]; WEAR.n++; }
+function wearPasses(x, y, tools) { const i = Math.round(Math.min(Math.max(x, 0), 300) / WEAR_CELL), j = Math.round(Math.min(Math.max(y, 0), 200) / WEAR_CELL); return tools.reduce((a, t) => a + WEAR.cnt[t][j * WNX + i], 0); }
+function slagNeed(id, i) { const u = rnd(977 * (+id + 3) + 31 * i)(); return u < 0.7 ? 1 : u < 0.95 ? 2 : 3; }
+const DRAW = { kind: null, drafts: [], cur: null };          // 영역 그려 넣기 (검출기 대신 사람이)
+const PH = { img: null, name: '', alpha: 0.85 };
+const VIEW = { aruco: true, grid: false, hud: !EMBED };
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), hudEl = document.getElementById('hud');
+// 작업면이 180° 돌아가 있어도(S.Rot) 글자는 로봇 쪽(펜이 들어오는 쪽)에서 바로 읽히게: 글자마다 제자리(글자 상자 가운데)에서 180° 되돌림
+for (const f of ['fillText', 'strokeText']) { const o = ctx[f].bind(ctx);
+  ctx[f] = (t, x, y, ...r) => { if (!S.Rot) return o(t, x, y, ...r); const m = ctx.measureText(t), w = m.width, al = ctx.textAlign;
+    const x0 = al === 'center' ? x - w / 2 : al === 'right' || al === 'end' ? x - w : x, cx = x0 + w / 2, cy = y + ((m.actualBoundingBoxDescent || 0) - (m.actualBoundingBoxAscent || 0)) / 2;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI); ctx.translate(-cx, -cy); o(t, x, y, ...r); ctx.restore(); }; }
+let dirty = true;
+const kpx = () => EMBED ? Math.min(cv.width / S.SW, cv.height / S.SH) : cv.width / S.SW;
+const OFF = () => EMBED ? [(cv.width - S.SW * kpx()) / 2, (cv.height - S.SH * kpx()) / 2] : [0, 0];   // 맞춰 줄일 때 가운데 정렬 (기기 픽셀)
+
+// ================= 서버: 시뮬레이터의 지금 시나리오·표면 따라가기 =================
+async function api(path, body) { const r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}); return r.json(); }
+async function poll() {
+  if (API && ST.follow) { try { const s = await api('/api/tablet_state'); if (s.ok && s.ver !== ST.ver) { ST.ver = s.ver; if (s.scenario) { ST.scene = s; ST.tool = s.tool; } if (WEAR.on && !WEAR.run) wearReset(); dirty = true; } } catch (e) {} }
+  setTimeout(poll, 400);
+}
+async function loadList() { if (!API) return; try { const s = await api('/api/scenarios'); ST.scnList = s.scenarios || []; dirty = true; hudT = 0; } catch (e) {} }
+async function pickScene(id) {
+  if (!id) { ST.follow = true; ST.ver = null; hudT = 0; return; }
+  ST.follow = false; try { const s = await api('/api/tablet_state?scenario=' + encodeURIComponent(id)); if (s.ok) { ST.scene = s; ST.tool = s.tool; } else ST.msg = s.error; } catch (e) { ST.msg = '서버에 연결하지 못했어요'; }
+  dirty = true; hudT = 0;
+}
+
+// ================= 그리기 =================
+function rnd(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+function label(c, x, y, txt, col) { c.font = 'bold 3.6px sans-serif'; const w = c.measureText(txt).width + 2; c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(x, y - 4.6, w, 5.2); c.fillStyle = col; c.fillText(txt, x + 1, y - 0.8); }
+function wearBead(d) { const [x0, y0, x1, y1] = d.bbox, along = x1 - x0 >= y1 - y0, L0 = along ? x0 : y0, L1 = along ? x1 : y1, cc = along ? (y0 + y1) / 2 : (x0 + x1) / 2, ps = [];
+  for (let s = L0 + 3; s <= L1 - 3 + 1e-6; s += 1) ps.push(along ? wearPasses(s, cc, ['disc_grinder']) : wearPasses(cc, s, ['disc_grinder']));
+  if (!ps.length) ps.push(0); ps.sort((u, v) => u - v); const m = ps.length % 2 ? ps[(ps.length - 1) / 2] : (ps[ps.length / 2 - 1] + ps[ps.length / 2]) / 2;
+  return Object.assign({}, d, { height: +((d.height || 0) - 0.6 * m).toFixed(2) }); }
+function drawRegion(c, id, d) {
+  if (WEAR.on && (d.kind === 'excess_weld' || d.kind === 'bead')) d = wearBead(d);
+  const [x0, y0, x1, y1] = d.bbox, [a, b] = W2S(x0, y0), w = x1 - x0, h = y1 - y0, kind = d.kind || 'slag', K = KIND[kind] || KIND.unknown;
+  const unsure = d.shown && d.shown !== kind || d.conf < 0.6;
+  c.save(); c.beginPath(); c.rect(a, b, w, h); c.clip();          // 딱지·물결이 영역 밖으로 안 나가게
+  if (kind === 'slag') {                                       // 슬래그: 덮인 비율만큼 거친 딱지
+    c.fillStyle = 'rgba(120,104,92,.12)'; c.fillRect(a, b, w, h);
+    const R = rnd(31 * (+id + 7)), n = Math.round(w * h * (d.cover || 0) / 7);
+    for (let i = 0; i < n; i++) { const r = 1.2 + R() * 2.2; c.fillStyle = R() < 0.5 ? '#4a3f38' : '#6f6155'; const ex = a + R() * w, ey = b + R() * h, ry = r * (0.6 + R() * 0.5), rot = R() * 3;
+      if (WEAR.on && wearPasses(ex - S.OX, ey - S.OY, ['needle_scaler']) >= slagNeed(id, i)) continue;     // 실제로 니들이 지나간 딱지는 떨어짐
+      c.beginPath(); c.ellipse(ex, ey, r, ry, rot, 0, 7); c.fill(); }
+  } else if (kind === 'spatter') {                             // 스패터: 알갱이 (주황 테 = 모재에 붙은 것)
+    for (const [x, y, fused] of d.pts || []) { const [p, q] = W2S(x, y);
+      if (WEAR.on && wearPasses(x, y, fused ? ['disc_grinder'] : ['scraper', 'disc_grinder']) >= 1) continue; c.fillStyle = fused ? '#1f1f1f' : '#3f3f46'; c.beginPath(); c.arc(p, q, fused ? 1.5 : 1.1, 0, 7); c.fill();
+      if (fused) { c.strokeStyle = '#e8590c'; c.lineWidth = 0.4; c.beginPath(); c.arc(p, q, 2.2, 0, 7); c.stroke(); } }
+  } else if ((kind === 'bead' || kind === 'excess_weld')) {                                // 비드: 띠 + 물결 (높이가 남은 만큼 진하게)
+    const hh = Math.max(0, Math.min(2, d.height || 0)), along = w >= h;
+    c.fillStyle = `rgba(110,116,124,${0.25 + 0.3 * hh})`; c.fillRect(a, b, w, h);
+    c.strokeStyle = `rgba(60,64,70,${0.3 + 0.3 * hh})`; c.lineWidth = 0.35;
+    const L = along ? w : h, T = along ? h : w;
+    for (let s = 1.5; s < L; s += 2.5) { c.beginPath(); if (along) c.arc(a + s, b + h / 2, T / 2, -1.1, 1.1); else c.arc(a + w / 2, b + s, T / 2, 0.47, 2.67); c.stroke(); }
+    if ((d.height || 0) < -0.2) { c.fillStyle = 'rgba(185,28,28,.25)'; c.fillRect(a, b, w, h); }
+  } else if (kind === 'marking') {                             // 마킹·기준선: 손대면 안 되는 곳
+    c.strokeStyle = K[1]; c.lineWidth = 0.6; c.setLineDash([2, 1.5]); c.strokeRect(a, b, w, h); c.setLineDash([]);
+    c.beginPath(); c.moveTo(a + w / 2 - 6, b + h / 2); c.lineTo(a + w / 2 + 6, b + h / 2); c.moveTo(a + w / 2, b + h / 2 - 6); c.lineTo(a + w / 2, b + h / 2 + 6); c.stroke();
+  }
+  c.restore();
+  if (WEAR.on) { if (kind !== 'marking') { c.strokeStyle = '#a8a29e'; c.lineWidth = 0.4; c.strokeRect(a, b, w, h); } label(c, a, b, `${id} ${K[0]}`, '#78716c'); return; }
+  const col = d.held ? '#b45309' : d.pass && kind !== 'marking' ? '#15803d' : unsure ? KIND.unknown[1] : K[1];
+  if (kind !== 'marking') { c.strokeStyle = col; c.lineWidth = 0.5; if (unsure) c.setLineDash([1.5, 1]); c.strokeRect(a, b, w, h); c.setLineDash([]); }
+  const amt = kind === 'slag' ? ` ${Math.round((d.cover || 0) * 100)}%` : kind === 'spatter' ? ` ${d.count || 0}개` : (kind === 'bead' || kind === 'excess_weld') ? ` ${(d.height || 0) >= 0 ? '+' : ''}${(d.height || 0).toFixed(1)} mm` : ' (손대지 말 것)';
+  const st = d.held ? ' · 보류(작업자)' : d.pass && kind !== 'marking' ? ' · 합격' : unsure ? ` · 애매 (${KIND[d.shown] ? KIND[d.shown][0] : '?'} ${(+d.conf).toFixed(2)})` : '';
+  label(c, a, b, `${id} ${K[0]}${amt}${st}`, col);
+}
+function drawAruco(c, k) { const cell = ARUCO_MM / 6;
+  ARUCO_POS.forEach(([mx, my], id) => { const [sx, sy] = W2S(mx, my);
+    c.fillStyle = '#fff'; c.fillRect(sx - cell, sy - cell, ARUCO_MM + 2 * cell, ARUCO_MM + 2 * cell); c.fillStyle = '#000';
+    for (let r = 0; r < 6; r++) for (let q = 0; q < 6; q++) if (ARUCO[id][r * 6 + q] === '1') {
+      const x0 = Math.round((sx + q * cell) * k) / k, y0 = Math.round((sy + r * cell) * k) / k, x1 = Math.round((sx + (q + 1) * cell) * k) / k, y1 = Math.round((sy + (r + 1) * cell) * k) / k;
+      c.fillRect(x0, y0, x1 - x0 + 0.02, y1 - y0 + 0.02); }
+    c.fillStyle = '#78716c'; c.font = '2.6px sans-serif'; c.fillText('ArUco ' + id, sx, sy + ARUCO_MM + cell + 3); });
+}
+function drawToolBtns(c) { for (const [k, b] of Object.entries(TOOLBTN)) { const [x0, y0] = W2S(b[0], b[1]), w = b[2] - b[0], h = b[3] - b[1], on = k === ST.tool;
+  c.fillStyle = on ? b[5] : '#fff'; c.strokeStyle = b[5]; c.lineWidth = 1.2; c.beginPath(); c.roundRect(x0, y0, w, h, 4); c.fill(); c.stroke();
+  let fs = h * 0.3; c.font = `bold ${fs}px sans-serif`; while (c.measureText(b[4]).width > w - 4 && fs > 3) c.font = `bold ${fs -= 0.5}px sans-serif`;
+  c.fillStyle = on ? '#fff' : b[5]; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b[4], x0 + w / 2, y0 + h / 2); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; } }
+// 시나리오에 사진이 있으면(예: W15 실제 검출 이미지) 그 사진을, 아니면 직접 불러온 사진을 깔아 줌
+function scnPhoto() { const u = ST.scene && ST.scene.photo; if (!u) return null; if (PH.su !== u) { PH.su = u; PH.simg = null; const im = new Image(); im.onload = () => { if (PH.su === u) { PH.simg = im; dirty = true; } }; im.src = u; } return PH.simg; }
+function drawPhoto(c) { const img = scnPhoto() || PH.img; if (!img) return; const [a, b] = W2S(WORK[0], WORK[1]), W = WORK[2] - WORK[0], H = WORK[3] - WORK[1], iw = img.width, ih = img.height;
+  const s = Math.min(W / iw, H / ih), dw = iw * s, dh = ih * s;            // 비율 그대로 작업 영역 안에 맞춤 (남는 곳은 비움). 검출 px → mm 바꾸는 규칙(detector.image_fit)과 같음
+  c.save(); c.beginPath(); c.rect(a, b, W, H); c.clip(); c.globalAlpha = PH.alpha; c.drawImage(img, a + (W - dw) / 2, b + (H - dh) / 2, dw, dh); c.restore(); }
+function draw() {
+  requestAnimationFrame(draw); if (VIEW.hud) hud(); if (!dirty) return; dirty = false;
+  const k = kpx(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  const [ox, oy] = OFF(); if (EMBED) { ctx.fillStyle = '#e7e9eb'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.fillStyle = '#fff'; ctx.fillRect(ox, oy, S.SW * k, S.SH * k); }
+  if (S.Rot) ctx.setTransform(-k, 0, 0, -k, ox + S.SW * k, oy + S.SH * k); else ctx.setTransform(k, 0, 0, k, ox, oy);
+  const [a, b] = W2S(0, 0);
+  drawPhoto(ctx);
+  if (VIEW.grid) { ctx.strokeStyle = '#e7e5e4'; ctx.lineWidth = 0.25; for (let x = 10; x < 300; x += 10) { ctx.beginPath(); ctx.moveTo(a + x, b); ctx.lineTo(a + x, b + 200); ctx.stroke(); } for (let y = 10; y < 200; y += 10) { ctx.beginPath(); ctx.moveTo(a, b + y); ctx.lineTo(a + 300, b + y); ctx.stroke(); } }
+  ctx.strokeStyle = '#57534e'; ctx.lineWidth = 0.5; ctx.strokeRect(a, b, 300, 200);
+  ctx.fillStyle = '#78716c'; ctx.font = '3px sans-serif'; ctx.fillText('작업 영역 300 × 200 mm · 위 = 로봇 쪽', a, b + 204);
+  const surf = ST.scene && ST.scene.surface; if (surf) for (const [id, d] of Object.entries(surf)) drawRegion(ctx, id, d);
+  DRAW.drafts.concat(DRAW.cur ? [DRAW.cur] : []).forEach((d, i) => { const [x0, y0, x1, y1] = d.bbox_mm, [p, q] = W2S(Math.min(x0, x1), Math.min(y0, y1)), K = KIND[d.kind];
+    ctx.strokeStyle = K[1]; ctx.lineWidth = 0.7; ctx.setLineDash([3, 1.5]); ctx.strokeRect(p, q, Math.abs(x1 - x0), Math.abs(y1 - y0)); ctx.setLineDash([]);
+    ctx.fillStyle = K[1] + '22'; ctx.fillRect(p, q, Math.abs(x1 - x0), Math.abs(y1 - y0)); label(ctx, p, q, `새 ${i + 1} ${K[0]}`, K[1]); });
+  drawToolBtns(ctx); if (VIEW.aruco) drawAruco(ctx, k);
+  drawCalib(ctx);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';                  // 잉크: 필압만큼 굵게 (0.3 ~ 2.5 mm)
+  for (const s of INK) for (let i = 1; i < s.length; i++) { const [x0, y0] = s[i - 1], [x1, y1, p] = s[i]; ctx.strokeStyle = 'rgba(37,99,235,.85)'; ctx.lineWidth = 0.3 + 2.2 * p; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+  if (PEN.at && PEN.state !== 'out') { const [x, y] = PEN.at, on = PEN.state === 'down', r = 1.5 + 6 * PEN.p;
+    ctx.strokeStyle = on ? '#2563eb' : '#57534e'; ctx.lineWidth = on ? 0.6 : 0.4; ctx.setLineDash(on ? [] : [1.5, 1.5]); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x + 3, y); ctx.moveTo(x, y - 3); ctx.lineTo(x, y + 3); ctx.stroke(); }
+}
+
+// ================= HUD (로봇 쪽 위 여백, 앞쪽 ArUco 두 개 사이) =================
+let hudT = 0;
+function placeHud() { const css = innerWidth / S.SW; let x0 = 46, y0 = 1.5, w = 384, h = 47; if (S.Rot) { x0 = S.SW - x0 - w; y0 = S.SH - y0 - h; }
+  Object.assign(hudEl.style, { left: x0 * css + 'px', top: y0 * css + 'px', width: w * css + 'px', height: h * css + 'px', display: VIEW.hud ? 'flex' : 'none', fontSize: Math.max(8, 2.7 * css) + 'px' }); }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function hud() {
+  const now = performance.now(); if (now - hudT < 120) return; hudT = now;
+  if (hudEl.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return;     // 고르는 중에는 다시 그리지 않음
+  const sc = ST.scene, surf = sc && sc.surface ? Object.values(sc.surface) : [], work = surf.filter(d => d.kind !== 'marking');
+  const nOk = work.filter(d => d.pass).length, nHeld = work.filter(d => d.held).length;
+  const opts = `<option value="">시뮬레이터 따라가기</option>` + ST.scnList.map(x => `<option value="${esc(x.id)}"${!ST.follow && sc && sc.scenario === x.id ? ' selected' : ''}>${esc(x.id + ' ' + x.title)}</option>`).join('');
+  const pen = { out: '<span class="k">범위 밖</span>', hover: '떠 있음', down: '<span class="run">접촉</span>' }[PEN.state];
+  const pos = PEN.at ? S2W(...PEN.at).map(v => v.toFixed(1)).join(', ') : '–';
+  const dk = Object.entries(KIND).filter(([k]) => k !== 'unknown').map(([k, v], i) => `<button data-k="d_${k}" class="${DRAW.kind === k ? 'on' : ''}" style="border-color:${v[1]}">${i + 1} ${v[0]}</button>`).join('');
+  const rows = [`<b>장면</b><select data-k="scn">${opts}</select>${sc ? `<span>${esc(sc.scenario || '')} ${esc(sc.title || '')}</span>` : '<span class="k">시뮬레이터에서 시나리오를 고르면 여기에 그대로 그려져요</span>'}
+      <span class="sep"></span><span>툴 <b>${ST.tool ? esc(TOOLBTN[ST.tool] ? TOOLBTN[ST.tool][4] : ST.tool) : '–'}</b></span><span class="sep"></span>
+      <span>결함 ${work.length}곳 · <span class="ok">합격 ${nOk}</span>${nHeld ? ` · <span class="bad">보류 ${nHeld}</span>` : ''}</span>`,
+    `<b>펜</b> ${pen} · 필압 <b>${PEN.p.toFixed(3)}</b> <span class="pbar"><i style="width:${(PEN.p * 100).toFixed(1)}%"></i><b style="left:${(S.Th * 100).toFixed(1)}%" title="접촉 판정"></b></span>
+      최대 ${PEN.pmax.toFixed(2)} · 기울기 ${PEN.tx | 0}°, ${PEN.ty | 0}° · 위치 ${pos} mm · ${esc(PEN.type || '-')} · 기록 ${LOG.length}점`,
+    `<button data-k="hull" title="작업 환경 시뮬레이터에서 내려받은 hull_<칸id>.json (헤드 카메라 사진 + 결함 영역)">외판 칸 불러오기</button>${ST.hull ? `<button data-k="hullres" title="hull-result-v1: 복사 + 파일 저장. 작업 환경 시뮬레이터 '작업 결과 넣기'에 붙여넣기">결과 내보내기 (${esc(ST.hull.tile)})</button>` : ''}<span class="sep"></span>
+      <label class="btn" data-k="photo">사진 불러오기</label>${PH.img ? `<input type="range" data-k="alpha" min="0.1" max="1" step="0.05" value="${PH.alpha}" title="사진 진하기"><button data-k="nophoto">사진 빼기</button>` : ''}
+      <span class="sep"></span><span class="k">영역 그리기</span>${dk}<button data-k="d_erase" class="${DRAW.kind === 'erase' ? 'on' : ''}">지우개</button>
+      ${DRAW.drafts.length ? `<button data-k="save"><b>장면 저장 (${DRAW.drafts.length})</b></button>` : ''}
+      <span class="sep"></span><button data-k="w" class="${WEAR.on ? 'on' : ''}" title="펜이 실제로 닿은 곳만 지움 (real_run 이 자동으로 켬)">W 실제 접촉${WEAR.on ? ` · ${WEAR.stroke}획` : ''}</button><button data-k="m" class="${VIEW.aruco ? 'on' : ''}">M 마커</button><button data-k="g" class="${VIEW.grid ? 'on' : ''}">G 격자</button>
+      <button data-k="z">Ctrl+Z 되돌리기</button><button data-k="c">C 잉크 지우기</button><button data-k="e">E 기록</button><button data-k="f">F 전체</button><button data-k="s">S 설정</button><button data-k="h">H</button>`,
+    ST.msg ? `<span class="run" style="white-space:normal">${esc(ST.msg)}</span>` : ''];
+  // 줄마다 바뀐 것만 다시 그림 (버튼을 누르는 사이 통째로 바꾸면 클릭이 사라짐)
+  while (hudEl.children.length < rows.length) { const d = document.createElement('div'); d.className = 'row'; hudEl.appendChild(d); }
+  rows.forEach((h, i) => { const el = hudEl.children[i]; if (el._h !== h) { el._h = h; el.innerHTML = h; } el.style.display = h ? '' : 'none'; });
+}
+hudEl.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b || b.tagName === 'SELECT' || b.type === 'range') return; key(b.dataset.k); });
+hudEl.addEventListener('change', e => { if (e.target.dataset.k === 'scn') pickScene(e.target.value); });
+hudEl.addEventListener('input', e => { if (e.target.dataset.k === 'alpha') { PH.alpha = +e.target.value; dirty = true; } });
+hudEl.addEventListener('mousedown', e => { if (e.target.dataset.k === 'scn') loadList(); });
+
+// ================= 사진 불러오기 (작업 영역 배경) =================
+const photoIn = document.getElementById('photoIn');
+photoIn.onchange = () => { const f = photoIn.files[0]; if (!f) return; const rd = new FileReader();
+  rd.onload = () => { const im = new Image(); im.onload = () => { PH.img = im; PH.name = f.name; dirty = true; hudT = 0; ST.msg = `사진 ${f.name} (${im.width}×${im.height}) 을 작업 영역에 맞췄어요. 영역 그리기로 결함 위치를 표시해 장면으로 저장할 수 있어요.`;
+    try { localStorage.setItem('so101tabW_photo', rd.result); localStorage.setItem('so101tabW_photoName', f.name); } catch (e) {} }; im.src = rd.result; };
+  rd.readAsDataURL(f); photoIn.value = ''; };
+try { const u = localStorage.getItem('so101tabW_photo'); if (u) { const im = new Image(); im.onload = () => { PH.img = im; PH.name = localStorage.getItem('so101tabW_photoName') || ''; dirty = true; }; im.src = u; } } catch (e) {}
+
+// ================= 외판 칸 (작업 환경 시뮬레이터 hull-tile-v1) → 장면 · 결과 (hull-result-v1) =================
+// 헤드 카메라 사진은 서버가 scenes/ 에 저장해 작업 영역 배경으로 깔고, 결함 영역은 새 시나리오(T..)가 됨. 툴 칸 · ArUco 마커는 그대로
+try { ST.hull = JSON.parse(localStorage.getItem('so101tabW_hull') || 'null'); } catch (e) {}
+const hullIn = document.getElementById('hullIn');
+hullIn.onchange = () => { const f = hullIn.files[0]; if (!f) return; hullIn.value = ''; const rd = new FileReader(); rd.onload = () => hullLoad(rd.result); rd.readAsText(f); };
+async function hullLoad(txt) {
+  let h; try { h = JSON.parse(txt); } catch (e) { ST.msg = 'JSON 을 읽지 못했어요'; dirty = true; hudT = 0; return; }
+  if (!h || h.format !== 'hull-tile-v1' || !Array.isArray(h.regions)) { ST.msg = 'hull-tile-v1 형식이 아니에요 (작업 환경 시뮬레이터의 칸 JSON)'; dirty = true; hudT = 0; return; }
+  if (!API) { ST.msg = '서버(sim_server.py)로 열어야 불러올 수 있어요.'; dirty = true; hudT = 0; return; }
+  const tile = (h.tile && h.tile.id) || 'tile';
+  const r = await api('/api/tablet_scene', { regions: h.regions, name: (h.name || '외판 ' + tile).slice(0, 40), photo_name: h.photo_name || `hull_${tile}.jpg`, photo_data: h.photo || null, hull: h.tile || { id: tile } });
+  if (!r.ok) { ST.msg = r.error; dirty = true; hudT = 0; return; }
+  ST.hull = { tile, sid: r.id, regions: h.regions }; try { localStorage.setItem('so101tabW_hull', JSON.stringify(ST.hull)); } catch (e) {}
+  await loadList(); await pickScene(r.id);
+  ST.msg = `외판 ${tile} → 시나리오 ${r.id} (결함 ${r.n}곳). 시뮬레이터 시나리오 목록에서 ${r.id} 를 고르면 같은 장면으로 작업해요.`; dirty = true; hudT = 0;
+}
+const HULL_TOOL = { slag: 'needle_scaler', spatter: 'scraper', excess_weld: 'disc_grinder', bead: 'disc_grinder' };
+async function hullResult() {
+  const H = ST.hull; if (!H) return;
+  let surf = ST.scene && ST.scene.scenario === H.sid ? ST.scene.surface : null;
+  if (!surf && API) { try { const s = await api('/api/tablet_state'); if (s.scenario === H.sid) surf = s.surface; } catch (e) {} }
+  if (!surf) { ST.msg = `지금 장면이 ${H.sid} 가 아니에요. 시뮬레이터에서 ${H.sid} 로 작업한 뒤 내보내세요.`; dirty = true; hudT = 0; return; }
+  const results = Object.entries(surf).filter(([, d]) => d.kind !== 'marking').map(([id, d]) => ({ id: 'R' + id, kind: d.kind === 'excess_weld' ? 'bead' : d.kind, bbox_mm: d.bbox,
+    pass: !!d.pass, held: !!d.held, tool: HULL_TOOL[d.kind] || null, passes: d.passes ?? null }));
+  const out = JSON.stringify({ format: 'hull-result-v1', tile: H.tile, finished: new Date().toISOString(), results }, null, 1);
+  try { await navigator.clipboard.writeText(out); } catch (e) {}
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([out], { type: 'application/json' })); a.download = `hull_result_${H.tile}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  const ok = results.filter(x => x.pass).length, held = results.filter(x => x.held).length;
+  ST.msg = `결과 내보냄: 합격 ${ok} · 보류 ${held} / ${results.length}곳. 복사도 했으니 작업 환경 시뮬레이터 '작업 결과 넣기'에 붙여넣으세요.`; dirty = true; hudT = 0;
+}
+
+// ================= 장면 저장: 그린 영역 → 새 시나리오 (T01…) =================
+async function saveScene() {
+  if (!API) { ST.msg = '서버(sim_server.py)로 열어야 저장돼요.'; return; }
+  const name = prompt('장면 이름 (비우면 자동)', PH.name ? '사진 ' + PH.name : '') ; if (name === null) return;
+  try { const r = await api('/api/tablet_scene', { regions: DRAW.drafts, name, photo_name: PH.name || null });
+    if (!r.ok) { ST.msg = r.error; return; }
+    ST.msg = `${r.id} "${r.title}" 로 저장했어요 (영역 ${r.n}곳). 시뮬레이터 그래프 실험의 시나리오 목록에서 고르면 돼요.`; DRAW.drafts = []; DRAW.kind = null;
+    await loadList(); await pickScene(r.id); } catch (e) { ST.msg = '저장하지 못했어요: ' + e.message; }
+  dirty = true; hudT = 0;
+}
+
+// ================= 입력: 필압 · 기울기 · 툴 칸 · 영역 그리기 · 잉크 =================
+function toMM(e) { const r = cv.getBoundingClientRect(), d = cv.width / r.width, k = kpx(), [ox, oy] = OFF(); let x = ((e.clientX - r.left) * d - ox) / k, y = ((e.clientY - r.top) * d - oy) / k; if (S.Rot) { x = S.SW - x; y = S.SH - y; } return [x, y]; }
+function toolAt(bx, by) { return Object.keys(TOOLBTN).find(k => { const b = TOOLBTN[k]; return bx >= b[0] && bx <= b[2] && by >= b[1] && by <= b[3]; }) || null; }
+const inWork = (bx, by) => bx >= WORK[0] && bx <= WORK[2] && by >= WORK[1] && by <= WORK[3];
+let wasDown = false;
+function onPtr(e) {
+  if (e.pointerType === 'mouse' && !S.Mouse) return; if (e.pointerType === 'touch') return;
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [], list = evs.length ? evs : [e];
+  for (const ev of list) {
+    let p = ev.pressure || 0; if (ev.pointerType === 'mouse') p = ev.buttons & 1 ? 0.5 : 0;
+    const [sx, sy] = toMM(ev), [bx, by] = S2W(sx, sy), down = p >= S.Th;
+    Object.assign(PEN, { p, tx: ev.tiltX || 0, ty: ev.tiltY || 0, type: ev.pointerType, at: [sx, sy], state: down ? 'down' : 'hover' }); PEN.pmax = Math.max(PEN.pmax, p);
+    LOG.push([(performance.now() - PEN.t0).toFixed(1), bx.toFixed(2), by.toFixed(2), p.toFixed(4), PEN.tx | 0, PEN.ty | 0, down ? 1 : 0]); if (LOG.length > 400000) LOG.shift();
+    const tb = toolAt(bx, by);
+    if (down && !wasDown && tb) { ST.tool = tb; ST.msg = `툴 칸을 눌렀어요: ${TOOLBTN[tb][4]}`; }
+    else if (DRAW.kind && DRAW.kind !== 'erase') {
+      if (down && !wasDown && inWork(bx, by)) DRAW.cur = { kind: DRAW.kind, bbox_mm: [bx, by, bx, by] };
+      else if (down && DRAW.cur) DRAW.cur.bbox_mm = [DRAW.cur.bbox_mm[0], DRAW.cur.bbox_mm[1], Math.max(0, Math.min(300, bx)), Math.max(0, Math.min(200, by))];
+      else if (!down && DRAW.cur) { const [x0, y0, x1, y1] = DRAW.cur.bbox_mm; if (Math.abs(x1 - x0) >= 4 && Math.abs(y1 - y0) >= 3) DRAW.drafts.push({ kind: DRAW.cur.kind, bbox_mm: [x0, y0, x1, y1].map(v => +v.toFixed(1)) }); DRAW.cur = null; }
+    } else if (DRAW.kind === 'erase') {
+      if (down && !wasDown) { const i = DRAW.drafts.findIndex(d => { const [x0, y0, x1, y1] = d.bbox_mm; return bx >= Math.min(x0, x1) && bx <= Math.max(x0, x1) && by >= Math.min(y0, y1) && by <= Math.max(y0, y1); }); if (i >= 0) DRAW.drafts.splice(i, 1); }
+    } else if (WEAR.on) { if (WEAR.rec || !WEAR.run) wearAdd(bx, by, down && !tb, ST.tool); }
+    else if (down && ev.pointerType === 'pen') { if (!stroke) { stroke = []; INK.push(stroke); } stroke.push([sx, sy, p]); }
+    if (!down) stroke = null;
+    wasDown = down;
+  }
+  dirty = true;
+}
+function penOut() { if (WEAR.on) wearAdd(0, 0, false, null); PEN.state = 'out'; PEN.p = 0; stroke = null; wasDown = false; dirty = true; }
+cv.addEventListener('pointermove', onPtr); cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); onPtr(e); }); cv.addEventListener('pointerup', onPtr);
+cv.addEventListener('pointerleave', penOut); cv.addEventListener('contextmenu', e => e.preventDefault());
+function exportCSV() {
+  const sc = ST.scene ? `${ST.scene.scenario || ''} ${ST.scene.title || ''}` : '-';
+  const txt = [`# SO-101 tablet_weld pen log · scene ${sc} · tool ${ST.tool || '-'} · contact threshold ${S.Th}`, 't_ms,bx_mm,by_mm,pressure,tiltX,tiltY,contact'].concat(LOG.map(r => r.join(','))).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv' })); a.download = `tablet_pen_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '')}.csv`; a.click();
+}
+
+// ================= 키 · 설정 =================
+const setEl = document.getElementById('set');
+function openSet() { F.forEach(f => document.getElementById('s' + f).value = S[f]); ['Rot', 'Mouse'].forEach(f => document.getElementById('s' + f).checked = S[f]); setEl.style.display = 'flex'; }
+document.getElementById('sCancel').onclick = () => setEl.style.display = 'none';
+document.getElementById('sOk').onclick = () => { F.forEach(f => { const v = parseFloat(document.getElementById('s' + f).value); if (isFinite(v)) S[f] = v; }); ['Rot', 'Mouse'].forEach(f => S[f] = document.getElementById('s' + f).checked); saveS(); setEl.style.display = 'none'; resize(); };
+function key(k) {
+  if (k.startsWith('d_')) { const kind = k.slice(2); DRAW.kind = DRAW.kind === kind ? null : kind; DRAW.cur = null;
+    ST.msg = DRAW.kind === 'erase' ? '지우개: 지울 새 영역을 펜으로 누르세요.' : DRAW.kind ? `${KIND[DRAW.kind][0]} 영역: 작업 영역 안에서 펜을 누른 채 대각선으로 끌어 상자를 그리세요. 다 그리면 '장면 저장'.` : ''; }
+  else if (k === 'photo') photoIn.click();
+  else if (k === 'hull') hullIn.click();
+  else if (k === 'hullres') hullResult();
+  else if (k === 'nophoto') { PH.img = null; PH.name = ''; try { localStorage.removeItem('so101tabW_photo'); } catch (e) {} }
+  else if (k === 'save') saveScene();
+  else if (k === 'm') VIEW.aruco = !VIEW.aruco;
+  else if (k === 'w') { WEAR.on = !WEAR.on; WEAR.run = null; WEAR.rec = false; wearReset(); ST.msg = WEAR.on ? '실제 접촉 반영: 펜이 닿은 곳만 결함이 지워져요 (툴은 툴 칸을 눌러 고름). 판정 색·숫자는 숨겨요 (카메라가 잼).' : '실제 접촉 반영을 껐어요.'; }
+  else if (k === 'g') VIEW.grid = !VIEW.grid;
+  else if (k === 'z') { if (INK.length) { INK.pop(); stroke = null; ST.msg = `잉크 한 획 되돌림 (남은 ${INK.length}획)`; } else ST.msg = '되돌릴 잉크가 없어요'; }
+  else if (k === 'c') { INK = []; LOG = []; PEN.pmax = 0; ST.msg = ''; }
+  else if (k === 'e') exportCSV();
+  else if (k === 'f') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
+  else if (k === 's') openSet();
+  else if (k === 'h') { VIEW.hud = !VIEW.hud; placeHud(); }
+  dirty = true; hudT = 0;
+}
+addEventListener('keydown', e => { if (setEl.style.display === 'flex' || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const m = { w: 'w', f: 'f', s: 's', h: 'h', m: 'm', g: 'g', c: 'c', e: 'e', 1: 'd_slag', 2: 'd_spatter', 3: 'd_bead', 4: 'd_marking', 0: 'd_erase' }[e.key.toLowerCase()];
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { key('z'); e.preventDefault(); return; }
+  if (e.key === 'Escape') { DRAW.kind = null; DRAW.cur = null; ST.msg = ''; dirty = true; hudT = 0; return; }
+  if (m && !e.ctrlKey && !e.metaKey) { key(m); e.preventDefault(); } });
+function resize() { const dpr = window.devicePixelRatio || 1; cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr); placeHud(); dirty = true; hudT = 0; }
+addEventListener('resize', resize);
+resize(); requestAnimationFrame(draw); loadList(); poll();
+if (!API) ST.msg = '파일로 열었어요. 시뮬레이터 따라가기·장면 저장은 python llm_check/sim_server.py 로 띄운 주소(http://localhost:8770/tablet_weld.html)에서 돼요.';
+// real_run 이 '실제 접촉 반영' 모드를 켜고 끔 (/api/robot/state 의 tablet_mode)
+(() => { if (!API) return; let fails = 0;
+  setInterval(async () => { if (fails > 20) return; try { const r = await fetch('/api/robot/state'); if (!r.ok) { fails++; return; } const s = await r.json(); fails = 0; const tm = s.tablet_mode;
+    if (tm && tm.run && tm.run !== WEAR.run) { WEAR.on = true; WEAR.rec = true; WEAR.run = tm.run; ST.follow = true; ST.ver = null; wearReset(); ST.msg = `실물 실행 ${tm.run}: 실제 접촉 반영 중 (펜이 닿은 곳만 지워짐)`; hudT = 0; }
+    else if (!tm && WEAR.rec) { WEAR.rec = false; ST.msg = '실물 실행이 끝났어요. 지금 화면이 실제로 닿은 결과예요 (W = 끄기).'; hudT = 0; dirty = true; } } catch (e) { fails++; } }, 700); })();
+// 실물 연결: 펜 좌표·필압을 시뮬레이터 서버(sim_server.py)로 30 Hz 보냄 → '실물 로봇' 패널에서 서보 계산 펜 끝과 비교, calibrate.py 가 기준으로 씀
+(() => { if (!/^https?:$/.test(location.protocol) || !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(location.host)) return;
+  let last = '', fails = 0;
+  setInterval(() => { if (fails > 20) return; const st = PEN.state, at = PEN.at && S2W(...PEN.at);
+    const body = st === 'out' || !at ? { state: 'out' } : { bx: +at[0].toFixed(2), by: +at[1].toFixed(2), p: +PEN.p.toFixed(3), state: st, type: PEN.type, tx: PEN.tx, ty: PEN.ty };
+    const k = JSON.stringify(body); if (k === last && st === 'out') return; last = k;
+    fetch('/api/robot/pen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: k }).then(r => { fails = r.ok ? 0 : fails + 1; }).catch(() => fails++); }, 33); })();
+
+// ---- 캘리브레이션 시각화: calibrate.py 진행(/api/robot/state 의 calib)과 서보로 계산한 펜 끝(last.tip)을 작업면 위에 그림 ----
+// 회색 원 = 찍을 점, 파란 고리 = 지금 점(아래 숫자 = 화면 위 높이 mm), 초록 원 = 목표, 빨간 점 = 태블릿이 잰 자리(사이 선 = 빗나감), 회색 X = 접촉 못 함, 주황 + = 서보 각도로 계산한 펜 끝
+const CAL = { c: null, tip: null };
+(() => { if (!API) return; let fails = 0;
+  setInterval(async () => { if (fails > 20) return; try { const s = await (await fetch('/api/robot/state')).json(); fails = 0;
+    const c = s.calib && Date.now() / 1000 - (s.calib.t || 0) < 90 ? s.calib : null, tip = c && s.last && s.last.tip ? s.last.tip : null;
+    const k = JSON.stringify([c, tip]); if (k !== CAL.k) { CAL.k = k; CAL.c = c; CAL.tip = tip; dirty = true; } } catch (e) { fails++; } }, 250); })();
+function drawCalib(c) { const C = CAL.c; if (!C) return;
+  const txt = (t, x, y, col, sz = 3) => { c.save(); c.translate(x, y); c.fillStyle = col; c.font = `${sz}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, 0, 0); c.restore(); };
+  const P = (x, y) => W2S(x, y), done = {}; (C.points || []).forEach(p => done[p.target.join()] = p);
+  const ver = {}; (C.verify || []).forEach(p => ver[p.target.join()] = p);
+  (C.grid || []).forEach(([bx, by], i) => { const [x, y] = P(bx, by), d = ver[[bx, by].join()] || done[[bx, by].join()];
+    if ((C.skip || []).includes(i) && !d) { c.strokeStyle = '#a8a29e'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x - 3, y - 3); c.lineTo(x + 3, y + 3); c.moveTo(x + 3, y - 3); c.lineTo(x - 3, y + 3); c.stroke(); txt('못 닿음', x, y + 6, '#78716c', 2.6); return; }
+    c.strokeStyle = d ? '#16a34a' : '#a8a29e'; c.lineWidth = 0.6; c.beginPath(); c.arc(x, y, 3, 0, 7); c.stroke(); txt(String(i + 1), x, y - 5.5, '#57534e', 2.8);
+    if (d) { const [mx, my] = P(d.meas[0], d.meas[1]); c.strokeStyle = '#dc2626'; c.lineWidth = 0.4; c.beginPath(); c.moveTo(x, y); c.lineTo(mx, my); c.stroke();
+      c.fillStyle = '#dc2626'; c.beginPath(); c.arc(mx, my, 1.1, 0, 7); c.fill(); txt(d.miss.toFixed(1) + ' mm', x, y + 6, '#b91c1c', 2.8); } });
+  if (C.cur != null && C.grid && C.grid[C.cur]) { const [x, y] = P(...C.grid[C.cur]); c.strokeStyle = '#2563eb'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, 5, 0, 7); c.stroke();
+    if (C.dz != null) txt(`높이 ${C.dz.toFixed(1)} mm`, x, y + 9.5, '#1d4ed8', 3); }
+  if (CAL.tip) { const [x, y] = P(CAL.tip.bx, CAL.tip.by); c.strokeStyle = '#ea580c'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x - 4, y); c.lineTo(x + 4, y); c.moveTo(x, y - 4); c.lineTo(x, y + 4); c.stroke(); }
+  const [a, b] = W2S(0, 0); let line = `캘리브레이션 · ${C.phase || ''} · 점 ${C.done || 0}/${C.n || 0}`;
+  if (C.before && C.after) line += ` · 계산↔태블릿 ${C.before.mean} → ${C.after.mean} mm`;
+  if (C.miss_before != null && C.miss_after != null) line += ` · 빗나감 ${C.miss_before} → ${C.miss_after} mm`;
+  c.fillStyle = 'rgba(255,255,255,.88)'; c.fillRect(a + 2, b + 2, 296, 8); txt(line, a + 150, b + 6, '#1c1917', 3.4);
+  txt('○ 찍을 점 · 파란 고리 = 지금 · 초록 = 목표 · 빨강 = 태블릿이 잰 자리 · 주황 + = 서보 계산 펜 끝', a + 150, b + 196, '#57534e', 2.6); }
+</script>
+</body>
+</html>
