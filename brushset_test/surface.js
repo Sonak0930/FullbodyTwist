@@ -43,13 +43,35 @@
     Ht: new Float32Array(N),    // 열변색 0..1
     Bl: new Float32Array(N),    // 블라스트 백색화 0..1 (Sa 2.5 시각)
     Pt: new Float32Array(N),    // 도막(적갈색 프라이머) 잔존 0..1
+    Grease: new Float32Array(N), // G1: 두꺼운 그리스
+    Oil: new Float32Array(N),    // G1: 얇은 유막
+    Dis: new Float32Array(N),    // G1: 용제에 녹아 젖은 막에 남은 오염
     cbuf: new Uint8Array(N * 4), nbuf: new Uint8Array(N * 4), rbuf: new Uint8Array(N * 4),
     dirty: null, init: null, y0: 100,
   };
+  // G1 오염 얼룩 위치 (mm). 자동 공정(auto.js)도 이 목록을 따라 작업한다.
+  S.STAINS = [
+    { x: 42, y: 38, rx: 21, ry: 9, a: -0.28, oil: 0.9, grease: 0.88 },
+    { x: 93, y: 130, rx: 24, ry: 7, a: 0.16, oil: 0.78, grease: 0.16 },
+    { x: 171, y: 153, rx: 16, ry: 10, a: 0.54, oil: 0.92, grease: 0.84 },
+    { x: 264, y: 51, rx: 27, ry: 8, a: -0.2, oil: 0.82, grease: 0.12 },
+    { x: 232, y: 174, rx: 13, ry: 6, a: -0.46, oil: 0.74, grease: 0.5 },
+  ];
   let TS, TR;   // steel/rust 타일 { color, height, rough }
-  // 결함 치수 — 어떤 문서에도 일반 값이 없음(ISO 5817 은 허용 한도만, ISO 8501-3 은 '다듬을 것'만 규정). 모두 임시값, 참조 사진 육안 비교로 낮춤(평평·가늘게).
-  S.DIM = { known: false, bead_h_mm: 0.35, bead_hw_mm: 2.2, ripple_amp: 0.06, ripple_period_mm: 1.35, spat_r_mm: [0.12, 0.9], spat_aspect: 0.4, spat_n: 900, slag_h_mm: [0.15, 0.4],
-    note: '비드 높이·폭, 스패터 알갱이 크기, 슬래그 두께는 문서 근거 없음 — 임시(사진 육안 비교). ISO 5817 맞대기 보강 높이는 허용 한도이지 일반 높이가 아님(2차 출처, 원문 미확인)' };
+  // 비드 형상은 실측 스캔(bead_data.js). 나머지 결함 치수는 어떤 문서에도 일반 값이 없어 임시값(참조 사진 육안 비교).
+  const BS = window.BEAD_SCAN;
+  const beadUm = new Uint16Array(Uint8Array.from(atob(BS.b64), c => c.charCodeAt(0)).buffer);
+  S.DIM = { known: false, bead_h_mm: BS.peak_mm, bead_hw_mm: BS.hw_mm, spat_r_mm: [0.12, 0.9], spat_aspect: 0.4, spat_n: 900, slag_h_mm: [0.15, 0.4],
+    note: '비드 높이·폭은 BAM WID615 L6 용접 후 스캔 실측. 스패터 알갱이 크기, 슬래그 두께는 문서 근거 없음 — 임시(사진 육안 비교)' };
+  const WIDEN = BS.hw_mm - 2.2;      // 녹·슬래그·스패터 배치 규칙은 반폭 2.2 mm 기준이라, 늘어난 폭만큼 바깥으로 민다
+  // 비드 높이(mm): t = 이음선 방향 위치, sd = 중심선에서의 부호 거리. 측정 구간보다 길면 거울 반복.
+  function beadAt(t, sd) {
+    const { nx, ny, pxmm, hw_mm } = BS, period = 2 * (nx - 1);
+    let u = Math.abs(t * pxmm) % period; if (u > nx - 1) u = period - u;
+    const v = clamp((sd + hw_mm) * pxmm, 0, ny - 1);
+    const u0 = Math.min(nx - 2, u | 0), v0 = Math.min(ny - 2, v | 0), fu = u - u0, fv = v - v0, k = u0 * ny + v0;
+    return mix(mix(beadUm[k], beadUm[k + 1], fv), mix(beadUm[k + ny], beadUm[k + ny + 1], fv), fu) / 1000;
+  }
 
   S.markDirty = function (x0, y0, x1, y1) {
     x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(W, Math.ceil(x1)); y1 = Math.min(H, Math.ceil(y1));
@@ -121,6 +143,25 @@
         }
         const p = Pol[i];
         if (p > 0.01) { const f = 1 + 0.16 * p; r *= f; g *= f; b *= f; rough = rough * (1 - 0.7 * p) + 0.12 * p; }
+        const grease = S.Grease[i], oil = S.Oil[i];
+        // G1 오염은 문서 사진을 팝업으로 띄우는 대신, 강판 위 컬러·거칠기·금속도 레이어로 직접 렌더링한다.
+        if (oil > 0.01) {
+          const film = clamp(oil * 0.9, 0, 0.78), pool = fbm(x / 14, y / 11, 251);
+          const stain = [43 + pool * 15, 42 + pool * 13, 37 + pool * 11];
+          r = mix(r, stain[0], film * 0.72); g = mix(g, stain[1], film * 0.72); b = mix(b, stain[2], film * 0.72);
+          rough = mix(rough, 0.12 + pool * 0.06, film); metal = mix(metal, 0.42, film * 0.8);
+        }
+        const dis = S.Dis[i];
+        if (dis > 0.01) {                     // 용제로 젖은 막: 어둡고 번들거림
+          const t = Math.min(1, dis);
+          r = mix(r, 60, t * 0.5); g = mix(g, 66, t * 0.5); b = mix(b, 62, t * 0.5);
+          rough = mix(rough, 0.1, t);
+        }
+        if (grease > 0.01) {
+          const body = clamp(grease * (0.88 + fbm(x / 7, y / 6, 257) * 0.22), 0, 1);
+          r = mix(r, 47, body * 0.92); g = mix(g, 37, body * 0.92); b = mix(b, 26, body * 0.92);
+          rough = mix(rough, 0.2, body); metal = mix(metal, 0.16, body);
+        }
         cbuf[j] = Math.min(255, r * ao); cbuf[j + 1] = Math.min(255, g * ao); cbuf[j + 2] = Math.min(255, b * ao); cbuf[j + 3] = 255;
         rbuf[j] = 255; rbuf[j + 1] = clamp(rough, 0.05, 1) * 255; rbuf[j + 2] = clamp(metal, 0, 1) * 255; rbuf[j + 3] = 255;
       }
@@ -150,14 +191,14 @@
   };
   function generate(seed) {
     const rand = rng(seed);
-    const { Hb, F, Sc, Kind, Rt, Pol, Ht, Bl, Pt } = S;
-    Hb.fill(0); F.fill(0); Sc.fill(0); Kind.fill(0); Rt.fill(0); Pol.fill(0); Ht.fill(0); Bl.fill(0); Pt.fill(0);
+    const { Hb, F, Sc, Kind, Rt, Pol, Ht, Bl, Pt, Grease, Oil } = S;
+    Hb.fill(0); F.fill(0); Sc.fill(0); Kind.fill(0); Rt.fill(0); Pol.fill(0); Ht.fill(0); Bl.fill(0); Pt.fill(0); Grease.fill(0); Oil.fill(0); S.Dis.fill(0);
     const sw = TS.height.w, sh = TS.height.h, kx = sw / (STEEL_MM * PXMM);
-    const hw = S.DIM.bead_hw_mm;                    // 비드 반폭 (mm) — 임시
-    const D = new Float32Array(N);                   // 이음선까지 거리 (mm)
+    const hw = 2.2;                                  // 배치 규칙의 기준 반폭 (mm). D < hw 이면 실측 비드 안쪽
+    const D = new Float32Array(N);                   // 이음선까지 거리에서 WIDEN 을 뺀 값 (mm)
     for (let y = 0; y < H; y++) { const sy = ((y * kx) | 0) % sh; for (let x = 0; x < W; x++) {
       const i = y * W + x, xm = x / PXMM, ym = y / PXMM;
-      D[i] = S.seamD(xm, ym);
+      D[i] = Math.max(0, S.seamD(xm, ym) - WIDEN);
       Hb[i] = (TS.height.d[((((x * kx) | 0) % sw) + sy * sw) * 4] / 255 - 0.5) * 0.1;
     } }
     // 도막: 이음부에서 멀수록 온전. 가장자리는 불규칙하게 타서 벗겨진 띠(노출 강재)
@@ -177,10 +218,10 @@
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x, d = D[i], xm = x / PXMM, ym = y / PXMM;
       if (d < hw) {
-        const prof = Math.pow(1 - (d / hw) ** 2 > 0 ? 1 - (d / hw) * (d / hw) : 0, 0.7);
-        const yh = yc(xm), horiz = Math.abs(ym - yh) <= (ym <= yh ? Math.abs(xm - xv(ym)) : 1e9), t = horiz ? xm : ym, sd = horiz ? ym - yh : xm - xv(ym);
-        const rip = 1 + 0.16 * Math.sin(2 * Math.PI * (t / S.DIM.ripple_period_mm + Math.abs(sd) * 0.28)) * (S.DIM.ripple_amp / 0.16) + 0.08 * (fbm(xm * 1.7, ym * 1.7, 31) - 0.5);
-        F[i] = S.DIM.bead_h_mm * prof * rip; Sc[i] = 1; Kind[i] = 3; Pt[i] = 0;
+        const yh = yc(xm); let h = 0;
+        if (Math.abs(ym - yh) < BS.hw_mm) h = beadAt(xm, ym - yh);
+        if (ym <= yh && Math.abs(xm - xv(ym)) < BS.hw_mm) h = Math.max(h, beadAt(ym, xm - xv(ym)));
+        F[i] = h; Sc[i] = 1; Kind[i] = 3; Pt[i] = 0;
       }
     }
     // 슬래그: 비드 가장자리 불규칙 껍질 / 백색 녹: 비드 양측 노출 띠
@@ -214,7 +255,8 @@
     const gauss = () => { let u = 0; while (!u) u = rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand()); };
     for (let n = 0; n < S.DIM.spat_n; n++) {
       let cx, cy;
-      if (rand() < 0.68) { cx = rand() * WMM; cy = yc(cx) + gauss() * 11; } else { cy = rand() * 100; cx = xv(cy) + gauss() * 11; }
+      const off = () => { const g = gauss() * 11; return g + Math.sign(g) * WIDEN; };
+      if (rand() < 0.68) { cx = rand() * WMM; cy = yc(cx) + off(); } else { cy = rand() * 100; cx = xv(cy) + off(); }
       if (cx < 1 || cy < 1 || cx > WMM - 1 || cy > HMM - 1) continue;
       const r = Math.min(S.DIM.spat_r_mm[1], S.DIM.spat_r_mm[0] + (-Math.log(1 - rand() * 0.999)) * 0.13), px = cx * PXMM, py = cy * PXMM, R = Math.ceil(r * PXMM) + 1;
       for (let yy = Math.max(0, (py - R) | 0); yy < Math.min(H, py + R); yy++) for (let xx = Math.max(0, (px - R) | 0); xx < Math.min(W, px + R); xx++) {
@@ -222,6 +264,21 @@
         if (dd >= r * r) continue;
         const dz = Math.sqrt(r * r - dd) * S.DIM.spat_aspect, i = yy * W + xx;
         if (dz > F[i] - 0.02 && Kind[i] !== 3) { F[i] = Math.max(F[i], dz); Sc[i] = 1; Kind[i] = 1; Pt[i] *= 0.35; }
+      }
+    }
+    // G1 오염층: 강재 표면에 번진 어두운 유막과 점착성 그리스 얼룩. 얼룩 가장자리와 내부 농도를 불규칙하게 만든다.
+    const stains = S.STAINS;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const xm = x / PXMM, ym = y / PXMM, i = y * W + x;
+      for (let n = 0; n < stains.length; n++) {
+        const q = stains[n], dx = xm - q.x, dy = ym - q.y, ca = Math.cos(q.a), sa = Math.sin(q.a);
+        const u = (dx * ca + dy * sa) / q.rx, v = (-dx * sa + dy * ca) / q.ry, d = Math.sqrt(u * u + v * v);
+        if (d > 1.18) continue;
+        const edgeNoise = (fbm(xm / 4.5, ym / 3.5, 97 + n * 13) - 0.5) * 0.42;
+        const core = clamp((1 - d) * 3.2 + edgeNoise, 0, 1);
+        const halo = clamp((1.12 - d) * 2.5 + edgeNoise * 0.35, 0, 1) * 0.22;
+        Oil[i] = Math.max(Oil[i], Math.max(core * q.oil * 0.82, halo * q.oil));
+        Grease[i] = Math.max(Grease[i], core * q.grease);
       }
     }
     S.init = { spV: 0, rust: 0, paint: 0, slagV: 0 };
@@ -240,14 +297,14 @@
 
   // ---------- 지표 ----------
   S.metrics = function () {
-    const { F, Hb, Kind, Rt, Pt, Pol } = S;
-    let spV = 0, rust = 0, paint = 0, pol = 0, n = 0, mean = 0, sq = 0;
-    for (let i = 0; i < N; i++) { if (Kind[i] === 1) spV += F[i]; rust += Rt[i]; paint += Pt[i]; pol += Pol[i]; }
-    const near = i => { const d = S.seamD((i % W) / PXMM, ((i / W) | 0) / PXMM); return d > 6 && d < 30; };
+    const { F, Hb, Kind, Rt, Pt, Pol, Grease, Oil } = S;
+    let spV = 0, rust = 0, paint = 0, pol = 0, grease = 0, oil = 0, dis = 0, n = 0, mean = 0, sq = 0;
+    for (let i = 0; i < N; i++) { if (Kind[i] === 1) spV += F[i]; rust += Rt[i]; paint += Pt[i]; pol += Pol[i]; grease += Grease[i]; oil += Oil[i]; dis += S.Dis[i]; }
+    const near = i => { const d = S.seamD((i % W) / PXMM, ((i / W) | 0) / PXMM) - WIDEN; return d > 6 && d < 30; };
     for (let i = 0; i < N; i += 7) if (near(i)) { mean += F[i] + Hb[i]; n++; }
     mean /= n || 1;
     for (let i = 0; i < N; i += 7) if (near(i)) { const v = F[i] + Hb[i] - mean; sq += v * v; }
-    return { spatter: S.init.spV ? spV / S.init.spV : 0, rust: S.init.rust ? rust / S.init.rust : 0, paint: S.init.paint ? paint / S.init.paint : 0, sq_um: Math.sqrt(sq / (n || 1)) * 1000, polish: pol / N };
+    return { spatter: S.init.spV ? spV / S.init.spV : 0, rust: S.init.rust ? rust / S.init.rust : 0, paint: S.init.paint ? paint / S.init.paint : 0, grease: grease / N, oil: (oil + dis) / N, sq_um: Math.sqrt(sq / (n || 1)) * 1000, polish: pol / N };
   };
 
   // 초기 상태 복사본(전/후 비교용)

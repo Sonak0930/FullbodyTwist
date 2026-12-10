@@ -114,6 +114,9 @@
         region(p.x, p.y, p.ang, hu, hv, (i, u, v) => {
           const w = sm((hu - Math.abs(u)) / 0.8) * sm((hv - Math.abs(v)) / 0.8), a = w * dt * P;
           if (a <= 0) return;
+          // G1: the scraper lifts thick, attached grease deposits in its real blade footprint.
+          const gr = S.Grease[i];
+          if (gr > 0.1) { S.Grease[i] = gr - Math.min(gr, a * 40); S.Oil[i] = Math.max(S.Oil[i], 0.45 * Math.min(1, gr + 0.2)); }   // 덩어리는 걷히고 얇은 유막이 남음 → 용제로 닦아야 함
           const f = F[i], m = fx.byKind[S.Kind[i]] || 0;
           if (f > blade && m > 0) { const d = Math.min(f - blade, a * 10 * m); F[i] = f - d; vol += d; }
           bareCheck(i, a * m, 18);
@@ -212,3 +215,4 @@
   ];
   window.Tools = T;
 })();
+

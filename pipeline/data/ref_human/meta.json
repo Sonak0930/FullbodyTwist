@@ -29,19 +29,25 @@
    "image": "wall_03.png",
    "approved": false,
    "reviewed": false,
-   "source": "claude-draft(human review pending)"
+   "source": "auto:best.pt",
+   "n_boxes": 346,
+   "min_conf": 0.221
   },
   "web_02": {
    "image": "web_02.png",
    "approved": false,
    "reviewed": false,
-   "source": "claude-draft(human review pending)"
+   "source": "auto:best.pt",
+   "n_boxes": 175,
+   "min_conf": 0.201
   },
   "web_05": {
    "image": "web_05.png",
    "approved": false,
    "reviewed": false,
-   "source": "claude-draft(human review pending)"
+   "source": "auto:best.pt",
+   "n_boxes": 155,
+   "min_conf": 0.202
   }
  }
 }
