@@ -1,0 +1,13 @@
+__pycache__/
+.pytest_cache/
+*.bak*
+_backup_*/
+.user_tools_backup*
+# 실행할 때마다 생기는 결과 (각자 PC에만)
+runs/
+runs_playground/
+runs_real/
+gate/
+demo_out/
+joint_map.json
+tablet_pose.json

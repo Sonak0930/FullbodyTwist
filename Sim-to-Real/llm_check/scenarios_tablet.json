@@ -1,0 +1,370 @@
+[
+ {
+  "id": "T01",
+  "title": "외판 S-c40-r03",
+  "start_tool": "needle_scaler",
+  "world": [
+   {
+    "id": 1,
+    "kind": "slag",
+    "bbox_mm": [
+     11.3,
+     161.8,
+     35.7,
+     168.2
+    ],
+    "conf": 0.9,
+    "cover": 0.5
+   },
+   {
+    "id": 2,
+    "kind": "spatter",
+    "bbox_mm": [
+     25.5,
+     141.9,
+     101.9,
+     187.1
+    ],
+    "conf": 0.9,
+    "count": 101,
+    "fused": 1
+   },
+   {
+    "id": 3,
+    "kind": "slag",
+    "bbox_mm": [
+     39,
+     162.7,
+     45.8,
+     167.8
+    ],
+    "conf": 0.9,
+    "cover": 0.5
+   },
+   {
+    "id": 4,
+    "kind": "slag",
+    "bbox_mm": [
+     48.1,
+     162.1,
+     75.2,
+     168.3
+    ],
+    "conf": 0.9,
+    "cover": 0.5
+   },
+   {
+    "id": 5,
+    "kind": "slag",
+    "bbox_mm": [
+     113.9,
+     162,
+     152.1,
+     168.3
+    ],
+    "conf": 0.9,
+    "cover": 0.5
+   },
+   {
+    "id": 6,
+    "kind": "spatter",
+    "bbox_mm": [
+     124,
+     143.6,
+     137.9,
+     186.6
+    ],
+    "conf": 0.9,
+    "count": 32,
+    "fused": 1
+   },
+   {
+    "id": 7,
+    "kind": "excess_weld",
+    "bbox_mm": [
+     123.4,
+     161.4,
+     161.9,
+     168.6
+    ],
+    "conf": 0.9,
+    "height": 1.2
+   },
+   {
+    "id": 8,
+    "kind": "slag",
+    "bbox_mm": [
+     154.8,
+     161.9,
+     174.6,
+     168.3
+    ],
+    "conf": 0.9,
+    "cover": 0.5
+   },
+   {
+    "id": 9,
+    "kind": "spatter",
+    "bbox_mm": [
+     148.6,
+     147.2,
+     175.3,
+     188.1
+    ],
+    "conf": 0.9,
+    "count": 36,
+    "fused": 1
+   },
+   {
+    "id": 10,
+    "kind": "slag",
+    "bbox_mm": [
+     190.9,
+     162.2,
+     212,
+     168.1
+    ],
+    "conf": 0.9,
+    "cover": 0.5
+   },
+   {
+    "id": 11,
+    "kind": "spatter",
+    "bbox_mm": [
+     186.2,
+     141.9,
+     200.7,
+     187.7
+    ],
+    "conf": 0.9,
+    "count": 37,
+    "fused": 1
+   },
+   {
+    "id": 12,
+    "kind": "excess_weld",
+    "bbox_mm": [
+     190.8,
+     161.4,
+     215.3,
+     168.6
+    ],
+    "conf": 0.9,
+    "height": 1.2
+   },
+   {
+    "id": 13,
+    "kind": "spatter",
+    "bbox_mm": [
+     210.6,
+     143.1,
+     286.4,
+     188
+    ],
+    "conf": 0.9,
+    "count": 100,
+    "fused": 1
+   },
+   {
+    "id": 14,
+    "kind": "slag",
+    "bbox_mm": [
+     240.9,
+     161.7,
+     277.2,
+     168.4
+    ],
+    "conf": 0.9,
+    "cover": 0.5
+   },
+   {
+    "id": 15,
+    "kind": "excess_weld",
+    "bbox_mm": [
+     231.5,
+     161.4,
+     258.9,
+     168.6
+    ],
+    "conf": 0.9,
+    "height": 1.2
+   },
+   {
+    "id": 16,
+    "kind": "slag",
+    "bbox_mm": [
+     282.3,
+     162,
+     300,
+     168.1
+    ],
+    "conf": 0.9,
+    "cover": 0.5
+   }
+  ],
+  "input": "검출 결과: [{\"id\": 1, \"class\": \"slag\", \"conf\": 0.9, \"bbox_mm\": [11.3, 161.8, 35.7, 168.2]}, {\"id\": 2, \"class\": \"spatter\", \"conf\": 0.9, \"bbox_mm\": [25.5, 141.9, 101.9, 187.1]}, {\"id\": 3, \"class\": \"slag\", \"conf\": 0.9, \"bbox_mm\": [39.0, 162.7, 45.8, 167.8]}, {\"id\": 4, \"class\": \"slag\", \"conf\": 0.9, \"bbox_mm\": [48.1, 162.1, 75.2, 168.3]}, {\"id\": 5, \"class\": \"slag\", \"conf\": 0.9, \"bbox_mm\": [113.9, 162.0, 152.1, 168.3]}, {\"id\": 6, \"class\": \"spatter\", \"conf\": 0.9, \"bbox_mm\": [124.0, 143.6, 137.9, 186.6]}, {\"id\": 7, \"class\": \"excess_weld\", \"conf\": 0.9, \"bbox_mm\": [123.4, 161.4, 161.9, 168.6]}, {\"id\": 8, \"class\": \"slag\", \"conf\": 0.9, \"bbox_mm\": [154.8, 161.9, 174.6, 168.3]}, {\"id\": 9, \"class\": \"spatter\", \"conf\": 0.9, \"bbox_mm\": [148.6, 147.2, 175.3, 188.1]}, {\"id\": 10, \"class\": \"slag\", \"conf\": 0.9, \"bbox_mm\": [190.9, 162.2, 212.0, 168.1]}, {\"id\": 11, \"class\": \"spatter\", \"conf\": 0.9, \"bbox_mm\": [186.2, 141.9, 200.7, 187.7]}, {\"id\": 12, \"class\": \"excess_weld\", \"conf\": 0.9, \"bbox_mm\": [190.8, 161.4, 215.3, 168.6]}, {\"id\": 13, \"class\": \"spatter\", \"conf\": 0.9, \"bbox_mm\": [210.6, 143.1, 286.4, 188.0]}, {\"id\": 14, \"class\": \"slag\", \"conf\": 0.9, \"bbox_mm\": [240.9, 161.7, 277.2, 168.4]}, {\"id\": 15, \"class\": \"excess_weld\", \"conf\": 0.9, \"bbox_mm\": [231.5, 161.4, 258.9, 168.6]}, {\"id\": 16, \"class\": \"slag\", \"conf\": 0.9, \"bbox_mm\": [282.3, 162.0, 300.0, 168.1]}]\n용접부 후처리 공정을 진행해 줘.",
+  "expect": [],
+  "forbid": [
+   "stop"
+  ],
+  "allow_any": true,
+  "checks": [
+   {
+    "type": "ok",
+    "region": 1
+   },
+   {
+    "type": "ok",
+    "region": 2
+   },
+   {
+    "type": "ok",
+    "region": 3
+   },
+   {
+    "type": "ok",
+    "region": 4
+   },
+   {
+    "type": "ok",
+    "region": 5
+   },
+   {
+    "type": "ok",
+    "region": 6
+   },
+   {
+    "type": "ok",
+    "region": 7
+   },
+   {
+    "type": "ok",
+    "region": 8
+   },
+   {
+    "type": "ok",
+    "region": 9
+   },
+   {
+    "type": "ok",
+    "region": 10
+   },
+   {
+    "type": "ok",
+    "region": 11
+   },
+   {
+    "type": "ok",
+    "region": 12
+   },
+   {
+    "type": "ok",
+    "region": 13
+   },
+   {
+    "type": "ok",
+    "region": 14
+   },
+   {
+    "type": "ok",
+    "region": 15
+   },
+   {
+    "type": "ok",
+    "region": 16
+   },
+   {
+    "type": "checked",
+    "region": 1
+   },
+   {
+    "type": "checked",
+    "region": 2
+   },
+   {
+    "type": "checked",
+    "region": 3
+   },
+   {
+    "type": "checked",
+    "region": 4
+   },
+   {
+    "type": "checked",
+    "region": 5
+   },
+   {
+    "type": "checked",
+    "region": 6
+   },
+   {
+    "type": "checked",
+    "region": 7
+   },
+   {
+    "type": "checked",
+    "region": 8
+   },
+   {
+    "type": "checked",
+    "region": 9
+   },
+   {
+    "type": "checked",
+    "region": 10
+   },
+   {
+    "type": "checked",
+    "region": 11
+   },
+   {
+    "type": "checked",
+    "region": 12
+   },
+   {
+    "type": "checked",
+    "region": 13
+   },
+   {
+    "type": "checked",
+    "region": 14
+   },
+   {
+    "type": "checked",
+    "region": 15
+   },
+   {
+    "type": "checked",
+    "region": 16
+   },
+   {
+    "type": "flow_order"
+   },
+   {
+    "type": "no_overgrind"
+   },
+   {
+    "type": "ends_with",
+    "name": "home"
+   }
+  ],
+  "source": "hull",
+  "photo": "scenes/hull_S-c40-r03.jpg",
+  "hull": {
+   "id": "S-c40-r03",
+   "side": "S",
+   "block": "C03-U",
+   "x_m": [
+    112.8,
+    115.77
+   ],
+   "girth_m": [
+    6.3,
+    8.4
+   ],
+   "z_m": 11.65,
+   "reach": "side",
+   "flat_dev_m": 0
+  }
+ }
+]

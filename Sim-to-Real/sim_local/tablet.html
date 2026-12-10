@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SO-101 태블릿 작업판 · 8단계 표면 처리</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; }
+  canvas#cv { position: fixed; inset: 0; width: 100vw; height: 100vh; touch-action: none; cursor: none; display: block; }
+  #hud { position: fixed; display: grid; grid-template-columns: 1.25fr 1fr; gap: 0 10px; background: rgba(250,250,249,.95); border: 1px solid #d6d3d1; border-radius: 6px;
+         padding: 5px 8px; color: #1c1917; line-height: 1.3; box-sizing: border-box; user-select: none; overflow: hidden; }
+  #hud table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  #hud td { padding: 0 5px 0 0; white-space: nowrap; }
+  #hud tr.cur td { color: #c2410c; font-weight: 600; }
+  #hud tr.st { cursor: pointer; }
+  #hud .k { color: #78716c; } #hud .ok { color: #15803d; font-weight: 600; } #hud .bad { color: #b91c1c; font-weight: 600; } #hud .run { color: #c2410c; font-weight: 600; }
+  #hud .bar { display: flex; gap: 3px; margin-top: 3px; flex-wrap: wrap; }
+  #hud button { font: inherit; font-size: .92em; padding: 0 5px; border: 1px solid #d6d3d1; background: #fff; border-radius: 4px; cursor: pointer; }
+  #hud button.on { background: #1c1917; color: #fff; border-color: #1c1917; }
+  #set { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(28,25,23,.35); }
+  #set .box { background: #fff; border-radius: 8px; padding: 14px 18px; width: 560px; max-height: 92vh; overflow: auto; font-size: 13px; color: #1c1917; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+  #set h3 { margin: 0 0 6px; font-size: 15px; } #set h4 { margin: 10px 0 4px; font-size: 13px; }
+  #set label { display: grid; grid-template-columns: 1fr 150px; align-items: center; margin: 3px 0; gap: 8px; }
+  #set input[type=number] { width: 110px; font: inherit; padding: 2px 4px; }
+  #set input[type=file] { font-size: 11px; width: 150px; }
+  #set .hint { color: #78716c; font-size: 12px; margin: 6px 0 0; line-height: 1.45; }
+  #set .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+  #set button { font: inherit; padding: 4px 12px; border-radius: 5px; border: 1px solid #d6d3d1; background: #fff; cursor: pointer; }
+  #set button.primary { background: #1c1917; color: #fff; border-color: #1c1917; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud"><div id="hudL"></div><div id="hudR"></div></div>
+<div id="set"><div class="box">
+  <h3>설정</h3>
+  <label>화면 가로 / 세로 (mm)<span><input type="number" step="0.01" id="sSW" style="width:66px"> <input type="number" step="0.01" id="sSH" style="width:66px"></span></label>
+  <label>작업 영역 원점 X / Y (mm)<span><input type="number" step="0.1" id="sOX" style="width:66px"> <input type="number" step="0.1" id="sOY" style="width:66px"></span></label>
+  <label>지우개 지름 (mm)<input type="number" step="0.5" id="sDo"></label>
+  <label>H5 자동 보정 (펜 → 지우개 중심)<input type="checkbox" id="sAuto"></label>
+  <label>　펜–중심 거리 (mm) / 방향 (베이스 회전각 + °)<span><input type="number" step="0.1" id="sPR" style="width:66px"> <input type="number" step="0.5" id="sPA" style="width:66px"></span></label>
+  <label>　로봇 회전축 X / Y (작업 좌표 mm)<span><input type="number" step="0.5" id="sAX" style="width:66px"> <input type="number" step="0.5" id="sAY" style="width:66px"></span></label>
+  <label>접촉 판정 필압 (0~1)<input type="number" step="0.01" min="0" max="1" id="sTh"></label>
+  <label>마스킹 여유 g (mm)<input type="number" step="1" min="2" max="15" id="sG"></label>
+  <label>랜덤 배치 시드<input type="number" step="1" id="sSeed"></label>
+  <label>화면 180° 회전<input type="checkbox" id="sRot"></label>
+  <label>마우스로 시험 (누르면 접촉)<input type="checkbox" id="sMouse"></label>
+  <h4>현실적인 이미지 불러오기 (선택)</h4>
+  <p class="hint" style="margin-top:0">사진 텍스처가 기본으로 들어가 있어요. 다른 이음매 없는(seamless) 정사각 텍스처를 넣으면 해당 레이어가 그 이미지로 바뀝니다. 녹·비드·부품의 위치는 배치에 따라 그대로 그려집니다. 이번 실행에서만 유지돼요.</p>
+  <div id="texInputs"></div>
+  <p class="hint">Kamvas에서 전체 화면(F)으로 띄워야 mm 환산이 맞아요. 필압이 안 들어오면 휴이온 드라이버에서 Windows Ink를 켜세요.</p>
+  <div class="row"><button id="sCancel">취소</button><button class="primary" id="sOk">적용 (판 초기화)</button></div>
+</div></div>
+<script>
+'use strict';
+// ================= settings =================
+const DEF = { SW: 476.64, SH: 268.11, OX: 88.32, OY: 50.96, Do: 50, Auto: true, PR: 37, PA: -90, AX: 150, AY: -120, Th: 0.02, G: 8, Seed: 1, Rot: false, Mouse: true };
+const EMBED = /[?&]embed=1/.test(location.search);
+let S = Object.assign({}, DEF);
+try { const t = JSON.parse(localStorage.getItem('so101tab3') || 'null'); if (t && !EMBED) { if (t.OY === 55.26 || t.OY === 65.76 || t.OY === 56.46 || t.OY === 53.46 || t.OY === 52.46) t.OY = DEF.OY; Object.assign(S, t); } } catch (e) {}   // saved before the Kamvas 22 Plus switch: move the origin with the screen
+const saveS = () => { try { if (!EMBED) localStorage.setItem('so101tab3', JSON.stringify(S)); } catch (e) {} };
+
+// ================= process (작업순서) =================
+const STEPS = [
+  { n: '정밀 부품·작동 부위 제외', s: '마스킹', pass: 0 },
+  { n: '용접 비드 제거', s: '표면 고르게', pass: 98 },
+  { n: '녹 제거', s: '', pass: 95 },
+  { n: '블라스팅', s: '', pass: 95 },
+  { n: '연마재 회수·분진 제거', s: '', pass: 95 },
+  { n: '표면 상태·전처리 검사', s: '펜을 띄워 훑음', pass: 95 },
+  { n: '스트라이프 코팅', s: '모서리·용접선·부품 둘레', pass: 90 },
+  { n: '1차 방청 프라이머 도장', s: '', pass: 95 },
+];
+// steel panel on the screen (work-area mm: bx sideways, by outward from the robot). Every planned eraser centre is inside the reach map.
+const PANEL = { x0: -40, y0: 12, x1: 340, y1: 168 };
+const ARUCO = ['111111101001110101111001111011111111', '111111111111100001101101101011111111', '111111111001111001111011100101111111', '111111101101101101110111110011111111'];
+const ARUCO_POS = [[-82, -47], [352, -47], [-82, 167], [352, 167]], ARUCO_MM = 30;   // Kamvas 22 Plus: screen spans work y −51.0…217.2 (body 41.6 mm from the pan axis to clear the robot base)
+function fixedLayout() {
+  return { seed: 0, seams: [{ a: [-40, 90], b: [340, 90] }, { a: [150, 12], b: [150, 90] }],
+    dots: [[20, 79], [62, 102], [112, 78], [162, 58], [232, 101], [298, 80]],
+    rust: [{ x: 30, y: 44, R: 26 }, { x: 268, y: 136, R: 28 }, { x: 128, y: 140, R: 19 }, { x: 300, y: 40, R: 20 }],
+    parts: [{ type: 'flange', x: 215, y: 40, r: 16 }, { type: 'port', x: 60, y: 141, w: 26, h: 16 }] };
+}
+const rng0 = s => { s = (s >>> 0) || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; };
+const partSize = p => p.type === 'flange' ? p.r : Math.hypot(p.w, p.h) / 2;
+function distSeg(x, y, a, b) { const vx = b[0] - a[0], vy = b[1] - a[1], L = vx * vx + vy * vy, t = L ? Math.max(0, Math.min(1, ((x - a[0]) * vx + (y - a[1]) * vy) / L)) : 0; return Math.hypot(x - a[0] - vx * t, y - a[1] - vy * t); }
+function randomLayout(seed) {
+  const R = rng0(seed * 2654435761), P = PANEL, r = S.Do / 2, rr = (a, b) => a + (b - a) * R();
+  for (let tries = 0; tries < 50; tries++) {
+    const L = { seed, seams: [], dots: [], rust: [], parts: [] };
+    const kind = Math.floor(R() * 4);                     // 0 horizontal, 1 vertical, 2 T, 3 cross
+    const hy = rr(60, 120), vx = rr(40, 260);
+    if (kind !== 1) L.seams.push({ a: [P.x0, hy], b: [P.x1, hy] });
+    if (kind === 1 || kind === 3) L.seams.push({ a: [vx, P.y0], b: [vx, P.y1] });
+    if (kind === 2) L.seams.push(R() < 0.5 ? { a: [vx, P.y0], b: [vx, hy] } : { a: [vx, hy], b: [vx, P.y1] });
+    const nP = 1 + Math.floor(R() * 2); let ok = true;
+    for (let i = 0; i < nP && ok; i++) {
+      let placed = false;
+      for (let k = 0; k < 400 && !placed; k++) {
+        const p = R() < 0.55 ? { type: 'flange', r: rr(12, 18) } : { type: 'port', w: rr(20, 30), h: rr(14, 20) };
+        const sz = partSize(p); p.x = rr(P.x0 + sz + 6, P.x1 - sz - 6); p.y = rr(P.y0 + sz + 6, P.y1 - sz - 6);
+        if (L.seams.some(s => distSeg(p.x, p.y, s.a, s.b) < sz + r + S.G + 3)) continue;
+        if (L.parts.some(q => Math.hypot(q.x - p.x, q.y - p.y) < sz + partSize(q) + 2 * r)) continue;
+        L.parts.push(p); placed = true;
+      }
+      if (!placed) ok = false;
+    }
+    if (!ok || !L.parts.length) continue;
+    const nR = 3 + Math.floor(R() * 3);
+    for (let k = 0; k < 300 && L.rust.length < nR; k++) {
+      const c = { R: rr(15, 30) }; c.x = rr(P.x0 + c.R, P.x1 - c.R); c.y = rr(P.y0 + c.R, P.y1 - c.R);
+      if (L.parts.some(q => Math.hypot(q.x - c.x, q.y - c.y) < c.R + partSize(q) + 4)) continue;
+      if (L.rust.some(q => Math.hypot(q.x - c.x, q.y - c.y) < c.R + q.R)) continue;
+      L.rust.push(c);
+    }
+    const nD = 4 + Math.floor(R() * 4);
+    for (let k = 0; k < 300 && L.dots.length < nD; k++) {
+      const s = L.seams[Math.floor(R() * L.seams.length)], t = rr(0.05, 0.95), off = (R() < 0.5 ? -1 : 1) * rr(9, 14);
+      const vx2 = s.b[0] - s.a[0], vy2 = s.b[1] - s.a[1], len = Math.hypot(vx2, vy2);
+      const d = [s.a[0] + vx2 * t - vy2 / len * off, s.a[1] + vy2 * t + vx2 / len * off];
+      if (d[0] < P.x0 + 6 || d[0] > P.x1 - 6 || d[1] < P.y0 + 6 || d[1] > P.y1 - 6) continue;
+      if (L.parts.some(q => Math.hypot(q.x - d[0], q.y - d[1]) < partSize(q) + r + S.G + 12)) continue;
+      L.dots.push(d);
+    }
+    return L;
+  }
+  return fixedLayout();
+}
+
+// ================= grid (2 px / mm over the whole screen, screen mm, robot side = top) =================
+const GP = 2; let GW, GH, NPX;
+const W2S = (bx, by) => [bx + S.OX, by + S.OY], S2W = (sx, sy) => [sx - S.OX, sy - S.OY];
+// 툴 칸: 작업 영역 오른쪽 바깥 여백의 세 버튼. 펜으로 누르면 그 툴로 바뀜 (so101_control/process_tools.py TOOL_BUTTONS 와 같은 좌표, 작업 영역 mm)
+const TOOLBTN = { needle_scaler: [343, 20, 385, 58, '니들 스케일러', '#d6336c'], scraper: [343, 66, 385, 104, '스크레이퍼', '#1971c2'], disc_grinder: [343, 112, 385, 150, '디스크 그라인더', '#e8590c'] };   // so101_control/weld_tools.py TOOL_BUTTONS
+let TOOL = null, toolDown = false;
+function toolAt(sx, sy) { const [bx, by] = S2W(sx, sy); return Object.keys(TOOLBTN).find(k => { const b = TOOLBTN[k]; return bx >= b[0] && bx <= b[2] && by >= b[1] && by <= b[3]; }) || null; }
+function drawToolBtns(c) { for (const [k, b] of Object.entries(TOOLBTN)) { const [x0, y0] = W2S(b[0], b[1]), w = b[2] - b[0], h = b[3] - b[1], on = k === TOOL;
+  c.fillStyle = on ? b[5] : '#ffffff'; c.strokeStyle = b[5]; c.lineWidth = 1.2; c.beginPath(); c.roundRect(x0, y0, w, h, 4); c.fill(); c.stroke();
+  let fs = h * 0.32; c.font = `bold ${fs}px sans-serif`; while (c.measureText(b[4]).width > w - 4 && fs > 3) c.font = `bold ${fs -= 0.5}px sans-serif`;
+  c.fillStyle = on ? '#ffffff' : b[5]; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b[4], x0 + w / 2, y0 + h / 2); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; } }
+let LAY = null, layoutMode = 'fixed';
+let panel, part, maskZ, rustA, TG, FL, manual, OBB, OBR, OBJ = [], objT = 0, objC = null, nTG = new Array(8).fill(0), nCov = new Array(8).fill(0);
+let dust0 = 0, dustNow = 0, scanN = 0, panelN = 0, tapeOn = false, tapeAnim = 0, tapeHitN = 0, tapeN = 0, tapeHitStep = new Array(8).fill(0);
+const B = { ground: 1, derust: 2, blast: 4, dust: 8, stripe: 16, primer: 32, scan: 64, hit: 128 };
+const TEX = {}, USERIMG = {};
+let comp, compCv, compX, screenCv, screenX, ovl, ovlCv, ovlX;
+const mkCv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+function pxW(k) { return S2W(((k % GW) + 0.5) / GP, (Math.floor(k / GW) + 0.5) / GP); }
+function partDist(p, x, y) {   // distance from a point to the part outline (negative inside)
+  if (p.type === 'flange') return Math.hypot(x - p.x, y - p.y) - p.r;
+  const dx = Math.abs(x - p.x) - p.w / 2, dy = Math.abs(y - p.y) - p.h / 2;
+  return dx > 0 || dy > 0 ? Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) : Math.max(dx, dy);
+}
+const minPartDist = (x, y) => LAY.parts.reduce((m, p) => Math.min(m, partDist(p, x, y)), Infinity);
+function rustAt(c, x, y) {
+  const dx = x - c.x, dy = y - c.y, a = Math.atan2(dy, dx), ph = (c.x * 7.3 + c.y * 3.1);
+  const Rr = c.R * (1 + 0.22 * Math.sin(3 * a + ph) + 0.12 * Math.sin(5 * a + ph * 1.7) + 0.06 * Math.sin(9 * a + ph * 0.3));
+  const d = Math.hypot(dx, dy) / Rr; return d >= 1 ? 0 : Math.min(1, (1 - d) * 2.2);
+}
+function build() {
+  GW = Math.ceil(S.SW * GP); GH = Math.ceil(S.SH * GP); NPX = GW * GH;
+  LAY = layoutMode === 'fixed' ? fixedLayout() : randomLayout(S.Seed);
+  OBB = new Int16Array(NPX).fill(-1); OBR = new Int16Array(NPX).fill(-1);
+  panel = new Uint8Array(NPX); part = new Uint8Array(NPX); maskZ = new Uint8Array(NPX); rustA = new Float32Array(NPX); TG = new Uint8Array(NPX); FL = new Uint8Array(NPX);
+  nTG.fill(0); nCov.fill(0); tapeHitStep.fill(0); panelN = 0; tapeN = 0; tapeHitN = 0; scanN = 0; dust0 = 0; dustNow = 0; tapeOn = false; tapeAnim = 0;
+  const P = PANEL, r = S.Do / 2;
+  for (let k = 0; k < NPX; k++) {
+    const [x, y] = pxW(k);
+    if (x < P.x0 || x > P.x1 || y < P.y0 || y > P.y1) continue;
+    panel[k] = 1; panelN++;
+    const pd = minPartDist(x, y);
+    if (pd <= 0) part[k] = 1;
+    if (pd <= 3) { maskZ[k] = 1; tapeN++; }           // masking tape overlaps the part by 3 mm
+    let ra = 0, ri = -1; LAY.rust.forEach((c, i) => { const v = rustAt(c, x, y); if (v > ra) { ra = v; ri = i; } }); rustA[k] = ra;
+    let t = 0;
+    const onBead = LAY.seams.some(s => distSeg(x, y, s.a, s.b) <= 4), onDot = LAY.dots.some(([dx, dy]) => Math.hypot(x - dx, y - dy) <= 3.2);
+    if ((onBead || onDot) && pd > S.G) { t |= 2; const si = LAY.seams.findIndex(s => distSeg(x, y, s.a, s.b) <= 4); OBB[k] = si >= 0 ? si : LAY.seams.length + LAY.dots.findIndex(([dx, dy]) => Math.hypot(x - dx, y - dy) <= 3.2); }   // 1: bead + spatter
+    if (ra > 0.35 && pd > S.G) { t |= 4; OBR[k] = ri; }                                  // 2: rust
+    if (pd > S.G + 3) t |= 8 | 128;                                                      // 3 blasting, 7 primer: everything but the masking band
+    const edge = Math.min(x - P.x0, P.x1 - x, y - P.y0, P.y1 - y);
+    if (pd > S.G + 3 && (edge <= 8 || LAY.seams.some(s => distSeg(x, y, s.a, s.b) <= 10) || pd <= S.G + 13)) t |= 64;   // 6: stripe bands
+    TG[k] = t; for (let s = 1; s < 8; s++) if (t & (1 << s)) nTG[s]++;
+  }
+  makeTextures(); compose(0, 0, GW - 1, GH - 1);
+  ST.step = 0; ST.done = new Array(8).fill(false); ST.dev = [[], [], [], [], [], [], [], []]; ST.log = []; ST.last = null; ST.t0 = performance.now(); ST.insp = null;
+  plans = []; for (let s = 0; s < 8; s++) plans.push(makePlan(s));
+  // surface the Ø50 tool cannot reach from any allowed centre (narrow gaps between a masked part and the panel edge) = manual touch-up
+  manual = new Uint8Array(NPX); const reach = new Uint8Array(NPX), ro = S.Do / 2 * GP;
+  for (const P of plans[3].segs) for (const [x, y] of P) { const [sx, sy] = W2S(x, y), cx = sx * GP, cy = sy * GP;
+    for (let py = Math.max(0, Math.floor(cy - ro)); py <= Math.min(GH - 1, Math.ceil(cy + ro)); py++) for (let px = Math.max(0, Math.floor(cx - ro)); px <= Math.min(GW - 1, Math.ceil(cx + ro)); px++)
+      if ((px + 0.5 - cx) ** 2 + (py + 0.5 - cy) ** 2 <= ro * ro) reach[py * GW + px] = 1; }
+  for (let k = 0; k < NPX; k++) if ((TG[k] & 8) && !reach[k]) { manual[k] = 1; TG[k] &= ~(8 | 64 | 128 | 2 | 4); OBB[k] = OBR[k] = -1; }
+  buildObjects();
+  nTG.fill(0); for (let k = 0; k < NPX; k++) for (let s2 = 1; s2 < 8; s2++) if (TG[k] & (1 << s2)) nTG[s2]++;
+  dirty = true; hudT = 0; hud();
+}
+
+// ================= detected objects (what the vision step reports), with how much of each is already treated =================
+const conf = i => 0.86 + 0.12 * (Math.abs(Math.sin(i * 12.9898 + (LAY.seed || 0) * 78.233) * 43758.5453) % 1);
+function buildObjects() {
+  const nS = LAY.seams.length, nD = LAY.dots.length, r = S.Do / 2;
+  OBJ = [];
+  LAY.parts.forEach((p, i) => { const z = partSize(p) + 3; OBJ.push({ kind: 'part', cls: p.type === 'flange' ? '플랜지' : '점검구 커넥터', en: p.type === 'flange' ? 'flange' : 'connector', step: 0, box: [p.x - z, p.y - z, p.x + z, p.y + z], conf: conf(i), tot: 0, done: 0 }); });
+  LAY.seams.forEach((sm, i) => OBJ.push({ kind: 'bead', cls: '용접 비드', en: 'weld_bead', step: 1, box: [Math.min(sm.a[0], sm.b[0]) - 6, Math.min(sm.a[1], sm.b[1]) - 6, Math.max(sm.a[0], sm.b[0]) + 6, Math.max(sm.a[1], sm.b[1]) + 6], len: Math.hypot(sm.b[0] - sm.a[0], sm.b[1] - sm.a[1]), conf: conf(10 + i), tot: 0, done: 0 }));
+  LAY.dots.forEach(([dx, dy], i) => OBJ.push({ kind: 'spatter', cls: '스패터', en: 'spatter', step: 1, box: [dx - 7, dy - 7, dx + 7, dy + 7], conf: conf(20 + i), tot: 0, done: 0 }));
+  LAY.rust.forEach((c, i) => { const e = c.R * 1.25; OBJ.push({ kind: 'rust', cls: '녹', en: 'rust', step: 2, box: [c.x - e, c.y - e, c.x + e, c.y + e], conf: conf(40 + i), tot: 0, done: 0, area: 0 }); });
+  const base = LAY.parts.length, rb = base + nS + nD;
+  for (let k = 0; k < NPX; k++) { if (OBB[k] >= 0) OBJ[base + OBB[k]].tot++; if (OBR[k] >= 0) OBJ[rb + OBR[k]].tot++; }
+  for (const o of OBJ) if (o.kind === 'rust') o.area = o.tot / GP / GP;
+  objT = 0; objC = null;
+}
+function objects() {     // one pass over the grid, at most every 200 ms
+  const now = performance.now(); if (objC && now - objT < 200) return objC; objT = now;
+  const nS = LAY.seams.length, nD = LAY.dots.length, base = LAY.parts.length, rb = base + nS + nD;
+  for (const o of OBJ) o.done = 0;
+  for (let k = 0; k < NPX; k++) { const f = FL[k]; if (OBB[k] >= 0 && (f & B.ground)) OBJ[base + OBB[k]].done++; if (OBR[k] >= 0 && (f & (B.derust | B.blast))) OBJ[rb + OBR[k]].done++; }
+  objC = OBJ.map(o => Object.assign({}, o, { pct: o.kind === 'part' ? (tapeOn ? 100 : 0) : (o.tot ? o.done / o.tot * 100 : 100) }));
+  return objC;
+}
+
+// ================= textures (procedural unless the user loads an image) =================
+function noiseFill(x, w, h, base, amp, rnd) {
+  const im = x.getImageData(0, 0, w, h), d = im.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (rnd() - 0.5) * amp; d[i] = Math.max(0, Math.min(255, d[i] + n)); d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n)); d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n)); }
+  x.putImageData(im, 0, 0);
+}
+function texCanvas(key, draw) {
+  const c = mkCv(GW, GH), x = c.getContext('2d');
+  if (USERIMG[key]) { const im = USERIMG[key], sc = Math.max(GW / im.width, GH / im.height); x.drawImage(im, (GW - im.width * sc) / 2, (GH - im.height * sc) / 2, im.width * sc, im.height * sc); }
+  else draw(x, rng0(key.length * 977 + key.charCodeAt(0)));
+  return x.getImageData(0, 0, GW, GH).data;
+}
+const blobs = (x, n, rnd, cols, rmin, rmax, a0, a1) => { for (let i = 0; i < n; i++) { const cx = rnd() * GW, cy = rnd() * GH, r = rmin + rnd() * (rmax - rmin), g = x.createRadialGradient(cx, cy, 0, cx, cy, r), c = cols[Math.floor(rnd() * cols.length)];
+  g.addColorStop(0, `rgba(${c},${a0 + rnd() * (a1 - a0)})`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(cx - r, cy - r, 2 * r, 2 * r); } };
+function makeTextures() {
+  TEX.steel = texCanvas('steel', (x, rnd) => { x.fillStyle = '#7b838a'; x.fillRect(0, 0, GW, GH);
+    blobs(x, 420, rnd, ['52,62,72', '150,158,164', '70,78,86'], 15, 70, 0.10, 0.28);
+    for (let i = 0; i < 500; i++) { x.globalAlpha = 0.04 + rnd() * 0.05; x.fillStyle = rnd() < 0.5 ? '#aeb5ba' : '#59616a'; x.fillRect(0, rnd() * GH, GW, 1 + rnd() * 2); }
+    x.globalAlpha = 1; noiseFill(x, GW, GH, 0, 16, rnd); });
+  TEX.rust = texCanvas('rust', (x, rnd) => { x.fillStyle = '#8f4c22'; x.fillRect(0, 0, GW, GH);
+    blobs(x, 900, rnd, ['166,92,38', '110,55,22', '70,36,18', '190,118,58'], 4, 26, 0.3, 0.7);
+    for (let i = 0; i < 2500; i++) { x.fillStyle = `rgba(${40 + rnd() * 30 | 0},${20 + rnd() * 14 | 0},10,${0.5 + rnd() * 0.5})`; x.beginPath(); x.arc(rnd() * GW, rnd() * GH, 0.6 + rnd() * 2, 0, 7); x.fill(); }
+    noiseFill(x, GW, GH, 0, 30, rnd); });
+  TEX.ground = texCanvas('ground', (x, rnd) => { x.fillStyle = '#b4bbc1'; x.fillRect(0, 0, GW, GH); x.lineWidth = 1;
+    for (let i = 0; i < 4200; i++) { const cx = rnd() * GW, cy = rnd() * GH, r = 8 + rnd() * 30, a0 = rnd() * 6.3; x.globalAlpha = 0.10 + rnd() * 0.2; x.strokeStyle = rnd() < 0.55 ? '#eef2f4' : '#7f888f'; x.beginPath(); x.arc(cx, cy, r, a0, a0 + 0.5 + rnd() * 1.2); x.stroke(); }
+    x.globalAlpha = 1; noiseFill(x, GW, GH, 0, 10, rnd); });
+  TEX.derust = texCanvas('derust', (x, rnd) => { x.fillStyle = '#9097a0'; x.fillRect(0, 0, GW, GH);
+    blobs(x, 160, rnd, ['120,86,60', '96,102,110'], 10, 40, 0.06, 0.18);
+    for (let i = 0; i < 9000; i++) { const cx = rnd() * GW, cy = rnd() * GH, a = rnd() * 6.3, l = 3 + rnd() * 10; x.globalAlpha = 0.15 + rnd() * 0.25; x.strokeStyle = rnd() < 0.5 ? '#d3d8dc' : '#5d646b'; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * l, cy + Math.sin(a) * l); x.stroke(); }
+    x.globalAlpha = 1; noiseFill(x, GW, GH, 0, 12, rnd); });
+  TEX.blast = texCanvas('blast', (x, rnd) => { x.fillStyle = '#a3a7aa'; x.fillRect(0, 0, GW, GH); blobs(x, 120, rnd, ['140,144,147', '178,182,184'], 20, 60, 0.1, 0.25); noiseFill(x, GW, GH, 0, 54, rnd); });
+  TEX.dust = texCanvas('dust', (x, rnd) => { x.fillStyle = '#bdb3a0'; x.fillRect(0, 0, GW, GH); blobs(x, 300, rnd, ['205,196,178', '160,150,134'], 6, 30, 0.2, 0.5); noiseFill(x, GW, GH, 0, 40, rnd); });
+  TEX.stripe = texCanvas('stripe', (x, rnd) => { x.fillStyle = '#6f7880'; x.fillRect(0, 0, GW, GH);
+    for (let i = 0; i < 1600; i++) { const y = rnd() * GH, x0 = rnd() * GW; x.globalAlpha = 0.08 + rnd() * 0.12; x.fillStyle = rnd() < 0.5 ? '#8a939a' : '#59626a'; x.fillRect(x0, y, 20 + rnd() * 80, 1 + rnd() * 2); }
+    x.globalAlpha = 1; noiseFill(x, GW, GH, 0, 8, rnd); });
+  TEX.primer = texCanvas('primer', (x, rnd) => { x.fillStyle = '#9b4a35'; x.fillRect(0, 0, GW, GH); blobs(x, 200, rnd, ['170,86,64', '130,62,46'], 20, 80, 0.06, 0.16);
+    for (let i = 0; i < 900; i++) { x.globalAlpha = 0.04 + rnd() * 0.06; x.fillStyle = rnd() < 0.5 ? '#b25c45' : '#7f3a2a'; x.fillRect(rnd() * GW, rnd() * GH, 30 + rnd() * 90, 1 + rnd() * 2); }
+    x.globalAlpha = 1; noiseFill(x, GW, GH, 0, 6, rnd); });
+  TEX.tape = texCanvas('tape', (x, rnd) => { x.fillStyle = '#3d8fe0'; x.fillRect(0, 0, GW, GH); for (let i = 0; i < 1500; i++) { x.globalAlpha = 0.05 + rnd() * 0.06; x.fillStyle = rnd() < 0.5 ? '#6aaaf0' : '#2a6fb8'; x.fillRect(rnd() * GW, rnd() * GH, 2 + rnd() * 6, 1); } x.globalAlpha = 1; noiseFill(x, GW, GH, 0, 10, rnd); });
+  // base = white screen + steel panel with rust, weld beads with heat tint, spatter and the precision parts
+  const c = mkCv(GW, GH), x = c.getContext('2d'), im = x.createImageData(GW, GH), d = im.data;
+  for (let k = 0; k < NPX; k++) { const o = k * 4;
+    if (!panel[k]) { d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = 255; continue; }
+    const a = rustA[k], s = TEX.steel, ru = TEX.rust;
+    for (let j = 0; j < 3; j++) d[o + j] = s[o + j] * (1 - a) + ru[o + j] * a; d[o + 3] = 255; }
+  x.putImageData(im, 0, 0);
+  x.save(); x.beginPath(); { const [a0, b0] = W2S(PANEL.x0, PANEL.y0); x.rect(a0 * GP, b0 * GP, (PANEL.x1 - PANEL.x0) * GP, (PANEL.y1 - PANEL.y0) * GP); } x.clip();
+  const rnd = rng0(LAY.seed * 31 + 7), at = (bx, by) => W2S(bx, by).map(v => v * GP);
+  for (const sm of LAY.seams) {
+    const L = Math.hypot(sm.b[0] - sm.a[0], sm.b[1] - sm.a[1]), ux = (sm.b[0] - sm.a[0]) / L, uy = (sm.b[1] - sm.a[1]) / L, n = Math.round(L / 1.3);
+    for (const [off, col, w] of [[7, '106,128,170', 4], [11, '182,160,98', 3]]) for (const sg of [-1, 1]) {      // heat tint bands
+      x.strokeStyle = `rgba(${col},0.28)`; x.lineWidth = w * GP; x.beginPath(); const [p0x, p0y] = at(sm.a[0] - uy * off * sg, sm.a[1] + ux * off * sg), [p1x, p1y] = at(sm.b[0] - uy * off * sg, sm.b[1] + ux * off * sg); x.moveTo(p0x, p0y); x.lineTo(p1x, p1y); x.stroke(); }
+    if (USERIMG.weld) { const im = USERIMG.weld, [px0, py0] = at(...sm.a), tl = 10 * im.width / im.height;   // strip tiled along the seam at its own scale (10 mm tall), never stretched
+      x.save(); x.translate(px0, py0); x.rotate(Math.atan2(uy, ux));
+      for (let u = 0; u < L - 0.01; u += tl) { const w = Math.min(tl, L - u); x.drawImage(im, 0, 0, im.width * w / tl, im.height, u * GP, -5 * GP, w * GP, 10 * GP); }
+      x.restore(); }
+    else for (let k = 0; k <= n; k++) { const [px, py] = at(sm.a[0] + ux * L * k / n, sm.a[1] + uy * L * k / n);
+      x.fillStyle = k % 2 ? '#5f574e' : '#857b70'; x.beginPath(); x.ellipse(px, py, 4 * GP, 3.4 * GP, Math.atan2(uy, ux), 0, 7); x.fill();
+      x.strokeStyle = 'rgba(210,205,196,0.45)'; x.lineWidth = 1; x.beginPath(); x.ellipse(px, py, 3.2 * GP, 2.6 * GP, Math.atan2(uy, ux), -1.2, 1.2); x.stroke(); }
+  }
+  for (const [dx, dy] of LAY.dots) for (let i = 0; i < 9; i++) { const [px, py] = at(dx + (rnd() - 0.5) * 6, dy + (rnd() - 0.5) * 6), rr = (0.6 + rnd() * 1.6) * GP;
+    x.fillStyle = '#2f2820'; x.beginPath(); x.arc(px, py, rr, 0, 7); x.fill(); x.fillStyle = 'rgba(200,196,188,0.6)'; x.beginPath(); x.arc(px - rr * 0.3, py - rr * 0.3, rr * 0.35, 0, 7); x.fill(); }
+  for (const p of LAY.parts) {
+    const [cx, cy] = at(p.x, p.y);
+    if (p.type === 'flange' && USERIMG.flange) { const R = p.r * GP; x.drawImage(USERIMG.flange, cx - R, cy - R, 2 * R, 2 * R); }
+    else if (p.type === 'port' && USERIMG.port) { const w = p.w * GP, h = p.h * GP; x.drawImage(USERIMG.port, cx - w / 2, cy - h / 2, w, h); }
+    else if (p.type === 'flange') { const R = p.r * GP, g = x.createRadialGradient(cx - R * 0.3, cy - R * 0.3, R * 0.1, cx, cy, R);
+      g.addColorStop(0, '#d5d9dc'); g.addColorStop(1, '#868e95'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill();
+      x.strokeStyle = 'rgba(40,44,48,.5)'; x.lineWidth = 1; for (let rr = 0.55; rr < 1; rr += 0.08) { x.beginPath(); x.arc(cx, cy, R * rr, 0, 7); x.stroke(); }
+      x.fillStyle = '#2b2f33'; x.beginPath(); x.arc(cx, cy, R * 0.42, 0, 7); x.fill();
+      for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283, bx = cx + Math.cos(a) * R * 0.73, by = cy + Math.sin(a) * R * 0.73, hr = R * 0.14; x.fillStyle = '#5b6168'; x.beginPath();
+        for (let j = 0; j < 6; j++) { const b = j / 6 * 6.283 + 0.3; j ? x.lineTo(bx + Math.cos(b) * hr, by + Math.sin(b) * hr) : x.moveTo(bx + Math.cos(b) * hr, by + Math.sin(b) * hr); } x.closePath(); x.fill(); }
+    } else { const w = p.w * GP, h = p.h * GP; x.fillStyle = '#a9afb4'; x.fillRect(cx - w / 2, cy - h / 2, w, h); x.strokeStyle = '#4b5056'; x.lineWidth = 1.5; x.strokeRect(cx - w / 2, cy - h / 2, w, h);
+      x.fillStyle = '#30353a'; for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { x.beginPath(); x.arc(cx + sx * (w / 2 - 2.5 * GP), cy + sy * (h / 2 - 2.5 * GP), 1.2 * GP, 0, 7); x.fill(); }
+      x.fillStyle = '#1f2327'; x.beginPath(); x.arc(cx, cy, Math.min(w, h) * 0.28, 0, 7); x.fill(); x.fillStyle = '#d4a017'; x.beginPath(); x.arc(cx, cy, Math.min(w, h) * 0.1, 0, 7); x.fill(); }
+  }
+  x.restore();
+  TEX.base = x.getImageData(0, 0, GW, GH).data;
+  comp = new ImageData(GW, GH); compCv = mkCv(GW, GH); compX = compCv.getContext('2d');
+  ovl = new ImageData(GW, GH); ovlCv = mkCv(GW, GH); ovlX = ovlCv.getContext('2d');
+  screenCv = mkCv(GW, GH); screenX = screenCv.getContext('2d');
+}
+// final colour of one grid pixel from the layer stack: tape > primer > stripe > blasted (+dust) > wire-brushed > ground > base
+function compose(x0, y0, x1, y1) {
+  const d = comp.data;
+  for (let py = Math.max(0, y0); py <= Math.min(GH - 1, y1); py++) for (let px = Math.max(0, x0); px <= Math.min(GW - 1, x1); px++) {
+    const k = py * GW + px, o = k * 4, f = FL[k]; let src = TEX.base, a2 = 0, src2 = null, dark = 1;
+    if (panel[k]) {
+      if (maskZ[k] && tapeOn && tapeAnim > 0.5) { src = TEX.tape; if (f & B.hit) { src2 = null; dark = 0.75; } }
+      else if (maskZ[k] && !(f & B.hit)) src = TEX.base;                          // a part under intact tape stays as it was
+      else if (f & B.primer) { src = TEX.primer; if (f & B.stripe) dark = 0.86; }
+      else if (f & B.stripe) src = TEX.stripe;
+      else if (f & B.blast) { src = TEX.blast; if (f & B.dust) { src2 = TEX.dust; a2 = 0.72; } }
+      else if (f & B.derust) src = TEX.derust;
+      else if (f & B.ground) src = TEX.ground;
+    }
+    if (src2) { for (let j = 0; j < 3; j++) d[o + j] = (src[o + j] * (1 - a2) + src2[o + j] * a2) * dark; }
+    else { d[o] = src[o] * dark; d[o + 1] = src[o + 1] * dark; d[o + 2] = src[o + 2] * dark; }
+    if (dark < 1 && maskZ[k] && tapeOn) { d[o] = Math.min(255, d[o] + 90); }    // torn tape shows red
+    d[o + 3] = 255;
+  }
+  compX.putImageData(comp, 0, 0, Math.max(0, x0), Math.max(0, y0), Math.min(GW - 1, x1) - Math.max(0, x0) + 1, Math.min(GH - 1, y1) - Math.max(0, y0) + 1);
+  scrDirty = true;
+}
+
+// ================= planned eraser-centre paths (work mm) =================
+let plans = [];
+const lineP = (x0, y0, x1, y1, s = 2) => { const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / s)), P = []; for (let k = 0; k <= n; k++) P.push([x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n]); return P; };
+const clearOK = (x, y) => minPartDist(x, y) >= S.Do / 2 + S.G;      // eraser edge stays g away from every part
+function splitOK(P) { const out = []; let cur = []; for (const p of P) { if (clearOK(p[0], p[1])) cur.push(p); else if (cur.length) { if (cur.length > 2) out.push(cur); cur = []; } } if (cur.length > 2) out.push(cur); return out; }
+function raster(x0, x1, y0, y1, step) {                       // serpentine along x, split where the eraser would touch the masking
+  const ys = []; const n = Math.max(1, Math.ceil((y1 - y0) / step)); for (let i = 0; i <= n; i++) ys.push(y0 + (y1 - y0) * i / n);
+  let segs = [], cur = [];
+  ys.forEach((y, i) => { const line = i % 2 ? lineP(x1, y, x0, y) : lineP(x0, y, x1, y);
+    for (const p of line) { if (clearOK(p[0], p[1])) cur.push(p); else if (cur.length) { segs.push(cur); cur = []; } }
+    if (i < ys.length - 1 && cur.length) { const nx = i % 2 ? x0 : x1, link = lineP(nx, y, nx, ys[i + 1]); if (link.every(p => clearOK(p[0], p[1]))) cur.push(...link.slice(1, -1)); else { segs.push(cur); cur = []; } } });
+  if (cur.length) segs.push(cur);
+  return segs.filter(s => s.length > 2);
+}
+function ringPath(p, off) {
+  const P = [];
+  if (p.type === 'flange') { const R = p.r + off, n = Math.ceil(2 * Math.PI * R / 2); for (let k = 0; k <= n; k++) { const a = k / n * 2 * Math.PI; P.push([p.x + R * Math.cos(a), p.y + R * Math.sin(a)]); } }
+  else { const w = p.w / 2, h = p.h / 2, n = 12; const corners = [[w, h], [-w, h], [-w, -h], [w, -h]];
+    for (let c = 0; c < 4; c++) { const [cx, cy] = corners[c], a0 = c * Math.PI / 2; for (let k = 0; k <= n; k++) { const a = a0 + k / n * Math.PI / 2; P.push([p.x + cx + off * Math.cos(a), p.y + cy + off * Math.sin(a)]); } }
+    P.push(P[0]); }
+  return P;
+}
+function makePlan(s) {
+  const r = S.Do / 2, P = PANEL, out = { segs: [], hover: false };
+  const X0 = P.x0 + r - 10, X1 = P.x1 - r + 10, Y0 = P.y0 + r - 10, Y1 = P.y1 - r + 10;
+  if (s === 1) { for (const sm of LAY.seams) { const L = lineP(sm.a[0], sm.a[1], sm.b[0], sm.b[1]); out.segs.push(...splitOK(L.concat(L.slice().reverse().slice(1)))); }
+    for (const [dx, dy] of LAY.dots) { const Q = []; for (let k = 0; k <= 48; k++) { const a = k / 24 * 2 * Math.PI; Q.push([dx + 10 * Math.cos(a), dy + 10 * Math.sin(a)]); } out.segs.push(...splitOK(Q)); } }
+  else if (s === 2) for (const c of LAY.rust) { const e = c.R * 1.3 + 4; out.segs.push(...raster(Math.max(X0, c.x - e + r - 8), Math.min(X1, c.x + e - r + 8), Math.max(Y0, c.y - e + r - 8), Math.min(Y1, c.y + e - r + 8), 28)); }
+  else if (s === 3 || s === 7) { out.segs = raster(X0, X1, Y0, Y1, 32); for (const p of LAY.parts) out.segs.push(...splitOK(ringPath(p, r + S.G + 1))); }   // + one lap round each masked part
+  else if (s === 4) out.segs = raster(X0, X1, Y0 + 8, Y1 - 8, 30);
+  else if (s === 5) { for (let i = 0, n = 4; i <= n; i++) { const y = Y0 + (Y1 - Y0) * i / n; out.segs.push(i % 2 ? lineP(X1, y, X0, y) : lineP(X0, y, X1, y)); } out.hover = true; }   // hovering: may pass over the masking
+  else if (s === 6) {
+    const I = 17, bx0 = P.x0 + I, bx1 = P.x1 - I, by0 = P.y0 + I, by1 = P.y1 - I;
+    out.segs.push(...splitOK([...lineP(bx0, by0, bx1, by0), ...lineP(bx1, by0, bx1, by1).slice(1), ...lineP(bx1, by1, bx0, by1).slice(1), ...lineP(bx0, by1, bx0, by0).slice(1)]));
+    for (const sm of LAY.seams) out.segs.push(...splitOK(lineP(sm.a[0], sm.a[1], sm.b[0], sm.b[1])));
+    for (const p of LAY.parts) out.segs.push(...splitOK(ringPath(p, r + S.G + 1)));
+  }
+  const inside = ([x, y]) => x >= X0 - 0.01 && x <= X1 + 0.01 && y >= Y0 - 0.01 && y <= Y1 + 0.01, cut = [];
+  for (const seg of out.segs) { let cur = []; for (const p of seg) { if (inside(p)) cur.push(p); else { if (cur.length > 2) cut.push(cur); cur = []; } } if (cur.length > 2) cut.push(cur); }   // never bridge a removed stretch
+  out.segs = cut; return out;
+}
+function nearestPlan(bx, by) { let best = Infinity; for (const P of plans[ST.step].segs) for (let k = 1; k < P.length; k++) best = Math.min(best, distSeg(bx, by, P[k - 1], P[k])); return best; }
+
+// ================= pen → eraser footprint → layer effects =================
+const ST = { step: 0, pen: 'out', p: 0, tx: 0, ty: 0, at: null, nib: null, done: [], dev: [], log: [], last: null, t0: 0, type: '', insp: null };
+function penToCentre(sx, sy) {   // H5: pen 37 mm beside the eraser at (base pan − 90°), so the centre follows from the pen point alone
+  if (!S.Auto) return [sx, sy];
+  const [nb, ny] = S2W(sx, sy); let eb = nb, ey = ny;
+  for (let k = 0; k < 6; k++) { const a = Math.atan2(eb - S.AX, ey - S.AY) + S.PA * Math.PI / 180; ey = ny - S.PR * Math.cos(a); eb = nb - S.PR * Math.sin(a); }
+  return W2S(eb, ey);
+}
+function stamp(sx, sy, hover) {
+  const ro = S.Do / 2 * GP, cx = sx * GP, cy = sy * GP, ro2 = ro * ro, s = ST.step;
+  const X0 = Math.max(0, Math.floor(cx - ro)), X1 = Math.min(GW - 1, Math.ceil(cx + ro)), Y0 = Math.max(0, Math.floor(cy - ro)), Y1 = Math.min(GH - 1, Math.ceil(cy + ro));
+  let ch = false;
+  for (let py = Y0; py <= Y1; py++) for (let px = X0; px <= X1; px++) {
+    if ((px + 0.5 - cx) ** 2 + (py + 0.5 - cy) ** 2 > ro2) continue;
+    const k = py * GW + px; if (!panel[k]) continue;
+    const f = FL[k];
+    if (hover) { if (s === 5 && !(f & B.scan)) { FL[k] |= B.scan; if (TG[k] & 8) scanN++; ch = true; } continue; }
+    if (maskZ[k] && tapeOn) { if (!(f & B.hit)) { FL[k] |= B.hit; tapeHitN++; tapeHitStep[s]++; ch = true; } }
+    let add = 0, rem = 0;
+    if (s === 1) add = B.ground; else if (s === 2) add = B.derust; else if (s === 3) add = B.blast | B.dust; else if (s === 4) rem = B.dust; else if (s === 6) add = B.stripe; else if (s === 7) add = B.primer;
+    if (add && (FL[k] & add) !== add) { const was = FL[k]; FL[k] |= add; ch = true;
+      if (s === 3 && !(was & B.dust)) dustNow++;
+      if (TG[k] & (1 << s) && !(was & (s === 3 ? B.blast : add))) nCov[s]++; }
+    if (rem && (FL[k] & rem)) { FL[k] &= ~rem; dustNow--; nCov[4]++; ch = true; }
+  }
+  if (ch) compose(X0, Y0, X1, Y1);
+  return ch;
+}
+function coverage(s) {
+  if (s === 4) return dust0 ? Math.min(100, nCov[4] / dust0 * 100) : 0;
+  if (s === 5) return nTG[3] ? scanN / nTG[3] * 100 : 0;      // scanned share of the surface to be prepared
+  return nTG[s] ? nCov[s] / nTG[s] * 100 : 0;
+}
+function inspect() {   // residual defects after steps 1–4 (mm²)
+  let bead = 0, rust = 0, unbl = 0, dust = 0;
+  for (let k = 0; k < NPX; k++) { if (!panel[k]) continue; const t = TG[k], f = FL[k];
+    if (t & 2 && !(f & B.ground)) bead++; if (t & 4 && !(f & (B.derust | B.blast))) rust++; if (t & 8 && !(f & B.blast)) unbl++; if (f & B.dust) dust++; }
+  const a = 1 / GP / GP, res = { bead: bead * a, rust: rust * a, unbl: unbl * a, dust: dust * a,
+    pBead: nTG[1] ? bead / nTG[1] * 100 : 0, pRust: nTG[2] ? rust / nTG[2] * 100 : 0, pUnbl: nTG[3] ? unbl / nTG[3] * 100 : 0, pDust: nTG[3] ? dust / nTG[3] * 100 : 0 };
+  res.ok = res.pBead < 2 && res.pRust < 5 && res.pUnbl < 5 && res.pDust < 5 && tapeHitN === 0; return res;
+}
+function drawInspection() {    // red = defect, shown only where the pen has scanned
+  const d = ovl.data; d.fill(0);
+  if (ST.step === 5 || ST.insp) for (let k = 0; k < NPX; k++) { if (!panel[k] || !(FL[k] & B.scan)) continue; const t = TG[k], f = FL[k], o = k * 4;
+    if (manual[k]) { const px = k % GW, py = (k / GW) | 0; if ((px + py) % 8 < 3) { d[o] = 240; d[o + 1] = 140; d[o + 2] = 20; d[o + 3] = 200; } continue; }   // manual touch-up (hatched orange)
+    const bad = (t & 2 && !(f & B.ground)) || (t & 4 && !(f & (B.derust | B.blast))) || (t & 8 && !(f & B.blast)) || (f & B.dust);
+    if (bad) { d[o] = 230; d[o + 1] = 30; d[o + 2] = 30; d[o + 3] = 150; } else { d[o] = 30; d[o + 1] = 180; d[o + 2] = 80; d[o + 3] = 40; } }
+  ovlX.putImageData(ovl, 0, 0); scrDirty = true;
+}
+function checkDone() {
+  const s = ST.step; if (s === 0) return;
+  const c = coverage(s), ok = c >= STEPS[s].pass && (s !== 3 && s !== 7 || tapeHitStep[s] === 0);
+  if (s === 5) { if (c >= STEPS[5].pass && !ST.done[5]) { ST.insp = inspect(); ST.done[5] = true; } return; }
+  if (ok && !ST.done[s]) { ST.done[s] = true; if (s === 7) setTimeout(() => removeTape(), 1500); }
+}
+function contactAt(sx, sy, p, tiltX, tiltY) {
+  const [cx, cy] = penToCentre(sx, sy), [bx, by] = S2W(cx, cy), now = performance.now() - ST.t0, on = p >= S.Th;
+  ST.log.push([now.toFixed(1), ST.step, bx.toFixed(2), by.toFixed(2), p.toFixed(4), tiltX | 0, tiltY | 0, on ? 1 : 0]);
+  const hover = !on;
+  if (on || (ST.step === 5 && p >= 0)) {
+    if (ST.last && ST.last[2] === on) { const [lx, ly] = ST.last, n = Math.max(1, Math.ceil(Math.hypot(cx - lx, cy - ly) / 0.8)); for (let k = 1; k <= n; k++) stamp(lx + (cx - lx) * k / n, ly + (cy - ly) * k / n, hover); }
+    else stamp(cx, cy, hover);
+    ST.last = [cx, cy, on];
+    if (on) { const dv = nearestPlan(bx, by); if (dv < S.Do) ST.dev[ST.step].push(dv); }
+    if (ST.step === 5) drawInspection();
+    checkDone();
+  } else ST.last = null;
+  ST.at = [cx, cy]; ST.nib = [sx, sy]; dirty = true;
+}
+function penOut() { ST.pen = 'out'; ST.last = null; dirty = true; }
+function applyMask() { tapeOn = true; ST.done[0] = true; const t0 = performance.now(); (function an() { tapeAnim = Math.min(1, (performance.now() - t0) / 900); compose(0, 0, GW - 1, GH - 1); dirty = true; if (tapeAnim < 1) requestAnimationFrame(an); })(); }
+function removeTape() { tapeOn = false; tapeAnim = 0; compose(0, 0, GW - 1, GH - 1); dirty = true; hudT = 0; }
+function setStep(s) {
+  s = Math.max(0, Math.min(7, s)); ST.step = s; ST.last = null;
+  if (s === 4 && !dust0) { dust0 = dustNow; nCov[4] = 0; }
+  if (s >= 1 && !tapeOn && !ST.done[7]) applyMask();      // masking always goes on before the first tool touches the plate
+  drawInspection(); dirty = true; hudT = 0;
+}
+
+// ================= drawing =================
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+let dirty = true, scrDirty = true, showGuide = false, showPlan = false, showHud = true, scrVer = 0;
+const kpx = () => cv.width / S.SW;
+function resize() { const dpr = window.devicePixelRatio || 1; cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr); placeHud(); dirty = true; }
+function setView() { const k = kpx(); if (S.Rot) ctx.setTransform(-k, 0, 0, -k, cv.width, cv.height); else ctx.setTransform(k, 0, 0, k, 0, 0); }
+function drawAruco(c, k) {
+  const cell = ARUCO_MM / 6;
+  ARUCO_POS.forEach(([mx, my], id) => { const [sx, sy] = W2S(mx, my);
+    c.fillStyle = '#fff'; c.fillRect(sx - cell, sy - cell, ARUCO_MM + 2 * cell, ARUCO_MM + 2 * cell); c.fillStyle = '#000';
+    for (let r = 0; r < 6; r++) for (let q = 0; q < 6; q++) if (ARUCO[id][r * 6 + q] === '1') {
+      const x0 = Math.round((sx + q * cell) * k) / k, y0 = Math.round((sy + r * cell) * k) / k, x1 = Math.round((sx + (q + 1) * cell) * k) / k, y1 = Math.round((sy + (r + 1) * cell) * k) / k;
+      c.fillRect(x0, y0, x1 - x0 + 0.02, y1 - y0 + 0.02); } });
+}
+function updateScreen() {          // the picture the tablet shows (also the robot simulator's texture), 2 px per mm
+  if (!scrDirty) return; scrDirty = false;
+  screenX.setTransform(1, 0, 0, 1, 0, 0); screenX.drawImage(compCv, 0, 0);
+  if (ST.step === 5 || ST.insp && ST.step === 5) screenX.drawImage(ovlCv, 0, 0);
+  screenX.setTransform(GP, 0, 0, GP, 0, 0); drawAruco(screenX, GP); scrVer++;
+}
+function draw() {
+  requestAnimationFrame(draw);
+  if (!dirty && !scrDirty) return; dirty = false;
+  updateScreen();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  setView(); const k = kpx();
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(screenCv, 0, 0, GW / GP, GH / GP);
+  if (showGuide) drawGuides();
+  if (showPlan) { ctx.lineWidth = 0.6; ctx.setLineDash([3, 2]); ctx.strokeStyle = plans[ST.step].hover ? '#7c3aed' : '#2563eb';
+    for (const P of plans[ST.step].segs) { ctx.beginPath(); P.forEach(([x, y], j) => { const [a, b] = W2S(x, y); j ? ctx.lineTo(a, b) : ctx.moveTo(a, b); }); ctx.stroke(); } ctx.setLineDash([]); }
+  drawAruco(ctx, k); drawToolBtns(ctx);
+  if (ST.at && ST.pen !== 'out') {
+    const [x, y] = ST.at, on = ST.pen === 'down';
+    ctx.lineWidth = on ? 1 : 0.6; ctx.setLineDash(on ? [] : [2, 2]); ctx.strokeStyle = on ? '#2563eb' : '#57534e';
+    ctx.beginPath(); ctx.arc(x, y, S.Do / 2, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x + 3, y); ctx.moveTo(x, y - 3); ctx.lineTo(x, y + 3); ctx.stroke();
+    if (ST.nib && Math.hypot(ST.nib[0] - x, ST.nib[1] - y) > 0.5) { ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(ST.nib[0], ST.nib[1], 1.6, 0, 7); ctx.fill(); ctx.lineWidth = 0.4; ctx.beginPath(); ctx.moveTo(ST.nib[0], ST.nib[1]); ctx.lineTo(x, y); ctx.stroke(); }
+  }
+  if (showHud) hud();
+}
+function drawGuides() {     // outlines to trace with markers on the film, if wanted
+  ctx.lineWidth = 0.6; ctx.strokeStyle = '#1c1917'; const [a0, b0] = W2S(PANEL.x0, PANEL.y0); ctx.strokeRect(a0, b0, PANEL.x1 - PANEL.x0, PANEL.y1 - PANEL.y0);
+  ctx.strokeStyle = '#9a3412'; ctx.lineWidth = 2; for (const s of LAY.seams) { const [p, q] = W2S(...s.a), [u, v] = W2S(...s.b); ctx.beginPath(); ctx.moveTo(p, q); ctx.lineTo(u, v); ctx.stroke(); }
+  ctx.lineWidth = 0.8; ctx.strokeStyle = '#b45309'; for (const c of LAY.rust) { const [x, y] = W2S(c.x, c.y); ctx.beginPath(); ctx.arc(x, y, c.R, 0, 7); ctx.stroke(); }
+  ctx.strokeStyle = '#2563eb'; for (const p of LAY.parts) { const P = ringPath(p, 3); ctx.beginPath(); P.forEach(([x, y], j) => { const [a, b] = W2S(x, y); j ? ctx.lineTo(a, b) : ctx.moveTo(a, b); }); ctx.stroke(); }
+}
+
+// ================= HUD (strip above the steel panel, between the near ArUco markers) =================
+const hudEl = document.getElementById('hud');
+function placeHud() {
+  const css = innerWidth / S.SW; let x0 = 48, y0 = 2, w = 380, h = 62;
+  if (S.Rot) { x0 = S.SW - x0 - w; y0 = S.SH - y0 - h; }
+  Object.assign(hudEl.style, { left: x0 * css + 'px', top: y0 * css + 'px', width: w * css + 'px', height: h * css + 'px', display: showHud ? 'grid' : 'none', fontSize: Math.max(8, 2.9 * css) + 'px' });
+}
+const stat = a => { if (!a.length) return '–'; const m = a.reduce((s, v) => s + v, 0) / a.length; return `${m.toFixed(1)}/${Math.max(...a).toFixed(1)}`; };
+let hudT = 0;
+function hud() {
+  const now = performance.now(); if (now - hudT < 120) return; hudT = now;
+  const rows = STEPS.map((st, i) => { const c = i === 0 ? (tapeOn || ST.done[0] ? 100 : 0) : coverage(i);
+    let stt = ST.done[i] ? '<span class="ok">완료</span>' : i === ST.step ? '<span class="run">진행</span>' : '<span class="k">대기</span>';
+    if ((i === 3 || i === 7) && tapeHitStep[i]) stt = '<span class="bad">마스킹 침범</span>';
+    if (i === 5 && ST.insp) stt = ST.insp.ok ? '<span class="ok">합격</span>' : '<span class="bad">재작업</span>';
+    return `<tr class="st${i === ST.step ? ' cur' : ''}" data-s="${i}"><td>${i}. ${st.n}</td><td>${i === 0 ? (tapeOn ? '붙임' : ST.done[7] ? '제거' : '') : c.toFixed(1) + '%'}</td><td>${stt}</td><td class="k">${i ? stat(ST.dev[i]) : ''}</td></tr>`; }).join('');
+  document.getElementById('hudL').innerHTML = `<table><tr><td class="k">작업순서</td><td class="k">진행</td><td class="k">상태</td><td class="k">편차 mm</td></tr>${rows}</table>`;
+  const pen = { out: '범위 밖', hover: '떠 있음', down: '접촉' }[ST.pen], pos = ST.at ? S2W(...ST.at).map(v => v.toFixed(1)).join(', ') : '–';
+  const I = ST.insp, manA = manual ? manual.reduce((n, v) => n + v, 0) / GP / GP : 0, ins = I ? `비드 ${I.pBead.toFixed(1)}% · 녹 ${I.pRust.toFixed(1)}% · 미블라스트 ${I.pUnbl.toFixed(1)}% · 분진 ${I.pDust.toFixed(1)}% · 수작업 보수 ${manA.toFixed(0)} mm²(주황 빗금)` : (ST.step === 5 ? '펜을 띄운 채 훑으면 결과가 칠해져요 (빨강 = 결함)' : '5단계에서 표시');
+  document.getElementById('hudR').innerHTML = `<div><b>${ST.step}. ${STEPS[ST.step].n}</b> <span class="k">${STEPS[ST.step].s}</span></div>
+    <div>펜 <b>${pen}</b> · 필압 ${ST.p.toFixed(2)} · 중심 ${pos}</div>
+    <div>마스킹 ${tapeOn ? (tapeHitN ? `<span class="bad">침범 ${(tapeHitN / GP / GP).toFixed(0)} mm²</span>` : '<span class="ok">온전</span>') : ST.done[7] ? '제거됨' : '<span class="k">아직 안 붙임</span>'}</div>
+    <div class="k" style="white-space:normal">검사: ${ins}</div>
+    <div class="bar"><button data-k="prev">◀</button><button data-k="next">다음 단계 ▶</button>${ST.step === 0 && !tapeOn ? '<button data-k="mask">마스킹 붙이기</button>' : ''}
+    <button data-k="fixed" class="${layoutMode === 'fixed' ? 'on' : ''}">고정 배치</button><button data-k="rand" class="${layoutMode === 'random' ? 'on' : ''}">랜덤${layoutMode === 'random' ? ' #' + S.Seed : ''}</button>
+    <button data-k="p" class="${showPlan ? 'on' : ''}">P 경로</button><button data-k="g" class="${showGuide ? 'on' : ''}">G 가이드</button>
+    <button data-k="r">R 초기화</button><button data-k="e">E 기록</button><button data-k="f">F 전체</button><button data-k="s">S 설정</button><button data-k="h">H</button></div>`;
+}
+hudEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) return key(b.dataset.k); const tr = e.target.closest('tr.st'); if (tr) setStep(+tr.dataset.s); });
+
+// ================= input =================
+function toMM(e) { const r = cv.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * S.SW, y = (e.clientY - r.top) / r.width * S.SW; if (S.Rot) { x = S.SW - x; y = S.SH - y; } return [x, y]; }
+function onPtr(e) {
+  if (e.pointerType === 'mouse' && !S.Mouse) return; if (e.pointerType === 'touch') return;
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; const list = evs.length ? evs : [e];
+  for (const ev of list) { let p = ev.pressure || 0; if (ev.pointerType === 'mouse') p = ev.buttons & 1 ? 0.5 : 0;
+    const [x, y] = toMM(ev); ST.p = p; ST.tx = ev.tiltX || 0; ST.ty = ev.tiltY || 0; ST.type = ev.pointerType; ST.pen = p >= S.Th ? 'down' : 'hover';
+    const tb = toolAt(x, y); if (ST.pen === 'down' && tb) { if (!toolDown && TOOL !== tb) { TOOL = tb; dirty = true; } toolDown = true; continue; } if (ST.pen !== 'down') toolDown = false;   // 툴 칸을 누름: 작업면 처리 안 함
+    contactAt(x, y, p, ST.tx, ST.ty); }
+}
+cv.addEventListener('pointermove', onPtr); cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); onPtr(e); }); cv.addEventListener('pointerup', onPtr);
+cv.addEventListener('pointerleave', penOut); cv.addEventListener('contextmenu', e => e.preventDefault());
+function exportCSV() {
+  const head = [`# SO-101 tablet log ${new Date().toISOString()} layout=${layoutMode}${layoutMode === 'random' ? ' seed=' + S.Seed : ''}`, ...STEPS.map((st, i) => `# step ${i} ${st.n}: ${i ? coverage(i).toFixed(2) + '%' : ''} done=${!!ST.done[i]} dev ${stat(ST.dev[i] || [])} tapeHit ${(tapeHitStep[i] / GP / GP).toFixed(1)} mm2`),
+    ST.insp ? `# inspection bead ${ST.insp.pBead.toFixed(2)}% rust ${ST.insp.pRust.toFixed(2)}% unblasted ${ST.insp.pUnbl.toFixed(2)}% dust ${ST.insp.pDust.toFixed(2)}% ok=${ST.insp.ok}` : '# inspection -', 't_ms,step,bx_mm,by_mm,pressure,tiltX,tiltY,contact'];
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([head.concat(ST.log.map(r => r.join(','))).join('\n')], { type: 'text/csv' })); a.download = `so101_tablet_${Date.now()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const setEl = document.getElementById('set'), F = ['SW', 'SH', 'OX', 'OY', 'Do', 'PR', 'PA', 'AX', 'AY', 'Th', 'G', 'Seed'];
+const TEXKEYS = [['steel', '깨끗한 강판 (밀스케일)'], ['rust', '녹'], ['weld', '용접 비드 (가로로 긴 띠)'], ['ground', '연삭면 (그라인더)'], ['derust', '녹 제거면 (와이어 브러시)'], ['blast', '블라스트면 (Sa 2.5)'], ['dust', '연마재 분진'], ['stripe', '스트라이프 코팅'], ['primer', '방청 프라이머'], ['tape', '마스킹 테이프'], ['flange', '플랜지 (원형 부품, 배경 투명)'], ['port', '점검구 커넥터 (사각 부품, 배경 투명)']];
+document.getElementById('texInputs').innerHTML = TEXKEYS.map(([k, n]) => `<label>${n}<input type="file" accept="image/*" data-tex="${k}"></label>`).join('');
+document.querySelectorAll('[data-tex]').forEach(inp => inp.onchange = () => { const f = inp.files[0]; if (!f) return; const im = new Image(); im.onload = () => { USERIMG[inp.dataset.tex] = im; }; im.src = URL.createObjectURL(f); });
+function openSet() { F.forEach(f => document.getElementById('s' + f).value = S[f]); ['Rot', 'Mouse', 'Auto'].forEach(f => document.getElementById('s' + f).checked = S[f]); setEl.style.display = 'flex'; }
+document.getElementById('sCancel').onclick = () => setEl.style.display = 'none';
+document.getElementById('sOk').onclick = () => { F.forEach(f => { const v = parseFloat(document.getElementById('s' + f).value); if (isFinite(v)) S[f] = v; }); ['Rot', 'Mouse', 'Auto'].forEach(f => S[f] = document.getElementById('s' + f).checked);
+  S.G = Math.max(2, Math.min(15, S.G)); saveS(); setEl.style.display = 'none'; build(); resize(); };
+function key(k) {
+  if (k === 'g') showGuide = !showGuide; else if (k === 'p') showPlan = !showPlan; else if (k === 'r') build(); else if (k === 'e') exportCSV(); else if (k === 's') openSet();
+  else if (k === 'h') { showHud = !showHud; placeHud(); } else if (k === 'f') { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); else document.exitFullscreen?.(); }
+  else if (k === 'next' || k === 'arrowright') setStep(ST.step + 1); else if (k === 'prev' || k === 'arrowleft') setStep(ST.step - 1); else if (k === 'mask') applyMask();
+  else if (k === 'fixed') { layoutMode = 'fixed'; build(); } else if (k === 'rand') { if (layoutMode === 'random') S.Seed = (S.Seed % 9999) + 1; layoutMode = 'random'; saveS(); build(); }
+  else if (/^[0-7]$/.test(k)) setStep(+k);
+  hudT = 0; dirty = true; hud();
+}
+addEventListener('keydown', e => { if (setEl.style.display === 'flex') return; key(e.key.toLowerCase()); });
+addEventListener('resize', resize);
+build(); resize(); requestAnimationFrame(draw);
+// bundled photo textures (tex/*), loaded once; a file picked in the settings still replaces one for this run
+const TEXFILES = { steel: 'tex/steel.jpg', rust: 'tex/rust.jpg', weld: 'tex/weld.png', ground: 'tex/ground.jpg', derust: 'tex/derust.jpg', blast: 'tex/blast.jpg', dust: 'tex/dust.jpg', stripe: 'tex/stripe.jpg', primer: 'tex/primer.jpg', tape: 'tex/tape.jpg', flange: 'tex/flange.png', port: 'tex/port.png' };
+Promise.all(Object.entries(TEXFILES).map(([k, src]) => new Promise(res => { const im = new Image(); im.onload = () => { if (!USERIMG[k]) USERIMG[k] = im; res(); }; im.onerror = () => res(); im.src = src; })))
+  .then(() => { makeTextures(); compose(0, 0, GW - 1, GH - 1); drawInspection(); dirty = true; });   // repaint in place: the layout and the work done so far are kept
+// API for the robot simulator (same origin iframe) and for tests
+window.__tab = { S, ST, STEPS, PANEL, get layout() { return LAY; }, plan: s => plans[s], setStep, applyMask, removeTape, contactAt, penOut, W2S, S2W, penToCentre, coverage, inspect,
+  setLayout: (mode, seed) => { layoutMode = mode; if (seed != null) S.Seed = seed; build(); }, get screen() { updateScreen(); return screenCv; }, get version() { updateScreen(); return scrVer; },
+  objects, get manualArea() { return manual ? manual.reduce((n, v) => n + v, 0) / GP / GP : 0; }, get tapeOn() { return tapeOn; },
+  stats: () => ({ step: ST.step, cov: STEPS.map((_, i) => i ? coverage(i) : 0), done: ST.done.slice(), tapeHit: tapeHitN / GP / GP, insp: ST.insp }) };
+</script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+"""1단계: 좌표 변환.
+
+세 좌표계를 씁니다 (모두 mm).
+  - 화면 픽셀 (px, py): Kamvas 22 화면 1920×1080, 0.24825 mm/px. tablet.html 이 그리는 그림 기준.
+  - 작업 영역 (bx, by): 화면 안의 300×200 mm 영역. bx = 옆으로(로봇 기준 좌우), by = 로봇에서 멀어지는 쪽.
+    시뮬레이터 tablet.html 의 W2S/S2W 와 같은 정의: 화면 mm = (bx + OX, by + OY).
+  - 로봇 (x, y, z): URDF base 좌표, z 위. 시뮬레이터의 scRoot() 와 같은 식.
+숫자 출처: 시뮬레이터 index.html 의 KV, SC, tbPoseApply(), scRoot() (2026-12-01 버전).
+"""
+from __future__ import annotations
+from dataclasses import dataclass, field
+import numpy as np
+
+PAN_X = 38.8                 # 어깨 회전축 x (mm)
+SCREEN_W, SCREEN_H = 476.64, 268.11
+SCREEN_PX = (1920, 1080)
+MM_PER_PX = SCREEN_W / SCREEN_PX[0]          # 0.24825
+BODY_D, BODY_H, NEAR = 323.0, 19.0, 41.6      # 태블릿 깊이, 두께, 회전축→본체 모서리
+BEZEL = (BODY_D - SCREEN_H) / 2
+WORK_OX = (SCREEN_W - 300.0) / 2             # 88.32
+WORK_OY = 120.0 - (NEAR + BEZEL)             # 50.95
+FILM_Z = BODY_H + 0.2                         # 보호필름 윗면 높이
+
+
+@dataclass
+class ScreenMapper:
+    """화면 픽셀 ↔ 작업 영역 mm. 카메라 검출 결과는 호모그래피(ArUco)로 먼저 화면 픽셀로 바꿔서 넣으면 됩니다."""
+    ox: float = WORK_OX
+    oy: float = WORK_OY
+    mm_per_px: float = MM_PER_PX
+
+    def px_to_work(self, px, py):
+        return px * self.mm_per_px - self.ox, py * self.mm_per_px - self.oy
+
+    def work_to_px(self, bx, by):
+        return (bx + self.ox) / self.mm_per_px, (by + self.oy) / self.mm_per_px
+
+    def bbox_px_to_work(self, x0, y0, x1, y1):
+        a, b = self.px_to_work(x0, y0)
+        c, d = self.px_to_work(x1, y1)
+        return min(a, c), min(b, d), max(a, c), max(b, d)
+
+
+def surface(bx, by):
+    """높이 보정 곡면의 항. 잰 범위 밖은 가장자리 값 (곡면이 튀지 않게)"""
+    x, y = min(max(bx, 70.0), 230.0) - 150.0, min(max(by, 55.0), 150.0) - 100.0
+    return [1.0, x, y, x * x, y * y]
+
+
+@dataclass
+class Tablet:
+    """태블릿 놓인 위치. 시뮬레이터 '태블릿 놓기' 슬라이더와 같은 의미.
+    tilt: 로봇 쪽 모서리 기준 경사(°), dist: 받침에서 띄운 거리(mm, 기본 1), side: 좌우(mm)."""
+    tilt: float = 0.0
+    dist: float = 1.0
+    side: float = 0.0
+    z: tuple = (0, 0, 0, 0, 0)    # 펜 높이 보정 곡면 [1, dx, dy, dx², dy²] (llm_check/height_check.py)
+    pen: tuple = ()               # 실제 펜 방향 (툴 좌표 단위벡터). 비면 설계값 (llm_check/tilt_check.py 로 잼)
+    screen: ScreenMapper = field(default_factory=ScreenMapper)
+
+    def _M(self) -> np.ndarray:
+        px = PAN_X + NEAR
+        th = np.radians(self.tilt)
+        c, s = np.cos(-th), np.sin(-th)
+        Ry = np.array([[c, 0, s, 0], [0, 1, 0, 0], [-s, 0, c, 0], [0, 0, 0, 1.0]])
+        T = lambda x, y, z: np.array([[1, 0, 0, x], [0, 1, 0, y], [0, 0, 1, z], [0, 0, 0, 1.0]])
+        return T(self.dist - 1, self.side, 0) @ T(px, 0, 0) @ Ry @ T(-px, 0, 0)
+
+    @property
+    def normal(self) -> np.ndarray:
+        """필름 면의 바깥 법선 (로봇 좌표). 펜은 -normal 방향으로 누릅니다."""
+        return self._M()[:3, :3] @ np.array([0, 0, 1.0])
+
+    def work_to_robot(self, bx, by, dz=0.0) -> np.ndarray:
+        """작업 영역 (bx, by) mm, 필름 위 높이 dz(법선 방향, mm) → 로봇 좌표 mm."""
+        sc_cx = PAN_X + 220.0
+        dz = dz + float(np.dot(self.z, surface(bx, by)))
+        p = np.array([sc_cx - 100.0 + by, bx - 150.0, FILM_Z + dz, 1.0])
+        return (self._M() @ p)[:3]
+
+    def robot_to_work(self, p):
+        q = np.linalg.solve(self._M(), np.append(np.asarray(p, float), 1.0))
+        sc_cx = PAN_X + 220.0
+        return q[1] + 150.0, q[0] - (sc_cx - 100.0), q[2] - FILM_Z
+
+    def px_to_robot(self, px, py, dz=0.0):
+        return self.work_to_robot(*self.screen.px_to_work(px, py), dz)
