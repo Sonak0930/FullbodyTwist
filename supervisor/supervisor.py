@@ -1,0 +1,314 @@
+"""Supervisor: 보호도장 작업 흐름도 ① 표면처리(B1→B6)를 판단 노드 순서대로 돈다.
+
+각 판단 노드:  판단(대상 있음?) → 환경 게이트 → 경로 설정 → 로봇 → 재인식·검사 → 같은 노드 재판단
+남은 비율이 pass_pct 이하면 done → 다음 단계.
+max_attempts번(기본 5) 해도 기준을 넘으면 일시 중단(paused)하고 관리자 확인 요청(review_request.json)을 남긴다.
+환경 조건 미달이면 해당 단계에서 대기(blocked) 상태로 멈춘다.
+
+작업은 외판 작업 칸(구역)마다 독립적으로 돈다. 칸 ID 예: S-c40-r03 (현 S/P - 열 c - 행 r, 작업 환경 시뮬레이터 기준).
+칸은 이미 나뉜 칸 목록 JSON(기본 Sim-to-Real/sim_local/hull/kcs_tiles.json)에서 확인하고 칸 정보를 가져온다.
+
+결과: output/<칸ID>/<시각>/        (칸을 모르면 output/_no_tile/<시각>_<이미지이름>/)
+  result.json, paths.json, before.jpg, after.jpg, annotated.jpg, path.jpg   전체 요약
+  depth.png (16비트 mm), depth_view.jpg   깊이 지도 (실제 카메라가 없으면 칸 목록의 3D 정보로 만든 시뮬레이션 깊이)
+  <단계>_round<회차>/  before.jpg, path.jpg, paths.json, after.jpg, inspect.json  회차별 기록
+  review_request.json   일시 중단 시 관리자 확인 요청
+output/<칸ID>/runs.jsonl  그 칸의 실행 이력 (한 줄 = 한 번 실행)
+"""
+import json
+import re
+import time
+from dataclasses import asdict
+from datetime import datetime
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from .schema import RunLog
+from .nodes.detection import DetectionNode
+from .nodes.decision import DecisionNode, STAGES, FLOW_ID
+from .nodes.environment import EnvironmentNode
+from .nodes.planning import PlanningNode
+from .nodes.robot import RobotNode
+from .nodes.inspection import InspectionNode
+from .depth import tile_depth, save_depth
+
+OUT = Path(__file__).resolve().parent / 'output'
+COLORS = {'excess_weld': (0, 165, 255), 'slag': (255, 0, 255), 'spatter': (0, 255, 255),
+          'damaged_primer': (255, 128, 0), 'rust': (0, 0, 255)}
+STAGE_COLORS = {'1_slag': (255, 0, 255), '2_spatter': (0, 255, 255), '3_bead': (0, 165, 255),
+                '5_primer_rust': (0, 0, 255), '6_blast': (200, 200, 200)}
+
+
+TILE_RE = re.compile(r'([PS])-c(\d+)-r(\d+)')
+# 외판 칸 목록 (구획은 이미 나뉘어 있다고 가정). 칸 하나 = 태블릿 한 화면 = 외판 2.97 × 2.10 m
+DEFAULT_TILES = Path(__file__).resolve().parent.parent / 'Sim-to-Real' / 'sim_local' / 'hull' / 'kcs_tiles.json'
+TILE_KEYS = {'id': 'id', 'side': 'side', 'col': 'col', 'row': 'row', 'block': 'block', 'x': 'x_m', 'girth': 'girth_m',
+             'z': 'z_m', 'reach': 'reach', 'flat_dev_m': 'flat_dev_m', 'butt': 'butt', 'seam': 'seam'}
+_catalogs = {}
+
+
+def load_tiles(path=DEFAULT_TILES):
+    """칸 목록 JSON을 {칸ID: 칸 정보}로 읽는다 (3D 격자 등 큰 필드는 뺀다). 파일이 없으면 None."""
+    path = Path(path)
+    if path not in _catalogs:
+        if not path.exists():
+            _catalogs[path] = None
+        else:
+            rows = json.loads(path.read_text(encoding='utf-8'))
+            _catalogs[path] = {t['id']: {v: t[k] for k, v in TILE_KEYS.items() if k in t} for t in rows}
+    return _catalogs[path]
+
+
+def resolve_tile(image_path, tile_id=None, tiles=DEFAULT_TILES):
+    """작업 칸 정보를 찾는다. 칸 ID 순서: 직접 지정 → 옆에 있는 태블릿 장면 JSON(hull-tile-v1) → 파일 이름.
+    칸 목록(tiles)이 있으면 ID를 확인하고 칸 정보를 채운다. 칸 ID를 못 찾으면 None."""
+    p = Path(image_path)
+    scene = {}
+    j = p.with_suffix('.json')
+    if j.exists():
+        try:
+            d = json.loads(j.read_text(encoding='utf-8'))
+            if d.get('format') == 'hull-tile-v1' and d.get('tile', {}).get('id'):
+                scene = dict(d['tile'], stage=d.get('stage'), zones=d.get('zones'), source=j.name)
+        except (ValueError, OSError):
+            pass
+    tid = tile_id or scene.get('id')
+    if not tid:
+        m = TILE_RE.search(p.stem)
+        tid = m.group(0) if m else None
+    if not tid:
+        return None
+    m = TILE_RE.fullmatch(tid)
+    if not m:
+        raise ValueError(f'칸 ID 형식이 아님: {tid} (예: S-c40-r03)')
+    info = dict(id=tid, side=m.group(1), col=int(m.group(2)), row=int(m.group(3)))
+    cat = load_tiles(tiles) if tiles else None
+    if cat is not None:
+        if tid not in cat:
+            raise ValueError(f'칸 목록에 없는 칸 ID: {tid} ({Path(tiles).name}, {len(cat)}칸)')
+        info.update(cat[tid], catalog=Path(tiles).name)
+    else:
+        info['catalog'] = None                                   # 칸 목록 없음: 확인 없이 ID만 쓴다
+    info.update({k: v for k, v in scene.items() if k not in info or k in ('stage', 'zones')})
+    info['source'] = 'arg' if tile_id else scene.get('source', 'filename')
+    return info
+
+
+def imread(p):
+    return cv2.imdecode(np.fromfile(str(p), np.uint8), cv2.IMREAD_COLOR)
+
+
+def imwrite(p, img):
+    cv2.imencode(Path(p).suffix, img)[1].tofile(str(p))
+
+
+def simulate_work(img, boxes):
+    """카메라가 없을 때 '작업 후 영상'을 흉내낸다: 작업한 결함 영역을 주변 색으로 메운다."""
+    if not boxes:
+        return img
+    H, W = img.shape[:2]
+    m = np.zeros((H, W), np.uint8)
+    for cx, cy, w, h in boxes:
+        cv2.rectangle(m, (int((cx - w / 2) * W) - 3, int((cy - h / 2) * H) - 3),
+                      (int((cx + w / 2) * W) + 3, int((cy + h / 2) * H) + 3), 255, -1)
+    return cv2.inpaint(img, m, 5, cv2.INPAINT_TELEA)
+
+
+class Supervisor:
+    def __init__(self, detector=None, decision=None, env=None, planner=None, robot=None, max_attempts=5,
+                 pass_pct=10.0, tiles=DEFAULT_TILES, capture_after=None, on_review=None, sim_depth=True, log=print):
+        self.detect = detector or DetectionNode()
+        self.decide = decision or DecisionNode()
+        self.env = env or EnvironmentNode()
+        self.plan = planner or PlanningNode()
+        self.robot = robot or RobotNode()
+        self.inspect = InspectionNode(self.detect, self.decide)
+        self.max_attempts = max_attempts
+        self.tiles = tiles                   # 칸 목록 JSON 경로 (None이면 칸 ID 확인 안 함)
+        self.pass_pct = pass_pct             # 남은 결함 비율(%)이 이 값 이하면 done
+        self.on_review = on_review           # callable(request: dict) — 관리자 알림 연동 자리 (대시보드/API). 없으면 파일만 남긴다
+        self.capture_after = capture_after   # callable(stage, planned, current_img) -> 작업 후 영상 (실기 연동용)
+        self.sim_depth = sim_depth           # 깊이를 안 주면 칸 목록의 3D 곡면·카메라로 깊이 지도를 만든다 (실제 카메라 없을 때)
+        self.log = log
+
+    def _ev(self, run, kind, **kw):
+        e = dict(t=round(time.time() - self._t0, 3), kind=kind, **kw)
+        run.events.append(e)
+        self.log(f'[{e["t"]:7.2f}s] {kind:<9} ' + ' '.join(f'{k}={v}' for k, v in kw.items()))
+
+    def run(self, image_path, depth=None, tile_id=None):
+        self._t0 = time.time()
+        tile = resolve_tile(image_path, tile_id, self.tiles)
+        stamp = f"{datetime.now():%Y%m%d_%H%M%S}"
+        base = OUT / tile['id'] if tile else OUT / '_no_tile'          # 칸마다 독립된 폴더
+        name = stamp if tile else f'{stamp}_{Path(image_path).stem}'
+        out, k = base / name, 2
+        while out.exists():                                  # 같은 이름이면 덮어쓰지 않고 번호를 붙인다
+            out, k = base / f'{name}_{k}', k + 1
+        out.mkdir(parents=True)
+        run_id = f"{tile['id']}_{out.name}" if tile else out.name
+        img = imread(image_path)
+        run = RunLog(run_id, str(image_path), tile=tile)
+        self._ev(run, 'tile', id=tile['id'] if tile else '없음', source=tile['source'] if tile else '-',
+                 **({'block': tile.get('block'), 'reach': tile.get('reach')} if tile and tile.get('catalog') else {}))
+
+        depth_src = 'arg' if depth is not None else None
+        if depth is None and self.sim_depth and tile and tile.get('catalog') and self.tiles:
+            depth = tile_depth(tile['id'], (img.shape[1], img.shape[0]), self.tiles)   # 시뮬레이션 깊이
+            depth_src = 'kcs_tiles' if depth is not None else None
+        if depth is not None:
+            save_depth(out, depth)
+            self._ev(run, 'depth', source=depth_src, min_mm=round(float(depth.min())), max_mm=round(float(depth.max())))
+        dets = self.detect(img, depth)                       # 환경 인식 및 작업량 산출
+        run.detections = [asdict(d) for d in dets]
+        self._ev(run, 'detected', n=len(dets), by_cls=_count(d.cls for d in dets))
+
+        current, all_tasks, all_plans, halted = img, [], [], False
+        for stage, flow_id, name, _ in STAGES:
+            summary = dict(stage=stage, flow_id=flow_id, name=name, rounds=0, result='skip',
+                           initial=0, remaining=0, remaining_pct=None)
+            tasks = self.decide(stage, dets)
+            initial = sum(len(t.targets) for t in tasks)            # 이 단계 처음 결함 수 (비율의 분모)
+            summary['initial'] = initial
+            if not tasks:
+                self._ev(run, 'judge', stage=stage, result='대상 없음')
+                run.stages.append(summary)
+                continue
+            for round_ in range(1, self.max_attempts + 1):
+                for t in tasks:
+                    t.id, t.attempts = len(all_tasks), round_
+                    all_tasks.append(t)
+                self._ev(run, 'judge', stage=stage, round=round_, tasks=len(tasks),
+                         targets=sum(len(t.targets) for t in tasks), tools=sorted({t.tool for t in tasks}))
+                allowed, run.env = self.env(tasks)
+                if len(allowed) < len(tasks):
+                    self._ev(run, 'env_wait', stage=stage, reasons=run.env['reasons'])
+                    summary.update(result='blocked', rounds=round_)
+                    halted = True
+                    break
+                plans = self.plan(allowed)
+                all_plans += plans
+                rd = out / f'{stage}_round{round_}'                 # 회차별 기록
+                rd.mkdir()
+                imwrite(rd / 'before.jpg', current)
+                imwrite(rd / 'path.jpg', draw_paths(current, plans, skip_blast=False))
+                _dump(rd / 'paths.json', plans)
+                for p in plans:
+                    r = self.robot(p)
+                    self._ev(run, 'work', stage=stage, task=p.task.id, tool=p.task.tool, path=p.task.path_type,
+                             points=len(p.waypoints), length=p.length, ok=r.ok, sec=r.duration_s,
+                             **({'note': r.note} if r.note else {}))
+                boxes = [d.box for p in plans for d in p.task.targets]
+                current = (self.capture_after(stage, plans, current) if self.capture_after
+                           else simulate_work(current, boxes))
+                clean, left, dets = self.inspect(stage, current)
+                pct = _pct(len(left), initial)
+                passed = clean or (pct is not None and pct <= self.pass_pct)   # 비율 기준 판정
+                imwrite(rd / 'after.jpg', current)
+                (rd / 'inspect.json').write_text(json.dumps(
+                    dict(stage=stage, flow_id=flow_id, round=round_, passed=passed, initial=initial,
+                         remaining_count=len(left), remaining_pct=pct, pass_pct=self.pass_pct,
+                         remaining=[asdict(d) for d in left]), ensure_ascii=False, indent=1), encoding='utf-8')
+                self._ev(run, 'inspect', stage=stage, round=round_, passed=passed,
+                         remaining=f'{len(left)}/{initial}' + (f' ({pct}%)' if pct is not None else ''))
+                summary.update(rounds=round_, remaining=len(left), remaining_pct=pct)
+                if passed:
+                    for t in tasks:
+                        t.status = 'done'
+                    summary['result'] = 'done' if not left else f'done ({len(left)}/{initial} 남음, {pct}%)'
+                    break
+                for t in tasks:
+                    t.status = 'failed' if round_ == self.max_attempts else 'done'
+                if round_ == self.max_attempts:                  # 일시 중단 → 관리자 확인 요청
+                    summary['result'] = f'paused ({len(left)}/{initial} 남음, {pct}%)'
+                    req = dict(run_id=run_id, tile_id=tile['id'] if tile else None, image=str(image_path), stage=stage, flow_id=flow_id, name=name,
+                               rounds=round_, initial=initial, remaining_count=len(left), remaining_pct=pct,
+                               pass_pct=self.pass_pct, last_round_dir=rd.name,
+                               reason=f'{round_}회 작업 후에도 남은 비율 {pct}% > 기준 {self.pass_pct}%',
+                               options=['retry', 'accept', 'abort'],   # 재작업 / 통과 처리 후 다음 단계 / 작업 종료
+                               requested_at=datetime.now().isoformat(timespec='seconds'), status='pending')
+                    (out / 'review_request.json').write_text(json.dumps(req, ensure_ascii=False, indent=1), encoding='utf-8')
+                    self._ev(run, 'review', stage=stage, reason=req['reason'])
+                    if self.on_review:
+                        self.on_review(req)
+                    halted = True
+                    break
+                tasks = self.decide(stage, dets)             # 남은 대상만으로 재작업
+            run.stages.append(summary)
+            if halted:
+                break
+
+        run.tasks = [asdict(t) for t in all_tasks]
+        arm = getattr(self.robot, 'arm', None)
+        run.robot = dict(arm=type(arm).__name__, backend=getattr(arm, 'backend_name', None),
+                         total_sec=round(sum(h.get('duration_s', 0) for h in getattr(arm, 'history', [])), 1),
+                         history=list(getattr(arm, 'history', [])))
+        self._ev(run, 'finished', **{s['stage']: s['result'] for s in run.stages})
+        imwrite(out / 'before.jpg', img)
+        imwrite(out / 'after.jpg', current)
+        imwrite(out / 'annotated.jpg', annotate(img, all_tasks))
+        imwrite(out / 'path.jpg', draw_paths(img, all_plans))
+        (out / 'result.json').write_text(json.dumps(run.to_dict(), ensure_ascii=False, indent=1), encoding='utf-8')
+        _dump(out / 'paths.json', all_plans)
+        status = ('paused' if any(s['result'].startswith('paused') for s in run.stages) else
+                  'blocked' if any(s['result'] == 'blocked' for s in run.stages) else 'done')
+        with open(base / 'runs.jsonl', 'a', encoding='utf-8') as f:   # 칸별 실행 이력
+            f.write(json.dumps(dict(run_id=run_id, dir=out.name, image=str(image_path), status=status,
+                                    finished_at=datetime.now().isoformat(timespec='seconds'),
+                                    stages={s['stage']: s['result'] for s in run.stages}), ensure_ascii=False) + '\n')
+        return run, out
+
+
+def _dump(path, plans):
+    path.write_text(json.dumps(
+        [dict(task=p.task.id, stage=p.task.stage, flow_id=FLOW_ID[p.task.stage], round=p.task.attempts,
+              tool=p.task.tool, path_type=p.task.path_type, length=p.length, waypoints=p.waypoints)
+         for p in plans], ensure_ascii=False), encoding='utf-8')
+
+
+def _pct(left, initial):
+    """처음 결함 수 대비 남은 비율(%). 처음이 0이면(블라스팅 등) None."""
+    return round(100 * left / initial, 1) if initial else None
+
+
+def _count(it):
+    d = {}
+    for x in it:
+        d[x] = d.get(x, 0) + 1
+    return d
+
+
+def annotate(img, tasks):
+    im = img.copy()
+    H, W = im.shape[:2]
+    for t in tasks:
+        for d in t.targets:
+            cx, cy, w, h = d.box
+            c = COLORS.get(d.cls, (255, 255, 255))
+            p0, p1 = (int((cx - w / 2) * W), int((cy - h / 2) * H)), (int((cx + w / 2) * W), int((cy + h / 2) * H))
+            cv2.rectangle(im, p0, p1, c, 2 if t.status == 'done' else 5)
+        if t.targets and t.path_type != 'point_local':
+            d = t.targets[0]
+            cv2.putText(im, f'{FLOW_ID[t.stage]}:{t.tool}', (int((d.box[0] - d.box[2] / 2) * W), max(20, int((d.box[1] - d.box[3] / 2) * H) - 6)),
+                        cv2.FONT_HERSHEY_SIMPLEX, 1.0, COLORS.get(d.cls, (255, 255, 255)), 2)
+    return im
+
+
+def draw_paths(img, plans, skip_blast=True):
+    """단계별 색으로 경로를 그린다. 공구를 띄운 이동은 회색 가는 선."""
+    im = (img * 0.55).astype(np.uint8)
+    H, W = im.shape[:2]
+    th = max(2, W // 800)
+    for p in plans:
+        if skip_blast and p.task.stage == '6_blast':
+            continue   # 전체 요약 그림에서는 블라스팅 래스터가 다른 경로를 가린다
+        c = STAGE_COLORS.get(p.task.stage, (255, 255, 255))
+        for a, b in zip(p.waypoints, p.waypoints[1:]):
+            pa, pb = (int(a[0] * W), int(a[1] * H)), (int(b[0] * W), int(b[1] * H))
+            if b[2]:
+                cv2.line(im, pa, pb, c, th)
+            else:
+                cv2.line(im, pa, pb, (160, 160, 160), 1)
+    return im
