@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
-const VERSION = 'topside-v2';
+const VERSION = 'topside-v3';
 const HIDE_LAYER = 31;
 
 // ───────────────────────── 선체 기준 함수 (ship 로컬 좌표, x 선수 +, y 위, 갑판 y=19) ─────────────────────────
@@ -52,8 +52,8 @@ vec3 tW(){vec3 w=pow(abs(normalize(tPN)),vec3(4.0));return w/(w.x+w.y+w.z);}`)
   if(tB.x>0.){float st=tsN(vec3(hu*2.2,tPW.y*.07,hu*.3))*.7+tsN(vec3(hu*6.,tPW.y*.25,1.))*.3;float rs=smoothstep(.5,.85,st)*vert;
    float fall=smoothstep(.0,1.,fract(tPW.y/2.8));        // 층 이음 아래로 흘러내린 자국
    diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,.64,.55),rs*tB.x*(.55+.45*fall));}
-  if(tD.x>0.){float S=tD.x;vec2 uv2=vert>.5?vec2(hu,tPW.y):vec2(tPW.x,tPW.z);
-   vec2 q=abs(fract(uv2/vec2(S,S*(vert>.5?.62:3.6))+.5)-.5)*vec2(S,S*(vert>.5?.62:3.6));
+  if(tD.x>0.){float S=tD.x;bool vv=vert>.4;vec2 uv2=vv?vec2(hu,tPW.y):vec2(tPW.x,tPW.z);
+   vec2 q=abs(fract(uv2/vec2(S,S*(vv?.62:3.6))+.5)-.5)*vec2(S,S*(vv?.62:3.6));
    float d=min(q.x,q.y);tSeam=1.-smoothstep(.012,.04,d);diffuseColor.rgb*=1.-tSeam*.32;}
   if(tD.y>0.&&nn.y>.6){float wn=tsN(tPW*.45)*.6+tsN(tPW*1.9)*.4;float wr=smoothstep(.52,.78,wn);
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(.82,.8,.74),wr*tD.y);
@@ -88,10 +88,11 @@ function makeMats() {
     boatW: new THREE.MeshStandardMaterial({color: 0xf3f2ee, roughness: .4}),
     davit: tsMat(0xe4e4dd, P, {scale: 1 / 1.5, col: .45, grime: .9, rust: .3}, {roughness: .5}),
     wire: new THREE.MeshStandardMaterial({color: 0x3b3b3b, roughness: .5, metalness: .7}),
+    mainDeck: tsMat(0x2c6345, P, {scale: 1 / 3, col: .7, rough: .7, bump: .0035, desat: .35, vary: .1, wear: .75, seam: 2.4, rust: .35}, {roughness: .78, side: THREE.DoubleSide}),
     deck: tsMat(0x2c6345, P, {scale: 1 / 3, col: .7, rough: .7, bump: .0035, desat: .35, vary: .1, wear: .7, seam: 2.4, rust: .3}, {roughness: .78}),
     walk: tsMat(0x4a8b5e, P, {scale: 1 / 3, col: .65, rough: .7, bump: .0035, desat: .35, vary: .08, wear: .8}, {roughness: .85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}),
     line: tsMat(0xe2b52a, P, {scale: 1 / 3, col: .5, desat: .4, wear: .6}, {roughness: .7, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4}),
-    trunkW: tsMat(0xe3e3de, P, {scale: 1 / 2.5, col: .55, rough: .7, bump: .003, grime: .9, vary: .06, seam: 2.6, rust: .25}, {roughness: .5}),
+    trunkW: tsMat(0xdcdcd6, P, {scale: 1 / 2.5, col: .6, rough: .7, bump: .0035, grime: 1.1, vary: .07, seam: 2.4, rust: .3}, {roughness: .5}),
     pipe: tsMat(0xdadddd, P, {scale: 1 / 1.2, col: .4, rough: .6, bump: .002, grime: .6, vary: .05, rust: .2}, {roughness: .45, metalness: .1}),
     pipeV: tsMat(0xc9b98a, P, {scale: 1 / 1.2, col: .15}, {roughness: .45}),
     valve: tsMat(0xb81f1d, P, {scale: 1 / 1.0, col: .45, bump: .002, rust: .15}, {roughness: .4, metalness: .1}),
@@ -646,9 +647,13 @@ function build(K) {
   K.ship.updateMatrixWorld(true);
   for (const g of [common, lng]) { K.ship.add(g); g.updateMatrixWorld(true) }
   house.attach(common); trunk.attach(lng);          // 부모 visible(체크박스·LNG/컨테이너 전환)을 그대로 따름
-  for (const o of hide) o.layers.set(HIDE_LAYER);   // 옛 단순 모델은 렌더·그림자·클릭에서 제외 (지오메트리는 그대로)
+  for (const o of hide) o.layers.set(HIDE_LAYER);
+  // 주갑판(DECK_main): 같은 메시에 재질만 교체 → 철판 이음선·마모·녹 (index.html 수정 없음, 원래 재질은 K.topside.deckMatOrig)
+  let deckOrig = null; K.ship.traverse(o => { if (o.isMesh && o.name === 'DECK_main') { deckOrig = o.material; o.material = mats.mainDeck } });
+  // 남겨 둔 선수 의장(앞 마스트·방파판, 양묘기)도 같은 재질 계열로 맞춤
+  K.ship.traverse(o => { if (!o.isMesh) return; if (o.name === 'EXTRA_deckh_foremast') o.material = mats.trunkW; if (o.name === 'EXTRA_ANCHOR_windlass') o.material = mats.mach });   // 옛 단순 모델은 렌더·그림자·클릭에서 제외 (지오메트리는 그대로)
   attachSourceNote();
-  K.topside = {version: VERSION, common, lng, hidden: hide.map(o => o.name), rebuild: null};
+  K.topside = {version: VERSION, common, lng, hidden: hide.map(o => o.name), deckMatOrig: deckOrig};
   console.log(`[TS] ${VERSION} built: common ${common.children.length} meshes, lng ${lng.children.length} meshes`);
   K.req && K.req();
   return true;
