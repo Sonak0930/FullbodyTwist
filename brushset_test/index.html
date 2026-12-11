@@ -17,7 +17,7 @@
   #bar button:disabled { opacity: .55; cursor: default; }
   #speed button.on { background: #456a86; border-color: #8bb7d6; color: white; }
   #autoStatus { min-width: 220px; color: #d5dce3; }
-  #g1Status { color:#d9c7a1; border:1px solid #77664d; border-radius:4px; padding:3px 8px; white-space:nowrap; }
+  #oilStatus { color:#d9c7a1; border:1px solid #77664d; border-radius:4px; padding:3px 8px; white-space:nowrap; }
   #tools button.on { background: #c96a1b; border-color: #e88a3a; color: #fff; }
   #stage { position: fixed; left: 0; right: 0; bottom: 0; touch-action: none; cursor: none; }
   #stage canvas { position: absolute; left: 0; top: 0; }
@@ -42,13 +42,13 @@
     <label>높이 과장 <input id="exag" type="range" min="1" max="5" step="0.5" value="1"><output id="exagO">1×</output></label>
     <label><input id="spk" type="checkbox"> 불꽃(와이어휠/절단휠형)</label>
     <button id="mx">결함×도구 표</button>
-    <span id="g1Status" title="강판 위 G1 오염 상태">G1 오염층 · 그리스 / 유막</span>
-    <button id="auto">G1 → 블라스팅 자동 실행</button>
+    <span id="oilStatus" title="강판 위 오염 상태">오염 · 숍프라이머 위 유분</span>
+    <button id="auto">자동 실행</button>
     <span id="speed" aria-label="자동 공정 재생 속도"><button data-speed="0.5">0.5×</button><button data-speed="1" class="on">1×</button><button data-speed="2">2×</button></span>
     <span id="autoStatus" role="status" aria-live="polite"></span>
     <button id="reset">초기화</button>
     <button id="png">PNG 저장</button>
-    <span style="margin-left:auto;color:#888;font-size:12px">1–6 도구 · 우클릭 드래그 회전 · Space+드래그 이동 · 휠 확대 · 0 맞춤 · 클릭 유지 = 접촉 시간만큼 가공</span>
+    <span style="margin-left:auto;color:#888;font-size:12px">1–9, -, = 도구 · 우클릭 드래그 회전 · Space+드래그 이동 · 휠 확대 · 0 맞춤 · 클릭 유지 = 접촉 시간만큼 가공</span>
   </div>
   <div class="row" id="tools"></div>
 </div>
@@ -59,7 +59,7 @@
 <script src="bead_data.js"></script>
 <script src="surface.js"></script>
 <script src="tools.js"></script>
-<script src="g1.js"></script>
+<script src="degrease.js"></script>
 <script src="auto.js"></script>
 <script src="fx.js"></script>
 <script src="render.js"></script>
@@ -72,18 +72,22 @@ let mouse = { x: -1e9, y: -1e9 }, tstate = {}, fpsA = 60, last = performance.now
 let ang = 0, vx = 1, vy = 0, sparkOn = false, cpuMs = 0, rotating = null;
 
 // ---------- 툴바 ----------
+// 도구 번호 = 작업 순서: 유분 찾기 → 탈지 → 탈지 확인 → 기계 표면처리 → 블라스팅
+const ORDER = ['uv', 'wet_rag', 'nozzle', 'water', 'white', 'hammer', 'scraper', 'wire', 'needle', 'grinder', 'blast'];
+const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '-', '='];   // n번째 도구의 단축키 (0 은 화면 맞춤)
+T.list.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
 T.list.forEach((t, i) => {
-  const b = document.createElement('button'); b.dataset.id = t.id; b.textContent = (t.g1 ? '' : (i + 1) + ' ') + t.name; b.onclick = () => selectTool(t); $('tools').appendChild(b);
+  const b = document.createElement('button'); b.dataset.id = t.id; b.textContent = (i + 1) + ' ' + t.name; b.onclick = () => selectTool(t); $('tools').appendChild(b);
 });
 function badge(known, note, src) { return known ? `<span class="ok">근거</span> ${src}` : `<span class="tmp">임시</span> ${note}`; }
 function selectTool(t) {
   tool = t; tstate = { sparks: sparkOn };
   for (const b of $('tools').children) b.classList.toggle('on', b.dataset.id === t.id);
   const p = t.phys; let h = `<b>${p.label}</b><br>`;
-  if (t.g1) { $('ti').innerHTML = h + t.desc + '<hr style="border-color:#333">순서: 사선 조명·UV 검사 → 스크레이퍼 → 용제 헝겊 → 마른 헝겊 → UV 검증<br>제거 속도 <span class="tmp">임시</span>'; return; }
+  if (t.degrease) { $('ti').innerHTML = h + t.desc + '<hr style="border-color:#333">순서: UV 검사 → 용제 헝겊 → 청수 노즐 → UV 확인<br>제거 속도 <span class="tmp">임시</span>'; return; }
   if (t.id === 'grinder') h += `디스크 Ø${p.disc_mm} mm ${badge(true, '', p.disc_src)}<br>기울기 ${p.tilt_deg}° ${badge(false, p.tilt_note)}<br>접촉 호 ${t.shape().v.toFixed(0)} mm × 두께 ≤${p.ring_mm} mm ${badge(false, p.patch_note)}<br>연마지형은 불꽃 거의 없음(영상 확인) — 가루 위주`;
   if (t.id === 'scraper') h += `날 폭 ${p.blade_mm} mm ${badge(true, '', p.blade_src)}<br>접촉 두께 ${p.thick_mm} mm ${badge(false, p.thick_note)}`;
-  if (t.id === 'wire') h += `컵 Ø${p.dia_mm} mm ${badge(true, '', p.dia_src)}<br>접촉 패치 ${p.patch_mm[0]}×${p.patch_mm[1]} mm ${badge(false, p.patch_note)}<br><small>G1 기름·그리스는 와이어 브러시로 탈지했다고 판정하지 않습니다. 세정제 처리와 담수 헹굼이 필요합니다.</small>`;
+  if (t.id === 'wire') h += `컵 Ø${p.dia_mm} mm ${badge(true, '', p.dia_src)}<br>접촉 패치 ${p.patch_mm[0]}×${p.patch_mm[1]} mm ${badge(false, p.patch_note)}<br><small>기름은 와이어 브러시로 탈지했다고 판정하지 않습니다. 세정제 처리와 담수 헹굼이 필요합니다.</small>`;
   if (t.id === 'needle') h += `바늘 Ø${p.needle_dia_mm} mm × ${p.n}개, ${p.bpm} bpm ${badge(true, '', p.src)}<br>다발 Ø${p.bundle_mm} mm ${badge(false, p.bundle_note)}`;
   if (t.id === 'hammer') h += `타격 ${p.hz} Hz ${badge(false, p.hz_note)}<br>정 폭 ${p.tip_mm} mm ${badge(false, p.tip_note)}`;
   if (t.id === 'blast') h += `오리피스 Ø${p.orifice_mm} mm ${badge(true, '', p.orifice_src)}<br>패턴 Ø${p.pattern_mm} mm ${badge(false, p.pattern_note)}`;
@@ -100,7 +104,7 @@ function setAutoCursor(x, y, pressed) {
   prev = null;
 }
 function showMatrix() {
-  const ids = T.ID, names = { grinder: '그라인더', scraper: '스크레이퍼', wire: '와이어', needle: '니들', hammer: '해머', blast: '블라스팅' };
+  const ids = ORDER.filter(id => T.ID.includes(id)), names = { grinder: '그라인더', scraper: '스크레이퍼', wire: '와이어', needle: '니들', hammer: '해머', blast: '블라스팅' };
   let h = '<table style="border-collapse:collapse;font-size:12px"><tr><th style="text-align:left;padding:3px 8px">결함</th>' + ids.map(i => `<th style="padding:3px 8px">${names[i]}</th>`).join('') + '</tr>';
   for (const [k, r] of Object.entries(T.MATRIX)) {
     h += `<tr><td style="padding:3px 8px;border-top:1px solid #333">${r.name}</td>` + ids.map(i => { const c = r[T.KEY[i]], col = c[1] === 'doc' ? '#1f5a2b' : c[1] === 'partial' ? '#4d5a1f' : '#7a4a14'; return `<td style="padding:3px 8px;border-top:1px solid #333;text-align:center;background:${col}33" title="${c[2].replace(/"/g, "'")}">${c[0] === 0 ? '✕' : Math.round(c[0] * 100) + '%'}<br><small>${c[1] === 'doc' ? '문서' : c[1] === 'partial' ? '부분' : '임시'}</small></td>`; }).join('') + '</tr>';
@@ -171,7 +175,7 @@ stage.addEventListener('wheel', e => {
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') return;
   if (e.code === 'Space') { space = true; e.preventDefault(); }
-  else if (/^[1-6]$/.test(e.key) && T.list[e.key - 1]) selectTool(T.list[e.key - 1]);
+  else if (KEYS.includes(e.key) && T.list[KEYS.indexOf(e.key)]) selectTool(T.list[KEYS.indexOf(e.key)]);
   else if (e.key === '0') R.fit();
 });
 addEventListener('keyup', e => { if (e.code === 'Space') space = false; });
@@ -203,7 +207,7 @@ function frame(now) {
 }
 function showMetrics() {
   const m = S.metrics();
-  $('met').innerHTML = `<div>그리스·유막 잔량<span>${((m.grease + m.oil) * 100).toFixed(2)} %</span></div><div>스패터 부피 잔량<span>${(m.spatter * 100).toFixed(1)} %</span></div><div>도막 잔존<span>${(m.paint * 100).toFixed(1)} %</span></div><div>녹 잔량<span>${(m.rust * 100).toFixed(1)} %</span></div><div>이음부 높이 RMS<span>${m.sq_um.toFixed(0)} µm</span></div><div>평균 연마도<span>${(m.polish * 100).toFixed(1)} %</span></div>`;
+  $('met').innerHTML = `<div>유분 잔량<span>${(m.oil * 100).toFixed(1)} %</span></div><div>스패터 부피 잔량<span>${(m.spatter * 100).toFixed(1)} %</span></div><div>도막 잔존<span>${(m.paint * 100).toFixed(1)} %</span></div><div>녹 잔량<span>${(m.rust * 100).toFixed(1)} %</span></div><div>이음부 높이 RMS<span>${m.sq_um.toFixed(0)} µm</span></div><div>평균 연마도<span>${(m.polish * 100).toFixed(1)} %</span></div>`;
 }
 
 // ---------- 오버레이: 입자, 커서(실제 mm 크기), 눈금, 분할선 ----------
@@ -222,7 +226,7 @@ function drawOverlay() {
     og.save(); og.translate(mouse.x, mouse.y); og.transform((ex.x - o.x) / z, (ex.y - o.y) / z, (ey.x - o.x) / z, (ey.y - o.y) / z, 0, 0); og.translate(-mouse.x, -mouse.y);
     T.drawLens(og, tool.id, at, mouse.x, mouse.y, z);
     og.restore();
-    if (tool.id === 'uv' || tool.id === 'rake') return;      // 조명은 접촉 도구가 아니라 커서 윤곽을 그리지 않음
+    if (tool.id === 'uv') return;      // 조명은 접촉 도구가 아니라 커서 윤곽을 그리지 않음
     const sh = tool.shape(), mm = R.toMM(mouse.x, mouse.y), c = Math.cos(ang), s = Math.sin(ang);
     const pts = n => { const o = []; for (let k = 0; k < n; k++) { const th = k / n * 2 * Math.PI; o.push([Math.cos(th) * sh.u / 2, Math.sin(th) * sh.v / 2]); } return o; };
     if (sh.kind === 'disc') {
@@ -237,7 +241,7 @@ function drawOverlay() {
     og.beginPath();
     corners.forEach(([u, v], k) => { const p = R.toScreen(mm.x + u * c - v * s, mm.y + u * s + v * c); k ? og.lineTo(p.x, p.y) : og.moveTo(p.x, p.y); });
     og.closePath(); og.lineWidth = 3; og.strokeStyle = 'rgba(0,0,0,.6)'; og.stroke(); og.lineWidth = 1.2; og.strokeStyle = down ? 'rgba(255,170,70,.95)' : 'rgba(255,255,255,.9)'; og.stroke();
-    og.fillStyle = '#fff'; og.font = '11px sans-serif'; og.fillText(sh.kind === 'rect' ? `${sh.v}×${sh.u} mm` : `Ø${sh.v} mm`, mouse.x + 12, mouse.y - 12);
+    og.fillStyle = '#fff'; og.font = '11px sans-serif'; og.fillText(sh.label || (sh.kind === 'rect' ? `${sh.v}×${sh.u} mm` : `Ø${sh.v} mm`), mouse.x + 12, mouse.y - 12);
   }
 }
 

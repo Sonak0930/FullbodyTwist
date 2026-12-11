@@ -42,21 +42,14 @@
     Pol: new Float32Array(N),   // 연마도 0..1 (거칠기↓)
     Ht: new Float32Array(N),    // 열변색 0..1
     Bl: new Float32Array(N),    // 블라스트 백색화 0..1 (Sa 2.5 시각)
-    Pt: new Float32Array(N),    // 도막(적갈색 프라이머) 잔존 0..1
-    Grease: new Float32Array(N), // G1: 두꺼운 그리스
-    Oil: new Float32Array(N),    // G1: 얇은 유막
-    Dis: new Float32Array(N),    // G1: 용제에 녹아 젖은 막에 남은 오염
+    Pt: new Float32Array(N),    // 도막(회색 숍프라이머) 잔존 0..1
+    Oil: new Float32Array(N),    // 얇은 유막
+    Dis: new Float32Array(N),    // 용제에 녹아 젖은 막에 남은 오염
     cbuf: new Uint8Array(N * 4), nbuf: new Uint8Array(N * 4), rbuf: new Uint8Array(N * 4),
     dirty: null, init: null, y0: 100,
   };
-  // G1 오염 얼룩 위치 (mm). 자동 공정(auto.js)도 이 목록을 따라 작업한다.
-  S.STAINS = [
-    { x: 42, y: 38, rx: 21, ry: 9, a: -0.28, oil: 0.9, grease: 0.88 },
-    { x: 93, y: 130, rx: 24, ry: 7, a: 0.16, oil: 0.78, grease: 0.16 },
-    { x: 171, y: 153, rx: 16, ry: 10, a: 0.54, oil: 0.92, grease: 0.84 },
-    { x: 264, y: 51, rx: 27, ry: 8, a: -0.2, oil: 0.82, grease: 0.12 },
-    { x: 232, y: 174, rx: 13, ry: 6, a: -0.46, oil: 0.74, grease: 0.5 },
-  ];
+  // 유분: ABS 2017 사진 3(숍프라이머 위의 둥근 어두운 점 여러 개)의 모양을 눈으로 보고 재현. 개수·크기·위치는 임시값.
+  const OIL = { clusters: 7, perCluster: [6, 14], spread_mm: 13, singles: 25, r_mm: [1, 7.5] };
   let TS, TR;   // steel/rust 타일 { color, height, rough }
   // 비드 형상은 실측 스캔(bead_data.js). 나머지 결함 치수는 어떤 문서에도 일반 값이 없어 임시값(참조 사진 육안 비교).
   const BS = window.BEAD_SCAN;
@@ -83,7 +76,7 @@
 
   // ---------- 영역 재계산: 색 / 노말 / 거칠기·금속 / AO ----------
   const KC = [null, [78, 82, 92], [98, 82, 68], [132, 126, 116], [188, 188, 182]];   // 4 = 백색 녹(아연/강재 부식 분말)
-  const PAINT = [146, 64, 54];      // 스패터(청회색) 슬래그(갈회색) 비드(은회색)
+  const PAINT = [138, 140, 136];    // 회색 숍프라이머 (ABS 2017 사진 3의 색을 눈으로 맞춤). KC: 스패터(청회색) 슬래그(갈회색) 비드(은회색)
   function refresh(x0, y0, x1, y1) {
     x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W, x1); y1 = Math.min(H, y1);
     const { Hb, F, Sc, Kind, Rt, Pol, Ht, Bl, Pt, cbuf, nbuf, rbuf } = S;
@@ -143,8 +136,8 @@
         }
         const p = Pol[i];
         if (p > 0.01) { const f = 1 + 0.16 * p; r *= f; g *= f; b *= f; rough = rough * (1 - 0.7 * p) + 0.12 * p; }
-        const grease = S.Grease[i], oil = S.Oil[i];
-        // G1 오염은 문서 사진을 팝업으로 띄우는 대신, 강판 위 컬러·거칠기·금속도 레이어로 직접 렌더링한다.
+        const oil = S.Oil[i];
+        // 유분 오염은 문서 사진을 팝업으로 띄우는 대신, 강판 위 컬러·거칠기·금속도 레이어로 직접 렌더링한다.
         if (oil > 0.01) {
           const film = clamp(oil * 0.9, 0, 0.78), pool = fbm(x / 14, y / 11, 251);
           const stain = [43 + pool * 15, 42 + pool * 13, 37 + pool * 11];
@@ -156,11 +149,6 @@
           const t = Math.min(1, dis);
           r = mix(r, 60, t * 0.5); g = mix(g, 66, t * 0.5); b = mix(b, 62, t * 0.5);
           rough = mix(rough, 0.1, t);
-        }
-        if (grease > 0.01) {
-          const body = clamp(grease * (0.88 + fbm(x / 7, y / 6, 257) * 0.22), 0, 1);
-          r = mix(r, 47, body * 0.92); g = mix(g, 37, body * 0.92); b = mix(b, 26, body * 0.92);
-          rough = mix(rough, 0.2, body); metal = mix(metal, 0.16, body);
         }
         cbuf[j] = Math.min(255, r * ao); cbuf[j + 1] = Math.min(255, g * ao); cbuf[j + 2] = Math.min(255, b * ao); cbuf[j + 3] = 255;
         rbuf[j] = 255; rbuf[j + 1] = clamp(rough, 0.05, 1) * 255; rbuf[j + 2] = clamp(metal, 0, 1) * 255; rbuf[j + 3] = 255;
@@ -177,7 +165,7 @@
     return r;
   };
 
-  // ---------- 새 PBR 작업면 생성: 후행 도장(적갈색 프라이머) 블록 면, 결함은 용접 이음부 주변에만 ----------
+  // ---------- 새 PBR 작업면 생성: 숍프라이머가 칠해진 블록 면, 결함은 용접 이음부 주변에만 ----------
   // 참조: cutouts/weld_line, primer_and_rust, white_rust, slag, spatter 의 구성(이음부 T자, 도막 박리, 가장자리 녹, 백색 녹, 스패터 분포)을
   // 눈으로 보고 절차적으로 재현. 해당 이미지의 픽셀은 사용하지 않음(라이선스 미확인).
   const XV = 225;                                   // 수직 이음선 x (mm)
@@ -191,8 +179,8 @@
   };
   function generate(seed) {
     const rand = rng(seed);
-    const { Hb, F, Sc, Kind, Rt, Pol, Ht, Bl, Pt, Grease, Oil } = S;
-    Hb.fill(0); F.fill(0); Sc.fill(0); Kind.fill(0); Rt.fill(0); Pol.fill(0); Ht.fill(0); Bl.fill(0); Pt.fill(0); Grease.fill(0); Oil.fill(0); S.Dis.fill(0);
+    const { Hb, F, Sc, Kind, Rt, Pol, Ht, Bl, Pt, Oil } = S;
+    Hb.fill(0); F.fill(0); Sc.fill(0); Kind.fill(0); Rt.fill(0); Pol.fill(0); Ht.fill(0); Bl.fill(0); Pt.fill(0); Oil.fill(0); S.Dis.fill(0);
     const sw = TS.height.w, sh = TS.height.h, kx = sw / (STEEL_MM * PXMM);
     const hw = 2.2;                                  // 배치 규칙의 기준 반폭 (mm). D < hw 이면 실측 비드 안쪽
     const D = new Float32Array(N);                   // 이음선까지 거리에서 WIDEN 을 뺀 값 (mm)
@@ -266,23 +254,29 @@
         if (dz > F[i] - 0.02 && Kind[i] !== 3) { F[i] = Math.max(F[i], dz); Sc[i] = 1; Kind[i] = 1; Pt[i] *= 0.35; }
       }
     }
-    // G1 오염층: 강재 표면에 번진 어두운 유막과 점착성 그리스 얼룩. 얼룩 가장자리와 내부 농도를 불규칙하게 만든다.
-    const stains = S.STAINS;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const xm = x / PXMM, ym = y / PXMM, i = y * W + x;
-      for (let n = 0; n < stains.length; n++) {
-        const q = stains[n], dx = xm - q.x, dy = ym - q.y, ca = Math.cos(q.a), sa = Math.sin(q.a);
-        const u = (dx * ca + dy * sa) / q.rx, v = (-dx * sa + dy * ca) / q.ry, d = Math.sqrt(u * u + v * v);
-        if (d > 1.18) continue;
-        const edgeNoise = (fbm(xm / 4.5, ym / 3.5, 97 + n * 13) - 0.5) * 0.42;
-        const core = clamp((1 - d) * 3.2 + edgeNoise, 0, 1);
-        const halo = clamp((1.12 - d) * 2.5 + edgeNoise * 0.35, 0, 1) * 0.22;
-        Oil[i] = Math.max(Oil[i], Math.max(core * q.oil * 0.82, halo * q.oil));
-        Grease[i] = Math.max(Grease[i], core * q.grease);
-      }
+    // 유분: 숍프라이머가 남아 있는 곳에만 둥근 얼룩을 흩뿌림 (몇 군데 모여 있고 나머지는 낱개)
+    const orand = rng(seed + 1), spots = [];
+    const ogauss = () => { let u = 0; while (!u) u = orand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * orand()); };
+    const freePoint = () => { let x, y; do { x = 8 + orand() * (WMM - 16); y = 8 + orand() * (HMM - 16); } while (S.seamD(x, y) < 38); return [x, y]; };
+    const addSpot = (x, y) => spots.push({ x, y, r: OIL.r_mm[0] + Math.pow(orand(), 2.2) * (OIL.r_mm[1] - OIL.r_mm[0]), oil: 0.6 + orand() * 0.35 });
+    for (let c = 0; c < OIL.clusters; c++) {
+      const [cx, cy] = freePoint(), n = OIL.perCluster[0] + Math.floor(orand() * (OIL.perCluster[1] - OIL.perCluster[0]));
+      for (let k = 0; k < n; k++) addSpot(cx + ogauss() * OIL.spread_mm, cy + ogauss() * OIL.spread_mm * 0.7);
     }
-    S.init = { spV: 0, rust: 0, paint: 0, slagV: 0 };
-    for (let i = 0; i < N; i++) { if (Kind[i] === 1) S.init.spV += F[i]; S.init.rust += Rt[i]; S.init.paint += Pt[i]; }
+    for (let k = 0; k < OIL.singles; k++) addSpot(...freePoint());
+    spots.forEach((q, n) => {
+      const R = q.r * 1.3;
+      for (let y = Math.max(0, ((q.y - R) * PXMM) | 0); y < Math.min(H, (q.y + R) * PXMM); y++)
+        for (let x = Math.max(0, ((q.x - R) * PXMM) | 0); x < Math.min(W, (q.x + R) * PXMM); x++) {
+          const i = y * W + x; if (Pt[i] < 0.5) continue;
+          const xm = x / PXMM, ym = y / PXMM, wobble = 1 + (fbm(xm / 2.5, ym / 2.5, 97 + n) - 0.5) * 0.35;
+          const d = Math.hypot(xm - q.x, ym - q.y) / (q.r * wobble);
+          const v = clamp((1.1 - d) * 4, 0, 1) * q.oil;
+          if (v > Oil[i]) Oil[i] = v;
+        }
+    });
+    S.init = { spV: 0, rust: 0, paint: 0, slagV: 0, oil: 0 };
+    for (let i = 0; i < N; i++) { if (Kind[i] === 1) S.init.spV += F[i]; S.init.rust += Rt[i]; S.init.paint += Pt[i]; S.init.oil += Oil[i]; }
   }
 
   S.build = async function (seed = 20261209) {
@@ -297,14 +291,14 @@
 
   // ---------- 지표 ----------
   S.metrics = function () {
-    const { F, Hb, Kind, Rt, Pt, Pol, Grease, Oil } = S;
-    let spV = 0, rust = 0, paint = 0, pol = 0, grease = 0, oil = 0, dis = 0, n = 0, mean = 0, sq = 0;
-    for (let i = 0; i < N; i++) { if (Kind[i] === 1) spV += F[i]; rust += Rt[i]; paint += Pt[i]; pol += Pol[i]; grease += Grease[i]; oil += Oil[i]; dis += S.Dis[i]; }
+    const { F, Hb, Kind, Rt, Pt, Pol, Oil } = S;
+    let spV = 0, rust = 0, paint = 0, pol = 0, oil = 0, n = 0, mean = 0, sq = 0;
+    for (let i = 0; i < N; i++) { if (Kind[i] === 1) spV += F[i]; rust += Rt[i]; paint += Pt[i]; pol += Pol[i]; oil += Oil[i] + S.Dis[i]; }
     const near = i => { const d = S.seamD((i % W) / PXMM, ((i / W) | 0) / PXMM) - WIDEN; return d > 6 && d < 30; };
     for (let i = 0; i < N; i += 7) if (near(i)) { mean += F[i] + Hb[i]; n++; }
     mean /= n || 1;
     for (let i = 0; i < N; i += 7) if (near(i)) { const v = F[i] + Hb[i] - mean; sq += v * v; }
-    return { spatter: S.init.spV ? spV / S.init.spV : 0, rust: S.init.rust ? rust / S.init.rust : 0, paint: S.init.paint ? paint / S.init.paint : 0, grease: grease / N, oil: (oil + dis) / N, sq_um: Math.sqrt(sq / (n || 1)) * 1000, polish: pol / N };
+    return { spatter: S.init.spV ? spV / S.init.spV : 0, rust: S.init.rust ? rust / S.init.rust : 0, paint: S.init.paint ? paint / S.init.paint : 0, oil: S.init.oil ? oil / S.init.oil : 0, sq_um: Math.sqrt(sq / (n || 1)) * 1000, polish: pol / N };
   };
 
   // 초기 상태 복사본(전/후 비교용)

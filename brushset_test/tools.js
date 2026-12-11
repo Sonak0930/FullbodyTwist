@@ -13,7 +13,7 @@
       press_mm: 2.0, ring_mm: 4, patch_known: false, patch_note: '눌림 깊이 2 mm · 접촉 환 폭 4 mm 는 근거 없음 — 임시. 접촉 형상 = 기울어진 Ø125 디스크의 림이 평면과 만나는 호(초승달)' },
     scraper: { label: '스크레이퍼', blade_mm: 65, blade_src: 'Bahco 665 원문 (spec_sheets), AKZ 영상 41~46s', thick_mm: 3, thick_known: false, thick_note: '날 접촉 두께 3 mm는 미확인 — 임시값' },
     wire: { label: '와이어 브러시(컵)', dia_mm: 101.6, dia_src: 'Weiler 36244 원문 (spec_sheets)', patch_mm: [30, 60], patch_known: false, patch_note: '접촉 패치(30 × 60 mm)는 미확인 — 임시값' },
-    needle: { label: '니들 스케일러', needle_dia_mm: 3, n: 19, bpm: 4000, src: 'CP7125 원문 (spec_sheets)', bundle_mm: 15, bundle_known: false, bundle_note: '다발 폭 15 mm는 Ø3×19개 육각 배열 계산값 — 실측 미확인' },
+    needle: { label: '니들 스케일러', needle_dia_mm: 3, n: 19, bpm: 4000, src: 'CP7125 원문 (spec_sheets)', bundle_mm: 15, bundle_known: false, bundle_note: '다발 폭 15 mm는 Ø3×19개 계산값 — 실측 미확인. 바늘이 닿는 위치는 타격마다 무작위(임시)' },
     hammer: { label: '치핑 해머', tip_mm: 8, tip_known: false, hz: 3, hz_note: '타격 2~4 Hz (영상 추정, MZI/HC)', tip_note: '정 접촉 폭은 미확인 — 임시값' },
     blast: { label: '블라스트 노즐', orifice_mm: 12.5, orifice_src: 'Clemco No.8 (spec_sheets)', pattern_mm: 60, pattern_known: false, pattern_note: '패턴 지름 ≈ 0.125×이격(300~450 mm)+오리피스 → 약 51~69 mm. 경험식 단일 출처 — 잠정' },
   };
@@ -114,9 +114,6 @@
         region(p.x, p.y, p.ang, hu, hv, (i, u, v) => {
           const w = sm((hu - Math.abs(u)) / 0.8) * sm((hv - Math.abs(v)) / 0.8), a = w * dt * P;
           if (a <= 0) return;
-          // G1: the scraper lifts thick, attached grease deposits in its real blade footprint.
-          const gr = S.Grease[i];
-          if (gr > 0.1) { S.Grease[i] = gr - Math.min(gr, a * 40); S.Oil[i] = Math.max(S.Oil[i], 0.45 * Math.min(1, gr + 0.2)); }   // 덩어리는 걷히고 얇은 유막이 남음 → 용제로 닦아야 함
           const f = F[i], m = fx.byKind[S.Kind[i]] || 0;
           if (f > blade && m > 0) { const d = Math.min(f - blade, a * 10 * m); F[i] = f - d; vol += d; }
           bareCheck(i, a * m, 18);
@@ -147,26 +144,32 @@
     { id: 'needle', name: '니들 스케일러', phys: PHYS.needle,
       shape() { return { kind: 'ellipse', u: PHYS.needle.bundle_mm, v: PHYS.needle.bundle_mm }; },
       apply(dt, p, st) {
+        // 바늘은 표면 굴곡에 맞춰 각자 움직이므로, 타격마다 바늘 위치를 다발 원 안에서 새로 뽑는다 (고정 배열의 점무늬가 남지 않게).
         const ph = PHYS.needle, fx = FX.needle; st.acc = (st.acc || 0) + dt * ph.bpm / 60 * p.pressure; let vol = 0;
-        const { F, Hb, Sc, Rt, Pol } = S;
-        const pos = st.pos || (st.pos = (() => { const a = [[0, 0]], d = ph.needle_dia_mm; for (let r = 1; r <= 2; r++) for (let k = 0; k < 6 * r; k++) { const th = k / (6 * r) * Math.PI * 2; a.push([Math.cos(th) * r * d, Math.sin(th) * r * d]); } return a.slice(0, ph.n); })());
+        const { F, Hb, Sc, Rt, Pt, Pol } = S, reach = ph.bundle_mm / 2, R = ph.needle_dia_mm * 0.45, gain = 0.45;   // gain 은 임시
+        const off = { rust: 0, paint: 0, scale: 0 };                // 떨어져 나간 양 → 파편 색과 개수
         let strikes = 0;
         while (st.acc >= 1 && strikes < 4) {
           st.acc -= 1; strikes++;
-          for (const [ox, oy] of pos) {
-            const cx = p.x + ox + (Math.random() - 0.5) * 0.5, cy = p.y + oy + (Math.random() - 0.5) * 0.5, R = ph.needle_dia_mm * 0.45;
-            region(cx, cy, 0, R, R, (i, u, v) => {
+          for (let n = 0; n < ph.n; n++) {
+            const rr = reach * Math.sqrt(Math.random()), th = Math.random() * Math.PI * 2;
+            region(p.x + rr * Math.cos(th), p.y + rr * Math.sin(th), Math.random() * Math.PI, R, R * (0.6 + Math.random() * 0.4), (i, u, v) => {
               const q = Math.sqrt(u * u + v * v) / R; if (q >= 1) return;
-              const w = 1 - q * q, f = F[i], m = fx.byKind[S.Kind[i]] || 0;
-              if (f > 0 && m > 0) { const d = Math.min(f, 0.32 * w * m); F[i] = f - d; vol += d; }
-              if (m > 0) { Sc[i] = Math.max(0, Sc[i] - 0.5 * w * m); if (Sc[i] === 0) S.Kind[i] = 0; }
-              Rt[i] = Math.max(0, Rt[i] - 0.6 * w * fx.rust);
-              S.Pt[i] = Math.max(0, S.Pt[i] - 0.7 * w * fx.paint);
-              if (F[i] < 0.1) { Hb[i] = clamp(Hb[i] - 0.012 * w, -0.09, 0.07); Pol[i] = Math.min(1, Pol[i] + 0.02 * w); }
+              const w = (1 - q * q) * gain, f = F[i], m = fx.byKind[S.Kind[i]] || 0;
+              if (f > 0 && m > 0) { const d = Math.min(f, 0.32 * w * m); F[i] = f - d; vol += d; off.scale += d; }
+              if (m > 0 && Sc[i] > 0) { const d = Math.min(Sc[i], 0.5 * w * m); Sc[i] -= d; off.scale += d; if (Sc[i] === 0) S.Kind[i] = 0; }
+              if (Rt[i] > 0) { const d = Math.min(Rt[i], 0.6 * w * fx.rust); Rt[i] -= d; off.rust += d; }
+              if (Pt[i] > 0) { const d = Math.min(Pt[i], 0.7 * w * fx.paint); Pt[i] -= d; off.paint += d; }
+              if (F[i] < 0.1) { Hb[i] = clamp(Hb[i] + (Math.random() - 0.62) * 0.03 * w, -0.09, 0.07); Pol[i] = Math.min(1, Pol[i] + 0.02 * w); }   // 거친 표면
             });
           }
         }
-        if (strikes) T.fx('chip', p.x, p.y, vol * 120 + strikes * 3, p.ang, vol);
+        if (!strikes) return;
+        const flakes = v => Math.min(5, v / 8) + (v > 2 ? 1 : 0);
+        T.fx('rustflake', p.x, p.y, flakes(off.rust), p.ang);
+        T.fx('paintflake', p.x, p.y, flakes(off.paint), p.ang);
+        T.fx('scaleflake', p.x, p.y, flakes(off.scale), p.ang);
+        if (off.rust + off.paint + off.scale > 0.5) T.fx('smoke', p.x, p.y, 1, p.ang);
       } },
 
     { id: 'hammer', name: '치핑 해머', phys: PHYS.hammer,
