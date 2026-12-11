@@ -1,8 +1,9 @@
 """기상청 지상관측(ASOS) 시간자료로 작업 환경 데이터셋(csv)을 만든다.
 
 삼성중공업 거제조선소와 가장 가까운 기상청 관측소 = 거제(294).
-작업 시간(기본 08~17시) 값 중 환경검사 기준(습도 ≤ 85%, 기온 5~40℃, 표면 ≥ 이슬점 + 3℃)을
-통과하는 값만 남긴다 (--keep-bad 면 작업 불가 값도 남기고 ok·reasons 로 표시).
+작업 시간(기본 08~17시) 값을 남기고, 환경검사 기준(습도 ≤ 85%, 기온 5~40℃, 표면 ≥ 이슬점 + 3℃)으로
+작업 가능 여부(ok, reasons)를 미리 계산해 둔다. 작업 불가 값도 넣어 둬야 관제의 환경대기 경고를 시험할 수 있다
+(--ok-only 면 작업 가능한 값만).
 가짜 세계(sources/fake_world.py)가 이 파일이 있으면 무작위 값 대신 이 실제 날씨로 환경검사를 한다.
 
   python tools/kma_env_dataset.py                       2025년 1년치 → datasets/kma_geoje_294_2025.csv
@@ -87,7 +88,7 @@ def main() -> None:
     ap.add_argument("--to", dest="d2", default="20251231")
     ap.add_argument("--hours", default="8-17", help="작업 시간 (시작-끝 시, 둘 다 포함)")
     ap.add_argument("--out", default=None)
-    ap.add_argument("--keep-bad", action="store_true", help="작업 불가 값도 남긴다 (기본: 작업 가능한 값만)")
+    ap.add_argument("--ok-only", action="store_true", help="작업 가능한 값만 남긴다 (기본: 작업 불가 값도 포함)")
     a = ap.parse_args()
     key = os.getenv("KMA_AUTH_KEY")
     if not key:
@@ -100,14 +101,14 @@ def main() -> None:
     raw = fetch_range(a.stn, d1, d2, key)
     rows = [r for r in (to_row(p, h1, h2) for p in raw) if r]
     bad = sum(1 for r in rows if not r["ok"])
-    if not a.keep_bad:                     # 작업 가능한 값만 남긴다
+    if a.ok_only:                          # 작업 가능한 값만 남긴다
         rows = [r for r in rows if r["ok"]]
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
-    print(f"[kma] {len(rows)}줄 저장 → {out}  (작업 불가 {bad}줄 {'포함' if a.keep_bad else '뺌'})")
+    print(f"[kma] {len(rows)}줄 저장 → {out}  (작업 불가 {bad}줄 {'뺌' if a.ok_only else '포함'})")
 
 
 if __name__ == "__main__":
