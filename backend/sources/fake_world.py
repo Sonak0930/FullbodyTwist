@@ -4,14 +4,14 @@
 기록 모양은 슈퍼바이저 약속(김민규 제안)에 맞춘다.
   - 작업(run) 1개 = 격자 칸 1개. 단계마다 "작업판단 → (환경검사 → 작업 → 검사) 회차 반복"
   - 검사 합격 = 남은 비율(left_pct) ≤ 10% 또는 남은 결함 0. 5회 해도 미달이면 관리자 확인(확인대기)
-  - 환경검사에서 습도·온도·이슬점이 안 맞으면 환경대기 → 잠시 뒤 다시 잰다
+  - 환경검사는 가짜 온습도 센서(env_stub: 기상청 거제 그 달 범위 안에서 비슷한 값)로.
+    습도·온도·이슬점이 안 맞으면 환경대기 → 잠시 뒤 다시 잰다
   - 로봇 상태: goal(목표)과 actual(실제)이 숨은 오차만큼 어긋난다 → 두 모드 시험 가능
   - 사진: 환경인식(0_scan) before·depth·annotated + 회차마다 path·after + 1차 도장 뒤 기록 1장
 
 팀원 코드가 준비되면 config 의 ROBOT_SOURCE, PROCESS_SOURCE 를 바꾸면 이 파일은 안 쓰인다.
 runs.source 는 'fake' 로 남으므로 실물 통계와 섞이지 않는다.
 """
-import csv
 import math
 import random
 import struct
@@ -21,6 +21,7 @@ from datetime import datetime, timedelta
 
 import config
 import db
+from sources.env_stub import EnvStub
 
 # 가짜 팔 움직임 기준값: 속도, 누를/들 높이, 시작 위치, 붓 폭
 SPEED_MM_S = 40.0                # 펜 끝 이동 속도
@@ -54,8 +55,7 @@ STAGES = [
 PAINT = "9_primer"                   # 1차 프라이머 도장 (검사 반복 없음)
 MAX_ATTEMPT = 5                      # 단계 하나를 이만큼 해도 미달이면 관리자 확인 요청
 STUBBORN = 0.06                      # 단계가 잘 안 지워질 확률 (→ 관리자 확인까지 감)
-ENV_BAD = 0.06                       # 환경검사에서 습도가 높게 나올 확률 (→ 환경대기)
-ENV_WAIT_SEC = 15.0                  # 환경대기 뒤 다시 재기까지 (데이터셋을 쓰면 '1시간 뒤'를 줄인 것)
+ENV_WAIT_SEC = 15.0                  # 환경대기 뒤 다시 재기까지
 
 # 작업할 격자 칸들 (차례대로 하나씩 작업). 태블릿 한 장 = 칸 하나로 본다
 # 태블릿 크기와 위치 숫자는 fake_world.py 안에만 있음
@@ -114,36 +114,6 @@ def path_image(pts: list[tuple], w=96, h=64) -> bytes:
     return _png_gray(w, h, px)
 
 
-# ------------------------------------------------------------------ 환경 (습도·온도·이슬점)
-# 이슬점 ℃ (Magnus 식)
-def dew_point(t: float, rh: float) -> float:
-    a, b = 17.62, 243.12
-    g = math.log(rh / 100) + a * t / (b + t)
-    return round(b * g / (a - g), 1)
-
-
-# 작업하면 안 되는 이유 목록 (비어 있으면 작업 가능). 기준: 습도 ≤ 85%, 기온 5~40℃, 표면 ≥ 이슬점 + 3℃
-def env_reasons(t: float, rh: float, surface, dp: float) -> list[str]:
-    out = []
-    if rh > 85:
-        out.append(f"습도 {rh:g}% > 85%")
-    if not 5 <= t <= 40:
-        out.append(f"기온 {t:g}℃ 범위(5~40℃) 밖")
-    if surface is not None and surface < dp + 3:
-        out.append(f"표면 {surface:g}℃ < 이슬점 {dp:g}℃ + 3℃")
-    return out
-
-
-# 실제 날씨 데이터셋(csv)을 읽는다. 파일이 없으면 빈 목록 → 무작위 값으로 환경검사
-def load_env_dataset(path) -> list[dict]:
-    try:
-        with open(path, encoding="utf-8-sig") as f:
-            return [dict(at=r["t"], t_c=float(r["temp_c"]), rh=float(r["humidity"]), dp=float(r["dew_point"]),
-                         surface=float(r["surface_temp_c"]) if r["surface_temp_c"] else None)
-                    for r in csv.DictReader(f)]
-    except FileNotFoundError:
-        return []
-
 
 # ------------------------------------------------------------------ 가짜 팔 (IK 흉내)
 # 펜 끝 좌표 → 관절 각도 5개 (그럴듯한 가짜 계산)
@@ -183,8 +153,7 @@ class FakeWorld:
         self.conf = None                      # 이번 칸 YOLO 신뢰도 평균
         self.paint: list = []
         self.env_wait = False                 # 환경대기 중인지
-        self.env_rows = load_env_dataset(config.ENV_DATASET)   # 기상청 실제 날씨 (작업 시간 1시간 간격)
-        self.env_i = 0                        # 지금 쓰는 날씨 줄
+        self.env = EnvStub(seed=seed)         # 가짜 온습도 센서 (기상청 거제 그 달 범위 안에서 비슷한 값)
         self.review: dict | None = None       # 답을 기다리는 관리자 확인 요청
         self.actions: list = []
         self.moving = False
@@ -289,8 +258,6 @@ class FakeWorld:
         self.cell = CELLS[self.runs_done % len(CELLS)]
         self.passed, self.stage_i, self.env_wait, self.review = 0, 0, False, None
         self.conf = round(r.uniform(0.82, 0.97), 2)
-        if self.env_rows:                     # 이 칸 작업은 데이터셋의 아무 시각 하나에서 시작
-            self.env_i = r.randrange(len(self.env_rows))
         self.todo = {}
         for s in STAGES:
             if r.random() < s["present"]:
@@ -312,11 +279,6 @@ class FakeWorld:
         n = max(1, math.ceil(len(boxes) * amount / st["found"]))
         per = min(6, math.ceil(amount / n))                  # 점 작업: 상자 하나에 찍을 점 수 (최대 6)
         return [(b, self._path(st["path_type"], b, per, wide=st.get("whole", False))) for b in boxes[:n]]
-
-    # 경로를 따라가는 데 걸리는 예상 시간(초) + 검사 대기
-    @staticmethod
-    def _dur(pts: list[tuple]) -> float:
-        return sum(math.dist(a, b) for a, b in zip(pts, pts[1:])) / SPEED_MM_S + 0.8
 
     # 칸(태블릿) 안에서 국소 작업 구역 하나를 무작위로 정한다
     def _random_box(self) -> tuple:
@@ -362,7 +324,8 @@ class FakeWorld:
                                    started_at=db.now_iso(self.clock))
         self._step("칸확인", reason=f"{self.cell} 작업 시작")
 
-    # 검출(환경인식): 칸 전체 사진 3장(before·depth·annotated) → 결함 수 → 단계별 1회차 작업량 추정
+    # 검출(환경인식): 칸 전체 사진 3장(before·depth·annotated) → 단계별 결함 수(found_counts, 대상 없으면 0)
+    #   9_primer(도장)는 결함이 아니라 이 목록에 없다 → 진행률은 도장을 시작할 때 그 평균 시간을 더한다
     def _detect(self) -> None:
         defects = [st for st in self.todo.values() if st["defect"]]
         dens = min(1.0, 0.15 * len(defects))
@@ -370,13 +333,9 @@ class FakeWorld:
         self._image("0_scan", "before", 1, defect_image(self.rng, dens))
         self._image("0_scan", "depth", 1, depth_image())
         self._image("0_scan", "annotated", 1, defect_image(self.rng, dens, boxes))
-        estimate = [(sid, sum(self._dur(p) for _, p in st["paths"][1])) for sid, st in self.todo.items()]
-        estimate.append((PAINT, sum(self._dur(pts) for *_, pts in self.paint)))
         found = ", ".join(f"{st['name']} {st['found']}{st['unit']}" for st in self.todo.values()) or "대상 없음"
-        self._step("검출", confidence=self.conf,
-                   reason=f"{found} · 작업량 " + " / ".join(f"{sid} {sec:.0f}초" for sid, sec in estimate))
-        for sid, sec in estimate:
-            db.add_workload(self.run_id, sid, 1, sec, t=db.now_iso(self.clock))
+        counts = {s["stage"]: (self.todo[s["stage"]]["found"] if s["stage"] in self.todo else 0) for s in STAGES}
+        self._step("검출", confidence=self.conf, reason=found, found_counts=counts)
 
     # 작업판단: 다음 단계로. 대상이 없으면 "아니오"로 넘어가고, 있으면 1회차를 시작한다. 다 끝나면 도장
     def _next_stage(self) -> None:
@@ -410,37 +369,25 @@ class FakeWorld:
         all_pts = [wp for _, pts in todo for wp in pts]
         acts += [("call", lambda: self._image(sid, "path", att, path_image(all_pts))),
                  ("wait", 0.8),
-                 ("call", lambda: db.finish_workload(self.run_id, sid, att)),   # 이 회차 작업량 완료
                  ("call", lambda: self._inspect(st, att))]
         return acts
 
-    # 환경검사: 기온·습도·표면 온도를 재서 저장. 안 되면 환경대기 → 잠시 뒤 다시 잰다
-    #   데이터셋이 있으면 기상청 거제 실제 날씨(같은 칸 작업 중엔 같은 시각, 대기 뒤엔 다음 시각), 없으면 무작위
+    # 환경검사: 가짜 온습도 센서 값을 읽어 저장. 안 되면 환경대기 → 잠시 뒤 다시 잰다 (값은 직전과 비슷하게 이어짐)
     def _env_check(self, sid: str, att: int) -> None:
-        r = self.rng
-        if self.env_rows:
-            w = self.env_rows[self.env_i % len(self.env_rows)]
-            t_c, rh, dp, surface, src = w["t_c"], w["rh"], w["dp"], w["surface"], f" (기상청 거제 {w['at'][:13]}시)"
-        else:
-            t_c = round(r.uniform(12, 28), 1)
-            rh = round(r.uniform(86, 93) if r.random() < ENV_BAD else r.uniform(40, 75), 1)
-            surface = round(t_c + r.uniform(0.0, 2.0), 1)
-            dp, src = dew_point(t_c, rh), ""
-        reasons = env_reasons(t_c, rh, surface, dp)
-        ok = not reasons
+        v = self.env.read()
+        t_c, rh, dp, surface, ok, reasons = (v["temp_c"], v["humidity"], v["dew_point"], v["surface_temp_c"],
+                                             v["ok"], v["reasons"])
         db.add_env(self.run_id, t_c, rh, dp, ok, "stub", t=db.now_iso(self.clock), stage=sid, attempt=att,
-                   surface_temp_c=surface, reasons=reasons or None)
-        surf = f"{surface:g}℃" if surface is not None else "-"
+                   surface_temp_c=surface, reasons=reasons)
         self._step("환경검사", stage=sid, attempt=att, decision="예" if ok else "아니오",
-                   reason=(f"기온 {t_c:g}℃ · 습도 {rh:g}% · 표면 {surf} · 이슬점 {dp:g}℃ → 작업 가능{src}" if ok
-                           else " / ".join(reasons) + f" → 환경대기{src}"))
+                   reason=(f"기온 {t_c:g}℃ · 습도 {rh:g}% · 표면 {surface:g}℃ · 이슬점 {dp:g}℃ → 작업 가능" if ok
+                           else " / ".join(reasons) + " → 환경대기"))
         if ok and self.env_wait:
             db.set_run_status(self.run_id, "진행중")
             self.env_wait = False
         elif not ok:
             db.set_run_status(self.run_id, "환경대기")
             self.env_wait = True
-            self.env_i += 1                   # 기다렸다가 다음 시각 날씨로 다시 잰다
             self._front([("wait", ENV_WAIT_SEC), ("call", lambda: self._env_check(sid, att))])
 
     # 검사: 남은 결함 수 → 사진(after) → 검사 결과 → 합격이면 다음 단계, 아니면 재작업 또는 관리자 확인
@@ -467,11 +414,9 @@ class FakeWorld:
         else:
             self._front(self._rework(st, att + 1))
 
-    # 재작업 회차: 남은 양으로 경로를 다시 정하고, 그만큼 작업량을 더한다 (전체 작업량이 늘어남)
+    # 재작업 회차: 남은 양으로 경로를 다시 정한다
     def _rework(self, st: dict, att: int) -> list:
         st["paths"][att] = self._paths(st, st["left"])
-        db.add_workload(self.run_id, st["stage"], att, sum(self._dur(p) for _, p in st["paths"][att]),
-                        t=db.now_iso(self.clock))
         return self._attempt(st, att)
 
     # 관리자 확인 요청: reviews 에 1줄, 작업 상태 확인대기. 답이 올 때까지 팔은 멈춰 있다
@@ -525,7 +470,6 @@ class FakeWorld:
                 reason=f"{work}: {why}")))
             acts += [("move", wp) for wp in pts]
         acts += [("wait", 1.0),
-                 ("call", lambda: db.finish_workload(self.run_id, PAINT, 1)),
                  ("call", lambda: self._image(PAINT, "after", 1, defect_image(self.rng, 0))),
                  ("move", HOME),
                  ("call", lambda: self._finish("통과"))]

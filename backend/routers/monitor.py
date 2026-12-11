@@ -25,7 +25,7 @@ def status():
         "robot_source": config.ROBOT_SOURCE,
         "link_status": link,                      # no_data / offline / connected
         "run": db.get_run(run_id) if run_id else None,   # result 가 확인대기·환경대기일 수 있음
-        "progress": db.run_progress(run_id) if run_id else None,   # 작업량 기준 진행률 (단계별 비중 포함)
+        "progress": db.run_progress(run_id) if run_id else None,   # 개수 기준 + 시간 기준 예상 (단계별 내역 포함)
         "current_step": step,
         "env": db.latest_env(run_id),             # 최근 환경 측정 (작업 중이 아니면 마지막 측정)
         "pending_reviews": len(db.list_reviews("pending")),
@@ -39,24 +39,21 @@ def status():
 @router.get("/progress")
 def progress(date: str | None = None, run_id: int | None = None, cell_id: str | None = None):
     """작업(격자 칸)별 진행률.
-    progress_pct = 끝낸 작업량 ÷ 전체 작업량 (예상 작업 시간 기준). 재작업이 생기면 전체 작업량이 늘어난다.
-    그 밖에 단계 수, 합격한 단계 수, 재작업 횟수."""
+    개수 기준 (명세): stages_total(할 단계 수), stages_passed(합격한 단계 수), rework_count(재작업 횟수).
+    시간 기준 (덧붙임, 예상): time_pct = 끝낸 시간 ÷ (끝낸 시간 + 남은 예상 시간).
+      남은 예상 시간 = 결함 수 × 지난 작업들의 결함 1개당 평균 시간.
+      time_basis = found_counts(검출 때 받은 결함 수로 계산) / average(못 받아서 단계 평균으로 채움).
+      지난 기록이 없으면 time_pct 는 null."""
     runs = db.list_runs(date=date, run_id=run_id, cell_id=cell_id)
+    avgs: dict = {}                         # 출처(fake/real)별 평균은 한 번만 계산
     out = []
     for r in runs:
-        insp = db.query_results(run_id=r["run_id"])
-        last: dict = {}
-        for i in insp:                      # 단계별 마지막 검사가 최종 결과
-            last[i["stage"]] = i
-        prog = db.run_progress(r["run_id"])
+        if r["source"] not in avgs:
+            avgs[r["source"]] = db.work_averages(r["source"])
+        prog = db.run_progress(r["run_id"], avgs[r["source"]])
         out.append({
             "run_id": r["run_id"], "cell_id": r["cell_id"], "started_at": r["started_at"],
-            "ended_at": r["ended_at"], "result": r["result"], "source": r["source"],
-            "progress_pct": prog["progress_pct"], "planned_sec": prog["planned_sec"], "done_sec": prog["done_sec"],
-            "stages": prog["stages"],
-            "stages_total": r["conditions_total"] or len(last),
-            "stages_passed": r["conditions_passed"] if r["ended_at"] else sum(1 for i in last.values() if i["passed"]),
-            "rework_count": sum(max(i["attempt"] - 1, 0) for i in last.values()),
+            "ended_at": r["ended_at"], "result": r["result"], "source": r["source"], **prog,
         })
     done = [o for o in out if o["ended_at"] and o["result"] != db.RESULT_CUT]   # 기록 끊김은 결과를 몰라서 통과율에서 뺀다
     return {

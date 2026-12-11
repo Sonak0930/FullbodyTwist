@@ -9,10 +9,14 @@ from datetime import datetime
 
 import config
 
-# 리스트/딕셔너리라서 JSON 글자로 저장되는 칸들 (읽을 때 다시 되돌림). reasons 는 env_readings
-JSON_COLS = {"goal_joint", "actual_joint", "goal_pen", "actual_pen", "load", "temp", "reasons"}
+# 리스트/딕셔너리라서 JSON 글자로 저장되는 칸들 (읽을 때 다시 되돌림). reasons 는 env_readings, found_counts 는 steps
+JSON_COLS = {"goal_joint", "actual_joint", "goal_pen", "actual_pen", "load", "temp", "reasons", "found_counts"}
 
 # 정해진 값 목록 (ingest 검증과 가짜 세계가 같이 쓴다)
+STAGES = ("1_slag", "2_spatter", "3_bead", "5_primer_rust", "6_blast")   # 슈퍼바이저 단계 (앞 숫자 = 순서)
+SCAN_STAGE = "0_scan"                                                      # 환경인식(검출) 사진의 단계 ID
+TOOLS = ("치핑 해머(니들 스케일러)", "스크레이퍼", "디스크 그라인더", "파워 브러시", "디스크 샌더", "블라스트 노즐")
+DEFECT_TYPES = ("슬래그", "스패터", "비드 돌출", "녹·도막 손상")             # 6_blast 는 공정이라 NULL
 NODES = ("칸확인", "검출", "작업판단", "환경검사", "작업", "검사", "관리자확인", "종료")
 PATH_TYPES = ("점", "선", "면")
 DECISIONS = ("예", "아니오")
@@ -43,10 +47,14 @@ def connect():
 
 
 # schema.sql 을 실행해서 테이블들을 만든다 (이미 있으면 그대로 둠)
+# 예전 DB 에는 나중에 생긴 열이 없으므로 여기서 더한다 (있으면 그대로)
 def init_db() -> None:
     sql = (config.BASE_DIR / "schema.sql").read_text(encoding="utf-8")
     with connect() as c:
         c.executescript(sql)
+        cols = {r[1] for r in c.execute("PRAGMA table_info(steps)")}
+        if "found_counts" not in cols:
+            c.execute("ALTER TABLE steps ADD COLUMN found_counts TEXT")
 
 
 # DB에서 꺼낸 데이터 한 줄을 파이썬에서 쓰기 편한 모양인 딕셔너리로 꺼낸다, 그 한 줄 안에서 JSON 칸은 원래 리스트/딕셔너리로 되돌린다
@@ -101,14 +109,15 @@ RESULT_CUT = "기록 끊김"
 
 
 # 남아 있는 "진행중" 작업을 "기록 끊김"으로 닫는다. 끝난 시각은 마지막으로 기록된 시각. 닫은 개수를 돌려준다
+# 확인대기·환경대기는 끝난 게 아니라 기다리는 중이므로 닫지 않는다 (재시작 뒤에도 관리자 답·환경 회복을 기다림)
 def close_stale_runs() -> int:
     with connect() as c:
         cur = c.execute(
             "UPDATE runs SET result=?, ended_at=COALESCE("
             " (SELECT MAX(t) FROM robot_states WHERE robot_states.run_id=runs.run_id),"
             " (SELECT MAX(t) FROM steps WHERE steps.run_id=runs.run_id), started_at)"
-            " WHERE ended_at IS NULL",
-            (RESULT_CUT,))
+            " WHERE ended_at IS NULL AND result=?",
+            (RESULT_CUT, "진행중"))
         return cur.rowcount
 
 
@@ -121,7 +130,7 @@ def set_run_status(run_id: int, result: str) -> bool:
 
 # add_step 이 받아서 저장할 수 있는 선택 항목들(steps 테이블 컬럼 이름)
 STEP_FIELDS = ("stage", "attempt", "cell_id", "order_in_stage", "tool", "path_type", "decision", "reason",
-               "confidence")
+               "confidence", "found_counts")
 
 
 # 작업 안의 판단 하나를 다음 순번(seq)으로 저장한다 (넘겨준 항목만 저장)
@@ -129,7 +138,8 @@ def add_step(run_id: int, node: str, t=None, **kw) -> int:
     with connect() as c:
         seq = c.execute("SELECT COALESCE(MAX(seq),0)+1 FROM steps WHERE run_id=?", (run_id,)).fetchone()[0]
         cols = ["run_id", "seq", "t", "node"] + [k for k in STEP_FIELDS if k in kw]
-        vals = [run_id, seq, t or now_iso(), node] + [kw[k] for k in STEP_FIELDS if k in kw]
+        vals = [run_id, seq, t or now_iso(), node] + [_j(kw[k]) if k in JSON_COLS else kw[k]
+                                                      for k in STEP_FIELDS if k in kw]
         cur = c.execute(f"INSERT INTO steps({','.join(cols)}) VALUES ({','.join('?' * len(cols))})", vals)
         return cur.lastrowid
 
@@ -207,32 +217,6 @@ def finish_review(review_id: int) -> bool:
     with connect() as c:
         cur = c.execute("UPDATE reviews SET status='done' WHERE review_id=? AND status='answered'", (review_id,))
         return cur.rowcount > 0
-
-
-# 세부 작업 1회차분의 예상 작업량(초)을 넣는다 (환경인식 때 1회차, 재인식 불합격 때 다음 회차)
-def add_workload(run_id: int, stage: str, attempt: int, planned_sec: float, done_sec: float = 0.0, t=None) -> int:
-    with connect() as c:
-        cur = c.execute(
-            "INSERT INTO workloads(run_id, stage, attempt, planned_sec, done_sec, t) VALUES (?,?,?,?,?,?)",
-            (run_id, stage, attempt, round(planned_sec, 1), round(done_sec, 1), t or now_iso()))
-        return cur.lastrowid
-
-
-# 같은 (작업, 단계, 회차) 작업량이 있으면 고치고 없으면 넣는다 (/ingest/workload 용)
-def put_workload(run_id: int, stage: str, attempt: int, planned_sec=None, done_sec=None, t=None) -> None:
-    with connect() as c:
-        cur = c.execute("UPDATE workloads SET planned_sec=COALESCE(?, planned_sec), done_sec=COALESCE(?, done_sec)"
-                        " WHERE run_id=? AND stage=? AND attempt=?", (planned_sec, done_sec, run_id, stage, attempt))
-        if cur.rowcount == 0:
-            c.execute("INSERT INTO workloads(run_id, stage, attempt, planned_sec, done_sec, t) VALUES (?,?,?,?,?,?)",
-                      (run_id, stage, attempt, planned_sec or 0.0, done_sec or 0.0, t or now_iso()))
-
-
-# 세부 작업 1회차분을 끝낸 만큼 적는다 (done_sec 를 안 주면 다 끝난 것으로)
-def finish_workload(run_id: int, stage: str, attempt: int, done_sec=None) -> None:
-    with connect() as c:
-        c.execute("UPDATE workloads SET done_sec=COALESCE(?, planned_sec) WHERE run_id=? AND stage=? AND attempt=?",
-                  (done_sec, run_id, stage, attempt))
 
 
 # 격자 칸 사진 내용(바이트)을 그대로 DB에 저장한다 (칸은 run 이 알고 있음)
@@ -317,6 +301,28 @@ def latest_env(run_id=None) -> dict | None:
         return _row(r)
 
 
+# 환경 측정 기록 (날짜 또는 기간으로). 작업의 칸 번호도 같이
+def query_env(date=None, date_from=None, date_to=None, run_id=None) -> list[dict]:
+    q = "SELECT e.*, r.cell_id FROM env_readings e JOIN runs r ON r.run_id=e.run_id WHERE 1=1"
+    a: list = []
+    if date:
+        q += " AND substr(e.t,1,10)=?"; a.append(date)
+    if date_from:
+        q += " AND substr(e.t,1,10)>=?"; a.append(date_from)
+    if date_to:
+        q += " AND substr(e.t,1,10)<=?"; a.append(date_to)
+    if run_id is not None:
+        q += " AND e.run_id=?"; a.append(run_id)
+    with connect() as c:
+        return _rows(c.execute(q + " ORDER BY e.t", a).fetchall())
+
+
+# 환경 측정이 있는 달 목록 (YYYY-MM)
+def env_months() -> list[str]:
+    with connect() as c:
+        return [r[0] for r in c.execute("SELECT DISTINCT substr(t,1,7) FROM env_readings ORDER BY 1")]
+
+
 # 관리자 확인 요청 하나
 def get_review(review_id: int) -> dict | None:
     with connect() as c:
@@ -367,20 +373,203 @@ def query_results(date=None, run_id=None, scenario=None, stage=None, passed=None
         return _rows(c.execute(q + " ORDER BY i.t", a).fetchall())
 
 
-# 작업(칸)의 진행률: 세부 작업별 예상·완료 작업량과 비중, 전체 진행률(%)
-def run_progress(run_id: int) -> dict:
+# ------------------------------------------------------------ 진행률
+# 개수 기준 (명세): stages_total · stages_passed · rework_count
+# 시간 기준 (덧붙임, 예상값): 지난 작업들에서 잰 "결함 1개당 평균 작업 시간" × 결함 수
+#   방법 A: 검출 기록의 found_counts 로 아직 시작 안 한 단계의 결함 수까지 안다
+#   방법 B: found_counts 가 없으면 아직 시작 안 한 단계는 그 단계의 평균 소요 시간으로 채운다
+#   지난 기록이 없어 평균을 못 내면 time_pct 는 None (개수 기준만 보여 준다)
+
+# 두 시각 사이 초
+def _sec(a: str, b: str) -> float:
+    return (datetime.fromisoformat(b) - datetime.fromisoformat(a)).total_seconds()
+
+
+# 단계 순서 = 단계 ID 앞 숫자
+def _stage_order(stage: str):
+    head = stage.split("_", 1)[0]
+    return (int(head) if head.isdigit() else 99, stage)
+
+
+# 작업 하나의 단계·회차별 작업 구간: {(stage, attempt): [시작, 끝 또는 None(진행 중)]}
+#   시작 = 그 회차 첫 "작업" 기록, 끝 = 그 회차 마지막 "작업" 기록 바로 다음 기록 (보통 "검사")
+#   환경대기·관리자 확인으로 기다린 시간은 구간 밖이라 빠진다
+def _work_spans(steps: list[dict]) -> dict:
+    spans, last_i = {}, {}
+    for i, s in enumerate(steps):                     # seq 순서
+        if s["node"] == "작업" and s["stage"] and s["attempt"]:
+            k = (s["stage"], s["attempt"])
+            spans.setdefault(k, [s["t"], None])
+            last_i[k] = i
+    for k, i in last_i.items():
+        if i + 1 < len(steps):
+            spans[k][1] = steps[i + 1]["t"]
+    return spans
+
+
+# 그 회차에 손댄 결함 수: 1회차 = 처음 찾은 수, 2회차~ = 직전 회차 검사 뒤 남은 수 (모르면 None)
+def _worked(stage: str, attempt: int, insp: dict, found_counts: dict | None):
+    if attempt == 1:
+        i = insp.get((stage, 1))
+        n = i["found_count"] if i else None
+        return n if n is not None or not found_counts else found_counts.get(stage)
+    i = insp.get((stage, attempt - 1))
+    return i["left_count"] if i else None
+
+
+# 검출 기록의 found_counts (없으면 None = 방법 B)
+def _found_counts(steps: list[dict]) -> dict | None:
+    return next((s["found_counts"] for s in reversed(steps)
+                 if s["node"] == "검출" and s.get("found_counts") is not None), None)
+
+
+_avg_cache: dict = {}
+
+
+# 같은 출처(fake/real)의 끝난 회차들로 단계별 평균을 낸다
+#   per_unit: 결함 1개당 초 / first: 그 단계 1회차 평균 초 / per_run: 작업 1회당 그 단계 1회차 평균 초 (단계가 없던 작업 포함)
+def work_averages(source: str) -> dict:
     with connect() as c:
-        rows = c.execute(
-            "SELECT stage, SUM(planned_sec) planned, SUM(done_sec) done, MAX(attempt) attempts, MIN(id) first"
-            " FROM workloads WHERE run_id=? GROUP BY stage ORDER BY first", (run_id,)).fetchall()
-    total = sum(r["planned"] for r in rows)
-    done = sum(r["done"] for r in rows)
+        key = (source, c.execute("SELECT MAX(step_id) FROM steps").fetchone()[0],
+               c.execute("SELECT MAX(insp_id) FROM inspections").fetchone()[0])
+        if key in _avg_cache:
+            return _avg_cache[key]
+        steps = _rows(c.execute(
+            "SELECT s.run_id, s.seq, s.t, s.node, s.stage, s.attempt, s.found_counts FROM steps s"
+            " JOIN runs r ON r.run_id=s.run_id WHERE r.source=? ORDER BY s.run_id, s.seq", (source,)).fetchall())
+        insp_rows = _rows(c.execute(
+            "SELECT i.run_id, i.stage, i.attempt, i.found_count, i.left_count FROM inspections i"
+            " JOIN runs r ON r.run_id=i.run_id WHERE r.source=?", (source,)).fetchall())
+    insp: dict = {}
+    for i in insp_rows:
+        insp.setdefault(i["run_id"], {})[(i["stage"], i["attempt"])] = i
+    by_run: dict = {}
+    for s in steps:
+        by_run.setdefault(s["run_id"], []).append(s)
+    secs, units, firsts, runs = {}, {}, {}, set()
+    for run_id, ss in by_run.items():
+        fc = _found_counts(ss)
+        for (st, a), (t0, t1) in _work_spans(ss).items():
+            if t1 is None:
+                continue
+            d = _sec(t0, t1)
+            runs.add(run_id)
+            n = _worked(st, a, insp.get(run_id, {}), fc)
+            if n:
+                secs[st] = secs.get(st, 0.0) + d
+                units[st] = units.get(st, 0) + n
+            if a == 1:
+                firsts.setdefault(st, []).append(d)
+    out = {
+        "per_unit": {st: secs[st] / units[st] for st in units},
+        "first": {st: sum(v) / len(v) for st, v in firsts.items()},
+        "per_run": {st: sum(v) / len(runs) for st, v in firsts.items()},
+    }
+    _avg_cache.clear()
+    _avg_cache[key] = out
+    return out
+
+
+# 결함 n개를 처리하는 예상 시간. 개수를 모르거나 1개당 평균이 없으면 그 단계 1회차 평균 (그것도 없으면 None)
+def _expect(stage: str, n, avg: dict):
+    if n == 0:
+        return 0.0
+    if n is not None and stage in avg["per_unit"]:
+        return n * avg["per_unit"][stage]
+    return avg["first"].get(stage)
+
+
+# 작업(칸) 하나의 진행률: 개수 기준(명세) + 시간 기준 예상(덧붙임)과 단계별 내역
+#   avg 를 주면 그 평균을 쓴다 (/progress 가 여러 작업을 볼 때 한 번만 계산하려고)
+def run_progress(run_id: int, avg: dict | None = None) -> dict | None:
+    run = get_run(run_id)
+    if run is None:
+        return None
+    steps = query_steps(run_id=run_id)
+    insp_list = query_results(run_id=run_id)
+    insp = {(i["stage"], i["attempt"]): i for i in insp_list}
+    last: dict = {}
+    for i in insp_list:                                  # 시각 순이라 단계별 마지막 검사가 남는다
+        last[i["stage"]] = i
+    fc = _found_counts(steps)
+    decided = {s["stage"] for s in steps if s["node"] == "작업판단" and s["stage"]}
+    skipped = {s["stage"] for s in steps if s["node"] == "작업판단" and s["decision"] == "아니오" and s["stage"]}
+    planned = None if fc is None else [st for st, n in fc.items() if n != 0 and st not in skipped]
+    ended = run["ended_at"] is not None
+
+    # 개수 기준 (명세). 작업 중 분모: found_counts 가 있으면 할 단계 수, 없으면 지금까지 검사한 단계 수
+    if ended:
+        total = run["conditions_total"] or (len(planned) if planned is not None else len(last))
+    else:
+        total = len(planned) if planned is not None else (run["conditions_total"] or len(last))
+    if ended and run["conditions_passed"] is not None:
+        passed = run["conditions_passed"]
+    else:
+        passed = sum(1 for i in last.values() if i["passed"])
+    rework = sum(max(i["attempt"] - 1, 0) for i in last.values())
+
+    # 시간 기준 (예상)
+    avg = avg if avg is not None else work_averages(run["source"])
+    spans = _work_spans(steps)
+    now = max((s["t"] for s in steps), default=run["started_at"])
+    if not ended:
+        with connect() as c:
+            t = c.execute("SELECT MAX(t) FROM robot_states WHERE run_id=?", (run_id,)).fetchone()[0]
+        now = max(now, t or now)
+    reviews = {(r["stage"], r["attempt"]): r for r in list_reviews("all", run_id=run_id)}
+    looking = not ended or run["result"] != "통과"       # 남은 일을 셀지 (통과로 끝났으면 남은 일 없음)
+    future = [st for st in STAGES if st not in decided] if fc is None and looking else []
+    stages = sorted(set(planned or []) | {k[0] for k in spans} | (decided - skipped) | set(future), key=_stage_order)
+
+    rows, done_sum, total_sum, unknown = [], 0.0, 0.0, False
+    for st in stages:
+        atts = sorted(a for s, a in spans if s == st)
+        done = tot = 0.0
+        state = "끝남"
+        for a in atts:
+            t0, t1 = spans[(st, a)]
+            if t1 is not None:
+                x = _sec(t0, t1)
+                done, tot = done + x, tot + x
+            else:                                        # 진행 중인 회차: 지금까지 걸린 시간, 예상보다 길면 그만큼
+                x = max(0.0, _sec(t0, now))
+                e = _expect(st, _worked(st, a, insp, fc), avg)
+                unknown |= e is None
+                done, tot = done + x, tot + max(x, e or 0.0)
+                state = "진행중"
+        if looking and not atts:                         # 아직 시작 안 한 단계
+            if st in skipped:
+                continue
+            if fc is not None or st in decided:          # 방법 A (개수) / 할 단계로 정해졌는데 개수를 모름
+                e = _expect(st, fc.get(st) if fc else None, avg)
+            else:                                        # 방법 B: 할지 말지도 모름 → 작업 1회당 평균
+                e = avg["per_run"].get(st)
+            unknown |= e is None
+            tot += e or 0.0
+            state = "남음"
+        elif looking and state == "끝남":                 # 마지막 회차가 불합격이면 재작업 1회차분을 더한다
+            i = insp.get((st, atts[-1]))
+            rv = reviews.get((st, atts[-1]))
+            if i and not i["passed"] and (rv is None or rv["answer"] == "retry"):
+                e = _expect(st, i["left_count"], avg)
+                unknown |= e is None
+                tot += e or 0.0
+                state = "재작업 남음"
+        n = fc.get(st) if fc else None
+        rows.append({"stage": st, "found_count": insp[(st, 1)]["found_count"] if (st, 1) in insp else n,
+                     "attempts": len(atts), "done_sec": round(done, 1), "total_sec": round(tot, 1), "state": state})
+        done_sum, total_sum = done_sum + done, total_sum + tot
+
+    time_ok = not unknown and total_sum > 0
     return {
-        "planned_sec": round(total, 1),
-        "done_sec": round(done, 1),
-        "progress_pct": round(done / total * 100, 1) if total else None,   # 환경인식 전이면 None
-        "stages": [{"stage": r["stage"], "planned_sec": round(r["planned"], 1), "done_sec": round(r["done"], 1),
-                    "attempts": r["attempts"], "share_pct": round(r["planned"] / total * 100, 1)} for r in rows],
+        "stages_total": total,                           # 할 단계 수
+        "stages_passed": passed,                         # 합격한 단계 수
+        "rework_count": rework,                          # 재작업 횟수
+        "time_pct": round(min(done_sum / total_sum * 100, 100.0), 1) if time_ok else None,
+        "time_basis": "found_counts" if fc is not None else "average",   # 방법 A / 방법 B
+        "done_sec": round(done_sum, 1),
+        "total_sec": round(total_sum, 1) if time_ok else None,
+        "stages": rows,
     }
 
 

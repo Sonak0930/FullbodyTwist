@@ -1,7 +1,9 @@
--- 표 8개. 모두 run_id 로 이어진다.
+-- 표 7개. 모두 run_id 로 이어진다.
 -- 시각(t, *_at)은 'YYYY-MM-DDTHH:MM:SS.fff' 문자열. 문자열 비교로 기간 조회가 된다.
 -- 단계(stage)는 슈퍼바이저 단계 ID: 1_slag, 2_spatter, 3_bead, 5_primer_rust, 6_blast
 --   (가짜 세계는 흐름도 범위를 채우려고 4_edge, 7_dust, 8_salt, 9_primer 도 쓴다. 0_scan = 환경인식 사진)
+-- 용어: run = 작업 1회 = 칸 하나 / stage = 작업 단계(1_slag …) / attempt = 회차 / step = 판단 기록 한 줄
+--   포함 관계: run > stage > attempt > step
 
 -- 작업 목록: 작업 1회당 1줄 (표지). 격자 칸 하나 = 작업 하나
 CREATE TABLE IF NOT EXISTS runs (
@@ -33,7 +35,8 @@ CREATE TABLE IF NOT EXISTS steps (
     path_type      TEXT,               -- 점 / 선 / 면
     decision       TEXT,               -- 예 / 아니오
     reason         TEXT,               -- Q&A "왜?" 의 재료
-    confidence     REAL                -- YOLO 신뢰도 평균 0~1 (OpenCV 규칙만이면 NULL)
+    confidence     REAL,               -- YOLO 신뢰도 평균 0~1 (OpenCV 규칙만이면 NULL)
+    found_counts   TEXT                -- 검출 기록에만. JSON {단계: 결함 수}. 0 = 대상 없음, null = 개수 없는 공정(6_blast)
 );
 
 -- 검사 결과: 단계 1회차 작업 뒤 검사 1번당 1줄. 합격 = left_pct ≤ pass_pct 또는 남은 결함 0
@@ -119,23 +122,9 @@ CREATE TABLE IF NOT EXISTS images (
     taken_at TEXT NOT NULL
 );
 
--- 작업량: 단계 1회차분당 1줄. 진행률 = SUM(done_sec) / SUM(planned_sec)
---   환경인식 때 단계마다 1회차 작업량을 추정해 넣고,
---   검사에서 불합격하면 남은 양으로 다음 회차 작업량을 추정해 한 줄 더 넣는다 (전체 작업량이 늘어남)
-CREATE TABLE IF NOT EXISTS workloads (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    run_id      INTEGER NOT NULL REFERENCES runs(run_id),
-    stage       TEXT NOT NULL,             -- 단계 ID
-    attempt     INTEGER NOT NULL,          -- 1 = 환경인식 때 추정, 2~ = 재작업으로 추가
-    planned_sec REAL NOT NULL,             -- 예상 작업 시간 (초). 작업 종류가 달라도 같은 단위로 더할 수 있게
-    done_sec    REAL NOT NULL DEFAULT 0,   -- 끝낸 만큼 (그 회차 작업이 끝나면 planned_sec 와 같아짐)
-    t           TEXT NOT NULL              -- 추정한 시각
-);
-
 CREATE INDEX IF NOT EXISTS idx_steps_run       ON steps(run_id, seq);
 CREATE INDEX IF NOT EXISTS idx_insp_run        ON inspections(run_id, stage);
 CREATE INDEX IF NOT EXISTS idx_env_run         ON env_readings(run_id, t);
 CREATE INDEX IF NOT EXISTS idx_reviews_status  ON reviews(status);
 CREATE INDEX IF NOT EXISTS idx_states_run_t    ON robot_states(run_id, t);
 CREATE INDEX IF NOT EXISTS idx_images_run      ON images(run_id, stage, kind);
-CREATE INDEX IF NOT EXISTS idx_work_run        ON workloads(run_id, stage, attempt);
