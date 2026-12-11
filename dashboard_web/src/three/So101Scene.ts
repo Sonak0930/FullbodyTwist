@@ -311,6 +311,8 @@ export class So101Scene {
   private readonly root: THREE.Group;
   private readonly linkMap: Record<string, THREE.Group> = {};
   private readonly rotJoints: THREE.Group[] = [];
+  /** 작업 일시정지: 공정·ATC·팔 이동을 멈춘다 (비상정지와 달리 바로 이어서 재개) */
+  private workPaused = false;
   private readonly primMeshes: THREE.Mesh[] = [];
   private readonly gC: THREE.Group;
   private readonly atcWristAdapter: THREE.Group;
@@ -2730,6 +2732,32 @@ export class So101Scene {
     if (immediate) this.setQ(this.currentQ);
   }
 
+  /** 관절 6개의 화면 좌표(캔버스 CSS px). 3D 관절 각도 라벨용. 카메라 뒤면 null */
+  jointScreenPoints(): Array<{ x: number; y: number } | null> {
+    const el = this.renderer.domElement;
+    const w = el.clientWidth, h = el.clientHeight;
+    const v = new THREE.Vector3();
+    const out: Array<{ x: number; y: number } | null> = [];
+    for (let i = 0; i < 6; i++) {
+      const g = i < 5 ? this.rotJoints[i] : this.linkMap.gripper;
+      if (!g) { out.push(null); continue; }
+      if (i < 5) g.getWorldPosition(v);
+      else v.set(...JOINT_META[5].xyz).applyMatrix4(g.matrixWorld);
+      v.project(this.camera);
+      if (v.z > 1 || v.z < -1) { out.push(null); continue; }
+      out.push({ x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h });
+    }
+    return out;
+  }
+
+  setWorkPaused(paused: boolean): void {
+    this.workPaused = paused;
+  }
+
+  isPipelineRunning(): boolean {
+    return !!this.pipeline?.running;
+  }
+
   resetHome(): void {
     if (this.emergencyStopped) return;
     this.targetQ = HOME_JOINTS.slice();
@@ -2858,7 +2886,7 @@ export class So101Scene {
     const dt = Math.min(0.05, (now - this.lastTime) / 1000);
     this.lastTime = now;
 
-    if (!this.emergencyStopped) {
+    if (!this.emergencyStopped && !this.workPaused) {
       if (this.atcExchange) {
         this.stepAtcExchange(dt);
       } else if (this.pipeline?.running) {

@@ -58,7 +58,7 @@ export function HoloShipMap({ tileId }: { tileId: string }) {
     const edgeMat = new THREE.LineBasicMaterial({ color: CYAN, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false });
     const deckMat = new THREE.LineBasicMaterial({ color: CYAN, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false });
     const fillMat = new THREE.MeshBasicMaterial({ color: ORANGE, transparent: true, opacity: 1, side: THREE.DoubleSide, depthTest: false, depthWrite: false });
-    const bandMat = new THREE.MeshBasicMaterial({ color: ORANGE, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthTest: false, depthWrite: false });
+    const bandMat = new THREE.MeshBasicMaterial({ color: ORANGE, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthTest: false, depthWrite: false });
     const beaconMat = new THREE.LineBasicMaterial({ color: ORANGE, transparent: true, opacity: 0.95, depthTest: false });
     const glowCv = document.createElement("canvas");
     glowCv.width = glowCv.height = 64;
@@ -76,12 +76,13 @@ export function HoloShipMap({ tileId }: { tileId: string }) {
     const active = new THREE.Mesh(new THREE.BufferGeometry(), fillMat);
     const band = new THREE.Mesh(new THREE.BufferGeometry(), bandMat);
     const beacon = new THREE.Line(new THREE.BufferGeometry(), beaconMat);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(6, 8, 48), fillMat);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(2.4, 3.2, 48), fillMat);
     const glow = new THREE.Sprite(glowMat);
     active.renderOrder = 10; ring.renderOrder = 10; beacon.renderOrder = 9; glow.renderOrder = 8; band.renderOrder = 7;
     ship.add(band, glow, active, beacon, ring);
     disposables.push(ring.geometry);
     const topPos = new THREE.Vector3();
+    const focus = new THREE.Vector3(2, 11, 0);
 
     let tiles: TileRec[] = [];
     const byId = new Map<string, TileRec>();
@@ -97,7 +98,7 @@ export function HoloShipMap({ tileId }: { tileId: string }) {
       const cx = (c[0][0] + c[2][0]) / 2, cy = (c[0][1] + c[2][1]) / 2, cz = (c[0][2] + c[2][2]) / 2;
       // 한 칸(3×2 m)은 카드에서 점 하나라 3배로 키워 표시
       const g = new THREE.BufferGeometry();
-      g.setAttribute("position", new THREE.Float32BufferAttribute(quad(c, 4.5, cx, cy, cz), 3));
+      g.setAttribute("position", new THREE.Float32BufferAttribute(quad(c, 1.6, cx, cy, cz), 3));
       active.geometry.dispose();
       active.geometry = g;
       // 같은 늑골 열(용골~갑판)과 같은 높이 줄을 옅게 칠해 십자로 위치를 잡는다
@@ -107,13 +108,14 @@ export function HoloShipMap({ tileId }: { tileId: string }) {
       bg.setAttribute("position", new THREE.Float32BufferAttribute(bp, 3));
       band.geometry.dispose();
       band.geometry = bg;
-      const top = 36;
+      const top = cy + 12;
       beacon.geometry.dispose();
       beacon.geometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(cx, cy, cz), new THREE.Vector3(cx, top, cz)]);
       ring.position.set(cx, cy, cz + (t.side === "S" ? 0.4 : -0.4));
       glow.position.set(cx, cy, cz);
-      glow.scale.setScalar(40);
+      glow.scale.setScalar(16);
       topPos.set(cx, top, cz);
+      focus.set(cx, cy, cz);
       if (labelRef.current) {
         labelRef.current.textContent = t.block ?? t.id;
         labelRef.current.style.display = "";
@@ -194,11 +196,11 @@ export function HoloShipMap({ tileId }: { tileId: string }) {
       // 고정 시점: 작업 칸이 있는 현측을 비스듬히 위에서
       const cur = byId.get(tileRef.current);
       const sideSign = cur?.side === "S" ? 1 : -1;
-      // 배 길이(약 244 m)가 카드 폭에 꽉 차도록 거리 계산
+      // 작업 칸 둘레 약 90 m(블록 3~4개)가 카드 폭에 차도록 확대
       const hf = 2 * Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
-      const d = 126 / Math.tan(hf / 2);
-      camera.position.set(-0.1 * d, 0.24 * d, d * sideSign);
-      camera.lookAt(2, 11, 0);
+      const d = 45 / Math.tan(hf / 2);
+      camera.position.set(focus.x - 0.08 * d, Math.max(focus.y, 8) + 0.26 * d, focus.z + d * sideSign);
+      camera.lookAt(focus.x, Math.max(focus.y, 8) + 2, focus.z * 0.6);
       const pulse = 0.5 + 0.5 * Math.sin(t * 3);
       ring.rotation.set(0, 0, 0);
       ring.lookAt(camera.position);

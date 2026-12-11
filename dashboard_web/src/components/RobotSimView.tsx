@@ -1,5 +1,9 @@
 import { HoloShipMap } from "./HoloShipMap";
-import { useEffect, useRef, useState } from "react";
+import { JointLabels3D } from "./JointLabels3D";
+
+/** 관절 표시: true = 3D 라벨(관절 옆 숫자, 눌러서 개별 슬라이더), false = 예전 아래 페이더 띠 */
+const JOINT_LABELS_3D = true;
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Crosshair,
   Eraser,
@@ -87,6 +91,7 @@ export function RobotSimView({
   const [clickNote, setClickNote] = useState<string>("작업판 클릭으로 IK 이동");
   const [autoplay, setAutoplay] = useState(true);
   const [manualMode, setManualMode] = useState(false);
+  const [workPaused, setWorkPaused] = useState(false);
   const [surfaceKey, setSurfaceKey] = useState<"headcam" | "hull" | "weld">("headcam");
   const lastSyncedTileIdRef = useRef("");
   const [camPreset, setCamPreset] = useState<CameraPreset>("orbit");
@@ -617,6 +622,13 @@ export function RobotSimView({
     sceneRef.current?.startQ3YoloScenario(pipelineSpeed);
   }
 
+  useEffect(() => {
+    if (!pipelineStatus?.running || emergencyStop) {
+      setWorkPaused(false);
+      sceneRef.current?.setWorkPaused(false);
+    }
+  }, [pipelineStatus?.running, emergencyStop]);
+
   function handleStopFullPipeline() {
     sceneRef.current?.stopFullPipeline();
   }
@@ -633,6 +645,8 @@ export function RobotSimView({
       syncBusRef.current?.post({ type: "clear_work", source: "dashboard" });
     }
   }
+
+  const getJointPoints = useCallback(() => sceneRef.current?.jointScreenPoints(), []);
 
   function handleJointSlider(idx: number, radVal: number) {
     if (emergencyStopRef.current) return;
@@ -1016,6 +1030,77 @@ export function RobotSimView({
               );
             })()}
             {estopSlot}
+            {/* 작업 시작 / 일시정지 / 재개: 비상정지 바로 위 */}
+            <div className="mc-run-ctl">
+              {pipelineStatus?.running && (
+                <button
+                  type="button"
+                  className="mc-run-stop"
+                  disabled={emergencyStop}
+                  title="작업 정지 (처음부터 다시 시작)"
+                  onClick={() => {
+                    setWorkPaused(false);
+                    sceneRef.current?.setWorkPaused(false);
+                    handleStopFullPipeline();
+                  }}
+                >
+                  <Square size={13} />
+                </button>
+              )}
+              <button
+                type="button"
+                className={`mc-run-btn ${pipelineStatus?.running ? (workPaused ? "paused" : "running") : ""}`}
+                disabled={emergencyStop}
+                onClick={() => {
+                  if (!pipelineStatus?.running) {
+                    setWorkPaused(false);
+                    sceneRef.current?.setWorkPaused(false);
+                    handleStartFullPipeline();
+                  } else {
+                    const next = !workPaused;
+                    setWorkPaused(next);
+                    sceneRef.current?.setWorkPaused(next);
+                  }
+                }}
+              >
+                {pipelineStatus?.running && !workPaused ? <Pause size={16} /> : <Play size={16} />}
+                {!pipelineStatus?.running ? "작업 시작" : workPaused ? "재개" : "일시정지"}
+              </button>
+            </div>
+            {JOINT_LABELS_3D && (
+              <>
+                <JointLabels3D
+                  getPoints={getJointPoints}
+                  jointsRad={sample.jointsRad}
+                  jointsDeg={sample.jointsDeg}
+                  disabled={emergencyStop}
+                  onJoint={handleJointSlider}
+                />
+                <div className="mc-joint-ctl">
+                  <button
+                    type="button"
+                    className={`mc-btn ${manualMode ? "active" : ""}`}
+                    disabled={emergencyStop}
+                    onClick={() => setManualMode((m) => !m)}
+                    title="관절 숫자를 누르면 그 관절만 슬라이더로 조작"
+                  >
+                    {manualMode ? "수동 ON" : "수동"}
+                  </button>
+                  <button
+                    type="button"
+                    className="mc-btn"
+                    disabled={emergencyStop}
+                    onClick={() => {
+                      setManualMode(false);
+                      setAutoplay(false);
+                      sceneRef.current?.resetHome();
+                    }}
+                  >
+                    <RotateCcw size={11} /> 홈
+                  </button>
+                </div>
+              </>
+            )}
             <div className="mc-quiet-caption">
               <span>{cadStatus}</span>
               <span>·</span>
@@ -1024,6 +1109,7 @@ export function RobotSimView({
           </div>
 
           {/* SO-101 6축 관절: 믹서 페이더처럼 세로 슬라이더 6개를 한 줄로 */}
+          {!JOINT_LABELS_3D && (
           <div className="mc-joint-strip" title="SO-101 6축 관절 (슬라이더를 움직이면 수동 조작)">
             <div className="mc-joint-strip-head">
               <span className="mc-dock-label">관절</span>
@@ -1072,6 +1158,7 @@ export function RobotSimView({
             </div>
           </div>
 
+          )}
           <div className="mc-tool-dock" title="ATC 퀵체인지 공구 전환 (오른쪽 거치대에서 자동 교체)">
             <span className="mc-dock-label">ATC</span>
             <div className="mc-dock-items">
