@@ -9,7 +9,9 @@ data/results/run_0017.json
   "run": {"source": "real", "cell_id": "S-c40-r03", "scenario": null, "detector": "yolo-v3",
           "motion_model": "nn-v2", "started_at": "2026-12-10T10:15:00.000",
           "ended_at": "2026-12-10T10:24:00.000", "result": "통과", "conditions_passed": 1, "conditions_total": 1},
-  "steps": [{"node": "작업판단", "stage": "2_spatter", "attempt": 1, "decision": "예", "t": "...",
+  "steps": [{"node": "검출", "t": "...", "reason": "스패터 103개",
+             "found_counts": {"1_slag": 0, "2_spatter": 103, "3_bead": 0, "5_primer_rust": 0, "6_blast": 0}},
+            {"node": "작업판단", "stage": "2_spatter", "attempt": 1, "decision": "예", "t": "...",
              "reason": "스패터 103개 검출", "confidence": 0.91},
             {"node": "작업", "stage": "2_spatter", "attempt": 1, "order_in_stage": 1, "tool": "스크레이퍼",
              "path_type": "점", "decision": "예", "t": "..."}],
@@ -21,11 +23,9 @@ data/results/run_0017.json
                    "found_count": 103, "left_count": 0, "left_pct": 0, "pass_pct": 10, "t": "..."}],
   "images": [{"stage": "0_scan", "kind": "before", "attempt": 1, "path": "run_0017/scan.jpg", "mime": "image/jpeg"},
              {"stage": "2_spatter", "kind": "after", "attempt": 1, "path": "run_0017/spatter_1.png"},
-             {"stage": "2_spatter", "kind": "after", "attempt": 2, "path": "run_0017/spatter_2.png"}],
-  "workloads": [{"stage": "2_spatter", "attempt": 1, "planned_sec": 42.0, "done_sec": 42.0},
-                {"stage": "2_spatter", "attempt": 2, "planned_sec": 12.5, "done_sec": 12.5}]
+             {"stage": "2_spatter", "kind": "after", "attempt": 2, "path": "run_0017/spatter_2.png"}]
   (images.kind: before / after / depth / path(작업 경로) / annotated(검출 표시))
-  (workloads 는 진행률 계산용 예상 작업 시간. attempt 1 = 환경인식 때 추정, 2~ = 재작업으로 추가된 양)
+  (found_counts: 검출 때 단계별 결함 수. 0 = 대상 없음, null = 개수 없는 공정. 시간 기준 진행률에 쓴다)
 }
 처리한 파일은 data/results/done/ 으로 옮긴다.
 """
@@ -75,9 +75,6 @@ class ResultFileSource:
         # 환경 측정 → env_readings 표
         for e in d.get("env", []):
             db.add_env(run_id, **e)
-        # 작업량 → workloads 표 (진행률 계산용)
-        for w in d.get("workloads", []):
-            db.add_workload(run_id, **w)
         # 사진: 파일에 적힌 경로의 그림을 읽어 images 표에
         for im in d.get("images", []):
             data = (f.parent / im.pop("path")).read_bytes()

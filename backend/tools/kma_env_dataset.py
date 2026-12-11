@@ -27,7 +27,7 @@ sys.path.insert(0, str(BASE))
 from dotenv import load_dotenv  # noqa: E402
 
 load_dotenv(BASE / ".env")
-from sources.fake_world import dew_point, env_reasons  # noqa: E402  (기준을 가짜 세계와 같게)
+from sources.env_stub import dew_point, env_reasons  # noqa: E402  (기준을 가짜 센서와 같게)
 
 URL = "https://apihub.kma.go.kr/api/typ01/url/kma_sfctm3.php?tm1={tm1}&tm2={tm2}&stn={stn}&help=0&authKey={key}"
 COLS = 46                                  # 응답 한 줄의 칸 수

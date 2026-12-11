@@ -1,4 +1,7 @@
 .env
+.venv/
+__pycache__/
+*.pyc
 
 # 실행하면 생기는 DB·결과 파일 (각자 자동 생성)
 data/
