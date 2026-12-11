@@ -28,6 +28,9 @@ PROCESS_SOURCE = os.getenv("PROCESS_SOURCE", "fake")
 SIM_SERVER_URL = os.getenv("SIM_SERVER_URL", "http://localhost:8770")
 RESULT_DIR = Path(os.getenv("RESULT_DIR", BASE_DIR / "data" / "results"))
 
+# --- 가짜 세계 환경검사에 쓸 실제 날씨 (기상청 거제 294, tools/kma_env_dataset.py 로 만듦). 없으면 무작위 값 ---
+ENV_DATASET = Path(os.getenv("ENV_DATASET", BASE_DIR / "datasets" / "kma_geoje_294_2025.csv"))
+
 # --- 주기 ---
 RECORD_HZ = float(os.getenv("RECORD_HZ", "10"))   # 기록기가 로봇 상태를 저장하는 횟수/초
 LIVE_HZ = float(os.getenv("LIVE_HZ", "10"))       # /ws/live 가 화면으로 보내는 최대 횟수/초
