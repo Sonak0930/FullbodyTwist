@@ -1574,6 +1574,13 @@ export class So101Scene {
     this.marksTex.needsUpdate = true;
   }
 
+  private clearDustLayer(): void {
+    const dctx = this.fullDustCanvas.getContext("2d");
+    if (!dctx) return;
+    dctx.clearRect(0, 0, this.fullDustCanvas.width, this.fullDustCanvas.height);
+    this.refreshVisibleWorkCanvas();
+  }
+
   private refreshVisibleWorkCanvas(): void {
     const ctx = this.workCanvas.getContext("2d");
     if (!ctx) return;
@@ -1992,6 +1999,7 @@ export class So101Scene {
       eraseOilDefectsInstant(fctx, this.activeDefects, 4);
       for (const st of stages) {
         if (!st.segments.length || st.toolId === "08_multi_inspector") continue;
+        if (st.toolId === "06_pressure_fed_stripe_brush" || st.toolId === "07_airless_spray_gun") this.clearDustLayer();
         for (const seg of st.segments) {
           if (seg.points.length === 1) {
             const [x, y] = seg.points[0];
@@ -2130,6 +2138,11 @@ export class So101Scene {
       if (this.yoloOverlayActive) this.redrawMarksOverlay();
       this.emitPipelineStatus(true);
       return;
+    }
+
+    if (next.toolId === "06_pressure_fed_stripe_brush" || next.toolId === "07_airless_spray_gun") {
+      // 도장 전 표면 먼지 기준(ISO 8502-3) 통과 상태에서 칠한다: 남은 블라스트 먼지는 도장 전에 없앤다
+      this.clearDustLayer();
     }
 
     if (next.key === "c2_oil_salt") {
