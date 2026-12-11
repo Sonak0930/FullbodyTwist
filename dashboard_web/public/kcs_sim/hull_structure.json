@@ -1,0 +1,421 @@
+{
+ "format": "hull-structure-v1",
+ "updated": "2026-12-10",
+ "ship": "KCS hull form + membrane LNG internal structure (assumed)",
+ "main": {
+  "L": 230.0,
+  "B": 32.2,
+  "D": 19.0
+ },
+ "values": {
+  "inner_bottom_z": {
+   "value": 2.0,
+   "grade": "rule",
+   "src": [
+    "IGC2.4"
+   ],
+   "why": "IGC Code 2.4: bottom damage B/15 or 2 m, whichever is less, measured to the inner bottom for membrane tanks. B/15 = 2.15 -> 2.0 m (rule minimum; real ships may be higher)."
+  },
+  "double_side_w": {
+   "value": 2.1,
+   "grade": "scaled",
+   "src": [
+    "CHALMERS15",
+    "IGC2.4"
+   ],
+   "why": "175k m3 membrane ship: tanks about 40 m wide (Chalmers 2015) in a hull about 46 m wide -> 3 m each side = 0.065 B -> 2.1 m at B 32.2. IGC minimum 0.76 m."
+  },
+  "longi_spacing": {
+   "value": 0.8,
+   "grade": "single",
+   "src": [
+    "DEEB13"
+   ],
+   "why": "Longitudinal framing in the cargo area (KR Pt15 Ch1 Sec1 1.1.2 allows longitudinal or transverse); 800 mm used in Deeb EMSHIP 2013 LNG midship section."
+  },
+  "web_spacing": {
+   "value": 3.2,
+   "grade": "estimate",
+   "src": [
+    "CHALMERS15"
+   ],
+   "why": "Web frames between transverse bulkheads (Chalmers 2015 names them, no value). 4 longi spacings, same as the earlier project 3D model."
+  },
+  "tank_bounds_x": {
+   "value": [
+    38.0,
+    74.0,
+    118.0,
+    162.0,
+    206.0
+   ],
+   "grade": "estimate",
+   "src": [
+    "CHALMERS15",
+    "KRPT15"
+   ],
+   "why": "4 cargo tanks as in the simulator topside (extras_lng.py), 36/44/44/44 m; Chalmers: typical tank 40-50 m long, tanks separated by two transverse bulkheads and a cofferdam."
+  },
+  "cofferdam_len": {
+   "value": 2.4,
+   "grade": "estimate",
+   "src": [
+    "CHALMERS15"
+   ],
+   "why": "Cofferdam between two transverse bulkheads; length 3 frame spaces, no published value found."
+  },
+  "collision_bhd_x": {
+   "value": 215.0,
+   "grade": "rule",
+   "src": [
+    "SOLAS12"
+   ],
+   "why": "SOLAS II-1 Reg 12: collision bulkhead 0.05 L to 0.08 L aft of FP (x 211.6-218.5). 215 chosen inside the range."
+  },
+  "aft_peak_bhd_x": {
+   "value": 10.0,
+   "grade": "estimate",
+   "src": [],
+   "why": "Aft peak bulkhead enclosing the stern tube; position not published for KCS."
+  },
+  "engine_room_x": {
+   "value": [
+    10.0,
+    35.6
+   ],
+   "grade": "rule+estimate",
+   "src": [
+    "KRPT15"
+   ],
+   "why": "KR Pt15 Ch1 Sec1 1.1.2: engine room aft of the cargo hold region; aft cofferdam 2.4 m before tank 1."
+  },
+  "hopper_knuckle_z": {
+   "value": 6.0,
+   "grade": "estimate",
+   "src": [
+    "CHALMERS15"
+   ],
+   "why": "Membrane tanks are octagonal (lower chamfer = hopper). Knuckle height chosen so the chamfer is about 1/4 of the tank height (no published value). A side stringer sits at this level."
+  },
+  "upper_chamfer_z": {
+   "value": 15.5,
+   "grade": "estimate",
+   "src": [
+    "CHALMERS15"
+   ],
+   "why": "Upper chamfer (top wing) lower knuckle, about 1/4 of tank height below the deck. A side stringer sits at this level."
+  },
+  "side_stringers_z": {
+   "value": [
+    6.0,
+    15.5
+   ],
+   "grade": "estimate",
+   "src": [],
+   "why": "Horizontal stringers in the double side at the two chamfer knuckles (they carry the chamfer plating). No intermediate stringer chosen."
+  },
+  "er_flats_z": {
+   "value": [
+    6.5,
+    11.5
+   ],
+   "grade": "estimate",
+   "src": [],
+   "why": "Engine-room flats (decks) meeting the side shell."
+  },
+  "fore_frame": {
+   "value": {
+    "spacing": 0.7,
+    "web_every": 4
+   },
+   "grade": "estimate",
+   "src": [],
+   "why": "Transverse framing forward of the collision bulkhead region."
+  }
+ },
+ "sources": {
+  "IGC2.4": "IGC Code ch.2.4 (location of cargo tanks), summary: https://sea-man.org/cargo-tanks.html ; 46 CFR 154.235 https://www.law.cornell.edu/cfr/text/46/154.235",
+  "KRPT15": "KR Rules Pt 15 Structural Rules for Membrane Type LNG Carriers (2022) https://www.krs.co.kr/KRRules/KRRules2022/data/data_part/english/pe150000.pdf",
+  "CHALMERS15": "Sloshing impact response in LNG membrane carriers, Chalmers 2015 (175k m3, 4 tanks) https://publications.lib.chalmers.se/records/fulltext/221568/221568.pdf",
+  "DEEB13": "Deeb, Structural design of mega LNG carrier, EMSHIP thesis 2013 https://matheo.uliege.be/handle/2268.2/6117",
+  "SOLAS12": "SOLAS II-1 Reg 12 (peak and machinery space bulkheads)"
+ },
+ "members": {
+  "transverse_bulkheads_x": [
+   10.0,
+   35.6,
+   38.0,
+   72.8,
+   75.2,
+   116.8,
+   119.2,
+   160.8,
+   163.2,
+   206.0,
+   208.4,
+   215.0
+  ],
+  "webs": [
+   {
+    "x": 42.6,
+    "region": "cargo"
+   },
+   {
+    "x": 45.8,
+    "region": "cargo"
+   },
+   {
+    "x": 49.0,
+    "region": "cargo"
+   },
+   {
+    "x": 52.2,
+    "region": "cargo"
+   },
+   {
+    "x": 55.4,
+    "region": "cargo"
+   },
+   {
+    "x": 58.6,
+    "region": "cargo"
+   },
+   {
+    "x": 61.8,
+    "region": "cargo"
+   },
+   {
+    "x": 65.0,
+    "region": "cargo"
+   },
+   {
+    "x": 68.2,
+    "region": "cargo"
+   },
+   {
+    "x": 80.0,
+    "region": "cargo"
+   },
+   {
+    "x": 83.2,
+    "region": "cargo"
+   },
+   {
+    "x": 86.4,
+    "region": "cargo"
+   },
+   {
+    "x": 89.6,
+    "region": "cargo"
+   },
+   {
+    "x": 92.8,
+    "region": "cargo"
+   },
+   {
+    "x": 96.0,
+    "region": "cargo"
+   },
+   {
+    "x": 99.2,
+    "region": "cargo"
+   },
+   {
+    "x": 102.4,
+    "region": "cargo"
+   },
+   {
+    "x": 105.6,
+    "region": "cargo"
+   },
+   {
+    "x": 108.8,
+    "region": "cargo"
+   },
+   {
+    "x": 112.0,
+    "region": "cargo"
+   },
+   {
+    "x": 122.4,
+    "region": "cargo"
+   },
+   {
+    "x": 125.6,
+    "region": "cargo"
+   },
+   {
+    "x": 128.8,
+    "region": "cargo"
+   },
+   {
+    "x": 132.0,
+    "region": "cargo"
+   },
+   {
+    "x": 135.2,
+    "region": "cargo"
+   },
+   {
+    "x": 138.4,
+    "region": "cargo"
+   },
+   {
+    "x": 141.6,
+    "region": "cargo"
+   },
+   {
+    "x": 144.8,
+    "region": "cargo"
+   },
+   {
+    "x": 148.0,
+    "region": "cargo"
+   },
+   {
+    "x": 151.2,
+    "region": "cargo"
+   },
+   {
+    "x": 154.4,
+    "region": "cargo"
+   },
+   {
+    "x": 157.6,
+    "region": "cargo"
+   },
+   {
+    "x": 167.0,
+    "region": "cargo"
+   },
+   {
+    "x": 170.2,
+    "region": "cargo"
+   },
+   {
+    "x": 173.4,
+    "region": "cargo"
+   },
+   {
+    "x": 176.6,
+    "region": "cargo"
+   },
+   {
+    "x": 179.8,
+    "region": "cargo"
+   },
+   {
+    "x": 183.0,
+    "region": "cargo"
+   },
+   {
+    "x": 186.2,
+    "region": "cargo"
+   },
+   {
+    "x": 189.4,
+    "region": "cargo"
+   },
+   {
+    "x": 192.6,
+    "region": "cargo"
+   },
+   {
+    "x": 195.8,
+    "region": "cargo"
+   },
+   {
+    "x": 199.0,
+    "region": "cargo"
+   },
+   {
+    "x": 202.2,
+    "region": "cargo"
+   },
+   {
+    "x": 12.4,
+    "region": "engine_room"
+   },
+   {
+    "x": 14.8,
+    "region": "engine_room"
+   },
+   {
+    "x": 17.2,
+    "region": "engine_room"
+   },
+   {
+    "x": 19.6,
+    "region": "engine_room"
+   },
+   {
+    "x": 22.0,
+    "region": "engine_room"
+   },
+   {
+    "x": 24.4,
+    "region": "engine_room"
+   },
+   {
+    "x": 26.8,
+    "region": "engine_room"
+   },
+   {
+    "x": 29.2,
+    "region": "engine_room"
+   },
+   {
+    "x": 31.6,
+    "region": "engine_room"
+   },
+   {
+    "x": 34.0,
+    "region": "engine_room"
+   },
+   {
+    "x": 211.2,
+    "region": "fore"
+   },
+   {
+    "x": 214.0,
+    "region": "fore"
+   }
+  ],
+  "levels": [
+   {
+    "z": 6.0,
+    "kind": "stringer",
+    "x": [
+     35.6,
+     208.4
+    ]
+   },
+   {
+    "z": 15.5,
+    "kind": "stringer",
+    "x": [
+     35.6,
+     208.4
+    ]
+   },
+   {
+    "z": 6.5,
+    "kind": "flat",
+    "x": [
+     10.0,
+     35.6
+    ]
+   },
+   {
+    "z": 11.5,
+    "kind": "flat",
+    "x": [
+     10.0,
+     35.6
+    ]
+   }
+  ],
+  "inner_bottom_z": 2.0,
+  "longi_spacing": 0.8
+ }
+}

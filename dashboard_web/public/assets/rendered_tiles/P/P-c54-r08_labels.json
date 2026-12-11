@@ -1,0 +1,275 @@
+{
+ "format": "hull-tile-render-v7",
+ "side": "P",
+ "window_m": {
+  "x": [
+   154.38,
+   157.35
+  ],
+  "s": [
+   16.8,
+   18.900000000000002
+  ]
+ },
+ "tile_mm": [
+  2970,
+  2100
+ ],
+ "map_px": [
+  2392,
+  1692
+ ],
+ "weld_m": 0,
+ "jig_grind_arcs": [
+  {
+   "x": -32,
+   "y": 4,
+   "disc_mm": 125,
+   "ax_mm": 39,
+   "ay_mm": 67,
+   "protrusion_mm": 55
+  }
+ ],
+ "labels": [
+  {
+   "cls": "lug_mark",
+   "box_mm": [
+    290,
+    0,
+    328,
+    9
+   ],
+   "remnant": false
+  },
+  {
+   "cls": "lug_mark",
+   "box_mm": [
+    856,
+    0,
+    949,
+    10
+   ],
+   "remnant": false
+  },
+  {
+   "cls": "lug_mark",
+   "box_mm": [
+    1390,
+    0,
+    1425,
+    22
+   ],
+   "remnant": false
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    1495,
+    163,
+    1920,
+    238
+   ],
+   "n": 4
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    894,
+    161,
+    1497,
+    253
+   ],
+   "n": 11
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    0,
+    0,
+    490,
+    98
+   ],
+   "n": 11
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    1697,
+    107,
+    2240,
+    241
+   ],
+   "n": 12
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    65,
+    124,
+    392,
+    223
+   ],
+   "n": 6
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    2815,
+    115,
+    2969,
+    180
+   ],
+   "n": 6
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    2445,
+    104,
+    2819,
+    200
+   ],
+   "n": 6
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    731,
+    149,
+    1185,
+    250
+   ],
+   "n": 14
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    283,
+    106,
+    679,
+    233
+   ],
+   "n": 6
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    268,
+    6,
+    608,
+    230
+   ],
+   "n": 13
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    63,
+    0,
+    519,
+    101
+   ],
+   "n": 13
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    1341,
+    0,
+    1644,
+    117
+   ],
+   "n": 8
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    1598,
+    140,
+    1862,
+    245
+   ],
+   "n": 4
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    1745,
+    38,
+    2195,
+    228
+   ],
+   "n": 11
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    2107,
+    102,
+    2513,
+    220
+   ],
+   "n": 13
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    1851,
+    164,
+    2242,
+    235
+   ],
+   "n": 4
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    2345,
+    88,
+    2792,
+    205
+   ],
+   "n": 14
+  },
+  {
+   "cls": "oil",
+   "source": "mist",
+   "box_mm": [
+    154,
+    0,
+    475,
+    169
+   ]
+  },
+  {
+   "cls": "oil",
+   "source": "smear",
+   "box_mm": [
+    674,
+    0,
+    772,
+    58
+   ]
+  },
+  {
+   "cls": "marking",
+   "box_mm": [
+    201,
+    -28,
+    271,
+    41
+   ],
+   "note": "check"
+  },
+  {
+   "cls": "marking",
+   "box_mm": [
+    1263,
+    25,
+    1323,
+    85
+   ],
+   "note": "check"
+  }
+ ]
+}

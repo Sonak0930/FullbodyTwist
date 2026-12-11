@@ -1,0 +1,80 @@
+{
+ "format": "hull-tile-render-v7",
+ "side": "P",
+ "window_m": {
+  "x": [
+   26.67,
+   29.64
+  ],
+  "s": [
+   25.2,
+   27.3
+  ]
+ },
+ "tile_mm": [
+  2970,
+  2100
+ ],
+ "map_px": [
+  2392,
+  1692
+ ],
+ "weld_m": 0.09,
+ "jig_grind_arcs": [],
+ "labels": [
+  {
+   "cls": "excess_weld",
+   "box_mm": [
+    0,
+    476,
+    24,
+    587
+   ],
+   "nominal_mm": 117.4,
+   "src": "bead\\0055_30.png"
+  },
+  {
+   "cls": "slag",
+   "box_mm": [
+    53,
+    545,
+    97,
+    564
+   ],
+   "nominal_mm": 45.4,
+   "src": "slag\\0105_04.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    61,
+    598,
+    70,
+    606
+   ],
+   "nominal_mm": 25.9,
+   "src": "spatter\\0051_32.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    88,
+    582,
+    97,
+    596
+   ],
+   "nominal_mm": 34.6,
+   "src": "spatter\\0033_21.png"
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    25,
+    523,
+    144,
+    634
+   ],
+   "n": 11
+  }
+ ]
+}

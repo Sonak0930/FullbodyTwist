@@ -1,0 +1,754 @@
+import * as THREE from "three";
+
+interface ParticlePool {
+  maxCount: number;
+  points: THREE.Points;
+  geometry: THREE.BufferGeometry;
+  material: THREE.PointsMaterial;
+  pos: Float32Array;
+  col: Float32Array;
+  vel: Float32Array;
+  baseCol: Float32Array;
+  age: Float32Array;
+  life: Float32Array;
+  mode: Uint8Array; // 0 = gravity/bounce, 1 = mist/slow-drag, 2 = vacuum-vortex
+  cursor: number;
+}
+
+const MODE_GRAVITY = 0;
+const MODE_MIST = 1;
+const MODE_VORTEX = 2;
+
+export interface ToolEffectsUpdateParams {
+  dt: number;
+  now: number;
+  toolId: string;
+  touching: boolean;
+  activeGrp: THREE.Group | undefined;
+  velLocal: THREE.Vector3;
+  tipRoot: THREE.Vector3;
+  hasDustUnderTip?: boolean;
+}
+
+export interface ToolDebugMetrics {
+  press: number;
+  bendXMm: number;
+  bendYMm: number;
+  activeGlowParticles: number;
+  activeMatteParticles: number;
+}
+
+function clamp(v: number, lo: number, hi: number): number {
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
+function createSoftGlowTexture(): THREE.CanvasTexture {
+  const size = 64;
+  const c = document.createElement("canvas");
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext("2d")!;
+  const half = size / 2;
+  const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
+  grad.addColorStop(0.0, "rgba(255,255,255,1)");
+  grad.addColorStop(0.32, "rgba(255,255,255,0.85)");
+  grad.addColorStop(0.68, "rgba(255,255,255,0.22)");
+  grad.addColorStop(1.0, "rgba(255,255,255,0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createPool(
+  maxCount: number,
+  size: number,
+  opacity: number,
+  blending: THREE.Blending,
+  spriteTex: THREE.CanvasTexture
+): ParticlePool {
+  const pos = new Float32Array(maxCount * 3);
+  const col = new Float32Array(maxCount * 3);
+  const vel = new Float32Array(maxCount * 3);
+  const baseCol = new Float32Array(maxCount * 3);
+  const age = new Float32Array(maxCount);
+  const life = new Float32Array(maxCount);
+  const mode = new Uint8Array(maxCount);
+
+  for (let i = 0; i < maxCount; i++) {
+    pos[i * 3 + 2] = -10;
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  const posAttr = new THREE.BufferAttribute(pos, 3);
+  const colAttr = new THREE.BufferAttribute(col, 3);
+  posAttr.setUsage(THREE.DynamicDrawUsage);
+  colAttr.setUsage(THREE.DynamicDrawUsage);
+  geometry.setAttribute("position", posAttr);
+  geometry.setAttribute("color", colAttr);
+
+  const material = new THREE.PointsMaterial({
+    size,
+    map: spriteTex,
+    transparent: true,
+    opacity,
+    blending,
+    depthWrite: false,
+    vertexColors: true,
+    sizeAttenuation: true,
+  });
+
+  const points = new THREE.Points(geometry, material);
+  points.frustumCulled = false;
+
+  return {
+    maxCount,
+    points,
+    geometry,
+    material,
+    pos,
+    col,
+    vel,
+    baseCol,
+    age,
+    life,
+    mode,
+    cursor: 0,
+  };
+}
+
+export class ToolEffectsManager {
+  private readonly root: THREE.Group;
+  private readonly plateZ: number;
+  private readonly spriteTex: THREE.CanvasTexture;
+  private readonly glowPool: ParticlePool;
+  private readonly mattePool: ParticlePool;
+  private readonly sparkLight: THREE.PointLight;
+
+  private readonly restPositions = new Map<string, { mesh: THREE.Mesh; rest: Float32Array; dirty: boolean }>();
+  private needlePhases: Float32Array | null = null;
+  private clonedMaterials: THREE.Material[] = [];
+
+  private press = 0;
+  private bendX = 0;
+  private bendY = 0;
+  private accumSpawn = 0;
+  private effectScale = 1.0;
+  private activeGlowCount = 0;
+  private activeMatteCount = 0;
+
+  // Reusable scratch objects (zero allocations in update loop)
+  private readonly tmpRootInv = new THREE.Matrix4();
+  private readonly tmpToolToRoot = new THREE.Matrix4();
+  private readonly tmpPos = new THREE.Vector3();
+  private readonly tmpVel = new THREE.Vector3();
+  private readonly tmpDirMat = new THREE.Matrix3();
+
+  constructor(root: THREE.Group, plateZ: number) {
+    this.root = root;
+    this.plateZ = plateZ;
+    this.spriteTex = createSoftGlowTexture();
+
+    this.glowPool = createPool(160, 0.0055, 0.95, THREE.AdditiveBlending, this.spriteTex);
+    this.mattePool = createPool(240, 0.0058, 0.82, THREE.NormalBlending, this.spriteTex);
+
+    this.sparkLight = new THREE.PointLight(0xff8a24, 0, 0.16);
+    this.sparkLight.position.set(0.2, 0, plateZ + 0.02);
+
+    this.root.add(this.glowPool.points, this.mattePool.points, this.sparkLight);
+  }
+
+  registerMesh(toolId: string, matKey: string, mesh: THREE.Mesh): void {
+    const key = `${toolId}:${matKey}`;
+    const posAttr = mesh.geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
+    if (!posAttr) return;
+
+    if (
+      (toolId === "06_pressure_fed_stripe_brush" && matKey === "bristle_tan") ||
+      (toolId === "03_power_wire_brush" && matKey === "wire_steel") ||
+      (toolId === "05_vacuum_air_nozzle" && matKey === "skirt_bristle") ||
+      (toolId === "01_needle_scaler" && matKey === "needle_steel")
+    ) {
+      const rest = new Float32Array(posAttr.array as Float32Array);
+      posAttr.setUsage(THREE.DynamicDrawUsage);
+      this.restPositions.set(key, { mesh, rest, dirty: false });
+
+      if (toolId === "06_pressure_fed_stripe_brush" && matKey === "bristle_tan") {
+        this.bakeWetPaintTip(mesh, rest);
+      } else if (toolId === "01_needle_scaler" && matKey === "needle_steel") {
+        this.precomputeNeedlePhases(rest);
+      }
+    }
+  }
+
+  private bakeWetPaintTip(mesh: THREE.Mesh, rest: Float32Array): void {
+    const count = rest.length / 3;
+    const colors = new Float32Array(count * 3);
+    // Tan #e2c38f -> Wet White Epoxy #f1f5f9 -> Glossy White Tip #ffffff
+    const dryR = 0.886, dryG = 0.765, dryB = 0.561;
+    const midR = 0.945, midG = 0.961, midB = 0.980;
+    const tipR = 0.992, tipG = 0.996, tipB = 1.0;
+
+    for (let i = 0; i < count; i++) {
+      const z = rest[i * 3 + 2];
+      const u = clamp((-0.0665 - z) / 0.0385, 0, 1);
+      let r = dryR, g = dryG, b = dryB;
+      if (u > 0.56) {
+        const t = clamp((u - 0.56) / 0.44, 0, 1);
+        if (t < 0.65) {
+          const s = t / 0.65;
+          r = dryR + (midR - dryR) * s;
+          g = dryG + (midG - dryG) * s;
+          b = dryB + (midB - dryB) * s;
+        } else {
+          const s = (t - 0.65) / 0.35;
+          r = midR + (tipR - midR) * s;
+          g = midG + (tipG - midG) * s;
+          b = midB + (tipB - midB) * s;
+        }
+      }
+      colors[i * 3] = r;
+      colors[i * 3 + 1] = g;
+      colors[i * 3 + 2] = b;
+    }
+
+    mesh.geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    const baseMat = mesh.material as THREE.MeshStandardMaterial;
+    const cloned = baseMat.clone();
+    cloned.vertexColors = true;
+    cloned.color.setHex(0xffffff);
+    cloned.roughness = 0.36;
+    mesh.material = cloned;
+    this.clonedMaterials.push(cloned);
+  }
+
+  private precomputeNeedlePhases(rest: Float32Array): void {
+    const vertCount = rest.length / 3;
+    const triCount = Math.floor(vertCount / 3);
+    const phases = new Float32Array(vertCount);
+    for (let t = 0; t < triCount; t++) {
+      const b0 = t * 9;
+      const cx = (rest[b0] + rest[b0 + 3] + rest[b0 + 6]) / 3;
+      const cy = (rest[b0 + 1] + rest[b0 + 4] + rest[b0 + 7]) / 3;
+      const hx = Math.round(cx * 350);
+      const hy = Math.round(cy * 350);
+      const hash = ((hx * 73856093) ^ (hy * 19349663)) >>> 0;
+      const phase = ((hash % 6283) / 1000);
+      phases[t * 3] = phase;
+      phases[t * 3 + 1] = phase;
+      phases[t * 3 + 2] = phase;
+    }
+    this.needlePhases = phases;
+  }
+
+  setEffectScale(scale: number): void {
+    this.effectScale = clamp(scale, 0.25, 2.5);
+  }
+
+  getMetrics(): ToolDebugMetrics {
+    return {
+      press: this.press,
+      bendXMm: Math.round(this.bendX * 10000) / 10,
+      bendYMm: Math.round(this.bendY * 10000) / 10,
+      activeGlowParticles: this.activeGlowCount,
+      activeMatteParticles: this.activeMatteCount,
+    };
+  }
+
+  resetTransientState(): void {
+    this.press = 0;
+    this.bendX = 0;
+    this.bendY = 0;
+    this.accumSpawn = 0;
+    this.sparkLight.intensity = 0;
+
+    for (const entry of this.restPositions.values()) {
+      if (entry.dirty) {
+        const posAttr = entry.mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
+        (posAttr.array as Float32Array).set(entry.rest);
+        posAttr.needsUpdate = true;
+        entry.mesh.geometry.computeVertexNormals();
+        entry.dirty = false;
+      }
+    }
+
+    this.clearPool(this.glowPool);
+    this.clearPool(this.mattePool);
+    this.activeGlowCount = 0;
+    this.activeMatteCount = 0;
+  }
+
+  private clearPool(pool: ParticlePool): void {
+    pool.age.fill(0);
+    pool.life.fill(0);
+    for (let i = 0; i < pool.maxCount; i++) {
+      pool.pos[i * 3 + 2] = -10;
+    }
+    (pool.geometry.getAttribute("position") as THREE.BufferAttribute).needsUpdate = true;
+  }
+
+  private spawnParticle(
+    pool: ParticlePool,
+    px: number,
+    py: number,
+    pz: number,
+    vx: number,
+    vy: number,
+    vz: number,
+    r: number,
+    g: number,
+    b: number,
+    lifeSec: number,
+    mode: number
+  ): void {
+    const idx = pool.cursor;
+    pool.cursor = (idx + 1) % pool.maxCount;
+    const o = idx * 3;
+    pool.pos[o] = px;
+    pool.pos[o + 1] = py;
+    pool.pos[o + 2] = pz;
+    pool.vel[o] = vx;
+    pool.vel[o + 1] = vy;
+    pool.vel[o + 2] = vz;
+    pool.col[o] = r;
+    pool.col[o + 1] = g;
+    pool.col[o + 2] = b;
+    pool.baseCol[o] = r;
+    pool.baseCol[o + 1] = g;
+    pool.baseCol[o + 2] = b;
+    pool.age[idx] = 0;
+    pool.life[idx] = lifeSec;
+    pool.mode[idx] = mode;
+  }
+
+  update(params: ToolEffectsUpdateParams): number {
+    const { dt, now, toolId, touching, activeGrp, velLocal, tipRoot, hasDustUnderTip } = params;
+
+    // Smooth press envelope
+    const targetPress = touching ? 1 : 0;
+    const rate = touching ? 12 : 8;
+    this.press += (targetPress - this.press) * Math.min(1, dt * rate);
+
+    // Smooth trailing bristle drag opposite to motion + subtle resting lean when pressed
+    const s = this.effectScale;
+    if (touching) {
+      let targetBx = -velLocal.x * 0.075 * s;
+      let targetBy = -velLocal.y * 0.135 * s;
+      const speedXY = Math.hypot(velLocal.x, velLocal.y);
+      if (speedXY < 0.015) {
+        targetBy -= 0.0045 * s;
+      }
+      const cap = Math.min(0.018, 0.011 * s);
+      const mag = Math.hypot(targetBx, targetBy);
+      if (mag > cap) {
+        const sc = cap / mag;
+        targetBx *= sc;
+        targetBy *= sc;
+      }
+      const bRate = Math.min(1, dt * 11);
+      this.bendX += (targetBx - this.bendX) * bRate;
+      this.bendY += (targetBy - this.bendY) * bRate;
+    } else {
+      const rRate = Math.min(1, dt * 9);
+      this.bendX += (0 - this.bendX) * rRate;
+      this.bendY += (0 - this.bendY) * rRate;
+    }
+
+    let zOffset = 0;
+
+    // 1. Deform deformable meshes smoothly
+    if (toolId === "06_pressure_fed_stripe_brush") {
+      const entry = this.restPositions.get("06_pressure_fed_stripe_brush:bristle_tan");
+      if (entry) {
+        const isActive = this.press > 0.004 || Math.hypot(this.bendX, this.bendY) > 0.0002;
+        const posAttr = entry.mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
+        const arr = posAttr.array as Float32Array;
+        const rest = entry.rest;
+        if (isActive) {
+          const dip = Math.min(0.006, 0.0036 * s) * this.press;
+          zOffset = -dip;
+          for (let i = 0; i < rest.length; i += 3) {
+            const x0 = rest[i];
+            const y0 = rest[i + 1];
+            const z0 = rest[i + 2];
+            const u = clamp((-0.0665 - z0) / 0.0385, 0, 1);
+            const w = u * u;
+            arr[i] = x0 * (1 + 0.08 * s * this.press * u) + this.bendX * w;
+            arr[i + 1] = y0 * (1 + 0.16 * s * this.press * w) + this.bendY * w;
+            arr[i + 2] = z0 + dip * (0.3 * u + 0.7 * w);
+          }
+          posAttr.needsUpdate = true;
+          entry.mesh.geometry.computeVertexNormals();
+          entry.dirty = true;
+        } else if (entry.dirty) {
+          arr.set(rest);
+          posAttr.needsUpdate = true;
+          entry.mesh.geometry.computeVertexNormals();
+          entry.dirty = false;
+        }
+      }
+    } else if (toolId === "03_power_wire_brush") {
+      const entry = this.restPositions.get("03_power_wire_brush:wire_steel");
+      if (entry) {
+        const isActive = this.press > 0.004;
+        const posAttr = entry.mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
+        const arr = posAttr.array as Float32Array;
+        const rest = entry.rest;
+        if (isActive) {
+          const dip = Math.min(0.004, 0.0022 * s) * this.press;
+          zOffset = -dip;
+          for (let i = 0; i < rest.length; i += 3) {
+            const x0 = rest[i];
+            const y0 = rest[i + 1];
+            const z0 = rest[i + 2];
+            const u = clamp((-0.0745 - z0) / 0.0215, 0, 1);
+            const w = u * u;
+            const flare = 1 + 0.24 * s * this.press * w + 0.02 * s * this.press * w * Math.sin(now * 0.07 + x0 * 240);
+            arr[i] = x0 * flare;
+            arr[i + 1] = y0 * flare;
+            arr[i + 2] = z0 + dip * w;
+          }
+          posAttr.needsUpdate = true;
+          entry.mesh.geometry.computeVertexNormals();
+          entry.dirty = true;
+        } else if (entry.dirty) {
+          arr.set(rest);
+          posAttr.needsUpdate = true;
+          entry.mesh.geometry.computeVertexNormals();
+          entry.dirty = false;
+        }
+      }
+    } else if (toolId === "05_vacuum_air_nozzle") {
+      const entry = this.restPositions.get("05_vacuum_air_nozzle:skirt_bristle");
+      if (entry) {
+        const isActive = this.press > 0.004 || Math.hypot(this.bendX, this.bendY) > 0.0002;
+        const posAttr = entry.mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
+        const arr = posAttr.array as Float32Array;
+        const rest = entry.rest;
+        if (isActive) {
+          const dip = Math.min(0.0032, 0.0018 * s) * this.press;
+          zOffset = -dip;
+          for (let i = 0; i < rest.length; i += 3) {
+            const x0 = rest[i];
+            const y0 = rest[i + 1];
+            const z0 = rest[i + 2];
+            const u = clamp((-0.0832 - z0) / 0.0072, 0, 1);
+            const w = u * u;
+            const flare = 1 + 0.16 * s * this.press * w;
+            arr[i] = x0 * flare + 0.22 * this.bendX * w;
+            arr[i + 1] = y0 * flare + 0.22 * this.bendY * w;
+            arr[i + 2] = z0 + dip * w;
+          }
+          posAttr.needsUpdate = true;
+          entry.mesh.geometry.computeVertexNormals();
+          entry.dirty = true;
+        } else if (entry.dirty) {
+          arr.set(rest);
+          posAttr.needsUpdate = true;
+          entry.mesh.geometry.computeVertexNormals();
+          entry.dirty = false;
+        }
+      }
+    } else if (toolId === "01_needle_scaler") {
+      const entry = this.restPositions.get("01_needle_scaler:needle_steel");
+      if (entry && this.needlePhases) {
+        const posAttr = entry.mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
+        const arr = posAttr.array as Float32Array;
+        const rest = entry.rest;
+        if (this.press > 0.004) {
+          const amp = 0.0024 * s * this.press;
+          const tPhase = now * 0.26;
+          for (let v = 0; v < this.needlePhases.length; v++) {
+            const i = v * 3;
+            arr[i] = rest[i];
+            arr[i + 1] = rest[i + 1];
+            arr[i + 2] = rest[i + 2] + amp * Math.sin(tPhase + this.needlePhases[v]);
+          }
+          posAttr.needsUpdate = true;
+          entry.dirty = true;
+        } else if (entry.dirty) {
+          arr.set(rest);
+          posAttr.needsUpdate = true;
+          entry.dirty = false;
+        }
+      }
+      zOffset = touching ? 0.00035 * s * Math.sin(now * 0.18) : 0;
+    } else if (toolId === "02_disc_grinder") {
+      zOffset = touching ? 0.00022 * s * Math.sin(now * 0.22) : 0;
+    }
+
+    // 2. Dynamic spark / inspection light & per-tool particle emission when touching
+    if (toolId === "02_disc_grinder" && touching) {
+      this.sparkLight.color.setHex(0xffb454);
+      this.sparkLight.position.set(tipRoot.x, tipRoot.y, this.plateZ + 0.014);
+      this.sparkLight.intensity = 0.25 + 0.25 * Math.random();
+    } else if (toolId === "08_multi_inspector" && touching) {
+      const modeIdx = Math.floor(now / 700) % 3;
+      this.sparkLight.color.setHex(modeIdx === 0 ? 0x38bdf8 : modeIdx === 1 ? 0xa855f7 : 0xff3b30);
+      this.sparkLight.position.set(tipRoot.x, tipRoot.y, this.plateZ + 0.018);
+      this.sparkLight.intensity = 0.22;
+    } else {
+      this.sparkLight.intensity *= Math.max(0, 1 - dt * 16);
+    }
+
+    if (touching && activeGrp) {
+      this.tmpRootInv.copy(this.root.matrixWorld).invert();
+      this.tmpToolToRoot.copy(this.tmpRootInv).multiply(activeGrp.matrixWorld);
+      this.tmpDirMat.setFromMatrix4(this.tmpToolToRoot);
+
+      this.accumSpawn += dt * 120 * s;
+      const emitN = Math.floor(this.accumSpawn);
+      this.accumSpawn -= emitN;
+
+      for (let s = 0; s < emitN; s++) {
+        if (toolId === "02_disc_grinder") {
+          // Sparks fly tangentially out the open +Y front side of safety guard
+          this.tmpPos.set((Math.random() - 0.5) * 0.024, 0.027, -0.090).applyMatrix4(this.tmpToolToRoot);
+          this.tmpVel
+            .set(
+              -0.85 - Math.random() * 0.55,
+              0.28 + (Math.random() - 0.5) * 0.35,
+              0.22 + Math.random() * 0.26
+            )
+            .applyMatrix3(this.tmpDirMat);
+          this.spawnParticle(
+            this.glowPool,
+            this.tmpPos.x,
+            this.tmpPos.y,
+            this.tmpPos.z,
+            this.tmpVel.x,
+            this.tmpVel.y,
+            this.tmpVel.z,
+            1.0,
+            0.78 + Math.random() * 0.2,
+            0.22 + Math.random() * 0.2,
+            0.24 + Math.random() * 0.22,
+            MODE_GRAVITY
+          );
+        } else if (toolId === "03_power_wire_brush") {
+          if (Math.random() > 0.45) continue;
+          const ang = Math.random() * Math.PI * 2;
+          const r = 0.017;
+          this.tmpPos.set(r * Math.cos(ang), r * Math.sin(ang), -0.095).applyMatrix4(this.tmpToolToRoot);
+          const sp = 0.22 + Math.random() * 0.28;
+          this.tmpVel
+            .set(-Math.sin(ang) * sp + Math.cos(ang) * 0.12, Math.cos(ang) * sp + Math.sin(ang) * 0.12, 0.08 + Math.random() * 0.14)
+            .applyMatrix3(this.tmpDirMat);
+          const rust = Math.random() > 0.4;
+          this.spawnParticle(
+            this.mattePool,
+            this.tmpPos.x,
+            this.tmpPos.y,
+            this.tmpPos.z,
+            this.tmpVel.x,
+            this.tmpVel.y,
+            this.tmpVel.z,
+            rust ? 0.55 : 0.24,
+            rust ? 0.30 : 0.26,
+            rust ? 0.16 : 0.30,
+            0.26 + Math.random() * 0.22,
+            MODE_GRAVITY
+          );
+        } else if (toolId === "01_needle_scaler") {
+          if (Math.random() > 0.5) continue;
+          const ang = Math.random() * Math.PI * 2;
+          const r = 0.005 + Math.random() * 0.005;
+          this.tmpPos.set(r * Math.cos(ang), r * Math.sin(ang), -0.108).applyMatrix4(this.tmpToolToRoot);
+          const out = 0.16 + Math.random() * 0.26;
+          this.tmpVel
+            .set(Math.cos(ang) * out, Math.sin(ang) * out, 0.22 + Math.random() * 0.22)
+            .applyMatrix3(this.tmpDirMat);
+          this.spawnParticle(
+            this.mattePool,
+            this.tmpPos.x,
+            this.tmpPos.y,
+            this.tmpPos.z,
+            this.tmpVel.x,
+            this.tmpVel.y,
+            this.tmpVel.z,
+            0.20,
+            0.22,
+            0.26,
+            0.28 + Math.random() * 0.22,
+            MODE_GRAVITY
+          );
+        } else if (toolId === "04_blasting_nozzle") {
+          this.tmpPos
+            .set((Math.random() - 0.5) * 0.005, (Math.random() - 0.5) * 0.005, -0.094)
+            .applyMatrix4(this.tmpToolToRoot);
+          this.tmpVel
+            .set((Math.random() - 0.5) * 0.14, (Math.random() - 0.5) * 0.14, -0.58 - Math.random() * 0.22)
+            .applyMatrix3(this.tmpDirMat);
+          this.spawnParticle(
+            this.mattePool,
+            this.tmpPos.x,
+            this.tmpPos.y,
+            this.tmpPos.z,
+            this.tmpVel.x,
+            this.tmpVel.y,
+            this.tmpVel.z,
+            0.66,
+            0.58,
+            0.46,
+            0.22 + Math.random() * 0.18,
+            MODE_GRAVITY
+          );
+        } else if (toolId === "05_vacuum_air_nozzle") {
+          if (!hasDustUnderTip || Math.random() > 0.45) continue;
+          const ang = Math.random() * Math.PI * 2;
+          const r = 0.006 + Math.random() * 0.016;
+          const px = tipRoot.x + r * Math.cos(ang);
+          const py = tipRoot.y + r * Math.sin(ang);
+          const pz = this.plateZ + 0.0012;
+          const sw = 0.18;
+          const vx = -Math.cos(ang) * 0.08 - Math.sin(ang) * sw;
+          const vy = -Math.sin(ang) * 0.08 + Math.cos(ang) * sw;
+          this.spawnParticle(
+            this.mattePool,
+            px,
+            py,
+            pz,
+            vx,
+            vy,
+            0.22 + Math.random() * 0.14,
+            0.58 + Math.random() * 0.14,
+            0.51 + Math.random() * 0.12,
+            0.43 + Math.random() * 0.10,
+            0.24 + Math.random() * 0.14,
+            MODE_VORTEX
+          );
+        } else if (toolId === "07_airless_spray_gun") {
+          // Flat-fan spray curtain: wide in local X, thin in local Y
+          this.tmpPos
+            .set((Math.random() - 0.5) * 0.003, (Math.random() - 0.5) * 0.001, -0.075)
+            .applyMatrix4(this.tmpToolToRoot);
+          this.tmpVel
+            .set(
+              (Math.random() - 0.5) * 0.56,
+              (Math.random() - 0.5) * 0.09,
+              -0.48 - Math.random() * 0.18
+            )
+            .applyMatrix3(this.tmpDirMat);
+          this.spawnParticle(
+            this.mattePool,
+            this.tmpPos.x,
+            this.tmpPos.y,
+            this.tmpPos.z,
+            this.tmpVel.x,
+            this.tmpVel.y,
+            this.tmpVel.z,
+            0.62,
+            0.64,
+            0.67,
+            0.18 + Math.random() * 0.12,
+            MODE_MIST
+          );
+        }
+      }
+    }
+
+    // 3. Integrate active particles
+    this.activeGlowCount = this.stepPool(this.glowPool, dt, tipRoot, true);
+    this.activeMatteCount = this.stepPool(this.mattePool, dt, tipRoot, false);
+
+    return zOffset;
+  }
+
+  private stepPool(pool: ParticlePool, dt: number, tipRoot: THREE.Vector3, isSparkGlow: boolean): number {
+    const floorZ = this.plateZ + 0.0006;
+    let anyChanged = false;
+    let aliveCount = 0;
+    const mistDrag = Math.exp(-4.0 * dt);
+
+    for (let i = 0; i < pool.maxCount; i++) {
+      const life = pool.life[i];
+      if (life <= 0) continue;
+
+      const nextAge = pool.age[i] + dt;
+      if (nextAge >= life) {
+        pool.life[i] = 0;
+        pool.pos[i * 3 + 2] = -10;
+        anyChanged = true;
+        continue;
+      }
+      pool.age[i] = nextAge;
+      anyChanged = true;
+      aliveCount++;
+
+      const o = i * 3;
+      const mode = pool.mode[i];
+      let vx = pool.vel[o];
+      let vy = pool.vel[o + 1];
+      let vz = pool.vel[o + 2];
+
+      if (mode === MODE_GRAVITY) {
+        vz -= 3.2 * dt;
+      } else if (mode === MODE_MIST) {
+        vx *= mistDrag;
+        vy *= mistDrag;
+        vz *= mistDrag;
+      } else if (mode === MODE_VORTEX) {
+        // Pull radially inward & swirl upward toward nozzle bell
+        const dx = tipRoot.x - pool.pos[o];
+        const dy = tipRoot.y - pool.pos[o + 1];
+        vx += (dx * 10 - dy * 14) * dt;
+        vy += (dy * 10 + dx * 14) * dt;
+        vz += 1.2 * dt;
+      }
+
+      let px = pool.pos[o] + vx * dt;
+      let py = pool.pos[o + 1] + vy * dt;
+      let pz = pool.pos[o + 2] + vz * dt;
+
+      if (mode === MODE_GRAVITY && pz <= floorZ) {
+        pz = floorZ;
+        vz = Math.abs(vz) * 0.42 + 0.05;
+        vx = vx * 0.72 + (Math.random() - 0.5) * 0.16;
+        vy = vy * 0.72 + (Math.random() - 0.5) * 0.16;
+      } else if (mode === MODE_MIST && pz <= floorZ) {
+        pz = floorZ;
+        vz = 0.02;
+        vx *= 0.45;
+        vy *= 0.45;
+      }
+
+      pool.pos[o] = px;
+      pool.pos[o + 1] = py;
+      pool.pos[o + 2] = pz;
+      pool.vel[o] = vx;
+      pool.vel[o + 1] = vy;
+      pool.vel[o + 2] = vz;
+
+      const u = nextAge / life;
+      const fade = 1 - u;
+      if (isSparkGlow) {
+        // White-yellow hot spark cooling toward orange/red
+        pool.col[o] = pool.baseCol[o] * fade;
+        pool.col[o + 1] = pool.baseCol[o + 1] * fade * (1 - 0.45 * u);
+        pool.col[o + 2] = pool.baseCol[o + 2] * fade * fade;
+      } else {
+        pool.col[o] = pool.baseCol[o] * fade;
+        pool.col[o + 1] = pool.baseCol[o + 1] * fade;
+        pool.col[o + 2] = pool.baseCol[o + 2] * fade;
+      }
+    }
+
+    if (anyChanged) {
+      (pool.geometry.getAttribute("position") as THREE.BufferAttribute).needsUpdate = true;
+      (pool.geometry.getAttribute("color") as THREE.BufferAttribute).needsUpdate = true;
+    }
+    return aliveCount;
+  }
+
+  dispose(): void {
+    this.root.remove(this.glowPool.points, this.mattePool.points, this.sparkLight);
+    this.glowPool.geometry.dispose();
+    this.glowPool.material.dispose();
+    this.mattePool.geometry.dispose();
+    this.mattePool.material.dispose();
+    this.spriteTex.dispose();
+    for (const m of this.clonedMaterials) m.dispose();
+    this.clonedMaterials = [];
+  }
+}

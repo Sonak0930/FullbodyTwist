@@ -1,0 +1,67 @@
+{
+ "format": "hull-tile-render-v7",
+ "side": "P",
+ "window_m": {
+  "x": [
+   8.85,
+   11.82
+  ],
+  "s": [
+   10.5,
+   12.6
+  ]
+ },
+ "tile_mm": [
+  2970,
+  2100
+ ],
+ "map_px": [
+  2392,
+  1692
+ ],
+ "weld_m": 2.97,
+ "jig_grind_arcs": [
+  {
+   "x": 3064,
+   "y": 1570,
+   "disc_mm": 180,
+   "ax_mm": 97,
+   "ay_mm": 73,
+   "protrusion_mm": 13
+  }
+ ],
+ "labels": [
+  {
+   "cls": "spatter",
+   "box_mm": [
+    99,
+    0,
+    109,
+    5
+   ],
+   "nominal_mm": 35.3,
+   "src": "spatter\\0073_15.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    34,
+    76,
+    43,
+    92
+   ],
+   "nominal_mm": 33.1,
+   "src": "spatter\\0057_31.png"
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    0,
+    0,
+    200,
+    101
+   ],
+   "n": 5
+  }
+ ]
+}
