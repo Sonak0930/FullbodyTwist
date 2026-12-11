@@ -153,6 +153,76 @@ def deglare_tile(tile_arr: np.ndarray, layout_arr: np.ndarray) -> np.ndarray:
     return np.clip(tile_arr - ac_bias[:, :, None], 0.0, 255.0)
 
 
+def _box_blur(m: np.ndarray, r: int) -> np.ndarray:
+    if r <= 0:
+        return m
+    k = 2 * r + 1
+    pad = np.pad(m, r, mode="edge")
+    c = pad.cumsum(0)
+    c = np.vstack([np.zeros((1, c.shape[1])), c])
+    v = (c[k:] - c[:-k]) / k
+    c = v.cumsum(1)
+    c = np.hstack([np.zeros((c.shape[0], 1)), c])
+    return (c[:, k:] - c[:, :-k]) / k
+
+
+def add_continuous_paint_detail(base_arr: np.ndarray, pbr_dir: Path) -> np.ndarray:
+    """Give the whole wrap the same fine paint/steel grain the rendered cells carry (CC0 PBR,
+    tiled continuously over the developed hull), so rendered and unrendered areas read as one
+    plate. ~33 px per metre on the wrap; one texture repeat = 6 m."""
+    src = pbr_dir / "painted_steel" / "color_1k.jpg"
+    rust = pbr_dir / "rust" / "color_1k.jpg"
+    if not src.is_file():
+        return base_arr
+    h, w, _ = base_arr.shape
+    rep = 200
+
+    def tiled_lum(path: Path, size: int) -> np.ndarray:
+        with Image.open(path) as im:
+            g = np.array(im.convert("L").resize((size, size), Image.Resampling.LANCZOS), dtype=np.float32)
+        g = g - _box_blur(g, max(2, size // 24))
+        g /= max(1e-3, float(g.std()))
+        return np.tile(g, (h // size + 1, w // size + 1))[:h, :w]
+
+    fine = tiled_lum(src, rep)
+    if rust.is_file():
+        fine = 0.65 * fine + 0.35 * tiled_lum(rust, 330)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    mott = (np.sin(xx * 0.0131 + np.sin(yy * 0.021) * 2.0) + np.sin(yy * 0.0173 + np.sin(xx * 0.0047) * 3.0)) * 0.5
+    lum = base_arr.mean(axis=2, keepdims=True)
+    amp = 0.035 * fine[:, :, None] + 0.018 * mott[:, :, None]
+    return np.clip(base_arr + amp * np.maximum(lum, 40.0), 0.0, 255.0)
+
+
+def match_tile_tone(tile_arr: np.ndarray, layout_arr: np.ndarray) -> np.ndarray:
+    """Colour-match a rendered cell to the continuous base paint so cells do not read as tiles.
+
+    For each paint class of the base layout inside the cell (antifouling red, topside blue,
+    primer band, ...), only the rendered pixels that look like that cell's own paint are
+    re-graded onto the base colour. Contaminants (rust, spatter, weld, marking, salt) differ
+    from the paint colour and keep their rendered colour, so camera-relevant detail is untouched.
+    """
+    h, w, _ = tile_arr.shape
+    if h < 4 or w < 4:
+        return tile_arr
+    q = (layout_arr // 24).astype(np.int32)
+    key = q[:, :, 0] * 4096 + q[:, :, 1] * 64 + q[:, :, 2]
+    vals, counts = np.unique(key, return_counts=True)
+    out = tile_arr.copy()
+    for v, n in zip(vals, counts):
+        if n < 0.06 * h * w:
+            continue
+        m = key == v
+        med_t = np.median(tile_arr[m], axis=0)
+        med_l = np.median(layout_arr[m], axis=0)
+        mb = _box_blur(m.astype(np.float32), 2)
+        d = np.linalg.norm(tile_arr - med_t[None, None, :], axis=2)
+        wgt = mb * np.exp(-((d / 38.0) ** 2))
+        graded = tile_arr - med_t[None, None, :] + med_l[None, None, :]
+        out += wgt[:, :, None] * (graded - tile_arr)
+    return np.clip(out, 0.0, 255.0)
+
+
 def build_seamless_hull_wrap(tiles_root: Path, layout_ps_path: Path) -> dict | None:
     if not layout_ps_path.is_file():
         return None
@@ -160,6 +230,7 @@ def build_seamless_hull_wrap(tiles_root: Path, layout_ps_path: Path) -> dict | N
     with Image.open(layout_ps_path) as lay_im:
         base_img = lay_im.convert("RGB").resize((WRAP_W, WRAP_H), Image.Resampling.LANCZOS)
     base_arr = np.clip(np.array(base_img, dtype=np.float32) * 1.14 + 12.0, 0.0, 255.0)
+    base_arr = add_continuous_paint_detail(base_arr, layout_ps_path.parent / "pbr")
     out_arr = base_arr.copy()
     cov = np.zeros((WRAP_H, WRAP_W), dtype=bool)
     half_h = WRAP_H // 2
@@ -198,7 +269,7 @@ def build_seamless_hull_wrap(tiles_root: Path, layout_ps_path: Path) -> dict | N
                 resized = tim.convert("RGB").resize((tw, th), Image.Resampling.LANCZOS)
             tile_arr = np.array(resized, dtype=np.float32)
             deglared = deglare_tile(tile_arr, base_arr[iy0:iy1, ix0:ix1])
-            out_arr[iy0:iy1, ix0:ix1] = deglared
+            out_arr[iy0:iy1, ix0:ix1] = match_tile_tone(deglared, base_arr[iy0:iy1, ix0:ix1])
             cov[iy0:iy1, ix0:ix1] = True
             placed_count += 1
 
@@ -210,8 +281,8 @@ def build_seamless_hull_wrap(tiles_root: Path, layout_ps_path: Path) -> dict | N
     if placed_count == 0:
         return None
 
-    # 1. Feather 6 px inward at unrendered layout_PS.png borders with smooth cosine ramp
-    steps = 6
+    # 1. Feather inward at unrendered layout_PS.png borders with smooth cosine ramp
+    steps = 10
     dist = np.full((WRAP_H, WRAP_W), steps + 1, dtype=np.int16)
     dist[~cov] = 0
     for _ in range(steps):
