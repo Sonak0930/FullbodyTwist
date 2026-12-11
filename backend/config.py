@@ -1,0 +1,47 @@
+"""설정 한 곳에 모으기.
+
+팀원 코드가 준비되면 여기 스위치 두 개만 바꾸면 된다.
+  ROBOT_SOURCE   : fake (내장 가짜 세계) | sim_server (팀원 서버, 개발용) | ingest (robot.py 가 /ingest/robot_state 로 보냄)
+  PROCESS_SOURCE : fake (내장 가짜 세계) | result_files (공정 결과 파일, 팀원 시험용) | ingest (슈퍼바이저가 /ingest 로 보냄)
+  실물 작업은 둘 다 ingest. 그러면 기록기(recorder.py)는 할 일이 없고 FastAPI 가 받아서 저장한다.
+
+환경변수로 바꿔도 되고, 아래 기본값을 직접 고쳐도 된다.
+  Windows PowerShell 예:  $env:ROBOT_SOURCE="sim_server"
+"""
+import os
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+
+# backend/.env 파일의 값을 환경변수로 읽어온다 (이미 설정된 환경변수가 있으면 그게 우선)
+from dotenv import load_dotenv
+load_dotenv(BASE_DIR / ".env")
+
+# --- 저장소 ---
+DB_PATH = Path(os.getenv("DB_PATH", BASE_DIR / "data" / "work.db"))
+
+# --- 데이터를 어디서 받나 (스위치) ---
+ROBOT_SOURCE = os.getenv("ROBOT_SOURCE", "fake")
+PROCESS_SOURCE = os.getenv("PROCESS_SOURCE", "fake")
+
+# --- 팀원 쪽 주소·경로 (참고 코드 기준, 확정 전) ---
+SIM_SERVER_URL = os.getenv("SIM_SERVER_URL", "http://localhost:8770")
+RESULT_DIR = Path(os.getenv("RESULT_DIR", BASE_DIR / "data" / "results"))
+
+# --- 가짜 세계 환경검사에 쓸 실제 날씨 (기상청 거제 294, tools/kma_env_dataset.py 로 만듦). 없으면 무작위 값 ---
+ENV_DATASET = Path(os.getenv("ENV_DATASET", BASE_DIR / "datasets" / "kma_geoje_294_2025.csv"))
+
+# --- 주기 ---
+RECORD_HZ = float(os.getenv("RECORD_HZ", "10"))   # 기록기가 로봇 상태를 저장하는 횟수/초
+LIVE_HZ = float(os.getenv("LIVE_HZ", "10"))       # /ws/live 가 화면으로 보내는 최대 횟수/초
+OFFLINE_SEC = float(os.getenv("OFFLINE_SEC", "1.0"))  # 이 시간 넘게 새 상태가 없으면 '끊김'
+
+# --- 버전 표시 (runs 표에 남음) ---
+DETECTOR_VERSION = os.getenv("DETECTOR_VERSION", "yolo-v3")
+MOTION_MODEL_VERSION = os.getenv("MOTION_MODEL_VERSION", "nn-v2")
+
+# --- Gemini (Q&A, 보고서에서만 사용) ---
+# 키는 여기 적지 말고 backend/.env 파일에 넣는다:  GEMINI_API_KEY=...
+# 무료 등급은 보낸 내용이 Google 제품 개선에 쓰일 수 있음 (민감한 데이터 주의)
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
