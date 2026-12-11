@@ -27,7 +27,7 @@ function loadTiles(): Promise<TileRec[]> {
 
 const CYAN = 0x22d3ee;
 
-export function HoloShipMap({ tileId, label }: { tileId: string; label?: string }) {
+export function HoloShipMap({ tileId }: { tileId: string }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const tileRef = useRef(tileId);
   const setActiveRef = useRef<((id: string) => void) | null>(null);
@@ -46,11 +46,11 @@ export function HoloShipMap({ tileId, label }: { tileId: string; label?: string 
     renderer.setClearColor(0x000000, 0);
     host.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(30, 2, 1, 2000);
+    const camera = new THREE.PerspectiveCamera(26, 2, 1, 2000);
     const ship = new THREE.Group();
     scene.add(ship);
 
-    const lineMat = new THREE.LineBasicMaterial({ color: CYAN, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false });
+    const lineMat = new THREE.LineBasicMaterial({ color: CYAN, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false });
     const edgeMat = new THREE.LineBasicMaterial({ color: CYAN, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
     const fillMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
     const beaconMat = new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.9 });
@@ -92,11 +92,12 @@ export function HoloShipMap({ tileId, label }: { tileId: string; label?: string 
       if (disposed || !all.length) return;
       tiles = all;
       for (const t of tiles) byId.set(t.id, t);
-      // 칸 격자 (옅게)
+      // 늑골선만 (칸 열 4개마다 세로선 하나) — 칸 격자 전체는 너무 촘촘해 지글거린다
       const grid: number[] = [];
       for (const t of tiles) {
+        if (t.col % 4 !== 0) continue;
         const c = t.corners;
-        for (let k = 0; k < 4; k++) grid.push(...c[k], ...c[(k + 1) % 4]);
+        grid.push(...c[0], ...c[3]);
       }
       const gGeo = new THREE.BufferGeometry();
       gGeo.setAttribute("position", new THREE.Float32BufferAttribute(grid, 3));
@@ -164,13 +165,14 @@ export function HoloShipMap({ tileId, label }: { tileId: string; label?: string 
     const loop = () => {
       raf = requestAnimationFrame(loop);
       const t = (performance.now() - t0) / 1000;
-      // 천천히 돌되, 작업 칸이 있는 현측이 주로 보이게 앞뒤로 흔든다
+      // 고정 시점: 작업 칸이 있는 현측을 비스듬히 위에서
       const cur = byId.get(tileRef.current);
       const sideSign = cur?.side === "S" ? 1 : -1;
-      const yaw = sideSign * 0.55 + Math.sin(t * 0.25) * 0.6;
-      const r = 345;
-      camera.position.set(r * Math.sin(yaw) * 0.6, 115, r * Math.cos(yaw) * sideSign);
-      camera.lookAt(0, 6, 0);
+      // 배 길이(약 244 m)가 카드 폭에 꽉 차도록 거리 계산
+      const hf = 2 * Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
+      const d = 126 / Math.tan(hf / 2);
+      camera.position.set(-0.1 * d, 0.24 * d, d * sideSign);
+      camera.lookAt(2, 11, 0);
       const pulse = 0.55 + 0.45 * Math.sin(t * 4);
       fillMat.opacity = 0.35 + 0.55 * pulse;
       ring.scale.setScalar(1 + 0.35 * (1 - pulse));
@@ -196,8 +198,6 @@ export function HoloShipMap({ tileId, label }: { tileId: string; label?: string 
   return (
     <div className="holo-ship">
       <div ref={hostRef} className="holo-ship-canvas" />
-      <div className="holo-ship-scan" aria-hidden />
-      {label && <span className="holo-ship-label">{label}</span>}
     </div>
   );
 }
