@@ -1,0 +1,1281 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  Crosshair,
+  Eraser,
+  ExternalLink,
+  FastForward,
+  FlaskConical,
+  Maximize2,
+  Minimize2,
+  PanelRightClose,
+  PanelRightOpen,
+  Pause,
+  Play,
+  Radio,
+  RotateCcw,
+  RotateCw,
+  Sliders,
+  Square,
+  Tablet,
+} from "lucide-react";
+import type { DataSourceMode, RobotTelemetry, SceneLiveSample } from "../types";
+import { FastAPIClient, createRobotWebSocket } from "../api/client";
+import { FSM_STATES } from "../api/mockData";
+import {
+  QUADRANT_META,
+  createTabletSyncBus,
+  type TabletSyncBus,
+  type WorkQuadrant,
+} from "../utils/tabletSync";
+import type { PipelineStatus, RawTileDefect } from "../three/DefectPipeline";
+import {
+  CAMERA_SPECS,
+  INSPECTOR_SPECS,
+  SHORT_TOOL_NAMES,
+} from "../three/toolCatalog";
+import {
+  END_EFFECTOR_CATALOG,
+  HOME_JOINTS,
+  JOINT_META,
+  So101Scene,
+  type CameraPreset,
+  type ContactOverride,
+  type DebugPattern,
+} from "../three/So101Scene";
+import { ShipContextPane, type KcsInsetRegion, type KcsTileSummary } from "./ShipContextPane";
+import { ToolDebugPanel } from "./ToolDebugPanel";
+
+interface RobotSimViewProps {
+  dataSource: DataSourceMode;
+  fastapiUrl: string;
+  wsUrl: string;
+  activeFsm: string;
+  emergencyStop: boolean;
+}
+
+const FSM_COLORS: Record<string, string> = {
+  Idle: "#64748b",
+  Perception: "#0ea5e9",
+  Planning: "#6366f1",
+  Execution: "#10b981",
+  Inspection: "#f59e0b",
+  Rework: "#f97316",
+  Completed: "#22c55e",
+  Hold: "#ef4444",
+};
+
+export function RobotSimView({
+  dataSource,
+  fastapiUrl,
+  wsUrl,
+  activeFsm,
+  emergencyStop,
+}: RobotSimViewProps) {
+  const emergencyStopRef = useRef(emergencyStop);
+  emergencyStopRef.current = emergencyStop;
+  const mountRef = useRef<HTMLDivElement | null>(null);
+  const sceneRef = useRef<So101Scene | null>(null);
+
+  const [cadStatus, setCadStatus] = useState("SO-101 CAD 로딩...");
+  const [sample, setSample] = useState<SceneLiveSample>({
+    jointsRad: HOME_JOINTS,
+    jointsDeg: HOME_JOINTS.map((r) => Math.round(((r * 180) / Math.PI) * 10) / 10),
+    tipMm: [150, 100, 19],
+    ikErrMm: 0,
+    contact: false,
+  });
+  const [clickNote, setClickNote] = useState<string>("작업판 클릭으로 IK 이동");
+  const [autoplay, setAutoplay] = useState(true);
+  const [manualMode, setManualMode] = useState(false);
+  const [surfaceKey, setSurfaceKey] = useState<"headcam" | "hull" | "weld">("headcam");
+  const lastSyncedTileIdRef = useRef("");
+  const [camPreset, setCamPreset] = useState<CameraPreset>("orbit");
+  const [activeToolId, setActiveToolId] = useState("06_pressure_fed_stripe_brush");
+  const activeToolIdRef = useRef(activeToolId);
+  const [viewportLayout, setViewportLayout] = useState<"dual" | "ship" | "micro">("dual");
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [activeShipTile, setActiveShipTile] = useState<KcsTileSummary | null>(null);
+  const [atcAnim, setAtcAnim] = useState(true);
+  const [sideTab, setSideTab] = useState<"fsm" | "debug">("fsm");
+  const [autoCycle, setAutoCycle] = useState(false);
+  const [autoClear, setAutoClear] = useState(true);
+  const [followTip, setFollowTip] = useState(false);
+  const [debugPattern, setDebugPattern] = useState<DebugPattern>("auto");
+  const [contactOverride, setContactOverride] = useState<ContactOverride>("auto");
+  const [speedScale, setSpeedScale] = useState(1.0);
+  const [effectScale, setEffectScale] = useState(1.0);
+
+  const [wsConnected, setWsConnected] = useState(false);
+  const [wsError, setWsError] = useState("");
+  const [wsFrames, setWsFrames] = useState(0);
+  const [telemetry, setTelemetry] = useState<RobotTelemetry | null>(null);
+  const [workDecal, setWorkDecal] = useState<{ tileId: string; dataUrl: string } | null>(null);
+  const [externalTileId, setExternalTileId] = useState<string | null>(null);
+  const [embedRot180, setEmbedRot180] = useState(false);
+  const [timeHour, setTimeHour] = useState(10);
+  const timeHourRef = useRef(timeHour);
+  timeHourRef.current = timeHour;
+  const shipSideRef = useRef<"P" | "S">("P");
+  shipSideRef.current = activeShipTile?.side ?? "P";
+  const [quadrant, setQuadrant] = useState<WorkQuadrant>("q3");
+  const quadrantRef = useRef<WorkQuadrant>(quadrant);
+  quadrantRef.current = quadrant;
+  const [workedQuadrants, setWorkedQuadrants] = useState<Record<string, boolean>>({});
+  const [pipelineStatus, setPipelineStatus] = useState<PipelineStatus | null>(null);
+  const pipelineRunningRef = useRef(false);
+  pipelineRunningRef.current = Boolean(pipelineStatus?.running);
+  const rawDefectsByTileRef = useRef<Record<string, RawTileDefect[]>>({});
+  const [pipelineSpeed, setPipelineSpeed] = useState<number>(2);
+  const tabletEmbedRef = useRef<HTMLIFrameElement | null>(null);
+  const wsCloseRef = useRef<(() => void) | null>(null);
+  const syncBusRef = useRef<TabletSyncBus | null>(null);
+  const currentTileRef = useRef<{ tileId: string; surfaceUrl?: string }>({ tileId: "P-c25-r03" });
+  const manualModeRef = useRef(manualMode);
+  manualModeRef.current = manualMode;
+  const dataSourceRef = useRef(dataSource);
+  dataSourceRef.current = dataSource;
+  const fastapiUrlRef = useRef(fastapiUrl);
+  fastapiUrlRef.current = fastapiUrl;
+  const wsUrlRef = useRef(wsUrl);
+  wsUrlRef.current = wsUrl;
+
+  useEffect(() => {
+    const bus = createTabletSyncBus("dashboard", (msg) => {
+      const s = sceneRef.current;
+      if (msg.type === "state_request") {
+        bus.post({
+          type: "scene_state",
+          source: "dashboard",
+          tileId: currentTileRef.current.tileId,
+          surfaceUrl: currentTileRef.current.surfaceUrl,
+          quadrant: quadrantRef.current,
+          timeHour: timeHourRef.current,
+          shipSide: shipSideRef.current,
+          toolId: activeToolIdRef.current,
+          wsUrl: wsUrlRef.current,
+          fastapiUrl: fastapiUrlRef.current,
+          dataSource: dataSourceRef.current,
+        });
+      } else if (msg.type === "tool_change") {
+        if (emergencyStopRef.current) return;
+        activeToolIdRef.current = msg.toolId;
+        setActiveToolId(msg.toolId);
+        s?.setActiveTool(msg.toolId, { fast: true });
+      } else if (msg.type === "quadrant_change") {
+        quadrantRef.current = msg.quadrant;
+        setQuadrant(msg.quadrant);
+        s?.setQuadrant(msg.quadrant);
+      } else if (msg.type === "clear_work") {
+        s?.clearTrail();
+        setWorkedQuadrants({});
+      } else if (msg.type === "scene_state" && msg.tileId) {
+        currentTileRef.current = { tileId: msg.tileId, surfaceUrl: msg.surfaceUrl };
+        setExternalTileId(msg.tileId);
+      } else if (msg.type === "work_stroke") {
+        if (emergencyStopRef.current) return;
+        setAutoplay(false);
+        setManualMode(false);
+        if (msg.toolId !== activeToolIdRef.current) {
+          activeToolIdRef.current = msg.toolId;
+          setActiveToolId(msg.toolId);
+          s?.setActiveTool(msg.toolId, { immediate: true });
+        }
+        const strokeQ = msg.quadrant ?? quadrantRef.current;
+        if (strokeQ !== "full") {
+          setWorkedQuadrants((prev) => (prev[strokeQ] ? prev : { ...prev, [strokeQ]: true }));
+        }
+        s?.applyExternalStroke(msg.toolId, msg.x0, msg.y0, msg.x1, msg.y1, strokeQ);
+        s?.moveToTabletPoint(msg.x1, msg.y1, msg.contact);
+      }
+    });
+    syncBusRef.current = bus;
+
+    const el = mountRef.current;
+    if (!el) return () => bus.close();
+
+    const s = new So101Scene(el, {
+      onStatusChange: (st) => setCadStatus(st.message),
+      onSample: (live) => setSample(live),
+      onSurfaceClick: (bx, by, err) => {
+        setAutoplay(false);
+        setManualMode(false);
+        setClickNote(`클릭 이동 (${bx}, ${by}) mm · IK ${err} mm`);
+      },
+      onWorkStroke: (stroke) => {
+        const strokeQ = stroke.quadrant ?? quadrantRef.current;
+        if (strokeQ !== "full") {
+          setWorkedQuadrants((prev) => (prev[strokeQ] ? prev : { ...prev, [strokeQ]: true }));
+        }
+        bus.post({
+          type: "work_stroke",
+          source: "dashboard",
+          ...stroke,
+        });
+      },
+      onWorkComposite: (dataUrl, tileId) => {
+        if (tileId === currentTileRef.current.tileId) {
+          setWorkDecal({ tileId, dataUrl });
+        }
+      },
+      onWorkSnapshot: (dataUrl) => {
+        bus.post({
+          type: "work_snapshot",
+          source: "dashboard",
+          tileId: currentTileRef.current.tileId,
+          dataUrl,
+        });
+      },
+      onPipelineStatus: (st) => {
+        setPipelineStatus(st);
+        if (st.running || st.completed) {
+          setClickNote(`${st.stageLabel} · 동작 [${st.motionLabel}]`);
+        }
+      },
+      onToolAutoChange: (tid) => {
+        activeToolIdRef.current = tid;
+        setActiveToolId(tid);
+        bus.post({ type: "tool_change", source: "dashboard", toolId: tid });
+      },
+    });
+    sceneRef.current = s;
+    s.setActiveTool(activeToolIdRef.current, { immediate: true });
+    return () => {
+      bus.close();
+      syncBusRef.current = null;
+      s.dispose();
+      sceneRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    sceneRef.current?.setDemoAutoplay(dataSource === "demo" && autoplay && !manualMode && !emergencyStop);
+  }, [dataSource, autoplay, manualMode, emergencyStop]);
+
+  useEffect(() => {
+    sceneRef.current?.setEmergencyStop(emergencyStop);
+    syncBusRef.current?.post({ type: "estop", source: "dashboard", active: emergencyStop });
+    if (emergencyStop) {
+      setAutoplay(false);
+      setAutoCycle(false);
+      setManualMode(false);
+      setClickNote("비상정지(E-STOP) 작동 — 모든 로봇 구동 차단됨");
+    } else {
+      setClickNote("비상정지 해제됨 · 작업판 클릭 또는 재실행 대기");
+    }
+  }, [emergencyStop]);
+
+  useEffect(() => {
+    sceneRef.current?.setDebugPattern(debugPattern);
+  }, [debugPattern]);
+
+  useEffect(() => {
+    sceneRef.current?.setContactOverride(contactOverride);
+  }, [contactOverride]);
+
+  useEffect(() => {
+    sceneRef.current?.setDebugSpeed(speedScale);
+  }, [speedScale]);
+
+  useEffect(() => {
+    sceneRef.current?.setDebugEffectScale(effectScale);
+  }, [effectScale]);
+
+  useEffect(() => {
+    sceneRef.current?.setFollowTip(followTip);
+  }, [followTip]);
+
+  useEffect(() => {
+    sceneRef.current?.setAtcExchangeEnabled(atcAnim);
+  }, [atcAnim]);
+
+  useEffect(() => {
+    const side = activeShipTile?.side ?? "P";
+    sceneRef.current?.setTimeOfDay(timeHour, side);
+    syncBusRef.current?.post({
+      type: "time_change",
+      source: "dashboard",
+      timeHour,
+      shipSide: side,
+    });
+  }, [timeHour, activeShipTile?.side]);
+
+  useEffect(() => {
+    if (!autoCycle) return;
+    const tools = END_EFFECTOR_CATALOG.slice(1);
+    const id = window.setInterval(() => {
+      setActiveToolId((prev) => {
+        const curIdx = tools.findIndex((t) => t.id === prev);
+        const next = tools[(curIdx + 1) % tools.length].id;
+        activeToolIdRef.current = next;
+        sceneRef.current?.setActiveTool(next);
+        syncBusRef.current?.post({ type: "tool_change", source: "dashboard", toolId: next });
+        if (autoClear) {
+          sceneRef.current?.clearTrail();
+          setWorkedQuadrants({});
+          syncBusRef.current?.post({ type: "clear_work", source: "dashboard" });
+        }
+        return next;
+      });
+    }, 7000);
+    return () => window.clearInterval(id);
+  }, [autoCycle, autoClear]);
+
+  useEffect(() => {
+    syncBusRef.current?.post({
+      type: "scene_state",
+      source: "dashboard",
+      dataSource,
+      fastapiUrl,
+      wsUrl,
+      tileId: currentTileRef.current.tileId,
+      toolId: activeToolIdRef.current,
+    });
+    if (dataSource !== "fastapi") {
+      wsCloseRef.current?.();
+      wsCloseRef.current = null;
+      setWsConnected(false);
+      setWsError("");
+      return;
+    }
+    connectWs();
+    const client = new FastAPIClient(fastapiUrl);
+    const scenePollId = window.setInterval(async () => {
+      const sc = await client.getTabletScene();
+      if (!sc) return;
+      if (sc.tile_id && sc.tile_id !== currentTileRef.current.tileId) {
+        currentTileRef.current = { tileId: sc.tile_id, surfaceUrl: sc.surface_url };
+        setExternalTileId(sc.tile_id);
+        syncBusRef.current?.post({
+          type: "scene_state",
+          source: "dashboard",
+          tileId: sc.tile_id,
+          surfaceUrl: sc.surface_url,
+        });
+      } else if (sc.surface_url && sc.surface_url !== currentTileRef.current.surfaceUrl) {
+        currentTileRef.current = { ...currentTileRef.current, surfaceUrl: sc.surface_url };
+        sceneRef.current?.setSurfaceTexture(sc.surface_url);
+        syncBusRef.current?.post({
+          type: "scene_state",
+          source: "dashboard",
+          surfaceUrl: sc.surface_url,
+        });
+      }
+      if (sc.tool_id && sc.tool_id !== activeToolIdRef.current) {
+        activeToolIdRef.current = sc.tool_id;
+        setActiveToolId(sc.tool_id);
+        sceneRef.current?.setActiveTool(sc.tool_id, { fast: true });
+        syncBusRef.current?.post({ type: "tool_change", source: "dashboard", toolId: sc.tool_id });
+      }
+      if (sc.clear_trail) {
+        sceneRef.current?.clearTrail();
+        syncBusRef.current?.post({ type: "clear_work", source: "dashboard" });
+      }
+    }, 2500);
+    return () => {
+      window.clearInterval(scenePollId);
+      wsCloseRef.current?.();
+      wsCloseRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dataSource, fastapiUrl, wsUrl]);
+
+  function connectWs() {
+    wsCloseRef.current?.();
+    setWsError("");
+    wsCloseRef.current = createRobotWebSocket(
+      wsUrl,
+      (frame) => {
+        setTelemetry(frame);
+        setWsFrames((n) => n + 1);
+        const s = sceneRef.current;
+        if (!s) return;
+
+        if (frame.tile_id && frame.tile_id !== currentTileRef.current.tileId) {
+          currentTileRef.current = { tileId: frame.tile_id, surfaceUrl: frame.surface_url };
+          setExternalTileId(frame.tile_id);
+          syncBusRef.current?.post({
+            type: "scene_state",
+            source: "dashboard",
+            tileId: frame.tile_id,
+            surfaceUrl: frame.surface_url,
+          });
+        } else if (frame.surface_url && frame.surface_url !== currentTileRef.current.surfaceUrl) {
+          currentTileRef.current = { ...currentTileRef.current, surfaceUrl: frame.surface_url };
+          s.setSurfaceTexture(frame.surface_url);
+          syncBusRef.current?.post({
+            type: "scene_state",
+            source: "dashboard",
+            surfaceUrl: frame.surface_url,
+          });
+        }
+
+        if (frame.clear_trail) {
+          s.clearTrail();
+          syncBusRef.current?.post({ type: "clear_work", source: "dashboard" });
+        }
+
+        if (manualModeRef.current || emergencyStopRef.current) return;
+        if (frame.masking_zones.length || frame.target_zones.length || frame.planned_path.length) {
+          s.setOverlayData(frame.masking_zones, frame.target_zones, frame.planned_path);
+        }
+
+        const isFrameContact = frame.contact || frame.z <= 22;
+        const hitTool = frame.tool_id ?? (isFrameContact ? s.detectToolSlotAt(frame.x, frame.y) : null);
+        if (hitTool && hitTool !== activeToolIdRef.current) {
+          activeToolIdRef.current = hitTool;
+          setActiveToolId(hitTool);
+          s.setActiveTool(hitTool, { fast: true });
+          syncBusRef.current?.post({ type: "tool_change", source: "dashboard", toolId: hitTool });
+        }
+
+        if (s.isAtcExchanging()) {
+          const inWorkArea = frame.x >= 0 && frame.x <= 300 && frame.y >= 0 && frame.y <= 200;
+          if (inWorkArea && isFrameContact) {
+            s.finishAtcExchangeNow();
+          } else {
+            return;
+          }
+        }
+
+        const hasJoints = frame.joints.some((v, idx) => Math.abs(v - HOME_JOINTS[idx]) > 1e-4);
+        if (hasJoints) {
+          s.setTargetJoints(frame.joints, false);
+        } else {
+          s.moveToTabletPoint(frame.x, frame.y, isFrameContact);
+        }
+      },
+      (st) => {
+        setWsConnected(st.connected);
+        if (st.error) setWsError(st.error);
+      }
+    );
+  }
+
+  function disconnectWs() {
+    wsCloseRef.current?.();
+    wsCloseRef.current = null;
+    setWsConnected(false);
+  }
+
+  function handleCameraPreset(preset: CameraPreset) {
+    setCamPreset(preset);
+    sceneRef.current?.setView(preset);
+  }
+
+  function handleSurfaceSwitch(next: "hull" | "weld") {
+    setSurfaceKey(next);
+    sceneRef.current?.setSurfaceTexture(
+      next === "hull" ? "/assets/hull_plate.jpg" : "/assets/weld_cross.jpg"
+    );
+  }
+
+  function handleApplyHeadCam(
+    tileId: string,
+    dataUrl: string,
+    regions: KcsInsetRegion[],
+    forceSwitch = false,
+    isFinalRender = false,
+    totalLabels?: number,
+    allDefects?: RawTileDefect[]
+  ) {
+    if (forceSwitch) {
+      setSurfaceKey("headcam");
+    }
+    if (allDefects) {
+      rawDefectsByTileRef.current[tileId] = allDefects;
+    }
+    const runningSame = pipelineRunningRef.current && tileId === currentTileRef.current.tileId;
+    const isNewTile = tileId !== lastSyncedTileIdRef.current;
+    lastSyncedTileIdRef.current = tileId;
+    currentTileRef.current = {
+      tileId,
+      surfaceUrl: isFinalRender ? dataUrl : undefined,
+    };
+    const targetZones = regions.map((r) => ({
+      label: r.kind,
+      x0: r.bbox_mm[0],
+      y0: r.bbox_mm[1],
+      x1: r.bbox_mm[2],
+      y1: r.bbox_mm[3],
+    }));
+    if (!runningSame) {
+      sceneRef.current?.setSyncedSurface(dataUrl, targetZones, isNewTile, tileId);
+    }
+    if (allDefects) {
+      sceneRef.current?.setTileDefects(allDefects, tileId);
+    }
+    if (isNewTile && !runningSame) {
+      setWorkDecal(null);
+      setWorkedQuadrants({});
+      setPipelineStatus(null);
+    }
+    const workSnapshotUrl =
+      isNewTile && !runningSame ? (sceneRef.current?.getWorkLayerDataUrl() ?? undefined) : undefined;
+    syncBusRef.current?.post({
+      type: "scene_state",
+      source: "dashboard",
+      tileId,
+      surfaceUrl: dataUrl,
+      workSnapshotUrl,
+      quadrant: quadrantRef.current,
+    });
+    setClickNote(
+      isFinalRender
+        ? `${tileId} 최종 렌더 적용 (결함 ${totalLabels ?? regions.length}건)`
+        : `${tileId} 선박 화면 1:1 동기화 (결함 ${regions.length}곳)`
+    );
+  }
+
+  function handleQuadrantChange(next: WorkQuadrant) {
+    quadrantRef.current = next;
+    setQuadrant(next);
+    sceneRef.current?.setQuadrant(next);
+    syncBusRef.current?.post({ type: "quadrant_change", source: "dashboard", quadrant: next });
+  }
+
+  function handleStartFullPipeline() {
+    if (emergencyStopRef.current) return;
+    setManualMode(false);
+    setAutoplay(false);
+    handleQuadrantChange("full");
+    setWorkedQuadrants({});
+    sceneRef.current?.startFullPipeline(pipelineSpeed);
+  }
+
+  async function handleStartQ3YoloScenario() {
+    if (emergencyStopRef.current) return;
+    setManualMode(false);
+    setAutoplay(false);
+    setSurfaceKey("headcam");
+
+    const tileId = "P-c25-r03";
+    const imgUrl = "/assets/rendered_tiles/P/P-c25-r03_tab.jpg";
+    let defects = rawDefectsByTileRef.current[tileId];
+    if (!defects || !defects.length) {
+      try {
+        const res = await fetch("/assets/rendered_tiles/P/P-c25-r03_labels.json");
+        if (res.ok) {
+          const meta = (await res.json()) as {
+            tile_mm?: [number, number];
+            labels?: Array<{
+              cls?: string;
+              box_mm?: [number, number, number, number];
+              remnant?: boolean;
+              source?: string;
+            }>;
+          };
+          const tw = meta.tile_mm?.[0] || 2970;
+          const th = meta.tile_mm?.[1] || 2100;
+          const sx = 300 / tw;
+          const sy = 200 / th;
+          defects = [];
+          for (const lbl of meta.labels ?? []) {
+            const b = lbl.box_mm;
+            if (!b || b.length < 4) continue;
+            defects.push({
+              cls: String(lbl.cls ?? "defect"),
+              boxMm: [
+                Math.round(b[0] * sx * 10) / 10,
+                Math.round(b[1] * sy * 10) / 10,
+                Math.round(b[2] * sx * 10) / 10,
+                Math.round(b[3] * sy * 10) / 10,
+              ],
+              remnant: lbl.remnant,
+              source: lbl.source,
+            });
+          }
+          rawDefectsByTileRef.current[tileId] = defects;
+        }
+      } catch {
+        defects = [];
+      }
+    }
+
+    if (
+      currentTileRef.current.tileId !== tileId ||
+      !currentTileRef.current.surfaceUrl ||
+      surfaceKey !== "headcam"
+    ) {
+      lastSyncedTileIdRef.current = tileId;
+      currentTileRef.current = { tileId, surfaceUrl: imgUrl };
+      setExternalTileId(tileId);
+      sceneRef.current?.setSyncedSurface(imgUrl, [], true, tileId);
+    }
+    if (defects?.length) {
+      sceneRef.current?.setTileDefects(defects, tileId);
+    }
+
+    handleQuadrantChange("q3");
+    setWorkedQuadrants({ q3: true });
+    syncBusRef.current?.post({
+      type: "scene_state",
+      source: "dashboard",
+      tileId,
+      surfaceUrl: imgUrl,
+      quadrant: "q3",
+    });
+    sceneRef.current?.startQ3YoloScenario(pipelineSpeed);
+  }
+
+  function handleStopFullPipeline() {
+    sceneRef.current?.stopFullPipeline();
+  }
+
+  function handleToolSelect(toolId: string) {
+    if (emergencyStopRef.current) return;
+    activeToolIdRef.current = toolId;
+    setActiveToolId(toolId);
+    sceneRef.current?.setActiveTool(toolId);
+    syncBusRef.current?.post({ type: "tool_change", source: "dashboard", toolId });
+    if (autoClear) {
+      sceneRef.current?.clearTrail();
+      setWorkedQuadrants({});
+      syncBusRef.current?.post({ type: "clear_work", source: "dashboard" });
+    }
+  }
+
+  function handleJointSlider(idx: number, radVal: number) {
+    if (emergencyStopRef.current) return;
+    setManualMode(true);
+    setAutoplay(false);
+    const next = sample.jointsRad.slice();
+    next[idx] = radVal;
+    sceneRef.current?.setTargetJoints(next, true);
+  }
+
+  const displayedFsm = emergencyStop
+    ? "Hold"
+    : pipelineStatus && (pipelineStatus.running || pipelineStatus.completed)
+      ? pipelineStatus.fsmState
+      : telemetry?.fsm_state || activeFsm || "Execution";
+  const activeToolMeta =
+    END_EFFECTOR_CATALOG.find((t) => t.id === activeToolId) ?? END_EFFECTOR_CATALOG[0];
+
+  return (
+    <div
+      className={`mc-workspace layout-${viewportLayout} ${
+        inspectorOpen ? "with-inspector" : "no-inspector"
+      }`}
+    >
+      {/* Zone 1: Top-Left 3rd-Person Ship Context + Bottom-Left Live Tablet Surface */}
+      <div className="ship-pane-wrap">
+        <div className="left-stack-ship">
+          <ShipContextPane
+            activeToolId={activeToolId}
+            activeToolName={activeToolMeta.name_ko}
+            activeProcess={telemetry?.process ?? activeToolMeta.process}
+            autoSyncSurface={surfaceKey === "headcam"}
+            workDecal={workDecal}
+            externalTileId={externalTileId}
+            quadrant={quadrant}
+            workedQuadrants={workedQuadrants}
+            onQuadrantChange={handleQuadrantChange}
+            timeHour={timeHour}
+            onTimeHourChange={setTimeHour}
+            emergencyStop={emergencyStop}
+            microSync={{
+              tipMm: sample.tipMm,
+              contact: sample.contact,
+              jointsRad: sample.jointsRad,
+              atcState: sample.atcState,
+              toolYaw: sample.toolYaw,
+            }}
+            expanded={viewportLayout === "ship"}
+            onToggleExpand={() =>
+              setViewportLayout((v) => (v === "ship" ? "dual" : "ship"))
+            }
+            onTileChange={setActiveShipTile}
+            onApplyHeadCam={handleApplyHeadCam}
+          />
+        </div>
+
+        <div className="mc-pane left-stack-tablet">
+          <div className="mc-pane-head">
+            <div className="mc-head-left">
+              <span className="mc-eyebrow">
+                <Tablet size={12} /> TABLET SURFACE
+              </span>
+              <code className="mc-mono-tag">{activeShipTile?.id ?? "P-c25-r03"}</code>
+              {quadrant !== "full" && (
+                <span className="mc-mono-tag" style={{ borderColor: "rgba(245,158,11,0.45)", color: "#fde68a" }}>
+                  {QUADRANT_META[quadrant].label}
+                </span>
+              )}
+              <span className="mc-meta-dim">
+                {SHORT_TOOL_NAMES[activeToolId] ?? activeToolMeta.name_ko}
+              </span>
+            </div>
+            <div className="mc-head-right">
+              <button
+                type="button"
+                className="mc-btn"
+                onClick={() => {
+                  sceneRef.current?.stopFullPipeline();
+                  sceneRef.current?.clearTrail();
+                  setWorkedQuadrants({});
+                  setPipelineStatus(null);
+                  syncBusRef.current?.post({ type: "clear_work", source: "dashboard" });
+                }}
+                title="작업 궤적 지우기"
+              >
+                <Eraser size={11} /> 초기화
+              </button>
+              <button
+                type="button"
+                className={`mc-btn ${embedRot180 ? "active" : ""}`}
+                onClick={() => {
+                  setEmbedRot180((r) => !r);
+                  tabletEmbedRef.current?.contentWindow?.postMessage({ type: "tablet:toggleRot" }, "*");
+                }}
+                title="태블릿 화면 180도 회전"
+              >
+                <RotateCw size={11} /> 180°
+              </button>
+              <a
+                href="/tablet.html"
+                target="_blank"
+                rel="noreferrer"
+                className="mc-btn"
+                style={{ textDecoration: "none" }}
+                title="Kamvas 전체화면 새 창으로 열기"
+              >
+                <ExternalLink size={11} /> 새 창
+              </a>
+            </div>
+          </div>
+          <div className="mc-pane-body">
+            <iframe
+              ref={tabletEmbedRef}
+              src="/tablet.html?embed=1"
+              className="tablet-embed-iframe"
+              title="실시간 작업 태블릿 화면"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Zone 2: Primary Close-Up SO-101 + ATC Execution Cell */}
+      <div className="micro-pane-wrap">
+        <div className="mc-pane">
+          <div className="mc-pane-head mc-pane-head-nowrap">
+            <div className="mc-head-left">
+              <span className="mc-eyebrow">
+                <Crosshair size={12} /> EXECUTION CELL
+              </span>
+              {dataSource === "demo" ? (
+                <>
+                  <button
+                    type="button"
+                    className={`mc-btn ${autoplay && !manualMode && !pipelineStatus?.running ? "active" : ""}`}
+                    disabled={emergencyStop}
+                    onClick={() => {
+                      if (pipelineStatus?.running) handleStopFullPipeline();
+                      setManualMode(false);
+                      setAutoplay((a) => !a);
+                    }}
+                  >
+                    {autoplay && !manualMode && !pipelineStatus?.running ? (
+                      <Pause size={12} />
+                    ) : (
+                      <Play size={12} />
+                    )}
+                    {autoplay && !manualMode && !pipelineStatus?.running ? "일시정지" : "시연 재생"}
+                  </button>
+                  <button
+                    type="button"
+                    className={`mc-btn ${pipelineStatus?.running ? "mc-btn-danger" : "mc-btn-pipe"}`}
+                    disabled={emergencyStop}
+                    onClick={
+                      pipelineStatus?.running ? handleStopFullPipeline : handleStartFullPipeline
+                    }
+                    title="① 표면처리(B1~B6·Q1) → ② 청소(C1~C2) → ③ 도장(D0~D1) → ④ 검사·후속(E1~E4·E5) 15단계 전공정 실행"
+                  >
+                    {pipelineStatus?.running ? <Square size={11} /> : <Play size={11} />}
+                    {pipelineStatus?.running ? "전공정 정지" : "전공정 실행"}
+                  </button>
+                  <button
+                    type="button"
+                    className="mc-btn mc-btn-yolo"
+                    disabled={emergencyStop}
+                    onClick={() => void handleStartQ3YoloScenario()}
+                    title="P-c25-r03 좌하판(Q3) YOLO 완벽 인지 → 회색 나철영역 전용 전공정 시연"
+                  >
+                    <Crosshair size={11} /> 좌하 YOLO 시연
+                  </button>
+                  <button
+                    type="button"
+                    className="mc-btn"
+                    disabled={emergencyStop}
+                    onClick={() => {
+                      setManualMode(false);
+                      setAutoplay(false);
+                      if (quadrantRef.current === "q3" || pipelineStatus?.quadrant === "q3") {
+                        handleQuadrantChange("q3");
+                        setWorkedQuadrants({ q3: true });
+                      } else {
+                        handleQuadrantChange("full");
+                      }
+                      sceneRef.current?.fastForwardPipelineToEnd();
+                    }}
+                    title="전공정 완료 후 최종 작업 결과물 즉시 확인"
+                  >
+                    <FastForward size={11} /> 최종 결과
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className={`mc-btn ${wsConnected ? "mc-btn-danger" : "active"}`}
+                  onClick={wsConnected ? disconnectWs : connectWs}
+                >
+                  <Radio size={12} />
+                  {wsConnected ? `WS 해제 (${wsFrames})` : "WS 연결"}
+                </button>
+              )}
+              {wsError && <span className="mc-err-tag">{wsError}</span>}
+            </div>
+
+            <div className="mc-head-right">
+              <div className="mc-seg">
+                <button
+                  type="button"
+                  className={`mc-seg-btn ${surfaceKey === "headcam" ? "active" : ""}`}
+                  onClick={() => setSurfaceKey("headcam")}
+                  title="좌측 3인칭 KCS 시뮬레이터의 현재 작업 칸 화면을 1:1 자동 동기화"
+                >
+                  선박동기
+                </button>
+                <button
+                  type="button"
+                  className={`mc-seg-btn ${surfaceKey === "hull" ? "active" : ""}`}
+                  onClick={() => handleSurfaceSwitch("hull")}
+                >
+                  외판
+                </button>
+                <button
+                  type="button"
+                  className={`mc-seg-btn ${surfaceKey === "weld" ? "active" : ""}`}
+                  onClick={() => handleSurfaceSwitch("weld")}
+                >
+                  시편
+                </button>
+              </div>
+
+              <button
+                type="button"
+                className="mc-btn"
+                onClick={() => {
+                  sceneRef.current?.stopFullPipeline();
+                  sceneRef.current?.clearTrail();
+                  setWorkedQuadrants({});
+                  setPipelineStatus(null);
+                  syncBusRef.current?.post({ type: "clear_work", source: "dashboard" });
+                }}
+                title="작업 궤적 지우기"
+              >
+                <Eraser size={12} /> 초기화
+              </button>
+
+              <div className="mc-seg">
+                {(
+                  [
+                    ["orbit", "관찰"],
+                    ["closeup", "근접"],
+                    ["toolcloseup", "초근접"],
+                  ] as Array<[CameraPreset, string]>
+                ).map(([preset, label]) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    className={`mc-seg-btn ${camPreset === preset ? "active" : ""}`}
+                    onClick={() => handleCameraPreset(preset)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                className="mc-btn mc-btn-icon"
+                onClick={() =>
+                  setViewportLayout((v) => (v === "micro" ? "dual" : "micro"))
+                }
+                title={viewportLayout === "micro" ? "듀얼 뷰로 복원" : "실행 셀 전체 확대"}
+              >
+                {viewportLayout === "micro" ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
+              </button>
+
+              <button
+                type="button"
+                className={`mc-btn mc-btn-icon ${inspectorOpen ? "active" : ""}`}
+                onClick={() => setInspectorOpen((o) => !o)}
+                title="우측 관제 인스펙터 열기/닫기"
+              >
+                {inspectorOpen ? <PanelRightClose size={13} /> : <PanelRightOpen size={13} />}
+              </button>
+            </div>
+          </div>
+
+          {pipelineStatus && pipelineStatus.stages.length > 0 && (
+            <div className="mc-pipeline-bar">
+              <div className="mc-pipe-stages">
+                {pipelineStatus.stages.map((st) => (
+                  <span
+                    key={st.idx}
+                    className={`mc-pipe-chip ${st.done ? "done" : st.active ? "active" : ""}`}
+                    title={st.phase ? `${st.phase} · ${st.node ?? ""}` : st.shortLabel}
+                  >
+                    {st.shortLabel}
+                  </span>
+                ))}
+              </div>
+              <div className="mc-pipe-meta">
+                {pipelineStatus.scenarioLabel && (
+                  <span
+                    className="mc-mono-tag"
+                    style={{ borderColor: "rgba(34, 211, 238, 0.45)", color: "#a5f3fc" }}
+                  >
+                    {pipelineStatus.scenarioLabel}
+                  </span>
+                )}
+                {pipelineStatus.phase && pipelineStatus.node && (
+                  <span className="mc-pipe-phase">
+                    {pipelineStatus.phase} · {pipelineStatus.node}
+                  </span>
+                )}
+                <span className="mc-mono-tag" style={{ fontSize: 10 }}>
+                  {pipelineStatus.motionLabel}
+                </span>
+                {pipelineStatus.criteria && (
+                  <span className="mc-pipe-criteria" title={pipelineStatus.inspector ?? undefined}>
+                    {pipelineStatus.criteria}
+                    {pipelineStatus.inspector ? ` (${pipelineStatus.inspector})` : ""}
+                  </span>
+                )}
+                <span className="mc-mono-dim">
+                  결함 {pipelineStatus.removedCount}/{pipelineStatus.totalRemovable} ·{" "}
+                  <strong>{pipelineStatus.overallPct}%</strong>
+                </span>
+                <div className="mc-seg">
+                  {[1, 2, 4].map((spd) => (
+                    <button
+                      key={spd}
+                      type="button"
+                      className={`mc-seg-btn ${pipelineSpeed === spd ? "active" : ""}`}
+                      onClick={() => {
+                        setPipelineSpeed(spd);
+                        sceneRef.current?.setPipelineSpeed(spd);
+                      }}
+                    >
+                      {spd}×
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="mc-pane-body">
+            <div ref={mountRef} className="three-canvas-host" />
+            <div className="mc-micro-telemetry">
+              <span className="mc-status-inline">
+                <span
+                  className={`status-dot ${
+                    sample.atcState ? "dot-warn" : sample.contact ? "dot-ok" : "dot-muted"
+                  }`}
+                />
+                {sample.atcState ? sample.atcState : sample.contact ? "접촉" : "이동"}
+              </span>
+              <code className="mc-mono-dim">
+                {sample.tipMm[0].toFixed(1)} · {sample.tipMm[1].toFixed(1)} ·{" "}
+                {sample.tipMm[2].toFixed(1)} mm (IK {sample.ikErrMm.toFixed(1)})
+              </code>
+            </div>
+            <div className="mc-quiet-caption">
+              <span>{cadStatus}</span>
+              <span>·</span>
+              <span>{clickNote}</span>
+            </div>
+          </div>
+
+          <div className="mc-tool-dock" title="ATC 퀵체인지 공구 전환 (오른쪽 거치대에서 자동 교체)">
+            <span className="mc-dock-label">ATC</span>
+            <div className="mc-dock-items">
+              {END_EFFECTOR_CATALOG.map((tool) => {
+                const active = tool.id === activeToolId;
+                const tierCls =
+                  tool.tier === "1·비접촉"
+                    ? "tier-noncontact"
+                    : tool.tier === "2·접촉"
+                      ? "tier-contact"
+                      : tool.tier === "검사·계측"
+                        ? "tier-inspect"
+                        : "tier-sim";
+                return (
+                  <button
+                    key={tool.id}
+                    type="button"
+                    className={`mc-dock-btn ${active ? "active" : ""}`}
+                    disabled={emergencyStop}
+                    onClick={() => handleToolSelect(tool.id)}
+                    title={`${tool.name_ko} (${tool.tier}) — ${tool.process}`}
+                  >
+                    <span className={`tier-dot ${tierCls}`} />
+                    {SHORT_TOOL_NAMES[tool.id] ?? tool.name_ko}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Zone 3: Collapsible Right Inspector Rail */}
+      {inspectorOpen && (
+        <aside className="mc-inspector">
+          <div className="mc-inspector-tabs">
+            <button
+              type="button"
+              className={`mc-tab-btn ${sideTab === "fsm" ? "active" : ""}`}
+              onClick={() => setSideTab("fsm")}
+            >
+              <Sliders size={13} /> 관제 · 관절
+            </button>
+            <button
+              type="button"
+              className={`mc-tab-btn ${sideTab === "debug" ? "active" : ""}`}
+              onClick={() => setSideTab("debug")}
+            >
+              <FlaskConical size={13} /> 공구 디버그
+            </button>
+          </div>
+
+          <div className="mc-inspector-body">
+            {sideTab === "debug" ? (
+              <ToolDebugPanel
+                activeToolId={activeToolId}
+                sample={sample}
+                autoCycle={autoCycle}
+                onToggleAutoCycle={() => {
+                  setAutoCycle((c) => {
+                    const next = !c;
+                    if (next) {
+                      setManualMode(false);
+                      setAutoplay(true);
+                    }
+                    return next;
+                  });
+                }}
+                atcAnim={atcAnim}
+                onToggleAtcAnim={() => setAtcAnim((v) => !v)}
+                onSelectTool={(id) => {
+                  setManualMode(false);
+                  setAutoplay(true);
+                  handleToolSelect(id);
+                }}
+                onToolCloseup={() => handleCameraPreset("toolcloseup")}
+                followTip={followTip}
+                onToggleFollowTip={() => setFollowTip((f) => !f)}
+                contactOverride={contactOverride}
+                onContactOverride={setContactOverride}
+                debugPattern={debugPattern}
+                onDebugPattern={(pat) => {
+                  setManualMode(false);
+                  setAutoplay(true);
+                  setDebugPattern(pat);
+                }}
+                speedScale={speedScale}
+                onSpeedScale={setSpeedScale}
+                effectScale={effectScale}
+                onEffectScale={setEffectScale}
+                autoClear={autoClear}
+                onToggleAutoClear={() => setAutoClear((v) => !v)}
+              />
+            ) : (
+              <div className="mc-inspector-stack">
+                {/* Active Vessel Location Card */}
+                <section className="mc-loc-card">
+                  <div className="mc-section-head">
+                    <span>현재 선박 작업 위치</span>
+                    <code>{activeShipTile?.id ?? "P-c25-r03"}</code>
+                  </div>
+                  <div className="mc-loc-main">
+                    <strong>
+                      {activeShipTile?.side === "S" ? "우현 (Starboard)" : "좌현 (Port)"} · 블록{" "}
+                      {activeShipTile?.block ?? "A03-U"}
+                    </strong>
+                    <span>
+                      AP {activeShipTile ? `${activeShipTile.x[0].toFixed(1)}–${activeShipTile.x[1].toFixed(1)} m` : "68.3–71.2 m"} · Z{" "}
+                      {activeShipTile ? `${activeShipTile.z.toFixed(1)} m` : "13.7 m"}
+                    </span>
+                  </div>
+                  {activeShipTile?.railX != null && (
+                    <div className="mc-loc-axes">
+                      <span>레일 {activeShipTile.railX} m</span>
+                      <span>붐 높이 {activeShipTile.boomY} m</span>
+                      <span>신축 {activeShipTile.boomExt} m</span>
+                    </div>
+                  )}
+                </section>
+
+                {/* FSM State Strip */}
+                <section className="mc-section">
+                  <div className="mc-section-head">
+                    <span>Supervisor FSM</span>
+                    <strong style={{ color: FSM_COLORS[displayedFsm] ?? "#e2e8f0" }}>
+                      {displayedFsm}
+                    </strong>
+                  </div>
+                  <div className="fsm-grid">
+                    {FSM_STATES.map((st) => {
+                      const active = st.toLowerCase() === displayedFsm.toLowerCase();
+                      const color = FSM_COLORS[st] ?? "#64748b";
+                      return (
+                        <span
+                          key={st}
+                          className={`fsm-pill ${active ? "active" : ""}`}
+                          style={
+                            active
+                              ? { backgroundColor: color, borderColor: color, color: "#fff" }
+                              : undefined
+                          }
+                        >
+                          {st}
+                        </span>
+                      );
+                    })}
+                  </div>
+                  <div className="kv-row">
+                    <span>활성 공정</span>
+                    <strong>{telemetry?.process ?? activeToolMeta.process}</strong>
+                  </div>
+                  <div className="kv-row">
+                    <span>장착 공구</span>
+                    <strong>
+                      {activeToolMeta.name_ko} ({activeToolMeta.tier})
+                    </strong>
+                  </div>
+                  <div className="kv-row">
+                    <span>접촉력 / 이송속도</span>
+                    <strong className="mono">
+                      {(telemetry?.pressure ?? (sample.contact ? 0.68 : 0.0)).toFixed(2)} N ·{" "}
+                      {(telemetry?.velocity ?? (autoplay ? 42.5 : 0.0)).toFixed(1)} mm/s
+                    </strong>
+                  </div>
+                </section>
+
+                {/* Non-Contact Camera Array (4) + Multi-Purpose Inspector (5) */}
+                <section className="mc-section">
+                  <div className="mc-section-head">
+                    <span>비접촉 카메라(4) · 만능 검사기(5)</span>
+                    <button
+                      type="button"
+                      className={`mc-btn ${activeToolId === "08_multi_inspector" ? "active" : ""}`}
+                      onClick={() => handleToolSelect("08_multi_inspector")}
+                      title="우측 8구 ATC 거치대(T8)의 #8 만능 검사기를 로봇 팔에 장착"
+                    >
+                      #8 검사기 장착
+                    </button>
+                  </div>
+                  <div className="mc-sensor-list">
+                    {CAMERA_SPECS.map((cam) => (
+                      <div key={cam.id} className="mc-sensor-row">
+                        <span className="mc-sensor-id cam">{cam.id}</span>
+                        <div className="mc-sensor-info">
+                          <strong>{cam.name_ko}</strong>
+                          <span className="mc-sensor-meta">
+                            노드 {cam.nodes} · {cam.accuracy}
+                          </span>
+                        </div>
+                        <span className="mc-sensor-mount">{cam.mount}</span>
+                      </div>
+                    ))}
+                    {INSPECTOR_SPECS.map((ins) => {
+                      const isMounted = activeToolId === "08_multi_inspector";
+                      const insLive =
+                        ins.id === "INS-1"
+                          ? "21.4℃ · 54%RH · 이슬점 11.6℃"
+                          : `${ins.nodes} · ${ins.accuracy}`;
+                      return (
+                        <div key={ins.id} className="mc-sensor-row">
+                          <span
+                            className={`mc-sensor-id ins ${
+                              ins.id === "INS-1" || isMounted ? "live" : ""
+                            }`}
+                          >
+                            {ins.id}
+                          </span>
+                          <div className="mc-sensor-info">
+                            <strong>{ins.name_ko}</strong>
+                            <span className="mc-sensor-meta">{insLive}</span>
+                          </div>
+                          <span className="mc-sensor-mount">
+                            {ins.id === "INS-1" ? "거치" : isMounted ? "장착" : "T8 도크"}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* 6-Axis Joint Control */}
+                <section className="mc-section">
+                  <div className="mc-section-head">
+                    <span>SO-101 6축 관절</span>
+                    <div className="mc-head-actions">
+                      <button
+                        type="button"
+                        className={`mc-btn ${manualMode ? "active" : ""}`}
+                        disabled={emergencyStop}
+                        onClick={() => setManualMode((m) => !m)}
+                      >
+                        {manualMode ? "수동 ON" : "수동"}
+                      </button>
+                      <button
+                        type="button"
+                        className="mc-btn"
+                        disabled={emergencyStop}
+                        onClick={() => {
+                          setManualMode(false);
+                          setAutoplay(false);
+                          sceneRef.current?.resetHome();
+                        }}
+                      >
+                        <RotateCcw size={11} /> 홈
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="joint-list">
+                    {JOINT_META.map((meta, idx) => {
+                      const rad = sample.jointsRad[idx] ?? 0;
+                      const deg = sample.jointsDeg[idx] ?? 0;
+                      return (
+                        <div key={meta.key} className="joint-row">
+                          <div className="joint-label">
+                            <span>{meta.label}</span>
+                            <code>{deg > 0 ? `+${deg}` : deg}°</code>
+                          </div>
+                          <input
+                            type="range"
+                            min={meta.min}
+                            max={meta.max}
+                            step={0.01}
+                            value={rad}
+                            disabled={emergencyStop}
+                            onChange={(e) => handleJointSlider(idx, Number(e.target.value))}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              </div>
+            )}
+          </div>
+        </aside>
+      )}
+    </div>
+  );
+}
