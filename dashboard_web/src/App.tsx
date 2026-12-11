@@ -99,6 +99,24 @@ export function App() {
   const env = progress?.environment;
   const gatePass = env?.gate_ok;
 
+  const estopPod = (extraCls: string) => (
+    <div className={`estop-floating-pod ${extraCls}`}>
+    <button
+      type="button"
+      className={`estop-big-btn ${emergencyStop ? "latched" : ""}`}
+      onClick={triggerEmergencyStop}
+      aria-pressed={emergencyStop}
+      title="모든 로봇 관절·펌프·툴 즉시 정지 (단축키: ESC)"
+    >
+      <span className="estop-cap">
+        <OctagonAlert size={20} strokeWidth={2.5} />
+        <span className="estop-label-ko">{emergencyStop ? "정지 유지" : "비상정지"}</span>
+      </span>
+      <span className="estop-sub">E-STOP · ESC</span>
+    </button>
+  </div>
+  );
+
   return (
     <div className="app-shell">
       <header className="top-bar">
@@ -208,6 +226,7 @@ export function App() {
             wsUrl={settings.wsUrl}
             activeFsm={emergencyStop ? "Hold" : (progress?.fsm_state ?? "Execution")}
             emergencyStop={emergencyStop}
+            estopSlot={tab === "sim" ? estopPod("in-cell") : null}
           />
         </div>
         {tab === "monitoring" && (
@@ -240,22 +259,8 @@ export function App() {
         onClose={() => setSettingsOpen(false)}
       />
 
-      {/* Physically Isolated Global Hardware-Style Emergency Stop Pod (Always Visible on All Tabs) */}
-      <div className="estop-floating-pod">
-        <button
-          type="button"
-          className={`estop-big-btn ${emergencyStop ? "latched" : ""}`}
-          onClick={triggerEmergencyStop}
-          aria-pressed={emergencyStop}
-          title="모든 로봇 관절·펌프·툴 즉시 정지 (단축키: ESC)"
-        >
-          <span className="estop-cap">
-            <OctagonAlert size={20} strokeWidth={2.5} />
-            <span className="estop-label-ko">{emergencyStop ? "정지 유지" : "비상정지"}</span>
-          </span>
-          <span className="estop-sub">E-STOP · ESC</span>
-        </button>
-      </div>
+      {/* 비상정지: 3D 관제 탭에서는 시뮬레이터(EXECUTION CELL) 오른쪽 아래, 다른 탭에서는 화면 오른쪽 아래 */}
+      {tab !== "sim" && estopPod("")}
     </div>
   );
 }

@@ -46,6 +46,8 @@ import {
   type ToolRackSlot,
 } from "./toolCatalog";
 import type { RevolverSlotId, SceneLiveSample, ZoneRect } from "../types";
+import { findOverlaps, meshObbs } from "./CollisionCheck";
+import { MOUNT_FOOT_GAP, MOUNT_PLATE_T, buildMountFixture } from "./MountFixtureBuilder";
 import { DEMO_MASKING_ZONES, DEMO_TARGET_ZONES, DEMO_WAYPOINTS } from "../api/mockData";
 
 export { END_EFFECTOR_CATALOG, TOOL_RACK_SLOTS };
@@ -265,6 +267,14 @@ interface EndEffectorAssetPack {
 }
 
 const RACK_DECK_Z = KV.bodyH + 0.118;
+/**
+ * #8 리볼버 검사 헤드 전용 도크.
+ * 리볼버(반지름 약 100 mm, 아래로 약 130 mm)는 40 mm 간격의 공구 거치대 칸에 들어가지 않아
+ * 옆 공구·거치대 프레임·태블릿을 뚫었다. 그래서 태블릿 오른쪽 바깥, 로봇 쪽 앞에 높은 단독 도크를 둔다.
+ * 위치는 SO-101 역기구학으로 커플러 도킹 자세가 나오는 범위에서 골랐고,
+ * collisionReport()로 다른 공구·거치대·태블릿과 겹치지 않음을 확인한다.
+ */
+const INSPECTOR_DOCK = { bxMm: 445, byMm: -40, deckZ: 0.19, yaw: -Math.PI / 2 };
 
 export interface SceneCallbacks {
   onStatusChange?: (status: { meshesLoaded: boolean; kitLoaded: boolean; message: string }) => void;
@@ -313,6 +323,7 @@ export class So101Scene {
   private coneMeshes: Record<string, THREE.Mesh> = {};
   private overheadSensors: OverheadSensorHandles | null = null;
   private multiInspector: MultiInspectorHandles | null = null;
+  private kamvasBoard: THREE.Group | null = null;
   private extraTextures: THREE.Texture[] = [];
   private activeToolId = "pen_v41";
   private mountedToolId = "pen_v41";
@@ -543,6 +554,9 @@ export class So101Scene {
     this.compositeCanvas.height = wh;
 
     this.screenMesh = this.buildKamvasRig();
+    // 실제 제작한 5 mm 아크릴 받침판·포켓 링·클립·높이조절 발. 장치 전체가 발 높이만큼 바닥에서 뜬다.
+    this.root.add(buildMountFixture(PAN.x + KV.near));
+    this.root.position.y = MOUNT_PLATE_T + MOUNT_FOOT_GAP;
     this.buildToolRack();
 
     this.targetMarker = new THREE.Mesh(
@@ -566,6 +580,7 @@ export class So101Scene {
 
     void this.loadCadAssets();
     this.animate();
+    (window as unknown as { __so101?: So101Scene }).__so101 = this;
   }
 
   private buildKinematicChain(): void {
@@ -722,6 +737,7 @@ export class So101Scene {
   private buildKamvasRig(): THREE.Mesh {
     const board = new THREE.Group();
     this.root.add(board);
+    this.kamvasBoard = board;
 
     const rr = (w: number, h: number, r: number) => {
       const s = new THREE.Shape();
@@ -1175,7 +1191,9 @@ export class So101Scene {
     for (const slot of TOOL_RACK_SLOTS) {
       const slotRoot = this.workToRoot(slot.bxMm, slot.byMm, 0);
 
+      const ownDock = slot.toolId === "08_multi_inspector";
       const pad = new THREE.Mesh(padGeo, padMat);
+      pad.visible = !ownDock;
       pad.rotation.x = PI / 2;
       pad.position.set(slotRoot.x, slotRoot.y, KV.bodyH + 0.0042);
       this.toolRackGroup.add(pad);
@@ -1185,6 +1203,7 @@ export class So101Scene {
         slot.toolId === "08_multi_inspector" ? inspCollarMat : anodizedMat
       );
       collar.position.set(slotRoot.x, slotRoot.y, railZ);
+      collar.visible = !ownDock;
       collar.castShadow = true;
       this.toolRackGroup.add(collar);
 
@@ -1195,7 +1214,13 @@ export class So101Scene {
       this.rackLedMats[slot.toolId] = ledMat;
 
       const slotGrp = new THREE.Group();
-      slotGrp.position.set(slotRoot.x, slotRoot.y, RACK_DECK_Z);
+      if (slot.toolId === "08_multi_inspector") {
+        const d = this.workToRoot(INSPECTOR_DOCK.bxMm, INSPECTOR_DOCK.byMm, 0);
+        slotGrp.position.set(d.x, d.y, INSPECTOR_DOCK.deckZ);
+        this.buildInspectorDock(d.x, d.y);
+      } else {
+        slotGrp.position.set(slotRoot.x, slotRoot.y, RACK_DECK_Z);
+      }
       this.toolRackGroup.add(slotGrp);
       this.rackSlots[slot.toolId] = slotGrp;
     }
@@ -1249,13 +1274,78 @@ export class So101Scene {
     this.updateRackLeds();
   }
 
+  /** 커플러 도킹 목표점 (lift: 도크 위로 띄우는 높이, m) */
+  private dockPoint(slot: { toolId: string; bxMm: number; byMm: number }, lift: number): THREE.Vector3 {
+    if (slot.toolId === "08_multi_inspector") {
+      const p = this.workToRoot(INSPECTOR_DOCK.bxMm, INSPECTOR_DOCK.byMm, 0);
+      p.z = INSPECTOR_DOCK.deckZ + lift;
+      return p;
+    }
+    const p = this.workToRoot(slot.bxMm, slot.byMm, 0);
+    p.z = RACK_DECK_Z + lift;
+    return p;
+  }
+
+  /** #8 리볼버 전용 도크: 바닥 받침판 + 기둥 + 수평 암 + 도킹 포크 (알루미늄 프로파일 20x20 기준) */
+  private buildInspectorDock(cx: number, cy: number): void {
+    const grp = new THREE.Group();
+    grp.userData.ownDock = "08_multi_inspector";
+    const alu = new THREE.MeshStandardMaterial({ color: 0xb8c0c8, roughness: 0.38, metalness: 0.8 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x26303d, roughness: 0.48, metalness: 0.62 });
+    const cyan = new THREE.MeshStandardMaterial({ color: 0x0891b2, roughness: 0.35, metalness: 0.55 });
+    const rubber = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9, metalness: 0.0 });
+    // 리볼버(yaw -90°)는 도크 중심 기준 x -75..+68 mm, y -22..+100 mm, 아래로 129 mm를 차지한다.
+    // 기둥은 그 범위 밖(+X, 태블릿 바깥 +Y 쪽)에 세우고 수평 암으로 포크를 받친다.
+    const postX = cx + 0.092, postY = cy + 0.045;
+    const deck = INSPECTOR_DOCK.deckZ;
+    // 도크는 받침판 밖 책상 위에 선다 (루트는 받침판 윗면 기준이라 바닥은 아래로 floorZ)
+    const floorZ = -(MOUNT_PLATE_T + MOUNT_FOOT_GAP);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 0.006), dark);
+    base.position.set(postX, postY, floorZ + 0.003);
+    const feet: THREE.Mesh[] = [];
+    for (const [dx, dy] of [[-0.028, -0.038], [0.028, -0.038], [0.028, 0.038], [-0.028, 0.038]]) {
+      const f = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.002, 12), rubber);
+      f.rotation.x = Math.PI / 2;
+      f.position.set(postX + dx, postY + dy, floorZ + 0.001);
+      feet.push(f);
+    }
+    const postH = deck + 0.012 - (floorZ + 0.006);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, postH), alu);
+    post.position.set(postX, postY, floorZ + 0.006 + postH / 2);
+    // 암: 기둥 → 포크 뒤판 (도크 위쪽 판면 높이에 얹힘)
+    const ax0 = cx + 0.03, ax1 = postX;
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(ax1 - ax0, 0.02, 0.012), alu);
+    arm.position.set((ax0 + ax1) / 2, postY, deck + 0.012);
+    const armDiag = new THREE.Mesh(new THREE.BoxGeometry(0.02, postY - cy, 0.012), alu);
+    armDiag.position.set(ax0 + 0.01, (cy + postY) / 2, deck + 0.012);
+    // 도킹 포크: 플랜지(Ø37)를 양쪽에서 받치는 U자, 리볼버 목이 지나가도록 가운데를 비움
+    const forkL = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.008, 0.006), cyan);
+    forkL.position.set(cx + 0.006, cy - 0.024, deck + 0.003);
+    forkL.name = "fork";
+    const forkR = forkL.clone();
+    forkR.position.y = cy + 0.024;
+    const forkBack = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.056, 0.006), cyan);
+    forkBack.position.set(cx + 0.024, cy, deck + 0.003);
+    forkBack.name = "fork";
+    post.name = "dock_post";
+    arm.name = "dock_arm";
+    armDiag.name = "dock_arm";
+    base.name = "dock_base";
+    for (const m of [base, post, arm, armDiag, forkL, forkR, forkBack, ...feet]) {
+      m.castShadow = true;
+      m.receiveShadow = true;
+      grp.add(m);
+    }
+    this.toolRackGroup.add(grp);
+  }
+
   private parkToolInRack(toolId: string): void {
     const grp = this.toolGroups[toolId];
     const slotGrp = this.rackSlots[toolId];
     const slotMeta = TOOL_RACK_SLOTS.find((s) => s.toolId === toolId);
     if (grp && slotGrp && slotMeta) {
       grp.position.set(0, 0, 0);
-      grp.rotation.set(0, 0, slotMeta.dockYaw);
+      grp.rotation.set(0, 0, toolId === "08_multi_inspector" ? INSPECTOR_DOCK.yaw : slotMeta.dockYaw);
       grp.visible = true;
       slotGrp.add(grp);
     }
@@ -2534,20 +2624,17 @@ export class So101Scene {
     if (phase === "move_to_drop" && fromSlot) {
       ex.phaseDur = 0.36 * scale;
       ex.label = `ATC: #${fromSlot.slotNo} 거치대 이동`;
-      const p0 = this.workToRoot(fromSlot.bxMm, fromSlot.byMm, 0);
-      p0.z = RACK_DECK_Z + 0.026;
+      const p0 = this.dockPoint(fromSlot, 0.026);
       this.solveAtcCouplerPose(p0);
     } else if (phase === "dock_drop" && fromSlot) {
       ex.phaseDur = 0.26 * scale;
       ex.label = `ATC: #${fromSlot.slotNo} 공구 반납·해제`;
-      const p0 = this.workToRoot(fromSlot.bxMm, fromSlot.byMm, 0);
-      p0.z = RACK_DECK_Z;
+      const p0 = this.dockPoint(fromSlot, 0);
       this.solveAtcCouplerPose(p0);
     } else if (phase === "lift_empty" && fromSlot) {
       ex.phaseDur = 0.20 * scale;
       ex.label = "ATC: 빈 커플러 상승";
-      const p0 = this.workToRoot(fromSlot.bxMm, fromSlot.byMm, 0);
-      p0.z = RACK_DECK_Z + 0.026;
+      const p0 = this.dockPoint(fromSlot, 0.026);
       this.solveAtcCouplerPose(p0);
     } else if (phase === "move_to_pick") {
       if (ex.toToolId === "pen_v41" || !toSlot) {
@@ -2562,20 +2649,17 @@ export class So101Scene {
       this.atcWristAdapter.visible = true;
       ex.phaseDur = 0.36 * scale;
       ex.label = `ATC: #${toSlot.slotNo} 새 공구 이동`;
-      const p0 = this.workToRoot(toSlot.bxMm, toSlot.byMm, 0);
-      p0.z = RACK_DECK_Z + 0.026;
+      const p0 = this.dockPoint(toSlot, 0.026);
       this.solveAtcCouplerPose(p0);
     } else if (phase === "dock_pick" && toSlot) {
       ex.phaseDur = 0.26 * scale;
       ex.label = `ATC: #${toSlot.slotNo} 정렬·잠금 체결`;
-      const p0 = this.workToRoot(toSlot.bxMm, toSlot.byMm, 0);
-      p0.z = RACK_DECK_Z;
+      const p0 = this.dockPoint(toSlot, 0);
       this.solveAtcCouplerPose(p0);
     } else if (phase === "lift_picked" && toSlot) {
       ex.phaseDur = 0.22 * scale;
       ex.label = `ATC: #${toSlot.slotNo} 작업 복귀 상승`;
-      const p0 = this.workToRoot(toSlot.bxMm, toSlot.byMm, 0);
-      p0.z = RACK_DECK_Z + 0.026;
+      const p0 = this.dockPoint(toSlot, 0.026);
       this.solveAtcCouplerPose(p0);
     }
     this.updateRackLeds();
@@ -2960,6 +3044,33 @@ export class So101Scene {
       });
     }
   };
+
+  /** 개발용: 리볼버 검사기 겹침 보고 (칸끼리, 리볼버와 다른 공구·거치대) */
+  collisionReport(): { internal: Array<[string, string]>; external: Array<[string, string]>; toolPairs?: Array<[string, string]> } {
+    const mi = this.multiInspector;
+    if (!mi) return { internal: [], external: [] };
+    const slots = mi.drum.children.filter((c) => (c as THREE.Group).isGroup);
+    const per = slots.map((g, i) => meshObbs(g, `slot${i}:`).filter((o) => !o.name.includes("hubjoint")));
+    const internal: Array<[string, string]> = [];
+    for (let i = 0; i < per.length; i++) for (let j = i + 1; j < per.length; j++) internal.push(...findOverlaps(per[i], per[j], 5));
+    const mine = meshObbs(mi.group, "T8:");
+    const others: ReturnType<typeof meshObbs> = [];
+    for (const [id, g] of Object.entries(this.toolGroups)) if (id !== "08_multi_inspector") others.push(...meshObbs(g, `${id}:`));
+    this.toolRackGroup.children.forEach((c) => {
+      if (Object.values(this.rackSlots).includes(c as THREE.Group)) return;
+      // 도크 포크는 플랜지를 받치는 의도된 접촉면이라 제외
+      others.push(...meshObbs(c, c.userData.ownDock ? "dock:" : "rack:").filter((o) => !o.name.includes("fork")));
+    });
+    if (this.kamvasBoard) others.push(...meshObbs(this.kamvasBoard, "tablet:"));
+    const external = findOverlaps(mine, others, 40);
+    // 거치대에 걸린 다른 공구끼리도 확인
+    const ids = Object.keys(this.toolGroups);
+    const toolPairs: Array<[string, string]> = [];
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+      toolPairs.push(...findOverlaps(meshObbs(this.toolGroups[ids[i]], `${ids[i]}:`), meshObbs(this.toolGroups[ids[j]], `${ids[j]}:`), 3));
+    }
+    return { internal, external, toolPairs };
+  }
 
   dispose(): void {
     this.disposed = true;
