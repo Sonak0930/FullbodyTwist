@@ -95,9 +95,9 @@ export function HoloShipMap({ tileId }: { tileId: string }) {
       // 늑골선만 (칸 열 4개마다 세로선 하나) — 칸 격자 전체는 너무 촘촘해 지글거린다
       const grid: number[] = [];
       for (const t of tiles) {
-        if (t.col % 4 !== 0) continue;
         const c = t.corners;
-        grid.push(...c[0], ...c[3]);
+        if (t.col % 4 === 0) grid.push(...c[0], ...c[3]);      // 세로: 늑골선
+        if (t.row % 3 === 0) grid.push(...c[0], ...c[1]);      // 가로: 3칸마다 (너무 촘촘하지 않게)
       }
       const gGeo = new THREE.BufferGeometry();
       gGeo.setAttribute("position", new THREE.Float32BufferAttribute(grid, 3));
@@ -139,14 +139,6 @@ export function HoloShipMap({ tileId }: { tileId: string }) {
       houseL.position.set(-98, 23.5 + 8, 0);
       ship.add(houseL);
       disposables.push(house);
-      // 갑판 위 컨테이너 줄 (옅게)
-      const box = new THREE.EdgesGeometry(new THREE.BoxGeometry(12.2, 7.8, 26));
-      disposables.push(box);
-      for (let x = -78; x <= 95; x += 13.5) {
-        const b = new THREE.LineSegments(box, deckMat);
-        b.position.set(x, 23.5 + 3.9, 0);
-        ship.add(b);
-      }
       setActive(tileRef.current);
     });
 
