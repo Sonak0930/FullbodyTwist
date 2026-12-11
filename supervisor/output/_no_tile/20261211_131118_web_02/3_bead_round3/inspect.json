@@ -1,0 +1,25 @@
+{
+ "stage": "3_bead",
+ "flow_id": "B3",
+ "round": 3,
+ "passed": false,
+ "initial": 9,
+ "remaining_count": 1,
+ "remaining_pct": 11.1,
+ "pass_pct": 10.0,
+ "remaining": [
+  {
+   "id": 0,
+   "cls": "excess_weld",
+   "conf": 0.856,
+   "box": [
+    0.54714,
+    0.05125,
+    0.01794,
+    0.09499
+   ],
+   "source": "model",
+   "xyz": null
+  }
+ ]
+}

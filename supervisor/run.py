@@ -1,13 +1,15 @@
 """실행: 저장소 루트에서
     python -m supervisor.run <이미지> [--tile S-c40-r03] [--depth 깊이.png] [--arm sim] [--humidity 90] [--fail 0,3] [--conf 0.25]
+                             [--measure salt=120,oil=1,blast_fail=1,pinholes=0]
 """
 import argparse
 
 from .supervisor import Supervisor, DEFAULT_TILES
 from .nodes.detection import DetectionNode
 from .nodes.decision import DecisionNode
-from .nodes.environment import EnvironmentNode, StubSensor
-from .nodes.robot import RobotNode, StubArm, SO101Arm
+from .nodes.gate import GateNode, StubSensor
+from .nodes.control import ControlNode, StubArm, SO101Arm
+from .nodes.inspection import Gauge, DEFAULTS as MEASURE_DEFAULTS
 
 
 def main():
@@ -30,6 +32,7 @@ def main():
     ap.add_argument('--fail', default='', help='로봇이 실패한 것으로 흉내낼 작업 id, 쉼표 구분')
     ap.add_argument('--max-attempts', type=int, default=5, help='한 단계 최대 작업 횟수, 넘으면 일시 중단 후 관리자 확인 요청')
     ap.add_argument('--pass-pct', type=float, default=10.0, help='남은 결함 비율(%%)이 이 값 이하면 done')
+    ap.add_argument('--measure', default='', help='모의 측정 초기값 덮어쓰기 k=v 쉼표 구분. 키: ' + ', '.join(MEASURE_DEFAULTS))
     a = ap.parse_args()
 
     fail = [int(x) for x in a.fail.split(',') if x.strip()]
@@ -37,12 +40,13 @@ def main():
     sv = Supervisor(
         detector=DetectionNode(a.weights, conf=min(a.conf, 0.2), rules=not a.no_rules),
         decision=DecisionNode(min_conf=a.conf),
-        env=EnvironmentNode(StubSensor(a.temp, a.humidity)),
-        robot=RobotNode(arm),
+        gate=GateNode(StubSensor(a.temp, a.humidity)),
+        control=ControlNode(arm),
         max_attempts=a.max_attempts,
         pass_pct=a.pass_pct,
         tiles=None if a.no_tiles else a.tiles,
         sim_depth=not a.no_sim_depth,
+        gauge=Gauge(**_kv(a.measure)),
     )
     try:
         depth = None
@@ -54,6 +58,16 @@ def main():
         if hasattr(arm, 'close'):
             arm.close()
     print(f'\n결과: {out}')
+
+
+def _kv(text):
+    out = {}
+    for item in filter(None, (x.strip() for x in text.split(','))):
+        k, v = item.split('=', 1)
+        if k not in MEASURE_DEFAULTS:
+            raise SystemExit(f'--measure: 모르는 키 {k} (가능: {", ".join(MEASURE_DEFAULTS)})')
+        out[k] = type(MEASURE_DEFAULTS[k])(float(v)) if not isinstance(MEASURE_DEFAULTS[k], str) else v
+    return out
 
 
 if __name__ == '__main__':

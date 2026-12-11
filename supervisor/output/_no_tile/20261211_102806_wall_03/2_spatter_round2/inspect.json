@@ -1,0 +1,116 @@
+{
+ "stage": "2_spatter",
+ "flow_id": "B2",
+ "round": 2,
+ "passed": true,
+ "initial": 476,
+ "remaining_count": 8,
+ "remaining_pct": 1.7,
+ "pass_pct": 10.0,
+ "remaining": [
+  {
+   "id": 20,
+   "cls": "spatter",
+   "conf": 0.288,
+   "box": [
+    0.32609,
+    0.57462,
+    0.0063,
+    0.01625
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 22,
+   "cls": "spatter",
+   "conf": 0.281,
+   "box": [
+    0.52328,
+    0.86243,
+    0.00531,
+    0.01449
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 23,
+   "cls": "spatter",
+   "conf": 0.278,
+   "box": [
+    0.37872,
+    0.78505,
+    0.00468,
+    0.01355
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 24,
+   "cls": "spatter",
+   "conf": 0.276,
+   "box": [
+    0.34149,
+    0.57206,
+    0.00722,
+    0.01993
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 53,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.46403,
+    0.62109,
+    0.01235,
+    0.01953
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 54,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.34593,
+    0.68392,
+    0.00581,
+    0.01107
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 55,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.3423,
+    0.69368,
+    0.00872,
+    0.01628
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 56,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.3343,
+    0.69466,
+    0.00581,
+    0.01042
+   ],
+   "source": "rule",
+   "xyz": null
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+{
+ "stage": "9_coat",
+ "flow_id": "D1",
+ "round": 2,
+ "passed": true,
+ "initial": 0,
+ "remaining_count": 0,
+ "remaining_pct": null,
+ "pass_pct": 10.0,
+ "remaining": [],
+ "measure": {
+  "coats": 2,
+  "required": 2,
+  "cure_h": 8.0,
+  "reasons": []
+ }
+}

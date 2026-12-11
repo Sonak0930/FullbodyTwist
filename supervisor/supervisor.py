@@ -1,7 +1,8 @@
-"""Supervisor: 보호도장 작업 흐름도 ① 표면처리(B1→B6)를 판단 노드 순서대로 돈다.
+"""Supervisor: 보호도장 작업 흐름도 ① 표면처리 → ② 청소 → ③ 도장 → ④ 검사를 판단 노드 순서대로 돈다.
 
 각 판단 노드:  판단(대상 있음?) → 환경 게이트 → 경로 설정 → 로봇 → 재인식·검사 → 같은 노드 재판단
-남은 비율이 pass_pct 이하면 done → 다음 단계.
+① B1~B5는 탐지 결과로 판단하고, 남은 비율이 pass_pct 이하면 done → 다음 단계.
+B6 블라스팅(Q1)·② 청소·③ 도장·④ 검사는 작업 검사 노드의 모의 계측값(nodes/inspection.py Gauge)으로 판단하고, 기준을 맞추면 done.
 max_attempts번(기본 5) 해도 기준을 넘으면 일시 중단(paused)하고 관리자 확인 요청(review_request.json)을 남긴다.
 환경 조건 미달이면 해당 단계에서 대기(blocked) 상태로 멈춘다.
 
@@ -27,18 +28,20 @@ import numpy as np
 
 from .schema import RunLog
 from .nodes.detection import DetectionNode
-from .nodes.decision import DecisionNode, STAGES, FLOW_ID
-from .nodes.environment import EnvironmentNode
+from .nodes.decision import DecisionNode, STAGES, FLOW_ID, MEASURED, PHASE
+from .nodes.gate import GateNode
 from .nodes.planning import PlanningNode
-from .nodes.robot import RobotNode
-from .nodes.inspection import InspectionNode
+from .nodes.control import ControlNode
+from .nodes.inspection import InspectionNode, Gauge
 from .depth import tile_depth, save_depth
 
 OUT = Path(__file__).resolve().parent / 'output'
 COLORS = {'excess_weld': (0, 165, 255), 'slag': (255, 0, 255), 'spatter': (0, 255, 255),
-          'damaged_primer': (255, 128, 0), 'rust': (0, 0, 255)}
+          'damaged_primer': (255, 128, 0), 'rust': (0, 0, 255), 'weld': (0, 200, 0), 'oil': (0, 128, 128),
+          'low_dft': (255, 255, 0), 'pinhole': (0, 0, 200)}
 STAGE_COLORS = {'1_slag': (255, 0, 255), '2_spatter': (0, 255, 255), '3_bead': (0, 165, 255),
-                '5_primer_rust': (0, 0, 255), '6_blast': (200, 200, 200)}
+                '5_primer_rust': (0, 0, 255), '6_blast': (200, 200, 200), '7_dust': (180, 180, 120),
+                '8_contam': (0, 128, 128), '9_coat': (0, 200, 0), '10_qc': (255, 255, 0)}
 
 
 TILE_RE = re.compile(r'([PS])-c(\d+)-r(\d+)')
@@ -117,14 +120,16 @@ def simulate_work(img, boxes):
 
 
 class Supervisor:
-    def __init__(self, detector=None, decision=None, env=None, planner=None, robot=None, max_attempts=5,
-                 pass_pct=10.0, tiles=DEFAULT_TILES, capture_after=None, on_review=None, sim_depth=True, log=print):
+    def __init__(self, detector=None, decision=None, gate=None, planner=None, control=None, max_attempts=5,
+                 pass_pct=10.0, tiles=DEFAULT_TILES, capture_after=None, on_review=None, sim_depth=True, gauge=None,
+                 log=print):
         self.detect = detector or DetectionNode()
         self.decide = decision or DecisionNode()
-        self.env = env or EnvironmentNode()
+        self.gate = gate or GateNode()
         self.plan = planner or PlanningNode()
-        self.robot = robot or RobotNode()
-        self.inspect = InspectionNode(self.detect, self.decide)
+        self.control = control or ControlNode()
+        self.inspect = InspectionNode(self.detect, self.decide, gauge)
+        self.measure = self.inspect.gauge    # Q1·②·③·④ 판정값 (작업 검사 노드의 모의 계측, 실측 장비 연동 자리)
         self.max_attempts = max_attempts
         self.tiles = tiles                   # 칸 목록 JSON 경로 (None이면 칸 ID 확인 안 함)
         self.pass_pct = pass_pct             # 남은 결함 비율(%)이 이 값 이하면 done
@@ -151,6 +156,7 @@ class Supervisor:
         run_id = f"{tile['id']}_{out.name}" if tile else out.name
         img = imread(image_path)
         run = RunLog(run_id, str(image_path), tile=tile)
+        self.measure.reset(tile)
         self._ev(run, 'tile', id=tile['id'] if tile else '없음', source=tile['source'] if tile else '-',
                  **({'block': tile.get('block'), 'reach': tile.get('reach')} if tile and tile.get('catalog') else {}))
 
@@ -164,16 +170,23 @@ class Supervisor:
         dets = self.detect(img, depth)                       # 환경 인식 및 작업량 산출
         run.detections = [asdict(d) for d in dets]
         self._ev(run, 'detected', n=len(dets), by_cls=_count(d.cls for d in dets))
+        dets0 = dets                                          # 처음 인식 결과 (스트라이프 코팅할 용접부 위치)
 
         current, all_tasks, all_plans, halted = img, [], [], False
         for stage, flow_id, name, _ in STAGES:
-            summary = dict(stage=stage, flow_id=flow_id, name=name, rounds=0, result='skip',
+            measured = stage in MEASURED                            # 모의 측정값으로 판단하는 단계
+            summary = dict(stage=stage, flow_id=flow_id, phase=PHASE[stage], name=name, rounds=0, result='skip',
                            initial=0, remaining=0, remaining_pct=None)
-            tasks = self.decide(stage, dets)
-            initial = sum(len(t.targets) for t in tasks)            # 이 단계 처음 결함 수 (비율의 분모)
+            tasks = self.decide(stage, dets0 if measured else dets, self.measure)
+            initial = 0 if measured else sum(len(t.targets) for t in tasks)   # 이 단계 처음 결함 수 (비율의 분모)
             summary['initial'] = initial
             if not tasks:
-                self._ev(run, 'judge', stage=stage, result='대상 없음')
+                if measured:                                       # 측정값이 이미 기준 충족
+                    _, info = self.measure.check(stage)
+                    summary.update(result='done (기준 충족)', measure=info)
+                    self._ev(run, 'judge', stage=stage, result='기준 충족', **{k: v for k, v in info.items() if k != 'reasons'})
+                else:
+                    self._ev(run, 'judge', stage=stage, result='대상 없음')
                 run.stages.append(summary)
                 continue
             for round_ in range(1, self.max_attempts + 1):
@@ -181,8 +194,9 @@ class Supervisor:
                     t.id, t.attempts = len(all_tasks), round_
                     all_tasks.append(t)
                 self._ev(run, 'judge', stage=stage, round=round_, tasks=len(tasks),
-                         targets=sum(len(t.targets) for t in tasks), tools=sorted({t.tool for t in tasks}))
-                allowed, run.env = self.env(tasks)
+                         targets=sum(len(t.targets) for t in tasks), tools=sorted({t.tool for t in tasks}),
+                         **({'why': '; '.join(self.measure.check(stage)[1]['reasons']) or '첫 회'} if measured else {}))
+                allowed, run.env = self.gate(tasks)
                 if len(allowed) < len(tasks):
                     self._ev(run, 'env_wait', stage=stage, reasons=run.env['reasons'])
                     summary.update(result='blocked', rounds=round_)
@@ -196,37 +210,52 @@ class Supervisor:
                 imwrite(rd / 'path.jpg', draw_paths(current, plans, skip_blast=False))
                 _dump(rd / 'paths.json', plans)
                 for p in plans:
-                    r = self.robot(p)
+                    r = self.control(p)
                     self._ev(run, 'work', stage=stage, task=p.task.id, tool=p.task.tool, path=p.task.path_type,
                              points=len(p.waypoints), length=p.length, ok=r.ok, sec=r.duration_s,
                              **({'note': r.note} if r.note else {}))
-                boxes = [d.box for p in plans for d in p.task.targets]
-                current = (self.capture_after(stage, plans, current) if self.capture_after
-                           else simulate_work(current, boxes))
-                clean, left, dets = self.inspect(stage, current)
-                pct = _pct(len(left), initial)
-                passed = clean or (pct is not None and pct <= self.pass_pct)   # 비율 기준 판정
+                if measured:                                         # 작업 효과를 측정값에 반영 → 다시 측정
+                    if self.capture_after:
+                        current = self.capture_after(stage, plans, current)
+                    self.measure.apply(plans)
+                    passed, info = self.measure.check(stage)
+                    left, pct = [], None
+                    summary['measure'] = info
+                else:
+                    boxes = [d.box for p in plans for d in p.task.targets]
+                    current = (self.capture_after(stage, plans, current) if self.capture_after
+                               else simulate_work(current, boxes))
+                    clean, left, dets = self.inspect(stage, current)
+                    pct = _pct(len(left), initial)
+                    passed = clean or (pct is not None and pct <= self.pass_pct)   # 비율 기준 판정
+                    info = None
                 imwrite(rd / 'after.jpg', current)
                 (rd / 'inspect.json').write_text(json.dumps(
                     dict(stage=stage, flow_id=flow_id, round=round_, passed=passed, initial=initial,
                          remaining_count=len(left), remaining_pct=pct, pass_pct=self.pass_pct,
-                         remaining=[asdict(d) for d in left]), ensure_ascii=False, indent=1), encoding='utf-8')
+                         remaining=[asdict(d) for d in left], **({'measure': info} if measured else {})),
+                    ensure_ascii=False, indent=1), encoding='utf-8')
                 self._ev(run, 'inspect', stage=stage, round=round_, passed=passed,
-                         remaining=f'{len(left)}/{initial}' + (f' ({pct}%)' if pct is not None else ''))
+                         **({'measure': '; '.join(info['reasons']) or '기준 충족'} if measured else
+                            {'remaining': f'{len(left)}/{initial}' + (f' ({pct}%)' if pct is not None else '')}))
                 summary.update(rounds=round_, remaining=len(left), remaining_pct=pct)
                 if passed:
                     for t in tasks:
                         t.status = 'done'
                     summary['result'] = 'done' if not left else f'done ({len(left)}/{initial} 남음, {pct}%)'
                     break
+                if stage == '9_coat':                              # 한 층 끝 → 경화 후 다음 층 (D1a 점선)
+                    self._ev(run, 'cure', stage=stage, coats=self.measure.state['coats'], hours=self.measure.c['cure_h'])
                 for t in tasks:
                     t.status = 'failed' if round_ == self.max_attempts else 'done'
                 if round_ == self.max_attempts:                  # 일시 중단 → 관리자 확인 요청
-                    summary['result'] = f'paused ({len(left)}/{initial} 남음, {pct}%)'
+                    why = (f'{round_}회 작업 후에도 기준 미달: ' + '; '.join(info['reasons']) if measured else
+                           f'{round_}회 작업 후에도 남은 비율 {pct}% > 기준 {self.pass_pct}%')
+                    summary['result'] = 'paused (' + ('; '.join(info['reasons']) if measured else f'{len(left)}/{initial} 남음, {pct}%') + ')'
                     req = dict(run_id=run_id, tile_id=tile['id'] if tile else None, image=str(image_path), stage=stage, flow_id=flow_id, name=name,
                                rounds=round_, initial=initial, remaining_count=len(left), remaining_pct=pct,
                                pass_pct=self.pass_pct, last_round_dir=rd.name,
-                               reason=f'{round_}회 작업 후에도 남은 비율 {pct}% > 기준 {self.pass_pct}%',
+                               reason=why,
                                options=['retry', 'accept', 'abort'],   # 재작업 / 통과 처리 후 다음 단계 / 작업 종료
                                requested_at=datetime.now().isoformat(timespec='seconds'), status='pending')
                     (out / 'review_request.json').write_text(json.dumps(req, ensure_ascii=False, indent=1), encoding='utf-8')
@@ -235,13 +264,13 @@ class Supervisor:
                         self.on_review(req)
                     halted = True
                     break
-                tasks = self.decide(stage, dets)             # 남은 대상만으로 재작업
+                tasks = self.decide(stage, dets0 if measured else dets, self.measure)   # 남은 대상만으로 재작업
             run.stages.append(summary)
             if halted:
                 break
 
         run.tasks = [asdict(t) for t in all_tasks]
-        arm = getattr(self.robot, 'arm', None)
+        arm = getattr(self.control, 'arm', None)
         run.robot = dict(arm=type(arm).__name__, backend=getattr(arm, 'backend_name', None),
                          total_sec=round(sum(h.get('duration_s', 0) for h in getattr(arm, 'history', [])), 1),
                          history=list(getattr(arm, 'history', [])))
@@ -289,7 +318,7 @@ def annotate(img, tasks):
             c = COLORS.get(d.cls, (255, 255, 255))
             p0, p1 = (int((cx - w / 2) * W), int((cy - h / 2) * H)), (int((cx + w / 2) * W), int((cy + h / 2) * H))
             cv2.rectangle(im, p0, p1, c, 2 if t.status == 'done' else 5)
-        if t.targets and t.path_type != 'point_local':
+        if t.targets and t.path_type != 'point':
             d = t.targets[0]
             cv2.putText(im, f'{FLOW_ID[t.stage]}:{t.tool}', (int((d.box[0] - d.box[2] / 2) * W), max(20, int((d.box[1] - d.box[3] / 2) * H) - 6)),
                         cv2.FONT_HERSHEY_SIMPLEX, 1.0, COLORS.get(d.cls, (255, 255, 255)), 2)
@@ -301,14 +330,23 @@ def draw_paths(img, plans, skip_blast=True):
     im = (img * 0.55).astype(np.uint8)
     H, W = im.shape[:2]
     th = max(2, W // 800)
+    prev = None   # (단계, 앞 작업의 마지막 점): 같은 단계의 작업끼리는 공구를 띄운 이동으로 잇는다
     for p in plans:
-        if skip_blast and p.task.stage == '6_blast':
-            continue   # 전체 요약 그림에서는 블라스팅 래스터가 다른 경로를 가린다
+        if skip_blast and not p.task.targets:
+            continue   # 전체 요약 그림에서는 작업 영역 전체 면(블라스팅·분진·세척·스프레이)이 다른 경로를 가린다
         c = STAGE_COLORS.get(p.task.stage, (255, 255, 255))
+        if prev and prev[0] == p.task.stage and p.waypoints:
+            a, b = prev[1], p.waypoints[0]
+            cv2.line(im, (int(a[0] * W), int(a[1] * H)), (int(b[0] * W), int(b[1] * H)), (160, 160, 160), 1)
+        if p.waypoints:
+            prev = (p.task.stage, p.waypoints[-1])
         for a, b in zip(p.waypoints, p.waypoints[1:]):
             pa, pb = (int(a[0] * W), int(a[1] * H)), (int(b[0] * W), int(b[1] * H))
-            if b[2]:
+            if b[2] and a[2]:
                 cv2.line(im, pa, pb, c, th)
+            elif b[2]:                                   # 공구를 내리는 자리 (점 경로는 여기서 콕)
+                cv2.line(im, pa, pb, (160, 160, 160), 1)
+                cv2.circle(im, pb, th * 3, c, -1)
             else:
                 cv2.line(im, pa, pb, (160, 160, 160), 1)
     return im
