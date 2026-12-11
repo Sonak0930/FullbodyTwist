@@ -1175,11 +1175,11 @@ export function RobotSimView({
                   <div className="mc-loc-main">
                     <strong>
                       {activeShipTile?.side === "S" ? "우현 (Starboard)" : "좌현 (Port)"} · 블록{" "}
-                      {activeShipTile?.block ?? "A03-U"}
+                      {activeShipTile?.block ?? "C02-U"}
                     </strong>
                     <span>
                       AP {activeShipTile ? `${activeShipTile.x[0].toFixed(1)}–${activeShipTile.x[1].toFixed(1)} m` : "68.3–71.2 m"} · Z{" "}
-                      {activeShipTile ? `${activeShipTile.z.toFixed(1)} m` : "13.7 m"}
+                      {activeShipTile ? `${activeShipTile.z.toFixed(1)} m` : "11.7 m"}
                     </span>
                   </div>
                   {activeShipTile?.railX != null && (
