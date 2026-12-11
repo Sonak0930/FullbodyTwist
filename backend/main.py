@@ -1,0 +1,31 @@
+"""FastAPI 앱 (조회 창구 + 기록 받는 창구). 실행: uvicorn main:app --reload --port 8000
+
+화면에는 DB 를 읽어서 주기만 한다. 로봇에 명령하지 않는다.
+DB 에 쓰는 곳은 두 군데뿐: 공정 프로그램이 보내는 /ingest/{kind}, 관리자 답 POST /reviews/{id} (저장만).
+비상정지·따라가기 같은 명령은 화면이 로봇 쪽으로 직접 보낸다.
+"""
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+import db
+from routers import ingest, monitor, sim
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    db.init_db()          # 서버가 켜질 때 표가 없으면 만든다
+    yield
+
+
+app = FastAPI(title="선박 표면처리 로봇 · 백엔드", version="0.2.0", lifespan=lifespan)
+
+# 화면(Streamlit) 안에 넣은 JS(시뮬레이션 탭 등)가 브라우저에서 직접 부를 때를 위해 허용
+# (Streamlit 의 Python 코드가 requests 로 부르는 건 CORS 와 상관없음)
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+app.include_router(monitor.router)   # 관제: GET /status /progress /results /reviews, POST /reviews/{id}
+app.include_router(sim.router)       # 시뮬: GET /robot/history /steps, WS /ws/live
+app.include_router(ingest.router)    # 공정 기록 받기: POST /ingest/{kind}
+# 나중 단계: Q&A(/qa, /report) 라우터를 여기에 한 줄 추가
