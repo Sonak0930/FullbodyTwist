@@ -28,6 +28,8 @@ import {
   buildFullProcessStages,
   buildP_c25_r03_Q3YoloStages,
   eraseDefectsAlongStroke,
+  protectedDefectBoxes,
+  stampRemovalMarks,
   eraseOilDefectsInstant,
   prepareActiveDefects,
   type ActiveDefect,
@@ -1574,6 +1576,15 @@ export class So101Scene {
     this.marksTex.needsUpdate = true;
   }
 
+  /** 도구 자국: 이 도구로 안 떨어지는 결함은 보호하고, 방금 떨어진 결함 자리에는 도구별 자국을 남긴다 */
+  private strokeSurface(fctx: CanvasRenderingContext2D, params: Parameters<typeof applyToolSurfaceStroke>[1]): void {
+    applyToolSurfaceStroke(fctx, {
+      ...params,
+      protectBoxesMm: protectedDefectBoxes(this.activeDefects, params.toolId),
+    });
+    stampRemovalMarks(fctx, this.activeDefects, 4);
+  }
+
   private clearDustLayer(): void {
     const dctx = this.fullDustCanvas.getContext("2d");
     if (!dctx) return;
@@ -1699,7 +1710,7 @@ export class So101Scene {
       return;
     }
 
-    applyToolSurfaceStroke(fctx, {
+    this.strokeSurface(fctx, {
       toolId: this.activeToolId,
       x0Mm: px0 * qm.scale,
       y0Mm: py0 * qm.scale,
@@ -1765,7 +1776,7 @@ export class So101Scene {
       this.snapshotDirty = true;
     }
 
-    applyToolSurfaceStroke(fctx, {
+    this.strokeSurface(fctx, {
       toolId,
       x0Mm: px0 * qm.scale,
       y0Mm: py0 * qm.scale,
@@ -2004,7 +2015,7 @@ export class So101Scene {
           if (seg.points.length === 1) {
             const [x, y] = seg.points[0];
             eraseDefectsAlongStroke(fctx, this.activeDefects, st.toolId, x, y, x, y, 4);
-            applyToolSurfaceStroke(fctx, {
+            this.strokeSurface(fctx, {
               toolId: st.toolId,
               x0Mm: x * qm.scale,
               y0Mm: y * qm.scale,
@@ -2030,7 +2041,7 @@ export class So101Scene {
               const [x0, y0] = seg.points[i];
               const [x1, y1] = seg.points[i + 1];
               eraseDefectsAlongStroke(fctx, this.activeDefects, st.toolId, x0, y0, x1, y1, 4);
-              applyToolSurfaceStroke(fctx, {
+              this.strokeSurface(fctx, {
                 toolId: st.toolId,
                 x0Mm: x0 * qm.scale,
                 y0Mm: y0 * qm.scale,

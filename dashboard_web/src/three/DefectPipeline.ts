@@ -96,6 +96,100 @@ export interface PipelineStatus {
   }>;
 }
 
+/**
+ * 결함 종류별로 실제로 떼어 낼 수 있는 도구 (조선소 표면처리 관행 기준).
+ * - 스패터: 니들 스케일러로 치핑(붙은 알갱이를 쳐서 떼어 냄) 또는 그라인더. 융착이라 블라스트로는 안 떨어짐
+ * - 슬래그: 니들 치핑. 단단히 붙은 것은 그라인더
+ * - 덧살·러그 자국: 그라인더로만 평탄화
+ * - 마킹: 그라인더 또는 블라스트
+ * - 백청: 와이어브러시 또는 블라스트
+ * - 기름: 용제 탈지(공구 아님)
+ */
+export const TOOLS_FOR_DEFECT: Record<string, string[]> = {
+  spatter: ["01_needle_scaler", "02_disc_grinder"],
+  slag: ["01_needle_scaler", "02_disc_grinder"],
+  excess_weld: ["02_disc_grinder"],
+  lug_mark: ["02_disc_grinder"],
+  marking: ["02_disc_grinder", "04_blasting_nozzle"],
+  white_rust: ["03_power_wire_brush", "04_blasting_nozzle"],
+  oil: [],
+  no_work: [],
+};
+
+export function canToolRemove(cls: string, toolId: string): boolean {
+  const list = TOOLS_FOR_DEFECT[cls];
+  return list ? list.includes(toolId) : toolId === "02_disc_grinder";
+}
+
+/** 이 도구로 떨어지지 않는, 아직 남은 결함의 상자(판 mm). 도구 자국이 그 위를 지우지 않게 보호 */
+export function protectedDefectBoxes(defects: ActiveDefect[], toolId: string): Array<[number, number, number, number]> {
+  const out: Array<[number, number, number, number]> = [];
+  for (const d of defects) {
+    if (d.removed || d.cls === "no_work") continue;
+    if (!canToolRemove(d.cls, toolId)) out.push(d.boxMm);
+  }
+  return out;
+}
+
+/** 방금 떨어진 결함 자리에만 그 도구의 실제 자국을 남긴다 */
+export function stampRemovalMarks(ctx: CanvasRenderingContext2D, defects: ActiveDefect[], pxPerMm: number): void {
+  for (const d of defects) {
+    const by = (d as ActiveDefect & { removedBy?: string }).removedBy;
+    if (!by) continue;
+    delete (d as ActiveDefect & { removedBy?: string }).removedBy;
+    const [x0, y0, x1, y1] = d.boxMm;
+    const cx = (x0 + x1) * 0.5 * pxPerMm, cy = (y0 + y1) * 0.5 * pxPerMm;
+    const w = Math.max(1.2, x1 - x0) * pxPerMm, h = Math.max(1.2, y1 - y0) * pxPerMm;
+    const r = Math.max(w, h) * 0.5;
+    let seed = d.id * 9301 + 49297;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    ctx.save();
+    if (by === "01_needle_scaler") {
+      // 치핑: 알갱이가 떨어진 자리마다 밝은 강 바닥의 작은 패임 + 어두운 테두리
+      const n = Math.max(1, Math.min(14, Math.round((w * h) / (pxPerMm * pxPerMm * 4))));
+      for (let k = 0; k < n; k++) {
+        const px = cx + (rnd() - 0.5) * w, py = cy + (rnd() - 0.5) * h;
+        const pr = (0.45 + rnd() * 0.5) * pxPerMm;
+        ctx.fillStyle = "rgba(70, 66, 62, 0.55)";
+        ctx.beginPath(); ctx.arc(px, py, pr * 1.25, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(178, 174, 168, 0.95)";
+        ctx.beginPath(); ctx.arc(px - pr * 0.15, py - pr * 0.15, pr, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (by === "02_disc_grinder") {
+      // 연삭: 결함 자리가 은색으로 평평하게, 원판 방향의 가는 호 모양 연삭 자국
+      const gr = r + 1.2 * pxPerMm;
+      const g = ctx.createRadialGradient(cx, cy, gr * 0.2, cx, cy, gr);
+      g.addColorStop(0, "rgba(200, 202, 204, 0.95)");
+      g.addColorStop(0.8, "rgba(186, 188, 190, 0.85)");
+      g.addColorStop(1, "rgba(186, 188, 190, 0)");
+      ctx.fillStyle = g; ctx.fillRect(cx - gr, cy - gr, gr * 2, gr * 2);
+      ctx.strokeStyle = "rgba(120, 122, 126, 0.35)"; ctx.lineWidth = 0.6;
+      const R = 30 * pxPerMm; // 125 mm 원판의 테두리 곡률
+      for (let k = -3; k <= 3; k++) {
+        ctx.beginPath(); ctx.arc(cx - R, cy + k * gr * 0.28, R, -gr / R, gr / R); ctx.stroke();
+      }
+      if (d.cls === "excess_weld") {
+        ctx.strokeStyle = "rgba(150, 110, 60, 0.22)"; ctx.lineWidth = 1.2 * pxPerMm;
+        ctx.beginPath(); ctx.arc(cx, cy, gr * 0.9, 0, Math.PI * 2); ctx.stroke();
+      }
+    } else if (by === "03_power_wire_brush") {
+      // 브러싱: 탁한 강 바탕에 짧은 직선 긁힘
+      ctx.fillStyle = "rgba(146, 142, 136, 0.9)";
+      ctx.fillRect(cx - w * 0.6, cy - h * 0.6, w * 1.2, h * 1.2);
+      ctx.strokeStyle = "rgba(186, 182, 176, 0.5)"; ctx.lineWidth = 0.5;
+      for (let k = 0; k < 10; k++) {
+        const sx = cx + (rnd() - 0.5) * w * 1.2, sy = cy + (rnd() - 0.5) * h * 1.2;
+        ctx.beginPath(); ctx.moveTo(sx - 2 * pxPerMm, sy); ctx.lineTo(sx + 2 * pxPerMm, sy + (rnd() - 0.5)); ctx.stroke();
+      }
+    } else if (by === "04_blasting_nozzle") {
+      // 블라스트: 균일한 무광 회색 (Sa 2½)
+      ctx.fillStyle = "rgba(128, 126, 123, 0.92)";
+      ctx.fillRect(cx - w * 0.6, cy - h * 0.6, w * 1.2, h * 1.2);
+    }
+    ctx.restore();
+  }
+}
+
 export function mapDefectToTool(cls: string): string {
   switch (cls) {
     case "oil":
@@ -328,8 +422,7 @@ export function eraseDefectsAlongStroke(
 
   for (const d of defects) {
     if (!d.inScope || d.removed || d.requiredTool === "mask" || d.requiredTool === "manual_degrease") continue;
-    const toolMatch = d.requiredTool === toolId || toolId === "04_blasting_nozzle";
-    if (!toolMatch) continue;
+    if (!canToolRemove(d.cls, toolId)) continue;
 
     const [bx0, by0, bx1, by1] = d.boxMm;
     const cx = (bx0 + bx1) * 0.5;
@@ -348,6 +441,7 @@ export function eraseDefectsAlongStroke(
       d.progress = Math.min(1, d.progress + step);
       if (d.progress >= 0.92) {
         d.removed = true;
+        (d as ActiveDefect & { removedBy?: string }).removedBy = toolId;
       }
       touched++;
     }
