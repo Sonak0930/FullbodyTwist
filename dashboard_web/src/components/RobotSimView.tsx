@@ -1,3 +1,4 @@
+import { HoloShipMap } from "./HoloShipMap";
 import { useEffect, useRef, useState } from "react";
 import {
   Crosshair,
@@ -1172,23 +1173,10 @@ export function RobotSimView({
                     <span>현재 선박 작업 위치</span>
                     <code>{activeShipTile?.id ?? "P-c25-r03"}</code>
                   </div>
-                  <div className="mc-loc-main">
-                    <strong>
-                      {activeShipTile?.side === "S" ? "우현 (Starboard)" : "좌현 (Port)"} · 블록{" "}
-                      {activeShipTile?.block ?? "C02-U"}
-                    </strong>
-                    <span>
-                      AP {activeShipTile ? `${activeShipTile.x[0].toFixed(1)}–${activeShipTile.x[1].toFixed(1)} m` : "68.3–71.2 m"} · Z{" "}
-                      {activeShipTile ? `${activeShipTile.z.toFixed(1)} m` : "11.7 m"}
-                    </span>
-                  </div>
-                  {activeShipTile?.railX != null && (
-                    <div className="mc-loc-axes">
-                      <span>레일 {activeShipTile.railX} m</span>
-                      <span>붐 높이 {activeShipTile.boomY} m</span>
-                      <span>신축 {activeShipTile.boomExt} m</span>
-                    </div>
-                  )}
+                  <HoloShipMap
+                    tileId={activeShipTile?.id ?? "P-c25-r03"}
+                    label={`${activeShipTile?.side === "S" ? "우현" : "좌현"} · ${activeShipTile?.block ?? "C02-U"} · Z ${activeShipTile ? activeShipTile.z.toFixed(1) : "11.7"} m`}
+                  />
                 </section>
 
                 {/* FSM State Strip */}

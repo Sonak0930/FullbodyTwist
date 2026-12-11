@@ -19,6 +19,8 @@ export interface SurfaceStrokeParams {
   baseSurface?: BaseSurfaceData | null;
   /** Optional clip rectangles in full-plate mm (0..300 x 0..200) for canvas at 4 px/plate-mm */
   clipRectsMm?: Array<[number, number, number, number]>;
+  /** 이 도구로는 떨어지지 않는 결함 영역(판 mm). 이 안의 픽셀은 건드리지 않는다 */
+  protectBoxesMm?: Array<[number, number, number, number]>;
 }
 
 type CoatingTextureKey = "stripeWhite" | "sprayPrimer";
@@ -308,6 +310,8 @@ export interface DustStrokeParams {
   y1Mm: number;
   pxPerMm: number;
   clipRectsMm?: Array<[number, number, number, number]>;
+  /** 이 도구로는 떨어지지 않는 결함 영역(판 mm). 이 안의 픽셀은 건드리지 않는다 */
+  protectBoxesMm?: Array<[number, number, number, number]>;
 }
 
 export function isSubtractiveTool(toolId: string): boolean {
@@ -345,11 +349,15 @@ function applySubtractiveAbrasion(
   y1: number,
   pxPerMm: number,
   baseSurface: BaseSurfaceData | null | undefined,
-  clipRectsMm: Array<[number, number, number, number]> | undefined
+  clipRectsMm: Array<[number, number, number, number]> | undefined,
+  protectBoxesMm?: Array<[number, number, number, number]>
 ): void {
   const cw = ctx.canvas.width;
   const ch = ctx.canvas.height;
   const basePxPerPlateMm = cw / 300;
+  const protectPx = protectBoxesMm && protectBoxesMm.length
+    ? protectBoxesMm.map(([a, b, c, e]) => [a * basePxPerPlateMm, b * basePxPerPlateMm, c * basePxPerPlateMm, e * basePxPerPlateMm])
+    : null;
 
   let radiusPx = 10 * pxPerMm;
   if (toolId === "01_needle_scaler") radiusPx = 7.9 * pxPerMm;
@@ -430,6 +438,16 @@ function applySubtractiveAbrasion(
         bR = baseData[bOff];
         bG = baseData[bOff + 1];
         bB = baseData[bOff + 2];
+      }
+
+      if (protectPx) {
+        // 이 도구로 안 떨어지는 결함: 상자 안에서도 결함 자체(바탕 강판과 색이 다른 픽셀)만 그대로 둔다
+        let prot = false;
+        for (const q of protectPx) if (px >= q[0] && px <= q[2] && py >= q[1] && py <= q[3]) { prot = true; break; }
+        if (prot) {
+          const bl = 0.299 * bR + 0.587 * bG + 0.114 * bB;
+          if (Math.abs(bl - steelLum) > 16 || bR - bB > 18) continue;
+        }
       }
 
       const wA = out[off + 3] / 255;
@@ -757,11 +775,113 @@ export function applyDustLayerStroke(
 }
 
 /**
+ * 도막 올리기 (#6 스트라이프 붓, #7 에어리스 스프레이).
+ * 반투명 겹칠하기를 하지 않고, 칠할 픽셀마다 정해진 도막 색으로 바꾼다.
+ * 같은 곳을 여러 번 지나가도 색이 짙어지지 않아 얼룩이 없고, 경계는 작업 칸(clip) 직선으로 끊긴다.
+ * 도막은 바탕 굴곡을 따르므로 용접 비드의 볼록한 명암은 남긴다. 스프레이는 멈춘 자리에서 분사하지 않는다(트리거 오프).
+ */
+function applyCoatingDeposit(
+  ctx: CanvasRenderingContext2D,
+  toolId: string,
+  x0: number, y0: number, x1: number, y1: number,
+  bx: number, by: number,
+  pxPerMm: number,
+  baseSurface: BaseSurfaceData | null | undefined,
+  clipRectsMm: Array<[number, number, number, number]> | undefined
+): void {
+  const isStripe = toolId === "06_pressure_fed_stripe_brush";
+  const cw = ctx.canvas.width, ch = ctx.canvas.height;
+  const segDx = x1 - x0, segDy = y1 - y0;
+  const segLen = Math.hypot(segDx, segDy);
+  if (!isStripe && segLen < 0.4) return;
+  const halfW = (isStripe ? 17.8 : 25) * pxPerMm;
+  const halfT = 5.3 * pxPerMm;
+  // 진행 방향 단위벡터 (멈춘 붓은 붓 폭 방향과 직각)
+  const ux = segLen >= 0.4 ? segDx / segLen : -by;
+  const uy = segLen >= 0.4 ? segDy / segLen : bx;
+  const lenPx = segLen >= 0.4 ? segLen : 0;
+  // 칠하는 영역: p = a + t*u + s*b  (t: 0..len, s: -halfW..halfW). 멈춘 붓은 붓 단면 직사각형
+  const ax = segLen >= 0.4 ? x0 : x1 - ux * halfT;
+  const ay = segLen >= 0.4 ? y0 : y1 - uy * halfT;
+  const tLen = segLen >= 0.4 ? lenPx : halfT * 2;
+  const det = ux * by - uy * bx;
+  if (Math.abs(det) < 1e-3) return;
+  const pad = halfW + 2;
+  const minX = Math.max(0, Math.floor(Math.min(ax, ax + ux * tLen) - pad));
+  const maxX = Math.min(cw - 1, Math.ceil(Math.max(ax, ax + ux * tLen) + pad));
+  const minY = Math.max(0, Math.floor(Math.min(ay, ay + uy * tLen) - pad));
+  const maxY = Math.min(ch - 1, Math.ceil(Math.max(ay, ay + uy * tLen) + pad));
+  if (maxX < minX || maxY < minY) return;
+  const bw = maxX - minX + 1, bh = maxY - minY + 1;
+  const img = ctx.getImageData(minX, minY, bw, bh);
+  const d = img.data;
+  const plate = cw / 300;
+  const clips = clipRectsMm && clipRectsMm.length ? clipRectsMm.map(([a, b, c, e]) => [a * plate, b * plate, c * plate, e * plate]) : null;
+  const hasBase = Boolean(baseSurface && baseSurface.width === cw && baseSurface.height === ch);
+  const beadMask = hasBase ? baseSurface!.beadMask ?? null : null;
+  const baseData = hasBase ? baseSurface!.data : null;
+  const trackPitch = 0.9 * pxPerMm;
+  for (let py = minY; py <= maxY; py++) {
+    for (let px = minX; px <= maxX; px++) {
+      const rx = px + 0.5 - ax, ry = py + 0.5 - ay;
+      // (rx,ry) = t*u + s*b 풀기
+      const t = (rx * by - ry * bx) / det;
+      const s = (ux * ry - uy * rx) / det;
+      // 가장자리 1 px 안티앨리어싱
+      const cov = Math.min(1, Math.max(0, halfW - Math.abs(s) + 0.5)) * Math.min(1, Math.max(0, t + 0.5), Math.max(0, tLen - t + 0.5));
+      if (cov <= 0) continue;
+      if (clips) {
+        let inside = false;
+        for (const c of clips) if (px >= c[0] && px < c[2] && py >= c[1] && py < c[3]) { inside = true; break; }
+        if (!inside) continue;
+      }
+      const i = ((py - minY) * bw + (px - minX)) * 4;
+      // 작업층은 바탕 사진 위의 반투명 층: 지금 보이는 색 = 바탕과 합성한 색
+      const wa = d[i + 3] / 255;
+      let br = 139, bg = 131, bbv = 123;
+      if (baseData) { const o = (py * cw + px) * 4; br = baseData[o]; bg = baseData[o + 1]; bbv = baseData[o + 2]; }
+      const cr = br * (1 - wa) + d[i] * wa, cg = bg * (1 - wa) + d[i + 1] * wa, cb = bbv * (1 - wa) + d[i + 2] * wa;
+      // 도막 질감: 아주 약한 오렌지필 (위치로 정해지는 값이라 겹쳐도 같음)
+      const peel = (valueNoise(px * 0.32, py * 0.32) - 0.5) * (isStripe ? 4 : 6) + (valueNoise(px * 0.06, py * 0.06) - 0.5) * 3;
+      let relief = 0;
+      if (beadMask) {
+        const row = py * cw;
+        const bead = beadMask[row + px] / 255;
+        if (bead > 0) {
+          const up = py > 2 ? beadMask[(py - 2) * cw + px] : 0;
+          const dn = py < ch - 3 ? beadMask[(py + 2) * cw + px] : 0;
+          const lf = px > 2 ? beadMask[row + px - 2] : 0;
+          const rt = px < cw - 3 ? beadMask[row + px + 2] : 0;
+          relief = Math.max(-14, Math.min(14, ((up - dn) + (lf - rt)) / 255 * -24)) + 4 * bead;
+        }
+      }
+      let tr: number, tg: number, tb: number;
+      if (isStripe) {
+        // 붓결: 진행 방향을 따라 아주 옅은 줄
+        const track = (fastHash(Math.round(s / trackPitch), 17) - 0.5) * 4;
+        const v = peel + relief * 0.8 + track;
+        tr = 236 + v; tg = 239 + v; tb = 242 + v;
+      } else {
+                const v = peel + relief;
+        tr = 140 + v; tg = 146 + v; tb = 153 + v;
+      }
+      d[i] = Math.round(cr + (tr - cr) * cov);
+      d[i + 1] = Math.round(cg + (tg - cg) * cov);
+      d[i + 2] = Math.round(cb + (tb - cb) * cov);
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, minX, minY);
+}
+
+/**
  * Renders tool-specific physical surface effects onto a 0..300 x 0..200 mm work canvas:
  * - #1..#4: true subtractive scraping/abrasion on underlying pixels
  * - #5: zero direct impact on steel/paint (strictly vacuums blasting dust layer via applyDustLayerStroke)
  * - #6..#7: additive marine coating deposition (white stripe epoxy & grey anti-corrosive primer)
  */
+void getPattern; void drawPolygonQuad;
+
 export function applyToolSurfaceStroke(
   ctx: CanvasRenderingContext2D,
   params: SurfaceStrokeParams
@@ -780,6 +900,7 @@ export function applyToolSurfaceStroke(
     exactNormal,
     baseSurface,
     clipRectsMm,
+    protectBoxesMm,
   } = params;
   const x0 = x0Mm * pxPerMm;
   const y0 = y0Mm * pxPerMm;
@@ -787,7 +908,7 @@ export function applyToolSurfaceStroke(
   const y1 = y1Mm * pxPerMm;
 
   if (isSubtractiveTool(toolId)) {
-    applySubtractiveAbrasion(ctx, toolId, x0, y0, x1, y1, pxPerMm, baseSurface, clipRectsMm);
+    applySubtractiveAbrasion(ctx, toolId, x0, y0, x1, y1, pxPerMm, baseSurface, clipRectsMm, protectBoxesMm);
     return;
   }
 
@@ -796,116 +917,17 @@ export function applyToolSurfaceStroke(
   const segLenPx = Math.hypot(dx, dy);
   const [nx, ny] = resolveNormal(dx, dy, segLenPx, fallbackNormal);
 
-  ctx.save();
-  if (clipRectsMm && clipRectsMm.length > 0) {
-    const basePxPerPlateMm = ctx.canvas.width / 300;
-    ctx.beginPath();
-    for (const [cx0, cy0, cx1, cy1] of clipRectsMm) {
-      ctx.rect(
-        cx0 * basePxPerPlateMm,
-        cy0 * basePxPerPlateMm,
-        (cx1 - cx0) * basePxPerPlateMm,
-        (cy1 - cy0) * basePxPerPlateMm
-      );
-    }
-    ctx.clip();
-  }
-
-  if (toolId === "06_pressure_fed_stripe_brush") {
-    // 1:1 CAD match: 35.6 mm width (halfW = 17.8 mm) x 10.6 mm thickness (halfT = 5.3 mm)
-    const pat = getPattern(ctx, "stripeWhite");
-    const halfW = 17.8 * pxPerMm;
-    const halfT = 5.3 * pxPerMm;
-
-    let bx = nx;
-    let by = ny;
-    if (exactNormal) {
+  if (toolId === "06_pressure_fed_stripe_brush" || toolId === "07_airless_spray_gun") {
+    let bx = nx, by = ny;
+    if (toolId === "06_pressure_fed_stripe_brush" && exactNormal) {
       const eLen = Math.hypot(exactNormal[0], exactNormal[1]);
-      if (eLen > 1e-4) {
-        bx = exactNormal[0] / eLen;
-        by = exactNormal[1] / eLen;
-      }
+      if (eLen > 1e-4) { bx = exactNormal[0] / eLen; by = exactNormal[1] / eLen; }
     }
-    if (bx * nx + by * ny < 0) {
-      bx = -bx;
-      by = -by;
-    }
-
-    if (segLenPx >= 0.4) {
-      ctx.globalAlpha = 0.72;
-      ctx.fillStyle = pat ?? "#f2f6fa";
-      drawPolygonQuad(ctx, x0, y0, x1, y1, bx, by, halfW);
-      ctx.fill();
-
-      const brushAng = Math.atan2(by, bx);
-      ctx.save();
-      ctx.translate(x1, y1);
-      ctx.rotate(brushAng);
-      ctx.globalAlpha = 0.54;
-      ctx.fillStyle = pat ?? "#f8fafc";
-      ctx.beginPath();
-      ctx.roundRect(-halfW, -halfT, halfW * 2, halfT * 2, halfT * 0.45);
-      ctx.fill();
-      ctx.restore();
-
-      ctx.lineCap = "round";
-      ctx.lineWidth = Math.max(1.0, 0.85 * pxPerMm);
-      for (let k = -5; k <= 5; k++) {
-        const frac = k * 0.175;
-        const ox = bx * halfW * frac;
-        const oy = by * halfW * frac;
-        ctx.globalAlpha = k % 2 === 0 ? 0.38 : 0.28;
-        ctx.strokeStyle = k % 2 === 0 ? "#ffffff" : "#cbd5e1";
-        ctx.beginPath();
-        ctx.moveTo(x0 + ox, y0 + oy);
-        ctx.lineTo(x1 + ox, y1 + oy);
-        ctx.stroke();
-      }
-    } else {
-      const brushAng = Math.atan2(by, bx);
-      ctx.translate(x1, y1);
-      ctx.rotate(brushAng);
-      ctx.globalAlpha = 0.78;
-      ctx.fillStyle = pat ?? "#f8fafc";
-      ctx.beginPath();
-      ctx.roundRect(-halfW, -halfT, halfW * 2, halfT * 2, halfT * 0.45);
-      ctx.fill();
-    }
-    ctx.restore();
+    applyCoatingDeposit(ctx, toolId, x0, y0, x1, y1, bx, by, pxPerMm, baseSurface, clipRectsMm);
     return;
   }
 
-  if (toolId === "07_airless_spray_gun") {
-    // 50 mm wide flat-fan atomized primer spray matching 49.5 mm 3D spray cone base
-    const pat = getPattern(ctx, "sprayPrimer");
-    const halfW = 25 * pxPerMm;
-    if (segLenPx >= 0.4) {
-      ctx.fillStyle = pat ?? "#8c929a";
-      for (const [frac, alpha] of [
-        [1.0, 0.22],
-        [0.74, 0.28],
-        [0.46, 0.32],
-      ] as const) {
-        ctx.globalAlpha = alpha;
-        drawPolygonQuad(ctx, x0, y0, x1, y1, nx, ny, halfW * frac);
-        ctx.fill();
-      }
-    } else {
-      ctx.fillStyle = pat ?? "#8c929a";
-      for (const [frac, alpha] of [
-        [1.0, 0.20],
-        [0.62, 0.28],
-      ] as const) {
-        ctx.globalAlpha = alpha;
-        ctx.beginPath();
-        ctx.arc(x1, y1, halfW * frac, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-    ctx.restore();
-    return;
-  }
-
+  ctx.save();
   // pen_v41 fallback calibration stroke
   ctx.strokeStyle = "rgba(16, 185, 129, 0.82)";
   ctx.lineWidth = Math.max(2, 4.5 * pxPerMm);
