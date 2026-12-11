@@ -64,8 +64,10 @@ def status_card():
     c[5].metric("환경", ("🟢 " if env["ok"] else "🔴 ") + f"{env['humidity']:g}% · {env['temp_c']:g}℃" if env else "-")
     if run and run["result"] == "확인대기":
         st.warning("관리자 확인을 기다리는 중이에요. 아래 '확인 필요'에서 답해 주세요.")
-    if run and run["result"] == "환경대기" and env:
-        st.warning("환경대기: " + " / ".join(env.get("reasons") or []))
+    if run and run["result"] == "환경대기" and env:   # 작업 환경 불가 → 눈에 띄게 빨간 경고
+        st.error("⚠ 작업 환경 불가 (환경대기): " + " / ".join(env.get("reasons") or [])
+                 + f"  ·  기온 {env['temp_c']:g}℃, 습도 {env['humidity']:g}%, 이슬점 {env['dew_point']:g}℃"
+                 + (f", 표면 {env['surface_temp_c']:g}℃" if env.get("surface_temp_c") is not None else ""))
     if prog.get("progress_pct") is not None:
         st.progress(min(prog["progress_pct"], 100) / 100)
     if step:
