@@ -1810,3 +1810,97 @@ select {
     box-shadow: 0 2px 0 #450a0a, 0 0 30px rgba(248, 113, 113, 0.98);
   }
 }
+
+/* EXECUTION CELL 아래 6축 관절 페이더 띠 */
+.mc-joint-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 0.6rem;
+  padding: 0.3rem 0.6rem;
+  border-top: 1px solid var(--line, #1e293b);
+  background: rgba(15, 23, 42, 0.6);
+}
+.mc-joint-strip-head {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+.mc-faders {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.4rem;
+  flex: 1;
+}
+.mc-fader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  cursor: default;
+}
+.mc-fader code {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.mc-fader span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.mc-fader input[type="range"] {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 16px;
+  height: 64px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: ns-resize;
+}
+
+/* EXECUTION CELL 오른쪽 위: 지금 쓰는 공구 */
+.mc-active-tool {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.1rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 4px;
+  background: rgba(8, 11, 16, 0.78);
+  border: 1px solid rgba(34, 211, 238, 0.45);
+  pointer-events: none;
+  min-width: 120px;
+}
+.mc-active-tool-k {
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: 0.04em;
+}
+.mc-active-tool strong {
+  font-size: 13px;
+  color: var(--text);
+}
+.mc-active-tool-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #67e8f9;
+}
+.mc-active-tool-sub.warn {
+  color: #fbbf24;
+}
+
+/* 3D 관제 탭: 비상정지를 시뮬레이터 오른쪽 아래에 */
+.estop-floating-pod.in-cell {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 4;
+}

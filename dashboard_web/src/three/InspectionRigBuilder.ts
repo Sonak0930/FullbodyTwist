@@ -288,7 +288,9 @@ export function buildMultiInspectorTool(): MultiInspectorHandles {
     const root = tip + reach[slot.id];
 
     // 허브 소켓 + 연장 어댑터 + 고정 칼라 (도브테일 클램프 [추정])
-    tilt.add(cylZ(mm(9), mm(9), mm(root), -mm(HUB_R_MM * 0.55), M.alu, 28));
+    const socket = cylZ(mm(9), mm(9), mm(root), -mm(HUB_R_MM * 0.55), M.alu, 28);
+    socket.name = "hubjoint";
+    tilt.add(socket);
     tilt.add(cylZ(mm(12.5), mm(12.5), mm(root), mm(root + 7), M.anodBlack, 28));
     const clamp = rbox(mm(6), mm(4), mm(7), mm(1), M.steel);
     clamp.position.set(mm(12.5), 0, mm(root + 3.5));
