@@ -3,6 +3,8 @@ export interface BaseSurfaceData {
   height: number;
   data: Uint8ClampedArray;
   steelRgb: [number, number, number];
+  /** 용접 비드 단면 높이 (0 = 비드 아님, 255 = 비드 꼭대기). 기본 이미지에서 길게 이어진 어두운 띠로 찾는다 */
+  beadMask?: Uint8Array;
 }
 
 export interface SurfaceStrokeParams {
@@ -31,6 +33,15 @@ const patternCache = new WeakMap<
   CanvasRenderingContext2D,
   Partial<Record<CoatingTextureKey, CanvasPattern | null>>
 >();
+
+/** 0..1 부드러운 값 노이즈 (격자 해시를 쌍선형 보간) */
+function valueNoise(x: number, y: number): number {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  const fx = x - xi, fy = y - yi;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const a = fastHash(xi, yi), b = fastHash(xi + 1, yi), c = fastHash(xi, yi + 1), d = fastHash(xi + 1, yi + 1);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+}
 
 function clamp255(v: number): number {
   return v < 0 ? 0 : v > 255 ? 255 : v;
@@ -71,6 +82,68 @@ function makeTileCanvas(
  * Extracts a cached pixel buffer from the rendered hull tile image and estimates
  * the plate's true warm bare-steel RGB so abrasive tools reveal authentic steel underneath.
  */
+/**
+ * 용접 비드 찾기: 도장되지 않은 부분에서 어두운 픽셀이 가로(또는 세로)로 길게 이어진 띠.
+ * 한 줄짜리 경계선(도장 테두리)은 버리고 5줄 이상 이어진 띠만 비드로 본다.
+ * 띠 가운데가 비드 꼭대기(255), 가장자리로 갈수록 낮아지는 볼록한 단면을 기록한다.
+ */
+function detectWeldBeads(data: Uint8ClampedArray, w: number, h: number): Uint8Array {
+  const mask = new Uint8Array(w * h);
+  const isPaint = (o: number) => {
+    const r = data[o], g = data[o + 1], b = data[o + 2];
+    return b - r > 16 || (r - b > 24 && r - g > 12) || (r > 188 && g > 182 && b > 172);
+  };
+  const lumAt = (o: number) => 0.299 * data[o] + 0.587 * data[o + 1] + 0.114 * data[o + 2];
+  // 맨 강판 밝기 중앙값
+  const samples: number[] = [];
+  for (let i = 0; i < w * h; i += 97) {
+    const o = i * 4;
+    if (!isPaint(o)) samples.push(lumAt(o));
+  }
+  if (samples.length < 50) return mask;
+  samples.sort((a, b) => a - b);
+  const darkCut = samples[Math.floor(samples.length / 2)] - 38;
+
+  const bands = (along: number, across: number, idx: (a: number, c: number) => number) => {
+    const frac = new Float32Array(across);
+    for (let c = 0; c < across; c++) {
+      let valid = 0, dark = 0;
+      for (let a = 0; a < along; a += 2) {
+        const o = idx(a, c) * 4;
+        if (isPaint(o)) continue;
+        valid++;
+        if (lumAt(o) < darkCut) dark++;
+      }
+      frac[c] = valid > along * 0.12 ? dark / valid : 0;
+    }
+    const out: Array<[number, number]> = [];
+    let start = -1;
+    for (let c = 0; c <= across; c++) {
+      const on = c < across && frac[c] > 0.2;
+      if (on && start < 0) start = c;
+      if (!on && start >= 0) {
+        if (c - start >= 5) out.push([Math.max(0, start - 3), Math.min(across - 1, c + 2)]);
+        start = -1;
+      }
+    }
+    return out;
+  };
+  const mark = (c0: number, c1: number, along: number, idx: (a: number, c: number) => number) => {
+    const mid = (c0 + c1) / 2, half = Math.max(1, (c1 - c0) / 2);
+    for (let c = c0; c <= c1; c++) {
+      const crown = Math.round(255 * Math.sqrt(Math.max(0, 1 - ((c - mid) / half) ** 2)));
+      for (let a = 0; a < along; a++) {
+        const i = idx(a, c);
+        if (isPaint(i * 4)) continue;
+        if (crown > mask[i]) mask[i] = crown;
+      }
+    }
+  };
+  for (const [y0, y1] of bands(w, h, (a, c) => c * w + a)) mark(y0, y1, w, (a, c) => c * w + a);
+  for (const [x0, x1] of bands(h, w, (a, c) => a * w + c)) mark(x0, x1, h, (a, c) => a * w + c);
+  return mask;
+}
+
 export function extractBaseSurfaceData(
   img: HTMLImageElement | null,
   width = 1200,
@@ -116,7 +189,8 @@ export function extractBaseSurfaceData(
       steelRgb = [rs[mid], gs[mid], bs[mid]];
     }
 
-    return { width, height, data, steelRgb };
+    const beadMask = detectWeldBeads(data, width, height);
+    return { width, height, data, steelRgb, beadMask };
   } catch {
     return null;
   }
@@ -308,6 +382,7 @@ function applySubtractiveAbrasion(
   const out = imgData.data;
 
   const hasBase = Boolean(baseSurface && baseSurface.width === cw && baseSurface.height === ch);
+  const beadMask = hasBase ? baseSurface!.beadMask ?? null : null;
   const baseData = hasBase ? baseSurface!.data : null;
   const [sR, sG, sB] = baseSurface?.steelRgb ?? [139, 131, 123];
   const steelLum = 0.299 * sR + 0.587 * sG + 0.114 * sB;
@@ -370,7 +445,6 @@ function applySubtractiveAbrasion(
       const isWhiteCoat = curR > 184 && curG > 179 && curB > 170;
       const isRust = !isRedPaint && curR - curB > 15 && curR > 68;
       const isDarkSlag = curLum < 96;
-      const isPaintedOrContam = isBluePaint || isRedPaint || isWhiteCoat || isRust || isDarkSlag;
 
       const reliefScale = isDarkSlag || isWhiteCoat || isBluePaint || isRedPaint ? 0.14 : 0.34;
       const relief = Math.max(-18, Math.min(18, (baseLum - steelLum) * reliefScale));
@@ -381,31 +455,63 @@ function applySubtractiveAbrasion(
       let targB = curB;
       let mix = 0;
 
+      // 표면 상태는 원래 표면(base) 색으로 판단한다. 지금 색으로 판단하면 한 번 벗겨진 곳이
+      // 다음 패스에서 맨 강판으로 바뀌어, 깨져 남아야 할 도막까지 계속 벗겨진다.
+      const bead = beadMask ? beadMask[baseRowOff + px] / 255 : 0;
+      const baseBlue = bB - bR > 16 && bB > 55;
+      const baseRed = bR - bB > 24 && bR - bG > 14 && bR > 85;
+      const baseWhite = bR > 184 && bG > 179 && bB > 170;
+      const isSoundCoat = baseData ? baseBlue || baseRed || baseWhite : isBluePaint || isRedPaint || isWhiteCoat;
+      // 비드 단면 기울기 → 위쪽 빛 기준 명암 (비드가 볼록하게 보이도록)
+      let beadSlope = 0;
+      if (beadMask && bead > 0) {
+        const up = py > 2 ? beadMask[(py - 2) * cw + px] : 0;
+        const dn = py < ch - 3 ? beadMask[(py + 2) * cw + px] : 0;
+        const lf = px > 2 ? beadMask[baseRowOff + px - 2] : 0;
+        const rt = px < cw - 3 ? beadMask[baseRowOff + px + 2] : 0;
+        beadSlope = ((up - dn) + (lf - rt)) / 255;
+      }
+      const beadLight = beadSlope * -55 + (bead > 0.15 ? 8 * bead : 0);
+      // 들뜬 오염(녹·슬래그): 도막이 아닌 곳에서만. (어두운 남색 도막을 슬래그로 착각하지 않게)
+      const isLoose = !isSoundCoat && (isRust || isDarkSlag);
+      // 비드 표면 물결(리플): 비드 방향과 직각으로 반복되는 반달 무늬의 명암
+      const ripple = bead > 0 ? Math.sin((px + py) * 0.9) * 6 * bead : 0;
+
       if (toolId === "01_needle_scaler") {
-        // Organic 19-pin needle bundle edge (chipped, not a smooth vector circle)
+        // 니들 스케일러: 바늘 19개가 두드려 녹·슬래그를 깨뜨림.
+        //  · 녹·슬래그: 덩어리째 떨어져 나가고 바닥은 잔 딤플이 찍힌 회색 강판
+        //  · 건전한 도막: 매끈하게 벗겨지지 않고 조각조각 깨져 떨어짐(셀마다 벗겨짐/남음)
+        //  · 맨 강판: 색은 그대로, 바늘 자국(작은 어두운 점)만 남음
+        //  · 비드: 비드 사이 슬래그를 털어내지만 비드 형상(리플)은 그대로
         const cellX = Math.floor(px * 0.34);
         const cellY = Math.floor(py * 0.34);
         const cellHash = fastHash(cellX, cellY);
         const effNorm = normDist + (cellHash - 0.5) * 0.24;
         if (effNorm > 1.0) continue;
-
         const falloff = Math.pow(1 - Math.max(0, effNorm), 0.72);
         const fx = px * 0.34 - cellX - 0.5;
         const fy = py * 0.34 - cellY - 0.5;
         const pitR = Math.hypot(fx, fy);
-        const dimple =
-          pitR < 0.34 ? (fx + fy < -0.08 ? 10 : -11) * (1 - pitR * 2.2) : (h - 0.5) * 6;
-
-        targR = sR * 0.99 + relief + dimple;
-        targG = sG * 0.99 + relief + dimple;
-        targB = sB * 0.98 + relief + dimple;
-        mix = (isPaintedOrContam ? 0.86 : 0.28) * falloff;
+        const dimple = pitR < 0.34 ? (fx + fy < -0.08 ? 10 : -13) * (1 - pitR * 2.2) : (h - 0.5) * 6;
+        const beadShade = bead > 0 ? beadLight + ripple : 0;
+        targR = sR * 0.97 + relief + dimple + beadShade;
+        targG = sG * 0.97 + relief + dimple + beadShade;
+        targB = sB * 0.96 + relief + dimple + beadShade;
+        if (isLoose) mix = 0.9 * falloff;
+        else if (isSoundCoat) {
+          // 도막이 깨져 나가는 조각: 부드러운 값 노이즈 두 겹으로 불규칙한 조각 모양
+          const flake = valueNoise(px * 0.09, py * 0.09) * 0.65 + valueNoise(px * 0.31, py * 0.31) * 0.35;
+          mix = flake > 0.47 ? 0.9 * falloff : 0;
+        } else if (bead > 0) mix = 0.55 * falloff;
+        else mix = (pitR < 0.3 ? 0.3 : 0.06) * falloff;
       } else if (toolId === "02_disc_grinder") {
-        // Realistic angle-grinder contact patch matching Blender jig_grind_arcs (#a29c96..#aea7a0)
+        // 디스크 그라인더: 회전 방향 원호 긁힘이 남는 밝은 금속면.
+        //  · 비드: 덧살이 깎여 평평해짐(비드 명암을 지움), 가장자리에 열변색(밀짚색→푸른색) 띠
+        //  · 도막: 중심은 완전히 벗겨지고 가장자리는 도막이 얇아지며 번짐(페더링)
+        //  · 맨 강판: 밝은 소용돌이 연마 자국
         const edgeJitter = (fastHash(px >> 1, py >> 1) - 0.5) * 0.14;
         const effNorm = normDist + edgeJitter;
         if (effNorm > 1.0) continue;
-
         const falloff = Math.pow(1 - Math.max(0, effNorm), 0.75);
         const discCx = projX + nx * radiusPx * 0.72;
         const discCy = projY + ny * radiusPx * 0.72;
@@ -414,41 +520,54 @@ function applySubtractiveAbrasion(
         const scratch1 = Math.sin(rDisc * 2.35 + Math.sin(angDisc * 7) * 0.8);
         const scratch2 = Math.sin(rDisc * 4.9 + angDisc * 3.0);
         const grooves = scratch1 * 7.5 + scratch2 * 4.0 + (h - 0.5) * 7.0;
-
-        targR = sR + 27 + relief * 0.85 + grooves;
-        targG = sG + 26 + relief * 0.85 + grooves;
-        targB = sB + 25 + relief * 0.85 + grooves;
-        mix = (isPaintedOrContam ? 0.92 : 0.68) * falloff;
+        // 연삭면은 밝은 은색(무채색에 가깝고 살짝 푸름). 비드는 깎여 평평 → 비드 명암을 거의 지움
+        const flatRelief = relief * (bead > 0 ? 0.1 : 0.5) + beadLight * 0.15;
+        const silver = (sR + sG + sB) / 3 + 46;
+        targR = silver - 3 + flatRelief + grooves;
+        targG = silver - 1 + flatRelief + grooves;
+        targB = silver + 3 + flatRelief + grooves;
+        if (bead > 0 && normDist > 0.72) {
+          // 열변색: 바깥쪽일수록 푸른색, 안쪽은 밀짚색
+          const tEdge = (normDist - 0.72) / 0.28;
+          targR += 18 * (1 - tEdge) - 22 * tEdge;
+          targG += 6 * (1 - tEdge) - 10 * tEdge;
+          targB += -20 * (1 - tEdge) + 24 * tEdge;
+        }
+        if (bead > 0) mix = 0.95 * falloff;
+        else if (isSoundCoat || isLoose) mix = (normDist < 0.65 ? 0.95 : 0.55) * falloff;
+        else mix = 0.62 * falloff;
       } else if (toolId === "03_power_wire_brush") {
-        // Soft feathered cup-brush scrubbing white rust, surface rust & soot back to clean steel
+        // 와이어 브러시: 들뜬 녹·흰 녹·그을음은 닦이고, 건전한 도막은 거의 남음(긁힌 줄만).
+        //  · 맨 강판: 약간 어둡고 윤기 나는 금속광택(SP3 수준), 브러시 방향 줄무늬
+        //  · 비드: 산화막·스패터만 닦이고 비드 형상은 그대로
         const falloff = Math.pow(1 - normDist * normDist, 1.35);
         const perp = ox * nx + oy * ny;
         const along = ox * tx + oy * ty;
-        const bristle =
-          Math.sin(perp * 2.4 + fastHash(Math.floor(perp), Math.floor(along * 0.12)) * 3.0) * 5.5 +
-          (h - 0.5) * 5.0;
-
-        targR = sR + 8 + relief + bristle;
-        targG = sG + 8 + relief + bristle;
-        targB = sB + 8 + relief + bristle;
-
-        if (isWhiteCoat || isRust || isDarkSlag) {
-          mix = 0.84 * falloff;
-        } else if (isBluePaint || isRedPaint) {
-          mix = 0.14 * falloff;
+        const bristle = Math.sin(perp * 2.4 + fastHash(Math.floor(perp), Math.floor(along * 0.12)) * 3.0) * 5.5 + (h - 0.5) * 5.0;
+        if (isSoundCoat) {
+          // 도막 위: 색은 유지, 가는 밝은 긁힘만
+          targR = curR + 10 + bristle;
+          targG = curG + 10 + bristle;
+          targB = curB + 10 + bristle;
+          mix = (Math.abs(bristle) > 5 ? 0.22 : 0.04) * falloff;
         } else {
-          mix = 0.24 * falloff;
+          const sheen = -6;
+          const beadShade = bead > 0 ? beadLight + ripple : 0;
+          targR = sR + sheen + relief + bristle + beadShade;
+          targG = sG + sheen + relief + bristle + beadShade;
+          targB = sB + sheen + 2 + relief + bristle + beadShade;
+          mix = (isLoose ? 0.86 : bead > 0 ? 0.6 : 0.3) * falloff;
         }
       } else if (toolId === "04_blasting_nozzle") {
-        // ISO Sa 2.5 uniform matte sandblasted bare steel (warm-neutral grit, preserves weld relief)
+        // 블라스팅 Sa 2.5: 도막·녹·슬래그 모두 벗겨진 균일한 무광 회색(약간 푸른 기), 조도 때문에 거칠게 보임.
+        // 비드 형상은 남아 그림자가 더 또렷해짐.
         const falloff = Math.pow(1 - normDist * normDist, 1.15);
         const grit = (h - 0.5) * 19.0 + (fastHash(px >> 1, py >> 1) - 0.5) * 8.0;
-        const weldRelief = Math.max(-14, Math.min(14, (baseLum - steelLum) * 0.24));
-
-        targR = sR + 13 + weldRelief + grit;
-        targG = sG + 14 + weldRelief + grit;
-        targB = sB + 14 + weldRelief + grit;
-        mix = (isPaintedOrContam ? 0.72 : 0.54) * falloff;
+        const weldRelief = bead > 0 ? beadLight * 1.3 + ripple * 0.6 : Math.max(-10, Math.min(10, (baseLum - steelLum) * 0.18));
+        targR = sR + 10 + weldRelief + grit;
+        targG = sG + 13 + weldRelief + grit;
+        targB = sB + 16 + weldRelief + grit;
+        mix = (isSoundCoat ? 0.8 : isLoose ? 0.85 : 0.58) * falloff;
       }
 
       if (mix <= 0.004) continue;

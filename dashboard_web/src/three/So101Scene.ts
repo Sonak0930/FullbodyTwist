@@ -47,6 +47,7 @@ import {
 } from "./toolCatalog";
 import type { RevolverSlotId, SceneLiveSample, ZoneRect } from "../types";
 import { findOverlaps, meshObbs } from "./CollisionCheck";
+import { MOUNT_FOOT_GAP, MOUNT_PLATE_T, buildMountFixture } from "./MountFixtureBuilder";
 import { DEMO_MASKING_ZONES, DEMO_TARGET_ZONES, DEMO_WAYPOINTS } from "../api/mockData";
 
 export { END_EFFECTOR_CATALOG, TOOL_RACK_SLOTS };
@@ -553,6 +554,9 @@ export class So101Scene {
     this.compositeCanvas.height = wh;
 
     this.screenMesh = this.buildKamvasRig();
+    // 실제 제작한 5 mm 아크릴 받침판·포켓 링·클립·높이조절 발. 장치 전체가 발 높이만큼 바닥에서 뜬다.
+    this.root.add(buildMountFixture(PAN.x + KV.near));
+    this.root.position.y = MOUNT_PLATE_T + MOUNT_FOOT_GAP;
     this.buildToolRack();
 
     this.targetMarker = new THREE.Mesh(
@@ -1294,18 +1298,20 @@ export class So101Scene {
     // 기둥은 그 범위 밖(+X, 태블릿 바깥 +Y 쪽)에 세우고 수평 암으로 포크를 받친다.
     const postX = cx + 0.092, postY = cy + 0.045;
     const deck = INSPECTOR_DOCK.deckZ;
+    // 도크는 받침판 밖 책상 위에 선다 (루트는 받침판 윗면 기준이라 바닥은 아래로 floorZ)
+    const floorZ = -(MOUNT_PLATE_T + MOUNT_FOOT_GAP);
     const base = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 0.006), dark);
-    base.position.set(postX, postY, 0.003);
+    base.position.set(postX, postY, floorZ + 0.003);
     const feet: THREE.Mesh[] = [];
     for (const [dx, dy] of [[-0.028, -0.038], [0.028, -0.038], [0.028, 0.038], [-0.028, 0.038]]) {
       const f = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.002, 12), rubber);
       f.rotation.x = Math.PI / 2;
-      f.position.set(postX + dx, postY + dy, 0.001);
+      f.position.set(postX + dx, postY + dy, floorZ + 0.001);
       feet.push(f);
     }
-    const postH = deck + 0.012 - 0.006;
+    const postH = deck + 0.012 - (floorZ + 0.006);
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, postH), alu);
-    post.position.set(postX, postY, 0.006 + postH / 2);
+    post.position.set(postX, postY, floorZ + 0.006 + postH / 2);
     // 암: 기둥 → 포크 뒤판 (도크 위쪽 판면 높이에 얹힘)
     const ax0 = cx + 0.03, ax1 = postX;
     const arm = new THREE.Mesh(new THREE.BoxGeometry(ax1 - ax0, 0.02, 0.012), alu);
