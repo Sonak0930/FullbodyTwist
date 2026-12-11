@@ -1,0 +1,55 @@
+{
+ "format": "hull-tile-render-v7",
+ "side": "P",
+ "window_m": {
+  "x": [
+   204.87,
+   207.84
+  ],
+  "s": [
+   2.1,
+   4.2
+  ]
+ },
+ "tile_mm": [
+  2970,
+  2100
+ ],
+ "map_px": [
+  2392,
+  1692
+ ],
+ "weld_m": 0,
+ "jig_grind_arcs": [
+  {
+   "x": 3011,
+   "y": 592,
+   "disc_mm": 180,
+   "ax_mm": 92,
+   "ay_mm": 67,
+   "protrusion_mm": 12
+  }
+ ],
+ "labels": [
+  {
+   "cls": "lug_mark",
+   "box_mm": [
+    2946,
+    2015,
+    2969,
+    2100
+   ],
+   "remnant": true
+  },
+  {
+   "cls": "marking",
+   "box_mm": [
+    2836,
+    2063,
+    2915,
+    2142
+   ],
+   "note": "X=grind"
+  }
+ ]
+}

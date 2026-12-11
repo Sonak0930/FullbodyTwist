@@ -1,0 +1,1933 @@
+{
+ "format": "hull-contamination-v1",
+ "updated": "2026-12-08",
+ "note": "칸(2.97×2.10 m) 기준. RATE·배율은 시뮬레이션 밀도용 추정값이고, 종류·처리 기준·위치 논리는 tier 로 근거 수준 표시.",
+ "tiers": {
+  "confirmed": "확인(독립 출처 2개 이상)",
+  "single": "출처 1개",
+  "estimate": "추정"
+ },
+ "stages": {
+  "block": "블록 도장 후 · 탑재 전",
+  "erected": "탑재 용접 직후 · 2차 표면처리 전",
+  "blasted": "이음부 블라스팅 후 · 도장 전"
+ },
+ "sources": {
+  "IACS47": {
+   "title": "IACS Rec.47 Shipbuilding and Repair Quality Standard, Rev.10 (2021)",
+   "url": "https://iacs.s3.af-south-1.amazonaws.com/wp-content/uploads/2022/05/20095943/rec-47-rev10-sep-2021-ul.pdf",
+   "type": "선급 공통 기준"
+  },
+  "ISO8501_3": {
+   "title": "ISO 8501-3 용접부·모서리 등 결함 준비 등급 P1–P3 (Graco 요약 페이지로 확인)",
+   "url": "https://graco.com/gb/en/products/surface-preparation/how-to/detect-defects-in-steel-surfaces.html",
+   "type": "국제 표준(2차 요약)"
+  },
+  "PSPC_H": {
+   "title": "Hempel, IMO PSPC Ballast Tanks 적용 지침 (PSPC Table 1 해설)",
+   "url": "https://hempel.com/-/media/hempel/files/technical-guidelines/application-methods/imo-pspc-ballast-tanks.pdf",
+   "type": "도료사 지침(PSPC 계열)"
+  },
+  "PSPC_NF": {
+   "title": "Nippon Foundation 2004, PSPC 초안 표 1 (2차 표면처리·탑재 후)",
+   "url": "https://nippon.zaidan.info/seikabutsu/2004/00242/contents/0020.htm",
+   "type": "PSPC 계열(초안)"
+  },
+  "MARAD82": {
+   "title": "Peart & Soltz 1982, Japanese Shipbuilding Surface Preparation and Coating Methods (NSRP/MARAD)",
+   "url": "https://apps.dtic.mil/sti/pdfs/ADA443635.pdf",
+   "type": "정부 보고서(조선소 방문)"
+  },
+  "NSRP_UHR": {
+   "title": "NSRP 2024, Ultra Heat Resistant Primer Project Update",
+   "url": "https://nsrp.org/wp-content/uploads/2024/06/Ultra-Heat-Resistant-Primer-Project-Update.pdf",
+   "type": "연구 과제 보고"
+  },
+  "AMPP": {
+   "title": "AMPP(NACE), New construction vs maintenance painting of ships",
+   "url": "https://www.ampp.org/technical-research/what-is-corrosion/protective-coatings-learning-center/new-construction-vs-maintenance-painting-of-ships",
+   "type": "학회 교육자료"
+  },
+  "KOBELCO": {
+   "title": "Kobelco 용접 — 조선 탑재 단계 용접법(선저 버트 편면 GMAW, 현측 수직 버트 EGW 등)",
+   "url": "https://www.kobelco.co.jp/english/welding/industries/shipbuilding.html",
+   "type": "용접재료사"
+  },
+  "MI_WELD": {
+   "title": "Marine Insight, Common welding methods and weld defects in shipbuilding (편면 SAW 세라믹 받침)",
+   "url": "https://www.marineinsight.com/common-welding-methods-weld-defects-shipbuilding-industry/",
+   "type": "업계 해설"
+  },
+  "TWI": {
+   "title": "TWI Job Knowledge 67, geometric shape imperfections (언더컷 원인·수평-수직 자세)",
+   "url": "https://www.twi-global.com/technical-knowledge/job-knowledge/a-general-review-of-geometric-shape-imperfections-types-and-causes-part-1-067",
+   "type": "용접 연구소"
+  },
+  "PARK19": {
+   "title": "Park·An·Lee 2019, IJNAOE 11:858 — 러그 제거 후 모재 특성 (러그를 비드 위에서 자르고 그라인딩)",
+   "url": "https://koreascience.or.kr/article/JAKO201908662570502.pdf",
+   "type": "논문"
+  },
+  "NAVSEA122": {
+   "title": "NAVSEA NSI 009-122 (FY20) 임시 패드아이 제거: 자리마다 치핑·그라인딩, 용접 보수, 재도장",
+   "url": "https://www.navsea.navy.mil/Portals/103/Documents/SSRAC/NSI/FY20/Finals/009-122_FY20.pdf",
+   "type": "해군 표준 작업"
+  },
+  "ABS_CP": {
+   "title": "ABS Guidance Notes on Cathodic Protection of Ships (2017) — 양극 위치·부착",
+   "url": "https://ww2.eagle.org/content/dam/eagle/rules-and-guides/current/conventional_ocean_service/289_cathodicprotectionofships_2017/cathodic-protection-gn-dec17.pdf",
+   "type": "선급 지침"
+  },
+  "KTA": {
+   "title": "KTA-Tator, Surface preparation to primer (rust-back, 이슬점 3°C)",
+   "url": "https://kta.com/surface-preparation-prep-to-prime/",
+   "type": "검사 업체 기술글"
+  },
+  "HEMPAGUARD": {
+   "title": "Hempel, Hempaguard/Hempasil 적용 지침 2022 (플래시 러스트 L 이하, 염분 110/50 mg/m², 탈지, 블라스팅 후 세척)",
+   "url": "https://hempel.com/-/media/hempel/files/technical-guidelines/application-methods/general-guidelines-for-application-of-hempaguard-hempasil-coating-systems-2022-may-en.pdf",
+   "type": "도료사 지침"
+  },
+  "ASEF07": {
+   "title": "ASEF 2007, PSPC 일본 발표 — 염분 출처(해수 비말·대기)",
+   "url": "https://www.asef2015.com/asef2007/pdf/document_2nd/5%20PSPC(Useful%20and%20relialbe%20technology,%20Japan).pdf",
+   "type": "학회 발표"
+  },
+  "SFLC8634": {
+   "title": "USCG SFLC Std Spec 8634 — 반목 위치를 바꿔 가며 도장 일정 소화",
+   "url": "https://www.dcms.uscg.mil/Portals/10/CG-4/documents/SFLC/StandardSpec2020/SFLC-Std-Spec-8634-(2020).pdf",
+   "type": "정부 표준(수리)"
+  },
+  "CFR42": {
+   "title": "46 CFR 42.07-5 — 만재흘수선 표시는 양현에 영구 표시",
+   "url": "https://www.law.cornell.edu/cfr/text/46/42.07-5",
+   "type": "법규"
+  },
+  "LINEHEAT": {
+   "title": "Line heating 해설 (빌지·선수재·트랜섬 아래 판에 선상가열)",
+   "url": "https://www.boatdesign.net/pdf/Line_heating.pdf",
+   "type": "실무 해설"
+  },
+  "AMIRA22": {
+   "title": "Amirafshari & Kolios 2022 — 조선소 용접 내부결함 발생률 0.03–0.3개/m (NDT, 표면 아님)",
+   "url": "https://core.ac.uk/download/512004888.pdf",
+   "type": "논문"
+  }
+ },
+ "kinds": {
+  "slag": {
+   "ko": "슬래그",
+   "size_mm": [
+    20,
+    150
+   ],
+   "width_mm": [
+    8,
+    20
+   ],
+   "tool": "치핑 해머·니들 스케일러",
+   "req": "ISO 8501-3 P1–P3 모두 제거",
+   "tier": "confirmed",
+   "src": [
+    "ISO8501_3",
+    "PSPC_H",
+    "KOBELCO"
+   ],
+   "why": "플럭스를 쓰는 탑재 용접(FCAW·SAW·EGW)에서 비드 위에 남음. 제거 요구는 표준·PSPC 지침 공통."
+  },
+  "spatter": {
+   "ko": "스패터",
+   "size_mm": [
+    0.5,
+    3
+   ],
+   "spread_mm": 80,
+   "tool": "스크레이퍼·치핑 해머, 안 떨어지면 그라인더로 날만 둥글게",
+   "req": "IACS Rec.47 4.2.4.2: 외판(shell plating)은 느슨한 스패터 제거 / ISO P2: 느슨·약하게 붙은 것 제거",
+   "tier": "confirmed",
+   "src": [
+    "IACS47",
+    "ISO8501_3"
+   ],
+   "why": "외판을 콕 집어 제거 대상으로 적은 곳이 IACS 4.2.4.2. 크기 0.5–3 mm·퍼짐 폭 ±80 mm는 추정."
+  },
+  "bead": {
+   "ko": "비드 과다·불규칙",
+   "size_mm": [
+    40,
+    200
+   ],
+   "height_mm": [
+    2,
+    6
+   ],
+   "tool": "디스크 그라인더(선형 추종)",
+   "req": "IACS 표 8.5: 버트 덧살 h ≤ 6 mm, 토우각 ≤ 60°(한계 90°) / ISO P2: 날카롭고 불규칙한 형상 다듬기",
+   "tier": "confirmed",
+   "src": [
+    "IACS47",
+    "ISO8501_3"
+   ],
+   "why": "허용 기준은 두 출처에 있음. 어디에 얼마나 생기는지는 추정."
+  },
+  "undercut": {
+   "ko": "언더컷",
+   "size_mm": [
+    15,
+    100
+   ],
+   "depth_mm": [
+    0.3,
+    1.0
+   ],
+   "tool": "그라인더로 매끈하게(0.5–1 mm) / 1 mm 넘으면 용접 보수",
+   "req": "IACS 표 8.5·9.9: 강도부재 버트 D ≤ 0.5 mm, 0.5–1 mm는 갈아서, 1 mm 초과는 용접 / ISO P2: 날카롭거나 깊으면 안 됨",
+   "tier": "confirmed",
+   "src": [
+    "IACS47",
+    "ISO8501_3",
+    "TWI"
+   ],
+   "why": "수평-수직 자세에서 잘 생김(TWI, 필릿 기준) → 수평 심(z 3·11 m)에 가중치는 추정."
+  },
+  "arc_strike": {
+   "ko": "아크 스트라이크",
+   "size_mm": [
+    5,
+    25
+   ],
+   "tool": "그라인더로 경화부 제거(필요 시 쇼트 비드)",
+   "req": "IACS 표 9.13·9.14",
+   "tier": "single",
+   "src": [
+    "IACS47"
+   ],
+   "why": "처리 기준은 IACS. 빈도·위치(이음부·러그 근처)는 추정."
+  },
+  "burn": {
+   "ko": "열 손상(도막 탐)",
+   "size_mm": [
+    150,
+    600
+   ],
+   "width_mm": [
+    30,
+    120
+   ],
+   "tool": "파워툴 St3 또는 블라스팅 Sa2½ 후 터치업",
+   "req": "PSPC 지침: 손상부·용접선 Sa2½, 탑재 후 작은 손상 파워툴 허용",
+   "tier": "confirmed",
+   "src": [
+    "MARAD82",
+    "NSRP_UHR",
+    "AMPP",
+    "PSPC_H"
+   ],
+   "why": "용접 열로 이미 칠한 도막이 타는 것, 판 반대쪽에서 용접해도 생김(NSRP). 폭 30–120 mm는 추정."
+  },
+  "lug_mark": {
+   "ko": "러그·임시 철물 제거 자국",
+   "size_mm": [
+    80,
+    250
+   ],
+   "tool": "그라인더로 평탄화 → 결함 있으면 용접 보수 → 재도장",
+   "req": "NAVSEA 009-122: 자리마다 치핑·그라인딩·용접 보수·재도장",
+   "tier": "confirmed",
+   "src": [
+    "PARK19",
+    "NAVSEA122"
+   ],
+   "why": "제거 후 갈아낸 자리가 남는 것은 두 출처. 위치(이음부 근처·블록 윗단)·빈도는 추정."
+  },
+  "grind_mark": {
+   "ko": "그라인딩 자국·홈",
+   "size_mm": [
+    30,
+    150
+   ],
+   "depth_mm": [
+    0.2,
+    1.5
+   ],
+   "tool": "플랩 디스크로 블렌딩",
+   "req": "ISO P2: 홈은 반경 ≥ 2 mm",
+   "tier": "single",
+   "src": [
+    "ISO8501_3"
+   ],
+   "why": "앞선 보수 작업 흔적. 빈도는 추정."
+  },
+  "backing_residue": {
+   "ko": "세라믹 받침재 잔여물",
+   "size_mm": [
+    100,
+    500
+   ],
+   "width_mm": [
+    25,
+    40
+   ],
+   "tool": "스크레이퍼 + 그라인더로 이면 비드 정리",
+   "req": "(직접 기준 없음, 용접면 일반 P2)",
+   "tier": "estimate",
+   "src": [
+    "KOBELCO",
+    "MI_WELD"
+   ],
+   "why": "선저 버트는 안쪽에서 편면 용접(KOBELCO), 편면 용접은 세라믹 받침(MI). 그래서 바깥면엔 이면 비드와 받침 잔여물이 남는다는 건 추론."
+  },
+  "flash_rust": {
+   "ko": "녹(플래시 러스트)",
+   "size_mm": [
+    50,
+    400
+   ],
+   "tool": "재블라스팅 또는 고압 세척",
+   "req": "Hempel: ISO 8501-4 L 이하만 허용, 이슬점+3°C 미만이면 블라스팅 금지(KTA)",
+   "tier": "confirmed",
+   "src": [
+    "KTA",
+    "HEMPAGUARD"
+   ],
+   "why": "맨 강재가 습기에 닿으면 수분~수주 안에 생김. 12월 거제 아침 결로 위험은 추정."
+  },
+  "dust": {
+   "ko": "먼지·연마재",
+   "size_mm": [
+    100,
+    500
+   ],
+   "tool": "에어 블로·진공",
+   "req": "PSPC 표 1: 먼지 등급 1 (ISO 8502-3)",
+   "tier": "confirmed",
+   "src": [
+    "PSPC_NF",
+    "HEMPAGUARD"
+   ],
+   "why": "블라스팅 뒤 남음. 위를 향한 면(플레어)에 더 쌓인다는 건 추정."
+  },
+  "oil": {
+   "ko": "기름·그리스",
+   "size_mm": [
+    30,
+    200
+   ],
+   "tool": "탈지(솔벤트) 후 세척 — 블라스팅 전에",
+   "req": "Hempel: 필요 시 탈지 후 고압 세척",
+   "tier": "single",
+   "src": [
+    "HEMPAGUARD"
+   ],
+   "why": "출처는 처리법만. 의장품·러그(와이어) 근처에 많다는 건 추정."
+  },
+  "marking": {
+   "ko": "마킹(분필·페인트)",
+   "size_mm": [
+    200,
+    800
+   ],
+   "width_mm": [
+    3,
+    10
+   ],
+   "tool": "세척·연마로 지움(도장 전)",
+   "req": "Hempel: 마킹 페인트는 상도 건조 뒤에만",
+   "tier": "estimate",
+   "src": [
+    "HEMPAGUARD",
+    "CFR42"
+   ],
+   "why": "탑재 기준선·검사 표시가 이음부 근처에 그려진다는 건 일반 관행(추정). 만재흘수선은 법규상 양현 영구 표시."
+  },
+  "salt": {
+   "ko": "염분(눈에 안 보임)",
+   "unit": "mg/m²",
+   "limit": 50,
+   "tool": "담수 고압 세척 → 브레슬 측정",
+   "req": "PSPC: NaCl 50 mg/m² 이하(초안 30) / Hempel 선체: 강재 110, 층간 50",
+   "tier": "confirmed",
+   "src": [
+    "PSPC_H",
+    "PSPC_NF",
+    "HEMPAGUARD",
+    "ASEF07"
+   ],
+   "why": "카메라로 못 봄 → 측정해야 판단 가능. 값 분포는 추정."
+  }
+ },
+ "joints": {
+  "butt_side": {
+   "ko": "현측 수직 버트",
+   "process": "EGW 또는 편면 GMAW (KOBELCO)",
+   "face": "weld",
+   "tier": "single",
+   "src": [
+    "KOBELCO"
+   ]
+  },
+  "butt_bottom": {
+   "ko": "선저 버트",
+   "process": "안쪽에서 편면 GMAW + 바깥 세라믹 받침 (KOBELCO·MI)",
+   "face": "root",
+   "tier": "confirmed",
+   "src": [
+    "KOBELCO",
+    "MI_WELD"
+   ]
+  },
+  "seam_side": {
+   "ko": "현측 수평 심 (z 11 m)",
+   "process": "수평 자세, 방법 공개 자료 못 찾음",
+   "face": "weld",
+   "tier": "estimate",
+   "src": []
+  },
+  "seam_bilge": {
+   "ko": "빌지 심 (z 3 m)",
+   "process": "곡면 위 수평~위보기 자세, 추정",
+   "face": "weld",
+   "tier": "estimate",
+   "src": []
+  },
+  "seam_keel": {
+   "ko": "선저 중심 심",
+   "process": "안쪽에서 편면 SAW/GMAW (KOBELCO, 판 이음 기준)",
+   "face": "root",
+   "tier": "single",
+   "src": [
+    "KOBELCO"
+   ]
+  }
+ },
+ "rate_per_m": {
+  "weld": {
+   "slag": 0.8,
+   "spatter": 25,
+   "bead": 0.3,
+   "undercut": 0.12,
+   "arc_strike": 0.05,
+   "burn": 0.5,
+   "lug_mark": 0.12,
+   "grind_mark": 0.08,
+   "marking": 0.25,
+   "oil": 0.03
+  },
+  "root": {
+   "slag": 0.05,
+   "spatter": 2,
+   "bead": 0.4,
+   "undercut": 0.02,
+   "arc_strike": 0.02,
+   "burn": 0.7,
+   "lug_mark": 0.12,
+   "grind_mark": 0.08,
+   "marking": 0.25,
+   "oil": 0.03,
+   "backing_residue": 0.6
+  }
+ },
+ "joint_mult": {
+  "seam_side": {
+   "undercut": 2.0
+  },
+  "seam_bilge": {
+   "undercut": 1.6,
+   "spatter": 1.3
+  }
+ },
+ "stage_factor": {
+  "block": {
+   "slag": 0,
+   "spatter": 0,
+   "bead": 0,
+   "undercut": 0,
+   "arc_strike": 0,
+   "burn": 0,
+   "lug_mark": 0,
+   "grind_mark": 0,
+   "backing_residue": 0,
+   "oil": 0,
+   "marking": 1.2,
+   "flash_rust": 0.3
+  },
+  "erected": {
+   "flash_rust": 0.15,
+   "dust": 0
+  },
+  "blasted": {
+   "slag": 0,
+   "spatter": 0.1,
+   "burn": 0,
+   "backing_residue": 0,
+   "oil": 0,
+   "marking": 0.1,
+   "flash_rust": 1.2,
+   "dust": 0.8
+  }
+ },
+ "stage_base_per_m": {
+  "flash_rust": 1.0,
+  "dust": 1.0
+ },
+ "zones": [
+  {
+   "id": "Z1",
+   "ko": "곡면 블록(선미 A01·선수 F02·편차 5 cm 넘는 칸): 맞춤용 임시 철물 많음",
+   "when": {
+    "curved": 0.05
+   },
+   "mult": {
+    "lug_mark": 2.0,
+    "arc_strike": 1.5
+   },
+   "tier": "estimate",
+   "src": [],
+   "why": "곡면은 탑재 맞춤(정렬) 작업이 많다는 일반 설명. 배율 수치는 근거 없음."
+  },
+  {
+   "id": "Z2",
+   "ko": "선미·기관실·선수(A01–A03, F02): 의장 용접(해수 흡입구, 선미관, 양극, 스러스터)",
+   "when": {
+    "blocks": [
+     "A01",
+     "A02",
+     "A03",
+     "F02"
+    ]
+   },
+   "add": {
+    "burn": 0.3,
+    "oil": 0.1,
+    "spatter": 4
+   },
+   "tier": "single",
+   "src": [
+    "ABS_CP",
+    "MARAD82",
+    "NSRP_UHR"
+   ],
+   "why": "ABS: 양극은 선미·선미관·해수 흡입구 쪽에 집중, 건조 중 설치. 용접하면 도막이 탐(MARAD·NSRP). 칸당 개수는 추정."
+  },
+  {
+   "id": "Z3",
+   "ko": "중앙부 빌지(C01–C06, 빌지 칸): 양극 부착 간격 6–8 m, 빌지킬 위아래 번갈아",
+   "when": {
+    "blocks": [
+     "C01",
+     "C02",
+     "C03",
+     "C04",
+     "C05",
+     "C06"
+    ],
+    "reach": [
+     "bilge"
+    ]
+   },
+   "add": {
+    "burn": 0.4,
+    "spatter": 3,
+    "bead": 0.2
+   },
+   "tier": "single",
+   "src": [
+    "ABS_CP"
+   ],
+   "why": "2.97 m 칸 ÷ 약 7 m 간격 ≈ 칸당 0.4개 부착 자리."
+  },
+  {
+   "id": "Z4",
+   "ko": "만재흘수선·중앙 흘수 표시(선체 중앙 x 112–118 m, z 9–13 m)",
+   "when": {
+    "x": [
+     112,
+     118
+    ],
+    "z": [
+     9,
+     13
+    ]
+   },
+   "add": {
+    "marking": 1.0,
+    "bead": 0.5,
+    "spatter": 3
+   },
+   "tier": "single",
+   "src": [
+    "CFR42"
+   ],
+   "why": "위치(중앙·양현)는 법규. 용접 비드로 새기는 건 흔한 방법 중 하나(추정)."
+  },
+  {
+   "id": "Z5",
+   "ko": "선수·선미 흘수 표시(x < 8 m 또는 x > 222 m, z < 12 m)",
+   "when": {
+    "x_out": [
+     8,
+     222
+    ],
+    "z": [
+     0,
+     12
+    ]
+   },
+   "add": {
+    "marking": 0.8,
+    "bead": 0.3
+   },
+   "tier": "estimate",
+   "src": [],
+   "why": "흘수 표시 위치는 일반 관행."
+  },
+  {
+   "id": "Z6",
+   "ko": "위를 향한 면(플레어): 블라스팅 먼지가 쌓임",
+   "when": {
+    "reach": [
+     "flare-up"
+    ]
+   },
+   "mult": {
+    "dust": 2.0
+   },
+   "tier": "estimate",
+   "src": [],
+   "why": "물리적으로 그럴듯하나 출처 없음."
+  },
+  {
+   "id": "Z7",
+   "ko": "선저·빌지(그늘·도크 바닥 냉기): 결로로 녹 빨리 생김",
+   "when": {
+    "reach": [
+     "bottom",
+     "bilge"
+    ]
+   },
+   "mult": {
+    "flash_rust": 1.5
+   },
+   "tier": "estimate",
+   "src": [
+    "KTA"
+   ],
+   "why": "이슬점 규칙(KTA)은 확인, 아래쪽이 더 차고 습하다는 건 추정."
+  },
+  {
+   "id": "Z8",
+   "ko": "블록 윗단(갑판 끝 2 m 안, z > 17 m): 들어 올리는 러그 떼어낸 자리",
+   "when": {
+    "z": [
+     17,
+     30
+    ]
+   },
+   "add": {
+    "lug_mark": 0.25,
+    "grind_mark": 0.1
+   },
+   "tier": "estimate",
+   "src": [
+    "PARK19"
+   ],
+   "why": "블록 운반·뒤집기에 러그를 많이 씀(PARK19). 위치는 추정."
+  },
+  {
+   "id": "Z9",
+   "ko": "선저 중심 반목 위(|y| < 1.2 m, x 16–222 m): 반목에 가려 일부 처리 불가",
+   "when": {
+    "bottom_center": 1.2,
+    "x": [
+     16,
+     222
+    ]
+   },
+   "flag": "covered",
+   "tier": "single",
+   "src": [
+    "SFLC8634"
+   ],
+   "why": "반목 자리는 옮겨 가며 칠함(수리 기준). 신조에서도 같은지 확인 못 함."
+  },
+  {
+   "id": "Z10",
+   "ko": "모든 맨 강재(이음부 띠): 염분 측정 필요",
+   "when": {
+    "joint": true
+   },
+   "flag": "salt",
+   "tier": "confirmed",
+   "src": [
+    "PSPC_H",
+    "HEMPAGUARD",
+    "ASEF07"
+   ],
+   "why": "기준치·측정법은 두 계열 출처에 있음."
+  }
+ ],
+ "excluded": [
+  {
+   "ko": "선상가열(곡면 성형) 탄 자국",
+   "why": "성형은 블록 도장 전 판 단계 → 블록 블라스팅·도장으로 덮임. 탑재 단계 외판엔 안 넣음.",
+   "src": [
+    "LINEHEAT",
+    "MARAD82"
+   ]
+  },
+  {
+   "ko": "용접 내부 결함(기공·융합 불량)",
+   "why": "표면에 안 보임, 카메라 대상 아님. 참고로 내부 결함은 NDT 기준 0.03–0.3개/m.",
+   "src": [
+    "AMIRA22"
+   ]
+  },
+  {
+   "ko": "수선부(부트톱) 부식",
+   "why": "운항 중 생기는 것. 신조 탑재 단계엔 해당 없음.",
+   "src": []
+  }
+ ],
+ "salt_model": {
+  "median": 25,
+  "sigma": 0.7,
+  "joint_only": true,
+  "tier": "estimate",
+  "why": "로그정규 분포 가정. 기준 50 mg/m² 넘는 칸이 약 15% 나오게 맞춤."
+ },
+ "per_block_band_avg_per_tile": {
+  "A01-B": {
+   "tiles": 4,
+   "joint_tiles": 2,
+   "zones": {
+    "Z1": 4,
+    "Z2": 4,
+    "Z10": 2,
+    "Z7": 2
+   },
+   "block": {
+    "flash_rust": 0.45,
+    "marking": 0.45
+   },
+   "erected": {
+    "arc_strike": 0.11,
+    "bead": 0.45,
+    "burn": 1.04,
+    "flash_rust": 0.22,
+    "grind_mark": 0.12,
+    "lug_mark": 0.36,
+    "marking": 0.37,
+    "oil": 0.14,
+    "slag": 1.19,
+    "spatter": 52.26,
+    "undercut": 0.28
+   },
+   "blasted": {
+    "arc_strike": 0.11,
+    "bead": 0.45,
+    "dust": 1.19,
+    "flash_rust": 1.78,
+    "grind_mark": 0.12,
+    "lug_mark": 0.36,
+    "marking": 0.04,
+    "spatter": 5.23,
+    "undercut": 0.28
+   }
+  },
+  "A01-L": {
+   "tiles": 52,
+   "joint_tiles": 10,
+   "zones": {
+    "Z1": 52,
+    "Z2": 52,
+    "Z5": 34,
+    "Z6": 30,
+    "Z10": 10,
+    "Z7": 18
+   },
+   "block": {
+    "flash_rust": 0.21,
+    "marking": 0.8
+   },
+   "erected": {
+    "arc_strike": 0.04,
+    "bead": 0.37,
+    "burn": 0.59,
+    "flash_rust": 0.1,
+    "grind_mark": 0.05,
+    "lug_mark": 0.14,
+    "marking": 0.67,
+    "oil": 0.12,
+    "slag": 0.46,
+    "spatter": 18.28,
+    "undercut": 0.14
+   },
+   "blasted": {
+    "arc_strike": 0.04,
+    "bead": 0.37,
+    "dust": 0.73,
+    "flash_rust": 0.82,
+    "grind_mark": 0.05,
+    "lug_mark": 0.14,
+    "marking": 0.07,
+    "spatter": 1.83,
+    "undercut": 0.14
+   }
+  },
+  "A01-U": {
+   "tiles": 80,
+   "joint_tiles": 12,
+   "zones": {
+    "Z1": 80,
+    "Z2": 80,
+    "Z8": 12,
+    "Z7": 28,
+    "Z6": 26,
+    "Z5": 28,
+    "Z10": 12
+   },
+   "block": {
+    "flash_rust": 0.14,
+    "marking": 0.47
+   },
+   "erected": {
+    "arc_strike": 0.03,
+    "bead": 0.24,
+    "burn": 0.52,
+    "flash_rust": 0.07,
+    "grind_mark": 0.05,
+    "lug_mark": 0.18,
+    "marking": 0.39,
+    "oil": 0.11,
+    "slag": 0.36,
+    "spatter": 15.14,
+    "undercut": 0.11
+   },
+   "blasted": {
+    "arc_strike": 0.03,
+    "bead": 0.24,
+    "dust": 0.65,
+    "flash_rust": 0.58,
+    "grind_mark": 0.05,
+    "lug_mark": 0.18,
+    "marking": 0.04,
+    "spatter": 1.51,
+    "undercut": 0.11
+   }
+  },
+  "A02-B": {
+   "tiles": 24,
+   "joint_tiles": 14,
+   "zones": {
+    "Z1": 24,
+    "Z2": 24,
+    "Z10": 14,
+    "Z7": 16,
+    "Z9": 4
+   },
+   "block": {
+    "flash_rust": 0.64,
+    "marking": 0.56
+   },
+   "erected": {
+    "arc_strike": 0.1,
+    "backing_residue": 0.53,
+    "bead": 0.65,
+    "burn": 1.41,
+    "flash_rust": 0.32,
+    "grind_mark": 0.15,
+    "lug_mark": 0.45,
+    "marking": 0.47,
+    "oil": 0.16,
+    "slag": 0.84,
+    "spatter": 37.93,
+    "undercut": 0.21
+   },
+   "blasted": {
+    "arc_strike": 0.1,
+    "bead": 0.65,
+    "dust": 1.49,
+    "flash_rust": 2.55,
+    "grind_mark": 0.15,
+    "lug_mark": 0.45,
+    "marking": 0.05,
+    "spatter": 3.79,
+    "undercut": 0.21
+   }
+  },
+  "A02-L": {
+   "tiles": 80,
+   "joint_tiles": 38,
+   "zones": {
+    "Z1": 44,
+    "Z2": 80,
+    "Z7": 66,
+    "Z10": 38
+   },
+   "block": {
+    "flash_rust": 0.49,
+    "marking": 0.36
+   },
+   "erected": {
+    "arc_strike": 0.08,
+    "bead": 0.36,
+    "burn": 0.91,
+    "flash_rust": 0.24,
+    "grind_mark": 0.1,
+    "lug_mark": 0.25,
+    "marking": 0.3,
+    "oil": 0.14,
+    "slag": 0.97,
+    "spatter": 35.95,
+    "undercut": 0.18
+   },
+   "blasted": {
+    "arc_strike": 0.08,
+    "bead": 0.36,
+    "dust": 0.97,
+    "flash_rust": 1.95,
+    "grind_mark": 0.1,
+    "lug_mark": 0.25,
+    "marking": 0.03,
+    "spatter": 3.6,
+    "undercut": 0.18
+   }
+  },
+  "A02-U": {
+   "tiles": 40,
+   "joint_tiles": 22,
+   "zones": {
+    "Z2": 40,
+    "Z8": 10,
+    "Z10": 22,
+    "Z1": 14,
+    "Z7": 8
+   },
+   "block": {
+    "flash_rust": 0.51,
+    "marking": 0.43
+   },
+   "erected": {
+    "arc_strike": 0.09,
+    "bead": 0.43,
+    "burn": 1.02,
+    "flash_rust": 0.26,
+    "grind_mark": 0.14,
+    "lug_mark": 0.34,
+    "marking": 0.36,
+    "oil": 0.14,
+    "slag": 1.15,
+    "spatter": 39.85,
+    "undercut": 0.24
+   },
+   "blasted": {
+    "arc_strike": 0.09,
+    "bead": 0.43,
+    "dust": 1.15,
+    "flash_rust": 2.05,
+    "grind_mark": 0.14,
+    "lug_mark": 0.34,
+    "marking": 0.04,
+    "spatter": 3.99,
+    "undercut": 0.24
+   }
+  },
+  "A03-B": {
+   "tiles": 36,
+   "joint_tiles": 14,
+   "zones": {
+    "Z1": 30,
+    "Z2": 36,
+    "Z7": 36,
+    "Z10": 14,
+    "Z9": 10
+   },
+   "block": {
+    "flash_rust": 0.51,
+    "marking": 0.34
+   },
+   "erected": {
+    "arc_strike": 0.06,
+    "backing_residue": 0.28,
+    "bead": 0.38,
+    "burn": 0.96,
+    "flash_rust": 0.25,
+    "grind_mark": 0.09,
+    "lug_mark": 0.26,
+    "marking": 0.28,
+    "oil": 0.13,
+    "slag": 0.55,
+    "spatter": 26.38,
+    "undercut": 0.14
+   },
+   "blasted": {
+    "arc_strike": 0.06,
+    "bead": 0.38,
+    "dust": 0.9,
+    "flash_rust": 2.03,
+    "grind_mark": 0.09,
+    "lug_mark": 0.26,
+    "marking": 0.03,
+    "spatter": 2.64,
+    "undercut": 0.14
+   }
+  },
+  "A03-L": {
+   "tiles": 64,
+   "joint_tiles": 16,
+   "zones": {
+    "Z1": 28,
+    "Z2": 64,
+    "Z7": 64,
+    "Z10": 16
+   },
+   "block": {
+    "flash_rust": 0.3,
+    "marking": 0.2
+   },
+   "erected": {
+    "arc_strike": 0.04,
+    "bead": 0.2,
+    "burn": 0.64,
+    "flash_rust": 0.15,
+    "grind_mark": 0.05,
+    "lug_mark": 0.12,
+    "marking": 0.17,
+    "oil": 0.12,
+    "slag": 0.54,
+    "spatter": 22.89,
+    "undercut": 0.1
+   },
+   "blasted": {
+    "arc_strike": 0.04,
+    "bead": 0.2,
+    "dust": 0.54,
+    "flash_rust": 1.21,
+    "grind_mark": 0.05,
+    "lug_mark": 0.12,
+    "marking": 0.02,
+    "spatter": 2.29,
+    "undercut": 0.1
+   }
+  },
+  "A03-U": {
+   "tiles": 40,
+   "joint_tiles": 16,
+   "zones": {
+    "Z2": 40,
+    "Z8": 10,
+    "Z1": 6,
+    "Z10": 16
+   },
+   "block": {
+    "flash_rust": 0.35,
+    "marking": 0.35
+   },
+   "erected": {
+    "arc_strike": 0.07,
+    "bead": 0.35,
+    "burn": 0.88,
+    "flash_rust": 0.17,
+    "grind_mark": 0.12,
+    "lug_mark": 0.26,
+    "marking": 0.29,
+    "oil": 0.13,
+    "slag": 0.93,
+    "spatter": 33.06,
+    "undercut": 0.23
+   },
+   "blasted": {
+    "arc_strike": 0.07,
+    "bead": 0.35,
+    "dust": 0.93,
+    "flash_rust": 1.4,
+    "grind_mark": 0.12,
+    "lug_mark": 0.26,
+    "marking": 0.03,
+    "spatter": 3.31,
+    "undercut": 0.23
+   }
+  },
+  "C01-B": {
+   "tiles": 106,
+   "joint_tiles": 26,
+   "zones": {
+    "Z1": 14,
+    "Z3": 22,
+    "Z7": 106,
+    "Z9": 8,
+    "Z10": 26
+   },
+   "block": {
+    "flash_rust": 0.3,
+    "marking": 0.2
+   },
+   "erected": {
+    "arc_strike": 0.03,
+    "backing_residue": 0.17,
+    "bead": 0.27,
+    "burn": 0.47,
+    "flash_rust": 0.15,
+    "grind_mark": 0.05,
+    "lug_mark": 0.08,
+    "marking": 0.17,
+    "oil": 0.02,
+    "slag": 0.33,
+    "spatter": 13.93,
+    "undercut": 0.08
+   },
+   "blasted": {
+    "arc_strike": 0.03,
+    "bead": 0.27,
+    "dust": 0.54,
+    "flash_rust": 1.21,
+    "grind_mark": 0.05,
+    "lug_mark": 0.08,
+    "marking": 0.02,
+    "spatter": 1.39,
+    "undercut": 0.08
+   }
+  },
+  "C01-L": {
+   "tiles": 84,
+   "joint_tiles": 14,
+   "zones": {
+    "Z1": 40,
+    "Z3": 56,
+    "Z7": 58,
+    "Z10": 14
+   },
+   "block": {
+    "flash_rust": 0.2,
+    "marking": 0.14
+   },
+   "erected": {
+    "arc_strike": 0.03,
+    "bead": 0.28,
+    "burn": 0.51,
+    "flash_rust": 0.1,
+    "grind_mark": 0.04,
+    "lug_mark": 0.08,
+    "marking": 0.12,
+    "oil": 0.01,
+    "slag": 0.39,
+    "spatter": 16.19,
+    "undercut": 0.08
+   },
+   "blasted": {
+    "arc_strike": 0.03,
+    "bead": 0.28,
+    "dust": 0.39,
+    "flash_rust": 0.81,
+    "grind_mark": 0.04,
+    "lug_mark": 0.08,
+    "marking": 0.01,
+    "spatter": 1.62,
+    "undercut": 0.08
+   }
+  },
+  "C01-U": {
+   "tiles": 72,
+   "joint_tiles": 24,
+   "zones": {
+    "Z8": 18,
+    "Z10": 24
+   },
+   "block": {
+    "flash_rust": 0.29,
+    "marking": 0.29
+   },
+   "erected": {
+    "arc_strike": 0.05,
+    "bead": 0.29,
+    "burn": 0.49,
+    "flash_rust": 0.15,
+    "grind_mark": 0.1,
+    "lug_mark": 0.18,
+    "marking": 0.24,
+    "oil": 0.03,
+    "slag": 0.78,
+    "spatter": 24.4,
+    "undercut": 0.21
+   },
+   "blasted": {
+    "arc_strike": 0.05,
+    "bead": 0.29,
+    "dust": 0.78,
+    "flash_rust": 1.17,
+    "grind_mark": 0.1,
+    "lug_mark": 0.18,
+    "marking": 0.02,
+    "spatter": 2.44,
+    "undercut": 0.21
+   }
+  },
+  "C02-B": {
+   "tiles": 140,
+   "joint_tiles": 0,
+   "zones": {
+    "Z3": 18,
+    "Z7": 140,
+    "Z1": 30,
+    "Z9": 14
+   },
+   "block": {},
+   "erected": {
+    "bead": 0.03,
+    "burn": 0.05,
+    "spatter": 0.39
+   },
+   "blasted": {
+    "bead": 0.03,
+    "spatter": 0.04
+   }
+  },
+  "C02-L": {
+   "tiles": 72,
+   "joint_tiles": 18,
+   "zones": {
+    "Z1": 30,
+    "Z3": 14,
+    "Z7": 14,
+    "Z10": 18
+   },
+   "block": {
+    "flash_rust": 0.3,
+    "marking": 0.22
+   },
+   "erected": {
+    "arc_strike": 0.06,
+    "bead": 0.26,
+    "burn": 0.45,
+    "flash_rust": 0.15,
+    "grind_mark": 0.06,
+    "lug_mark": 0.18,
+    "marking": 0.19,
+    "oil": 0.02,
+    "slag": 0.59,
+    "spatter": 24.71,
+    "undercut": 0.14
+   },
+   "blasted": {
+    "arc_strike": 0.06,
+    "bead": 0.26,
+    "dust": 0.59,
+    "flash_rust": 1.19,
+    "grind_mark": 0.06,
+    "lug_mark": 0.18,
+    "marking": 0.02,
+    "spatter": 2.47,
+    "undercut": 0.14
+   }
+  },
+  "C02-U": {
+   "tiles": 72,
+   "joint_tiles": 18,
+   "zones": {
+    "Z8": 18,
+    "Z10": 18
+   },
+   "block": {
+    "flash_rust": 0.22,
+    "marking": 0.22
+   },
+   "erected": {
+    "arc_strike": 0.04,
+    "bead": 0.22,
+    "burn": 0.37,
+    "flash_rust": 0.11,
+    "grind_mark": 0.08,
+    "lug_mark": 0.15,
+    "marking": 0.19,
+    "oil": 0.02,
+    "slag": 0.59,
+    "spatter": 18.56,
+    "undercut": 0.18
+   },
+   "blasted": {
+    "arc_strike": 0.04,
+    "bead": 0.22,
+    "dust": 0.59,
+    "flash_rust": 0.89,
+    "grind_mark": 0.08,
+    "lug_mark": 0.15,
+    "marking": 0.02,
+    "spatter": 1.86,
+    "undercut": 0.18
+   }
+  },
+  "C03-B": {
+   "tiles": 160,
+   "joint_tiles": 32,
+   "zones": {
+    "Z1": 40,
+    "Z3": 20,
+    "Z7": 160,
+    "Z10": 32,
+    "Z9": 20
+   },
+   "block": {
+    "flash_rust": 0.19,
+    "marking": 0.13
+   },
+   "erected": {
+    "arc_strike": 0.01,
+    "backing_residue": 0.25,
+    "bead": 0.19,
+    "burn": 0.34,
+    "flash_rust": 0.09,
+    "grind_mark": 0.03,
+    "lug_mark": 0.06,
+    "marking": 0.11,
+    "oil": 0.01,
+    "slag": 0.02,
+    "spatter": 1.21,
+    "undercut": 0.01
+   },
+   "blasted": {
+    "arc_strike": 0.01,
+    "bead": 0.19,
+    "dust": 0.34,
+    "flash_rust": 0.76,
+    "grind_mark": 0.03,
+    "lug_mark": 0.06,
+    "marking": 0.01,
+    "spatter": 0.12,
+    "undercut": 0.01
+   }
+  },
+  "C03-L": {
+   "tiles": 80,
+   "joint_tiles": 32,
+   "zones": {
+    "Z10": 32,
+    "Z1": 20,
+    "Z4": 4
+   },
+   "block": {
+    "flash_rust": 0.35,
+    "marking": 0.41
+   },
+   "erected": {
+    "arc_strike": 0.08,
+    "bead": 0.37,
+    "burn": 0.58,
+    "flash_rust": 0.17,
+    "grind_mark": 0.09,
+    "lug_mark": 0.24,
+    "marking": 0.34,
+    "oil": 0.03,
+    "slag": 0.93,
+    "spatter": 34.78,
+    "undercut": 0.19
+   },
+   "blasted": {
+    "arc_strike": 0.08,
+    "bead": 0.37,
+    "dust": 0.93,
+    "flash_rust": 1.39,
+    "grind_mark": 0.09,
+    "lug_mark": 0.24,
+    "marking": 0.03,
+    "spatter": 3.48,
+    "undercut": 0.19
+   }
+  },
+  "C03-U": {
+   "tiles": 80,
+   "joint_tiles": 32,
+   "zones": {
+    "Z8": 20,
+    "Z10": 32,
+    "Z4": 4
+   },
+   "block": {
+    "flash_rust": 0.35,
+    "marking": 0.41
+   },
+   "erected": {
+    "arc_strike": 0.06,
+    "bead": 0.37,
+    "burn": 0.58,
+    "flash_rust": 0.17,
+    "grind_mark": 0.12,
+    "lug_mark": 0.2,
+    "marking": 0.34,
+    "oil": 0.03,
+    "slag": 0.93,
+    "spatter": 29.21,
+    "undercut": 0.23
+   },
+   "blasted": {
+    "arc_strike": 0.06,
+    "bead": 0.37,
+    "dust": 0.93,
+    "flash_rust": 1.39,
+    "grind_mark": 0.12,
+    "lug_mark": 0.2,
+    "marking": 0.03,
+    "spatter": 2.92,
+    "undercut": 0.23
+   }
+  },
+  "C04-B": {
+   "tiles": 138,
+   "joint_tiles": 0,
+   "zones": {
+    "Z1": 32,
+    "Z3": 18,
+    "Z7": 138,
+    "Z9": 12
+   },
+   "block": {},
+   "erected": {
+    "bead": 0.03,
+    "burn": 0.05,
+    "spatter": 0.39
+   },
+   "blasted": {
+    "bead": 0.03,
+    "spatter": 0.04
+   }
+  },
+  "C04-L": {
+   "tiles": 72,
+   "joint_tiles": 18,
+   "zones": {
+    "Z1": 16,
+    "Z10": 18,
+    "Z3": 16,
+    "Z7": 16
+   },
+   "block": {
+    "flash_rust": 0.31,
+    "marking": 0.22
+   },
+   "erected": {
+    "arc_strike": 0.05,
+    "bead": 0.27,
+    "burn": 0.46,
+    "flash_rust": 0.15,
+    "grind_mark": 0.06,
+    "lug_mark": 0.15,
+    "marking": 0.19,
+    "oil": 0.02,
+    "slag": 0.59,
+    "spatter": 24.8,
+    "undercut": 0.14
+   },
+   "blasted": {
+    "arc_strike": 0.05,
+    "bead": 0.27,
+    "dust": 0.59,
+    "flash_rust": 1.24,
+    "grind_mark": 0.06,
+    "lug_mark": 0.15,
+    "marking": 0.02,
+    "spatter": 2.48,
+    "undercut": 0.14
+   }
+  },
+  "C04-U": {
+   "tiles": 72,
+   "joint_tiles": 18,
+   "zones": {
+    "Z8": 18,
+    "Z10": 18
+   },
+   "block": {
+    "flash_rust": 0.22,
+    "marking": 0.22
+   },
+   "erected": {
+    "arc_strike": 0.04,
+    "bead": 0.22,
+    "burn": 0.37,
+    "flash_rust": 0.11,
+    "grind_mark": 0.08,
+    "lug_mark": 0.15,
+    "marking": 0.19,
+    "oil": 0.02,
+    "slag": 0.59,
+    "spatter": 18.56,
+    "undercut": 0.18
+   },
+   "blasted": {
+    "arc_strike": 0.04,
+    "bead": 0.22,
+    "dust": 0.59,
+    "flash_rust": 0.89,
+    "grind_mark": 0.08,
+    "lug_mark": 0.15,
+    "marking": 0.02,
+    "spatter": 1.86,
+    "undercut": 0.18
+   }
+  },
+  "C05-B": {
+   "tiles": 122,
+   "joint_tiles": 38,
+   "zones": {
+    "Z3": 24,
+    "Z7": 122,
+    "Z10": 38,
+    "Z1": 20
+   },
+   "block": {
+    "flash_rust": 0.36,
+    "marking": 0.24
+   },
+   "erected": {
+    "arc_strike": 0.03,
+    "backing_residue": 0.25,
+    "bead": 0.32,
+    "burn": 0.56,
+    "flash_rust": 0.18,
+    "grind_mark": 0.06,
+    "lug_mark": 0.12,
+    "marking": 0.2,
+    "oil": 0.02,
+    "slag": 0.33,
+    "spatter": 14.08,
+    "undercut": 0.08
+   },
+   "blasted": {
+    "arc_strike": 0.03,
+    "bead": 0.32,
+    "dust": 0.64,
+    "flash_rust": 1.44,
+    "grind_mark": 0.06,
+    "lug_mark": 0.12,
+    "marking": 0.02,
+    "spatter": 1.41,
+    "undercut": 0.08
+   }
+  },
+  "C05-L": {
+   "tiles": 82,
+   "joint_tiles": 22,
+   "zones": {
+    "Z10": 22,
+    "Z3": 64,
+    "Z7": 64,
+    "Z1": 4
+   },
+   "block": {
+    "flash_rust": 0.36,
+    "marking": 0.25
+   },
+   "erected": {
+    "arc_strike": 0.05,
+    "bead": 0.41,
+    "burn": 0.73,
+    "flash_rust": 0.18,
+    "grind_mark": 0.07,
+    "lug_mark": 0.12,
+    "marking": 0.21,
+    "oil": 0.03,
+    "slag": 0.68,
+    "spatter": 25.62,
+    "undercut": 0.14
+   },
+   "blasted": {
+    "arc_strike": 0.05,
+    "bead": 0.41,
+    "dust": 0.68,
+    "flash_rust": 1.46,
+    "grind_mark": 0.07,
+    "lug_mark": 0.12,
+    "marking": 0.02,
+    "spatter": 2.56,
+    "undercut": 0.14
+   }
+  },
+  "C05-U": {
+   "tiles": 82,
+   "joint_tiles": 34,
+   "zones": {
+    "Z8": 22,
+    "Z10": 34,
+    "Z1": 4,
+    "Z3": 8,
+    "Z7": 8
+   },
+   "block": {
+    "flash_rust": 0.4,
+    "marking": 0.36
+   },
+   "erected": {
+    "arc_strike": 0.06,
+    "bead": 0.38,
+    "burn": 0.63,
+    "flash_rust": 0.2,
+    "grind_mark": 0.12,
+    "lug_mark": 0.22,
+    "marking": 0.3,
+    "oil": 0.04,
+    "slag": 0.95,
+    "spatter": 29.93,
+    "undercut": 0.23
+   },
+   "blasted": {
+    "arc_strike": 0.06,
+    "bead": 0.38,
+    "dust": 0.95,
+    "flash_rust": 1.61,
+    "grind_mark": 0.12,
+    "lug_mark": 0.22,
+    "marking": 0.03,
+    "spatter": 2.99,
+    "undercut": 0.23
+   }
+  },
+  "C06-B": {
+   "tiles": 62,
+   "joint_tiles": 16,
+   "zones": {
+    "Z1": 62,
+    "Z3": 32,
+    "Z7": 62,
+    "Z10": 16,
+    "Z9": 2
+   },
+   "block": {
+    "flash_rust": 0.35,
+    "marking": 0.23
+   },
+   "erected": {
+    "arc_strike": 0.06,
+    "bead": 0.33,
+    "burn": 0.59,
+    "flash_rust": 0.17,
+    "grind_mark": 0.06,
+    "lug_mark": 0.18,
+    "marking": 0.19,
+    "oil": 0.02,
+    "slag": 0.61,
+    "spatter": 26.46,
+    "undercut": 0.15
+   },
+   "blasted": {
+    "arc_strike": 0.06,
+    "bead": 0.33,
+    "dust": 0.61,
+    "flash_rust": 1.38,
+    "grind_mark": 0.06,
+    "lug_mark": 0.18,
+    "marking": 0.02,
+    "spatter": 2.65,
+    "undercut": 0.15
+   }
+  },
+  "C06-L": {
+   "tiles": 74,
+   "joint_tiles": 18,
+   "zones": {
+    "Z3": 54,
+    "Z7": 54,
+    "Z10": 18,
+    "Z1": 10
+   },
+   "block": {
+    "flash_rust": 0.33,
+    "marking": 0.22
+   },
+   "erected": {
+    "arc_strike": 0.04,
+    "bead": 0.36,
+    "burn": 0.65,
+    "flash_rust": 0.16,
+    "grind_mark": 0.06,
+    "lug_mark": 0.11,
+    "marking": 0.18,
+    "oil": 0.02,
+    "slag": 0.58,
+    "spatter": 22.06,
+    "undercut": 0.16
+   },
+   "blasted": {
+    "arc_strike": 0.04,
+    "bead": 0.36,
+    "dust": 0.58,
+    "flash_rust": 1.3,
+    "grind_mark": 0.06,
+    "lug_mark": 0.11,
+    "marking": 0.02,
+    "spatter": 2.21,
+    "undercut": 0.16
+   }
+  },
+  "C06-U": {
+   "tiles": 120,
+   "joint_tiles": 10,
+   "zones": {
+    "Z8": 52,
+    "Z1": 14,
+    "Z3": 80,
+    "Z7": 80,
+    "Z10": 10
+   },
+   "block": {
+    "flash_rust": 0.11,
+    "marking": 0.07
+   },
+   "erected": {
+    "arc_strike": 0.01,
+    "bead": 0.21,
+    "burn": 0.39,
+    "flash_rust": 0.06,
+    "grind_mark": 0.06,
+    "lug_mark": 0.15,
+    "marking": 0.06,
+    "oil": 0.01,
+    "slag": 0.2,
+    "spatter": 8.19,
+    "undercut": 0.06
+   },
+   "blasted": {
+    "arc_strike": 0.01,
+    "bead": 0.21,
+    "dust": 0.2,
+    "flash_rust": 0.45,
+    "grind_mark": 0.06,
+    "lug_mark": 0.15,
+    "marking": 0.01,
+    "spatter": 0.82,
+    "undercut": 0.06
+   }
+  },
+  "F01-B": {
+   "tiles": 24,
+   "joint_tiles": 16,
+   "zones": {
+    "Z1": 10,
+    "Z7": 24,
+    "Z10": 16
+   },
+   "block": {
+    "flash_rust": 0.95,
+    "marking": 0.63
+   },
+   "erected": {
+    "arc_strike": 0.09,
+    "backing_residue": 0.53,
+    "bead": 0.72,
+    "burn": 1.23,
+    "flash_rust": 0.48,
+    "grind_mark": 0.17,
+    "lug_mark": 0.33,
+    "marking": 0.53,
+    "oil": 0.06,
+    "slag": 1.03,
+    "spatter": 41.97,
+    "undercut": 0.26
+   },
+   "blasted": {
+    "arc_strike": 0.09,
+    "bead": 0.72,
+    "dust": 1.69,
+    "flash_rust": 3.8,
+    "grind_mark": 0.17,
+    "lug_mark": 0.33,
+    "marking": 0.05,
+    "spatter": 4.2,
+    "undercut": 0.26
+   }
+  },
+  "F01-L": {
+   "tiles": 40,
+   "joint_tiles": 22,
+   "zones": {
+    "Z7": 4,
+    "Z10": 22,
+    "Z1": 34,
+    "Z6": 2
+   },
+   "block": {
+    "flash_rust": 0.54,
+    "marking": 0.47
+   },
+   "erected": {
+    "arc_strike": 0.11,
+    "bead": 0.47,
+    "burn": 0.79,
+    "flash_rust": 0.27,
+    "grind_mark": 0.13,
+    "lug_mark": 0.32,
+    "marking": 0.4,
+    "oil": 0.05,
+    "slag": 1.27,
+    "spatter": 39.56,
+    "undercut": 0.28
+   },
+   "blasted": {
+    "arc_strike": 0.11,
+    "bead": 0.47,
+    "dust": 1.35,
+    "flash_rust": 2.14,
+    "grind_mark": 0.13,
+    "lug_mark": 0.32,
+    "marking": 0.04,
+    "spatter": 3.96,
+    "undercut": 0.28
+   }
+  },
+  "F01-U": {
+   "tiles": 70,
+   "joint_tiles": 28,
+   "zones": {
+    "Z7": 46,
+    "Z8": 40,
+    "Z10": 28,
+    "Z1": 16,
+    "Z6": 24
+   },
+   "block": {
+    "flash_rust": 0.32,
+    "marking": 0.25
+   },
+   "erected": {
+    "arc_strike": 0.05,
+    "bead": 0.25,
+    "burn": 0.42,
+    "flash_rust": 0.16,
+    "grind_mark": 0.12,
+    "lug_mark": 0.31,
+    "marking": 0.21,
+    "oil": 0.03,
+    "slag": 0.67,
+    "spatter": 21.0,
+    "undercut": 0.1
+   },
+   "blasted": {
+    "arc_strike": 0.05,
+    "bead": 0.25,
+    "dust": 0.96,
+    "flash_rust": 1.3,
+    "grind_mark": 0.12,
+    "lug_mark": 0.31,
+    "marking": 0.02,
+    "spatter": 2.1,
+    "undercut": 0.1
+   }
+  },
+  "F02-B": {
+   "tiles": 8,
+   "joint_tiles": 4,
+   "zones": {
+    "Z1": 8,
+    "Z2": 8,
+    "Z5": 8,
+    "Z7": 8,
+    "Z10": 4
+   },
+   "block": {
+    "flash_rust": 0.67,
+    "marking": 1.41
+   },
+   "erected": {
+    "arc_strike": 0.11,
+    "bead": 0.75,
+    "burn": 1.04,
+    "flash_rust": 0.33,
+    "grind_mark": 0.12,
+    "lug_mark": 0.36,
+    "marking": 1.17,
+    "oil": 0.14,
+    "slag": 1.19,
+    "spatter": 52.26,
+    "undercut": 0.28
+   },
+   "blasted": {
+    "arc_strike": 0.11,
+    "bead": 0.75,
+    "dust": 1.19,
+    "flash_rust": 2.67,
+    "grind_mark": 0.12,
+    "lug_mark": 0.36,
+    "marking": 0.12,
+    "spatter": 5.23,
+    "undercut": 0.28
+   }
+  },
+  "F02-L": {
+   "tiles": 16,
+   "joint_tiles": 4,
+   "zones": {
+    "Z1": 16,
+    "Z2": 16,
+    "Z5": 16,
+    "Z10": 4,
+    "Z6": 6
+   },
+   "block": {
+    "flash_rust": 0.22,
+    "marking": 1.18
+   },
+   "erected": {
+    "arc_strike": 0.06,
+    "bead": 0.52,
+    "burn": 0.67,
+    "flash_rust": 0.11,
+    "grind_mark": 0.06,
+    "lug_mark": 0.18,
+    "marking": 0.99,
+    "oil": 0.12,
+    "slag": 0.59,
+    "spatter": 25.35,
+    "undercut": 0.16
+   },
+   "blasted": {
+    "arc_strike": 0.06,
+    "bead": 0.52,
+    "dust": 0.59,
+    "flash_rust": 0.89,
+    "grind_mark": 0.06,
+    "lug_mark": 0.18,
+    "marking": 0.1,
+    "spatter": 2.53,
+    "undercut": 0.16
+   }
+  },
+  "F02-U": {
+   "tiles": 48,
+   "joint_tiles": 4,
+   "zones": {
+    "Z1": 48,
+    "Z2": 48,
+    "Z6": 40,
+    "Z8": 32,
+    "Z10": 4,
+    "Z5": 2
+   },
+   "block": {
+    "flash_rust": 0.07,
+    "marking": 0.11
+   },
+   "erected": {
+    "arc_strike": 0.02,
+    "bead": 0.09,
+    "burn": 0.42,
+    "flash_rust": 0.04,
+    "grind_mark": 0.09,
+    "lug_mark": 0.39,
+    "marking": 0.1,
+    "oil": 0.11,
+    "slag": 0.2,
+    "spatter": 10.19,
+    "undercut": 0.06
+   },
+   "blasted": {
+    "arc_strike": 0.02,
+    "bead": 0.09,
+    "dust": 0.2,
+    "flash_rust": 0.3,
+    "grind_mark": 0.09,
+    "lug_mark": 0.39,
+    "marking": 0.01,
+    "spatter": 1.02,
+    "undercut": 0.06
+   }
+  }
+ }
+}

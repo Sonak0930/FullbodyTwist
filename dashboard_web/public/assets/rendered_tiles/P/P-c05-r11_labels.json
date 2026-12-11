@@ -1,0 +1,322 @@
+{
+ "format": "hull-tile-render-v7",
+ "side": "P",
+ "window_m": {
+  "x": [
+   8.85,
+   11.82
+  ],
+  "s": [
+   23.1,
+   25.200000000000003
+  ]
+ },
+ "tile_mm": [
+  2970,
+  2100
+ ],
+ "map_px": [
+  2392,
+  1692
+ ],
+ "weld_m": 0.62,
+ "jig_grind_arcs": [],
+ "labels": [
+  {
+   "cls": "excess_weld",
+   "box_mm": [
+    2319,
+    1186,
+    2434,
+    1291
+   ],
+   "nominal_mm": 130.3,
+   "src": "bead\\0107_16.png"
+  },
+  {
+   "cls": "slag",
+   "kind": "residual",
+   "box_mm": [
+    2384,
+    1234,
+    2447,
+    1278
+   ]
+  },
+  {
+   "cls": "slag",
+   "kind": "residual",
+   "box_mm": [
+    2456,
+    1235,
+    2481,
+    1258
+   ]
+  },
+  {
+   "cls": "slag",
+   "kind": "residual",
+   "box_mm": [
+    2461,
+    1237,
+    2528,
+    1284
+   ]
+  },
+  {
+   "cls": "slag",
+   "kind": "residual",
+   "box_mm": [
+    2532,
+    1239,
+    2646,
+    1288
+   ]
+  },
+  {
+   "cls": "slag",
+   "kind": "residual",
+   "box_mm": [
+    2650,
+    1244,
+    2692,
+    1290
+   ]
+  },
+  {
+   "cls": "slag",
+   "kind": "residual",
+   "box_mm": [
+    2683,
+    1244,
+    2924,
+    1301
+   ]
+  },
+  {
+   "cls": "slag",
+   "kind": "residual",
+   "box_mm": [
+    2343,
+    1257,
+    2376,
+    1274
+   ]
+  },
+  {
+   "cls": "slag",
+   "kind": "residual",
+   "box_mm": [
+    2919,
+    1259,
+    2970,
+    1306
+   ]
+  },
+  {
+   "cls": "slag",
+   "box_mm": [
+    2677,
+    1285,
+    2704,
+    1300
+   ],
+   "nominal_mm": 46.1,
+   "src": "slag\\0095_05.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2571,
+    1309,
+    2579,
+    1317
+   ],
+   "nominal_mm": 20.9,
+   "src": "spatter\\0108_30.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2748,
+    1361,
+    2761,
+    1383
+   ],
+   "nominal_mm": 28.1,
+   "src": "spatter\\0030_26.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2430,
+    1325,
+    2445,
+    1347
+   ],
+   "nominal_mm": 32.4,
+   "src": "spatter\\0094_24.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2617,
+    1325,
+    2625,
+    1332
+   ],
+   "nominal_mm": 29.5,
+   "src": "spatter\\0009_27.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2930,
+    1389,
+    2944,
+    1414
+   ],
+   "nominal_mm": 28.1,
+   "src": "spatter\\0053_46.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2781,
+    1302,
+    2792,
+    1321
+   ],
+   "nominal_mm": 30.2,
+   "src": "spatter\\0096_28.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2404,
+    1316,
+    2414,
+    1327
+   ],
+   "nominal_mm": 34.6,
+   "src": "spatter\\0081_29.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2668,
+    1393,
+    2684,
+    1408
+   ],
+   "nominal_mm": 31.0,
+   "src": "spatter\\0003_10.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2674,
+    1362,
+    2688,
+    1382
+   ],
+   "nominal_mm": 35.3,
+   "src": "spatter\\0114_31.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2940,
+    1360,
+    2950,
+    1373
+   ],
+   "nominal_mm": 35.3,
+   "src": "spatter\\0052_43.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2910,
+    1357,
+    2919,
+    1367
+   ],
+   "nominal_mm": 29.5,
+   "src": "spatter\\0079_74.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2783,
+    1357,
+    2794,
+    1367
+   ],
+   "nominal_mm": 34.6,
+   "src": "spatter\\0015_29.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2897,
+    1360,
+    2903,
+    1367
+   ],
+   "nominal_mm": 33.1,
+   "src": "spatter\\0075_06.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2396,
+    1332,
+    2404,
+    1343
+   ],
+   "nominal_mm": 30.2,
+   "src": "spatter\\0060_23.png"
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    2884,
+    402,
+    2969,
+    663
+   ],
+   "n": 10
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    2302,
+    1281,
+    2699,
+    1382
+   ],
+   "n": 10
+  },
+  {
+   "cls": "oil",
+   "source": "drip",
+   "box_mm": [
+    1117,
+    435,
+    1174,
+    657
+   ]
+  },
+  {
+   "cls": "oil",
+   "source": "drip",
+   "box_mm": [
+    1829,
+    979,
+    1867,
+    1511
+   ]
+  }
+ ]
+}
