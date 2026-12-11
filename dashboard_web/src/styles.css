@@ -1906,7 +1906,7 @@ select {
 }
 
 /* 현재 선박 작업 위치: 홀로그램 선체 미니맵 */
-.holo-ship { position: relative; height: 150px; margin-top: 6px; border-radius: 6px; overflow: hidden;
+.holo-ship { position: relative; height: 118px; margin-top: 6px; border-radius: 6px; overflow: hidden;
   background: radial-gradient(ellipse at 50% 60%, rgba(34, 211, 238, 0.12), rgba(4, 16, 24, 0.0) 70%), #041019;
   border: 1px solid rgba(34, 211, 238, 0.25); }
 .holo-ship-canvas { position: absolute; inset: 0; }

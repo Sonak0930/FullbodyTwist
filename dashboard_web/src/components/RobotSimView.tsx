@@ -1173,10 +1173,7 @@ export function RobotSimView({
                     <span>현재 선박 작업 위치</span>
                     <code>{activeShipTile?.id ?? "P-c25-r03"}</code>
                   </div>
-                  <HoloShipMap
-                    tileId={activeShipTile?.id ?? "P-c25-r03"}
-                    label={`${activeShipTile?.side === "S" ? "우현" : "좌현"} · ${activeShipTile?.block ?? "C02-U"} · Z ${activeShipTile ? activeShipTile.z.toFixed(1) : "11.7"} m`}
-                  />
+                  <HoloShipMap tileId={activeShipTile?.id ?? "P-c25-r03"} />
                 </section>
 
                 {/* FSM State Strip */}
