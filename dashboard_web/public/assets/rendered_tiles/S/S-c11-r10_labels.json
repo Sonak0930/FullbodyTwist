@@ -1,0 +1,140 @@
+{
+ "format": "hull-tile-render-v7",
+ "side": "S",
+ "window_m": {
+  "x": [
+   26.67,
+   29.64
+  ],
+  "s": [
+   21.0,
+   23.1
+  ]
+ },
+ "tile_mm": [
+  2970,
+  2100
+ ],
+ "map_px": [
+  2392,
+  1692
+ ],
+ "weld_m": 0.12,
+ "jig_grind_arcs": [
+  {
+   "x": 2763,
+   "y": 2136,
+   "disc_mm": 180,
+   "ax_mm": 75,
+   "ay_mm": 87,
+   "protrusion_mm": 21
+  }
+ ],
+ "labels": [
+  {
+   "cls": "excess_weld",
+   "box_mm": [
+    0,
+    1720,
+    60,
+    1772
+   ],
+   "nominal_mm": 114.5,
+   "src": "bead\\0071_10.png"
+  },
+  {
+   "cls": "slag",
+   "kind": "residual",
+   "box_mm": [
+    86,
+    1705,
+    125,
+    1749
+   ]
+  },
+  {
+   "cls": "slag",
+   "kind": "residual",
+   "box_mm": [
+    0,
+    1707,
+    50,
+    1754
+   ]
+  },
+  {
+   "cls": "slag",
+   "kind": "residual",
+   "box_mm": [
+    50,
+    1708,
+    88,
+    1742
+   ]
+  },
+  {
+   "cls": "slag",
+   "kind": "residual",
+   "box_mm": [
+    42,
+    1738,
+    65,
+    1754
+   ]
+  },
+  {
+   "cls": "slag",
+   "box_mm": [
+    15,
+    1696,
+    55,
+    1725
+   ],
+   "nominal_mm": 46.1,
+   "src": "slag\\0038_11.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    46,
+    1778,
+    57,
+    1795
+   ],
+   "nominal_mm": 23.8,
+   "src": "spatter\\0044_35.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    0,
+    1824,
+    9,
+    1834
+   ],
+   "nominal_mm": 28.8,
+   "src": "spatter\\0076_39.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    108,
+    1771,
+    119,
+    1782
+   ],
+   "nominal_mm": 32.4,
+   "src": "spatter\\0012_13.png"
+  },
+  {
+   "cls": "oil",
+   "source": "drip",
+   "box_mm": [
+    0,
+    280,
+    3,
+    552
+   ]
+  }
+ ]
+}

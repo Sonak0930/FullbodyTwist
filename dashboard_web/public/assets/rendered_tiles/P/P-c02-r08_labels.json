@@ -1,0 +1,138 @@
+{
+ "format": "hull-tile-render-v7",
+ "side": "P",
+ "window_m": {
+  "x": [
+   -0.06,
+   2.91
+  ],
+  "s": [
+   16.8,
+   18.900000000000002
+  ]
+ },
+ "tile_mm": [
+  2970,
+  2100
+ ],
+ "map_px": [
+  2392,
+  1692
+ ],
+ "weld_m": 2.97,
+ "jig_grind_arcs": [
+  {
+   "x": 230,
+   "y": -26,
+   "disc_mm": 125,
+   "ax_mm": 62,
+   "ay_mm": 54,
+   "protrusion_mm": 25
+  }
+ ],
+ "labels": [
+  {
+   "cls": "slag",
+   "kind": "residual",
+   "box_mm": [
+    67,
+    0,
+    169,
+    111
+   ]
+  },
+  {
+   "cls": "slag",
+   "kind": "residual",
+   "box_mm": [
+    40,
+    107,
+    81,
+    158
+   ]
+  },
+  {
+   "cls": "slag",
+   "kind": "residual",
+   "box_mm": [
+    16,
+    145,
+    48,
+    173
+   ]
+  },
+  {
+   "cls": "slag",
+   "kind": "residual",
+   "box_mm": [
+    0,
+    202,
+    12,
+    228
+   ]
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    68,
+    212,
+    79,
+    223
+   ],
+   "nominal_mm": 28.1,
+   "src": "spatter\\0020_35.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    77,
+    169,
+    94,
+    186
+   ],
+   "nominal_mm": 33.1,
+   "src": "spatter\\0065_30.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    0,
+    232,
+    7,
+    250
+   ],
+   "nominal_mm": 36.0,
+   "src": "spatter\\0083_31.png"
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    7,
+    272,
+    51,
+    303
+   ],
+   "n": 13
+  },
+  {
+   "cls": "oil",
+   "source": "drip",
+   "box_mm": [
+    2837,
+    887,
+    2896,
+    1275
+   ]
+  },
+  {
+   "cls": "oil",
+   "source": "drip",
+   "box_mm": [
+    1062,
+    492,
+    1094,
+    1043
+   ]
+  }
+ ]
+}
