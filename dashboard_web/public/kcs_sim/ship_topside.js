@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
-const VERSION = 'topside-v1';
+const VERSION = 'topside-v2';
 const HIDE_LAYER = 31;
 
 // ───────────────────────── 선체 기준 함수 (ship 로컬 좌표, x 선수 +, y 위, 갑판 y=19) ─────────────────────────
@@ -30,16 +30,16 @@ const GLSL_NOISE = `float tsH(vec3 p){p=fract(p*0.3183099+.1);p*=17.0;return fra
 float tsN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(tsH(i),tsH(i+vec3(1,0,0)),f.x),mix(tsH(i+vec3(0,1,0)),tsH(i+vec3(1,1,0)),f.x),f.y),mix(mix(tsH(i+vec3(0,0,1)),tsH(i+vec3(1,0,1)),f.x),mix(tsH(i+vec3(0,1,1)),tsH(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
 // o: scale(1/m), col(사진색 섞임), rough(거칠기 변화), bump, desat, grime(세로면 얼룩), vary(큰 얼룩), grate(격자 그레이팅)
 function tsMat(color, set, o = {}, extra = {}) {
-  o = Object.assign({scale: 1 / 2.5, col: .25, rough: .45, bump: .0012, desat: 1, grime: 0, vary: .05, grate: 0}, o);
+  o = Object.assign({scale: 1 / 2.5, col: .25, rough: .45, bump: .0012, desat: 1, grime: 0, vary: .05, grate: 0, seam: 0, wear: 0, rust: 0}, o);
   const m = new THREE.MeshStandardMaterial(Object.assign({color, roughness: .55, metalness: .08}, extra));
   if (!set) return m;
   m.onBeforeCompile = sh => {
     const U = sh.uniforms; U.tC = {value: set.c}; U.tH = {value: set.h}; U.tR = {value: set.r}; U.tS = {value: o.scale};
-    U.tA = {value: new THREE.Vector4(o.col, o.rough, o.bump, o.desat)}; U.tB = {value: new THREE.Vector4(o.grime, o.vary, o.grate, 0)};
+    U.tA = {value: new THREE.Vector4(o.col, o.rough, o.bump, o.desat)}; U.tB = {value: new THREE.Vector4(o.grime, o.vary, o.grate, 0)}; U.tD = {value: new THREE.Vector4(o.seam, o.wear, o.rust, 0)};
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 tPW;varying vec3 tPN;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\ntPW=(modelMatrix*vec4(transformed,1.0)).xyz;tPN=normalize(mat3(modelMatrix)*objectNormal);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 tPW;varying vec3 tPN;uniform sampler2D tC;uniform sampler2D tH;uniform sampler2D tR;uniform float tS;uniform vec4 tA;uniform vec4 tB;float tHt=0.;
+varying vec3 tPW;varying vec3 tPN;uniform sampler2D tC;uniform sampler2D tH;uniform sampler2D tR;uniform float tS;uniform vec4 tA;uniform vec4 tB;uniform vec4 tD;float tHt=0.;float tSeam=0.;
 ${GLSL_NOISE}
 vec3 tTri(sampler2D t,vec3 p,vec3 w){return texture2D(t,p.zy*tS).rgb*w.x+texture2D(t,p.xz*tS).rgb*w.y+texture2D(t,p.xy*tS).rgb*w.z;}
 vec3 tW(){vec3 w=pow(abs(normalize(tPN)),vec3(4.0));return w/(w.x+w.y+w.z);}`)
@@ -47,10 +47,21 @@ vec3 tW(){vec3 w=pow(abs(normalize(tPN)),vec3(4.0));return w/(w.x+w.y+w.z);}`)
  {vec3 w=tW();vec3 c=tTri(tC,tPW,w);float l=dot(c,vec3(.299,.587,.114));vec3 cd=mix(c,vec3(l),tA.w);
   diffuseColor.rgb*=mix(vec3(1.),cd/max(.08,l)*(.8+.4*l),tA.x);
   float v=tsN(tPW*.09)*.6+tsN(tPW*.31)*.4;diffuseColor.rgb*=1.-tB.y+2.*tB.y*v;
-  if(tB.x>0.){float vert=1.-abs(normalize(tPN).y);float st=tsN(vec3(tPW.x*1.7+tPW.z*1.7,tPW.y*.12,tPW.z*.9));float rs=smoothstep(.55,.95,st)*vert;
-   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.80,.74,.66),rs*tB.x);}
+  vec3 nn=normalize(tPN);float vert=1.-abs(nn.y);
+  float hu=abs(nn.x)>abs(nn.z)?tPW.z:tPW.x;               // 세로면의 가로 좌표
+  if(tB.x>0.){float st=tsN(vec3(hu*2.2,tPW.y*.07,hu*.3))*.7+tsN(vec3(hu*6.,tPW.y*.25,1.))*.3;float rs=smoothstep(.5,.85,st)*vert;
+   float fall=smoothstep(.0,1.,fract(tPW.y/2.8));        // 층 이음 아래로 흘러내린 자국
+   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,.64,.55),rs*tB.x*(.55+.45*fall));}
+  if(tD.x>0.){float S=tD.x;vec2 uv2=vert>.5?vec2(hu,tPW.y):vec2(tPW.x,tPW.z);
+   vec2 q=abs(fract(uv2/vec2(S,S*(vert>.5?.62:3.6))+.5)-.5)*vec2(S,S*(vert>.5?.62:3.6));
+   float d=min(q.x,q.y);tSeam=1.-smoothstep(.012,.04,d);diffuseColor.rgb*=1.-tSeam*.32;}
+  if(tD.y>0.&&nn.y>.6){float wn=tsN(tPW*.45)*.6+tsN(tPW*1.9)*.4;float wr=smoothstep(.52,.78,wn);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(.82,.8,.74),wr*tD.y);
+   float sc=smoothstep(.7,.95,tsN(vec3(tPW.x*.25,0.,tPW.z*3.)));diffuseColor.rgb*=1.-sc*tD.y*.25;}
+  if(tD.z>0.){float rn=tsN(tPW*1.3)*.5+tsN(tPW*4.1)*.5;float rr2=smoothstep(.68,.86,rn)*(vert>.5?1.:.6);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.24,.12),rr2*tD.z);}
   if(tB.z>0.){float gx=step(.72,fract(tPW.x*14.)),gz=step(.86,fract(tPW.z*3.3));diffuseColor.rgb*=1.-tB.z*max(gx*.55,gz*.35);}
-  tHt=tTri(tH,tPW,w).r;}`)
+  tHt=tTri(tH,tPW,w).r+tSeam*.6;}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
  {float rr=tTri(tR,tPW,tW()).r;roughnessFactor=clamp(roughnessFactor*mix(1.,.55+rr*.9,tA.y),.04,1.);}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -63,35 +74,35 @@ function makeMats() {
   SETS = {paint: pbrSet('painted_steel'), blast: pbrSet('blasted_steel'), primer: pbrSet('primer'), rust: pbrSet('rust')};
   const P = SETS.paint;
   return {
-    house: tsMat(0xeeefeb, P, {scale: 1 / 2.2, col: .2, rough: .5, bump: .0011, grime: .55, vary: .035}, {roughness: .5}),
-    houseDeck: tsMat(0x9ea6a3, P, {scale: 1 / 2.0, col: .35, rough: .5, bump: .0014, vary: .06}, {roughness: .8}),
-    trim: tsMat(0xd9dbd8, P, {scale: 1 / 2, col: .2}, {roughness: .55}),
+    house: tsMat(0xe1e2dd, P, {scale: 1 / 2.2, col: .55, rough: .7, bump: .0028, grime: 1.0, vary: .06, seam: 2.4, rust: .25}, {roughness: .5}),
+    houseDeck: tsMat(0x9ea6a3, P, {scale: 1 / 2.0, col: .6, rough: .6, bump: .003, vary: .08, wear: .6, seam: 2.4}, {roughness: .8}),
+    trim: tsMat(0xd9dbd8, P, {scale: 1 / 2, col: .5, grime: .8, rust: .25}, {roughness: .55}),
     frame: tsMat(0x3c454c, P, {col: .15}, {roughness: .45, metalness: .3}),
     glass: new THREE.MeshStandardMaterial({color: 0x3d5b70, roughness: .12, metalness: .55, envMapIntensity: 1.6, emissive: 0x0a141c}),
-    funnel: tsMat(0xebe8e0, P, {scale: 1 / 2.2, col: .2, grime: .8, vary: .04}, {roughness: .5}),
+    funnel: tsMat(0xe0ddd5, P, {scale: 1 / 2.2, col: .5, rough: .7, bump: .0026, grime: 1.2, vary: .06, seam: 2.0, rust: .2}, {roughness: .5}),
     soot: tsMat(0x1c1e20, SETS.blast, {scale: 1 / 1.5, col: .3, bump: .0015}, {roughness: .7, metalness: .2}),
     mast: tsMat(0xf1f1ec, P, {scale: 1 / 1.5, col: .2}, {roughness: .5}),
     dark: tsMat(0x2b3034, P, {scale: 1 / 1.5, col: .2}, {roughness: .5, metalness: .3}),
     radar: new THREE.MeshStandardMaterial({color: 0xe9ecee, roughness: .35, metalness: .05}),
-    boat: tsMat(0xf0651a, P, {scale: 1 / 1.2, col: .15, vary: .03}, {roughness: .35}),
+    boat: tsMat(0xf0651a, P, {scale: 1 / 1.2, col: .3, vary: .05, grime: .4}, {roughness: .35}),
     boatW: new THREE.MeshStandardMaterial({color: 0xf3f2ee, roughness: .4}),
-    davit: tsMat(0xe4e4dd, P, {scale: 1 / 1.5, col: .2, grime: .4}, {roughness: .5}),
+    davit: tsMat(0xe4e4dd, P, {scale: 1 / 1.5, col: .45, grime: .9, rust: .3}, {roughness: .5}),
     wire: new THREE.MeshStandardMaterial({color: 0x3b3b3b, roughness: .5, metalness: .7}),
-    deck: tsMat(0x2c6345, P, {scale: 1 / 3, col: .45, rough: .5, bump: .0018, desat: .35, vary: .07}, {roughness: .78}),
-    walk: tsMat(0x4a8b5e, P, {scale: 1 / 3, col: .4, rough: .5, bump: .0018, desat: .35, vary: .05}, {roughness: .85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}),
-    line: tsMat(0xe2b52a, P, {scale: 1 / 3, col: .3, desat: .4}, {roughness: .7, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4}),
-    trunkW: tsMat(0xefefea, P, {scale: 1 / 2.5, col: .22, rough: .45, bump: .0012, grime: .5, vary: .04}, {roughness: .5}),
-    pipe: tsMat(0xdadddd, P, {scale: 1 / 1.2, col: .15, grime: .25, vary: .03}, {roughness: .45, metalness: .1}),
+    deck: tsMat(0x2c6345, P, {scale: 1 / 3, col: .7, rough: .7, bump: .0035, desat: .35, vary: .1, wear: .7, seam: 2.4, rust: .3}, {roughness: .78}),
+    walk: tsMat(0x4a8b5e, P, {scale: 1 / 3, col: .65, rough: .7, bump: .0035, desat: .35, vary: .08, wear: .8}, {roughness: .85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}),
+    line: tsMat(0xe2b52a, P, {scale: 1 / 3, col: .5, desat: .4, wear: .6}, {roughness: .7, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4}),
+    trunkW: tsMat(0xe3e3de, P, {scale: 1 / 2.5, col: .55, rough: .7, bump: .003, grime: .9, vary: .06, seam: 2.6, rust: .25}, {roughness: .5}),
+    pipe: tsMat(0xdadddd, P, {scale: 1 / 1.2, col: .4, rough: .6, bump: .002, grime: .6, vary: .05, rust: .2}, {roughness: .45, metalness: .1}),
     pipeV: tsMat(0xc9b98a, P, {scale: 1 / 1.2, col: .15}, {roughness: .45}),
-    valve: tsMat(0xb81f1d, P, {scale: 1 / 1.0, col: .2}, {roughness: .4, metalness: .1}),
-    rack: tsMat(0xe8e8e2, P, {scale: 1 / 1.5, col: .2, grime: .35}, {roughness: .5}),
+    valve: tsMat(0xb81f1d, P, {scale: 1 / 1.0, col: .45, bump: .002, rust: .15}, {roughness: .4, metalness: .1}),
+    rack: tsMat(0xe8e8e2, P, {scale: 1 / 1.5, col: .45, rough: .6, bump: .002, grime: .8, rust: .35}, {roughness: .5}),
     grate: tsMat(0x7f898c, SETS.blast, {scale: 1 / 1.2, col: .3, grate: .9, vary: .03}, {roughness: .6, metalness: .35}),
     rail: tsMat(0xefeee6, P, {scale: 1 / 1.2, col: .15}, {roughness: .45}),
-    mach: tsMat(0x4d6e5e, P, {scale: 1 / 1.2, col: .25, grime: .3}, {roughness: .45}),
+    mach: tsMat(0x4d6e5e, P, {scale: 1 / 1.2, col: .5, rough: .6, bump: .002, grime: .7, rust: .3}, {roughness: .45}),
     drum: tsMat(0x34393c, SETS.blast, {scale: 1 / 1.0, col: .35}, {roughness: .55, metalness: .4}),
     rope: new THREE.MeshStandardMaterial({color: 0xc9b07a, roughness: .9}),
-    bitt: tsMat(0x2d3032, SETS.blast, {scale: 1 / 1.0, col: .3}, {roughness: .6, metalness: .3}),
-    crane: tsMat(0xe8e6de, P, {scale: 1 / 1.5, col: .2, grime: .4}, {roughness: .5}),
+    bitt: tsMat(0x2d3032, SETS.blast, {scale: 1 / 1.0, col: .6, bump: .003, rust: .5}, {roughness: .6, metalness: .3}),
+    crane: tsMat(0xe8e6de, P, {scale: 1 / 1.5, col: .45, grime: .9, rust: .25}, {roughness: .5}),
     craneY: tsMat(0xe4b419, P, {scale: 1 / 1.2, col: .2}, {roughness: .45}),
     louver: tsMat(0x5a6266, P, {scale: 1 / 1.0, col: .2, grate: .6}, {roughness: .5, metalness: .3}),
   };
