@@ -28,11 +28,7 @@ import {
   type WorkQuadrant,
 } from "../utils/tabletSync";
 import type { PipelineStatus, RawTileDefect } from "../three/DefectPipeline";
-import {
-  CAMERA_SPECS,
-  INSPECTOR_SPECS,
-  SHORT_TOOL_NAMES,
-} from "../three/toolCatalog";
+import { SHORT_TOOL_NAMES, TOOL_RACK_SLOTS } from "../three/toolCatalog";
 import {
   END_EFFECTOR_CATALOG,
   HOME_JOINTS,
@@ -51,6 +47,8 @@ interface RobotSimViewProps {
   wsUrl: string;
   activeFsm: string;
   emergencyStop: boolean;
+  /** 비상정지 버튼: 시뮬레이터 오른쪽 아래에 놓는다 */
+  estopSlot?: React.ReactNode;
 }
 
 const FSM_COLORS: Record<string, string> = {
@@ -70,6 +68,7 @@ export function RobotSimView({
   wsUrl,
   activeFsm,
   emergencyStop,
+  estopSlot,
 }: RobotSimViewProps) {
   const emergencyStopRef = useRef(emergencyStop);
   emergencyStopRef.current = emergencyStop;
@@ -992,10 +991,83 @@ export function RobotSimView({
                 {sample.tipMm[2].toFixed(1)} mm (IK {sample.ikErrMm.toFixed(1)})
               </code>
             </div>
+            {(() => {
+              const tool = END_EFFECTOR_CATALOG.find((t) => t.id === activeToolId);
+              const slot = TOOL_RACK_SLOTS.find((t) => t.toolId === activeToolId);
+              const rev = activeToolId === "08_multi_inspector" ? sample.revolver : undefined;
+              return (
+                <div className="mc-active-tool" title={tool ? `${tool.name_ko} — ${tool.process}` : undefined}>
+                  <span className="mc-active-tool-k">사용 중 공구</span>
+                  <strong>
+                    {slot ? `T${slot.slotNo} ` : ""}
+                    {tool ? (SHORT_TOOL_NAMES[tool.id] ?? tool.name_ko) : "펜"}
+                  </strong>
+                  {rev ? (
+                    <span className="mc-active-tool-sub">
+                      리볼버 칸 {rev.activeSlot}
+                      {rev.rotating ? ` → ${rev.targetSlot} 회전 중` : ""}
+                    </span>
+                  ) : tool ? (
+                    <span className="mc-active-tool-sub">{tool.tier}</span>
+                  ) : null}
+                  {sample.atcState ? <span className="mc-active-tool-sub warn">{sample.atcState}</span> : null}
+                </div>
+              );
+            })()}
+            {estopSlot}
             <div className="mc-quiet-caption">
               <span>{cadStatus}</span>
               <span>·</span>
               <span>{clickNote}</span>
+            </div>
+          </div>
+
+          {/* SO-101 6축 관절: 믹서 페이더처럼 세로 슬라이더 6개를 한 줄로 */}
+          <div className="mc-joint-strip" title="SO-101 6축 관절 (슬라이더를 움직이면 수동 조작)">
+            <div className="mc-joint-strip-head">
+              <span className="mc-dock-label">관절</span>
+              <button
+                type="button"
+                className={`mc-btn ${manualMode ? "active" : ""}`}
+                disabled={emergencyStop}
+                onClick={() => setManualMode((m) => !m)}
+              >
+                {manualMode ? "수동 ON" : "수동"}
+              </button>
+              <button
+                type="button"
+                className="mc-btn"
+                disabled={emergencyStop}
+                onClick={() => {
+                  setManualMode(false);
+                  setAutoplay(false);
+                  sceneRef.current?.resetHome();
+                }}
+              >
+                <RotateCcw size={11} /> 홈
+              </button>
+            </div>
+            <div className="mc-faders">
+              {JOINT_META.map((meta, idx) => {
+                const rad = sample.jointsRad[idx] ?? 0;
+                const deg = sample.jointsDeg[idx] ?? 0;
+                return (
+                  <label key={meta.key} className="mc-fader" title={meta.label}>
+                    <code>{deg > 0 ? `+${deg}` : deg}°</code>
+                    <input
+                      type="range"
+                      min={meta.min}
+                      max={meta.max}
+                      step={0.01}
+                      value={rad}
+                      disabled={emergencyStop}
+                      aria-label={meta.label}
+                      onChange={(e) => handleJointSlider(idx, Number(e.target.value))}
+                    />
+                    <span>J{idx + 1}</span>
+                  </label>
+                );
+              })}
             </div>
           </div>
 
@@ -1103,11 +1175,11 @@ export function RobotSimView({
                   <div className="mc-loc-main">
                     <strong>
                       {activeShipTile?.side === "S" ? "우현 (Starboard)" : "좌현 (Port)"} · 블록{" "}
-                      {activeShipTile?.block ?? "A03-U"}
+                      {activeShipTile?.block ?? "C02-U"}
                     </strong>
                     <span>
                       AP {activeShipTile ? `${activeShipTile.x[0].toFixed(1)}–${activeShipTile.x[1].toFixed(1)} m` : "68.3–71.2 m"} · Z{" "}
-                      {activeShipTile ? `${activeShipTile.z.toFixed(1)} m` : "13.7 m"}
+                      {activeShipTile ? `${activeShipTile.z.toFixed(1)} m` : "11.7 m"}
                     </span>
                   </div>
                   {activeShipTile?.railX != null && (
@@ -1165,112 +1237,6 @@ export function RobotSimView({
                   </div>
                 </section>
 
-                {/* Non-Contact Camera Array (4) + Multi-Purpose Inspector (5) */}
-                <section className="mc-section">
-                  <div className="mc-section-head">
-                    <span>비접촉 카메라(4) · 만능 검사기(5)</span>
-                    <button
-                      type="button"
-                      className={`mc-btn ${activeToolId === "08_multi_inspector" ? "active" : ""}`}
-                      onClick={() => handleToolSelect("08_multi_inspector")}
-                      title="우측 8구 ATC 거치대(T8)의 #8 만능 검사기를 로봇 팔에 장착"
-                    >
-                      #8 검사기 장착
-                    </button>
-                  </div>
-                  <div className="mc-sensor-list">
-                    {CAMERA_SPECS.map((cam) => (
-                      <div key={cam.id} className="mc-sensor-row">
-                        <span className="mc-sensor-id cam">{cam.id}</span>
-                        <div className="mc-sensor-info">
-                          <strong>{cam.name_ko}</strong>
-                          <span className="mc-sensor-meta">
-                            노드 {cam.nodes} · {cam.accuracy}
-                          </span>
-                        </div>
-                        <span className="mc-sensor-mount">{cam.mount}</span>
-                      </div>
-                    ))}
-                    {INSPECTOR_SPECS.map((ins) => {
-                      const isMounted = activeToolId === "08_multi_inspector";
-                      const insLive =
-                        ins.id === "INS-1"
-                          ? "21.4℃ · 54%RH · 이슬점 11.6℃"
-                          : `${ins.nodes} · ${ins.accuracy}`;
-                      return (
-                        <div key={ins.id} className="mc-sensor-row">
-                          <span
-                            className={`mc-sensor-id ins ${
-                              ins.id === "INS-1" || isMounted ? "live" : ""
-                            }`}
-                          >
-                            {ins.id}
-                          </span>
-                          <div className="mc-sensor-info">
-                            <strong>{ins.name_ko}</strong>
-                            <span className="mc-sensor-meta">{insLive}</span>
-                          </div>
-                          <span className="mc-sensor-mount">
-                            {ins.id === "INS-1" ? "거치" : isMounted ? "장착" : "T8 도크"}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </section>
-
-                {/* 6-Axis Joint Control */}
-                <section className="mc-section">
-                  <div className="mc-section-head">
-                    <span>SO-101 6축 관절</span>
-                    <div className="mc-head-actions">
-                      <button
-                        type="button"
-                        className={`mc-btn ${manualMode ? "active" : ""}`}
-                        disabled={emergencyStop}
-                        onClick={() => setManualMode((m) => !m)}
-                      >
-                        {manualMode ? "수동 ON" : "수동"}
-                      </button>
-                      <button
-                        type="button"
-                        className="mc-btn"
-                        disabled={emergencyStop}
-                        onClick={() => {
-                          setManualMode(false);
-                          setAutoplay(false);
-                          sceneRef.current?.resetHome();
-                        }}
-                      >
-                        <RotateCcw size={11} /> 홈
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="joint-list">
-                    {JOINT_META.map((meta, idx) => {
-                      const rad = sample.jointsRad[idx] ?? 0;
-                      const deg = sample.jointsDeg[idx] ?? 0;
-                      return (
-                        <div key={meta.key} className="joint-row">
-                          <div className="joint-label">
-                            <span>{meta.label}</span>
-                            <code>{deg > 0 ? `+${deg}` : deg}°</code>
-                          </div>
-                          <input
-                            type="range"
-                            min={meta.min}
-                            max={meta.max}
-                            step={0.01}
-                            value={rad}
-                            disabled={emergencyStop}
-                            onChange={(e) => handleJointSlider(idx, Number(e.target.value))}
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
-                </section>
               </div>
             )}
           </div>

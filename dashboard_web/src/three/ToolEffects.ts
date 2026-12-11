@@ -18,6 +18,10 @@ interface ParticlePool {
 const MODE_GRAVITY = 0;
 const MODE_MIST = 1;
 const MODE_VORTEX = 2;
+/** 진공 노즐 입구로 빨려 들어가는 바닥 연마재·분진 */
+const MODE_SUCTION = 3;
+/** 블라스팅 뒤 공중에 떠도는 미세 분진(천천히 가라앉음). 진공 노즐이 가까이 오면 빨려 들어감 */
+const MODE_HAZE = 4;
 
 export interface ToolEffectsUpdateParams {
   dt: number;
@@ -119,6 +123,9 @@ function createPool(
 }
 
 export class ToolEffectsManager {
+  /** 진공 노즐 흡입 상태 (입구 위치는 루트 좌표) */
+  private suctionOn = false;
+  private readonly suctionMouth = new THREE.Vector3();
   private readonly root: THREE.Group;
   private readonly plateZ: number;
   private readonly spriteTex: THREE.CanvasTexture;
@@ -151,7 +158,7 @@ export class ToolEffectsManager {
     this.spriteTex = createSoftGlowTexture();
 
     this.glowPool = createPool(160, 0.0055, 0.95, THREE.AdditiveBlending, this.spriteTex);
-    this.mattePool = createPool(240, 0.0058, 0.82, THREE.NormalBlending, this.spriteTex);
+    this.mattePool = createPool(420, 0.0058, 0.82, THREE.NormalBlending, this.spriteTex);
 
     this.sparkLight = new THREE.PointLight(0xff8a24, 0, 0.16);
     this.sparkLight.position.set(0.2, 0, plateZ + 0.02);
@@ -274,15 +281,17 @@ export class ToolEffectsManager {
     }
 
     this.clearPool(this.glowPool);
-    this.clearPool(this.mattePool);
+    // 공중에 뜬 블라스팅 분진은 공구를 바꿔도 남는다 (블라스팅 → 진공 노즐로 바꿔 빨아들이는 장면)
+    this.clearPool(this.mattePool, true);
     this.activeGlowCount = 0;
     this.activeMatteCount = 0;
   }
 
-  private clearPool(pool: ParticlePool): void {
-    pool.age.fill(0);
-    pool.life.fill(0);
+  private clearPool(pool: ParticlePool, keepHaze = false): void {
     for (let i = 0; i < pool.maxCount; i++) {
+      if (keepHaze && pool.life[i] > 0 && pool.mode[i] === MODE_HAZE) continue;
+      pool.age[i] = 0;
+      pool.life[i] = 0;
       pool.pos[i * 3 + 2] = -10;
     }
     (pool.geometry.getAttribute("position") as THREE.BufferAttribute).needsUpdate = true;
@@ -324,6 +333,9 @@ export class ToolEffectsManager {
 
   update(params: ToolEffectsUpdateParams): number {
     const { dt, now, toolId, touching, activeGrp, velLocal, tipRoot, hasDustUnderTip } = params;
+    // 진공 노즐은 닿기 전 가까이 내려올 때부터 빨아들인다 (실제로는 수 cm 위에서부터 흡입)
+    this.suctionOn = toolId === "05_vacuum_air_nozzle" && tipRoot.z - this.plateZ < 0.03;
+    this.suctionMouth.set(tipRoot.x, tipRoot.y, Math.max(tipRoot.z, this.plateZ) + 0.004);
 
     // Smooth press envelope
     const targetPress = touching ? 1 : 0;
@@ -594,29 +606,47 @@ export class ToolEffectsManager {
             0.22 + Math.random() * 0.18,
             MODE_GRAVITY
           );
+          // 튕겨 나온 미세 분진: 공중에 떠서 천천히 퍼지며 가라앉는다 (진공 작업 전까지 남음)
+          if (Math.random() < 0.5) {
+            const ha = Math.random() * Math.PI * 2;
+            const hv = 0.04 + Math.random() * 0.08;
+            const tone = 0.7 + Math.random() * 0.08;
+            this.spawnParticle(
+              this.mattePool,
+              tipRoot.x + (Math.random() - 0.5) * 0.01,
+              tipRoot.y + (Math.random() - 0.5) * 0.01,
+              this.plateZ + 0.002,
+              Math.cos(ha) * hv,
+              Math.sin(ha) * hv,
+              0.05 + Math.random() * 0.06,
+              tone,
+              tone * 0.95,
+              tone * 0.86,
+              12 + Math.random() * 6,
+              MODE_HAZE
+            );
+          }
         } else if (toolId === "05_vacuum_air_nozzle") {
-          if (!hasDustUnderTip || Math.random() > 0.45) continue;
+          // 바닥에 깔린 연마재·분진이 입구 둘레(포집 반경 약 2 cm)에서 들려 올라와 입구로 빨려 들어간다.
+          // 소용돌이가 아니라 입구를 향해 점점 빨라지는 직선에 가까운 흐름이다.
+          if (!hasDustUnderTip || Math.random() > 0.6) continue;
           const ang = Math.random() * Math.PI * 2;
-          const r = 0.006 + Math.random() * 0.016;
-          const px = tipRoot.x + r * Math.cos(ang);
-          const py = tipRoot.y + r * Math.sin(ang);
-          const pz = this.plateZ + 0.0012;
-          const sw = 0.18;
-          const vx = -Math.cos(ang) * 0.08 - Math.sin(ang) * sw;
-          const vy = -Math.sin(ang) * 0.08 + Math.cos(ang) * sw;
+          const r = 0.007 + Math.random() * 0.016;
+          const fine = Math.random() < 0.45;
+          const shade = fine ? 0.62 + Math.random() * 0.1 : 0.42 + Math.random() * 0.12;
           this.spawnParticle(
             this.mattePool,
-            px,
-            py,
-            pz,
-            vx,
-            vy,
-            0.22 + Math.random() * 0.14,
-            0.58 + Math.random() * 0.14,
-            0.51 + Math.random() * 0.12,
-            0.43 + Math.random() * 0.10,
-            0.24 + Math.random() * 0.14,
-            MODE_VORTEX
+            tipRoot.x + r * Math.cos(ang),
+            tipRoot.y + r * Math.sin(ang),
+            this.plateZ + 0.0008,
+            0,
+            0,
+            0.02 + Math.random() * 0.03,
+            shade,
+            shade * 0.93,
+            shade * 0.84,
+            1.2,
+            MODE_SUCTION
           );
         } else if (toolId === "07_airless_spray_gun") {
           // Flat-fan spray curtain: wide in local X, thin in local Y
@@ -688,6 +718,47 @@ export class ToolEffectsManager {
         vx *= mistDrag;
         vy *= mistDrag;
         vz *= mistDrag;
+      } else if (mode === MODE_SUCTION || (mode === MODE_HAZE && this.suctionOn)) {
+        // 입구를 향한 흡인: 거리 제곱에 반비례해 빨라짐 (가까울수록 급가속), 공기 저항으로 속도 제한
+        const dx = this.suctionMouth.x - pool.pos[o];
+        const dy = this.suctionMouth.y - pool.pos[o + 1];
+        const dz = this.suctionMouth.z - pool.pos[o + 2];
+        const d = Math.hypot(dx, dy, dz);
+        const reach = mode === MODE_HAZE ? 0.06 : 0.05;
+        if (d < 0.0035) {
+          // 입구로 들어감 → 사라짐
+          pool.life[i] = 0;
+          pool.pos[o + 2] = -10;
+          continue;
+        }
+        if (d < reach) {
+          const pull = 0.0009 / Math.max(d * d, 0.00002);
+          vx += (dx / d) * pull * dt;
+          vy += (dy / d) * pull * dt;
+          vz += (dz / d) * pull * dt;
+        }
+        const drag = Math.exp(-6.0 * dt);
+        vx *= drag;
+        vy *= drag;
+        vz *= drag;
+        // 속도 제한(흡입 유속 약 0.6 m/s 규모) + 이번 프레임에 입구를 지나칠 만큼 가까우면 빨려 들어간 것으로 처리
+        const sp = Math.hypot(vx, vy, vz);
+        if (sp > 0.6) {
+          vx *= 0.6 / sp;
+          vy *= 0.6 / sp;
+          vz *= 0.6 / sp;
+        }
+        if (d < reach && Math.min(sp, 0.6) * dt >= d - 0.0035) {
+          pool.life[i] = 0;
+          pool.pos[o + 2] = -10;
+          continue;
+        }
+      } else if (mode === MODE_HAZE) {
+        // 떠 있는 분진: 느리게 퍼지고 아주 천천히 가라앉음
+        const drag = Math.exp(-1.6 * dt);
+        vx = vx * drag + (Math.random() - 0.5) * 0.02 * dt;
+        vy = vy * drag + (Math.random() - 0.5) * 0.02 * dt;
+        vz = vz * drag - 0.006 * dt;
       } else if (mode === MODE_VORTEX) {
         // Pull radially inward & swirl upward toward nozzle bell
         const dx = tipRoot.x - pool.pos[o];
@@ -706,7 +777,7 @@ export class ToolEffectsManager {
         vz = Math.abs(vz) * 0.42 + 0.05;
         vx = vx * 0.72 + (Math.random() - 0.5) * 0.16;
         vy = vy * 0.72 + (Math.random() - 0.5) * 0.16;
-      } else if (mode === MODE_MIST && pz <= floorZ) {
+      } else if ((mode === MODE_MIST || mode === MODE_HAZE || mode === MODE_SUCTION) && pz <= floorZ) {
         pz = floorZ;
         vz = 0.02;
         vx *= 0.45;

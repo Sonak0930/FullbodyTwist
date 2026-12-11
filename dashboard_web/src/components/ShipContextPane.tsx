@@ -164,9 +164,9 @@ export function ShipContextPane({
   const [tile, setTile] = useState<KcsTileSummary>({
     id: "P-c25-r03",
     side: "P",
-    block: "A03-U",
-    x: [68.3, 71.2],
-    z: 13.7,
+    block: "C02-U",
+    x: [68.25, 71.22],
+    z: 11.65,
   });
 
   function postToSim(payload: Record<string, unknown>) {
