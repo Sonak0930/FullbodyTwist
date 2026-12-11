@@ -1,0 +1,25 @@
+{
+ "stage": "2_spatter",
+ "flow_id": "B2",
+ "round": 2,
+ "passed": true,
+ "initial": 103,
+ "remaining_count": 1,
+ "remaining_pct": 1.0,
+ "pass_pct": 10.0,
+ "remaining": [
+  {
+   "id": 5,
+   "cls": "spatter",
+   "conf": 0.25,
+   "box": [
+    0.16394,
+    0.79896,
+    0.00969,
+    0.02495
+   ],
+   "source": "model",
+   "xyz": null
+  }
+ ]
+}

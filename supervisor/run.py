@@ -1,0 +1,60 @@
+"""실행: 저장소 루트에서
+    python -m supervisor.run <이미지> [--tile S-c40-r03] [--depth 깊이.png] [--arm sim] [--humidity 90] [--fail 0,3] [--conf 0.25]
+"""
+import argparse
+
+from .supervisor import Supervisor, DEFAULT_TILES
+from .nodes.detection import DetectionNode
+from .nodes.decision import DecisionNode
+from .nodes.environment import EnvironmentNode, StubSensor
+from .nodes.robot import RobotNode, StubArm, SO101Arm
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('image')
+    ap.add_argument('--tile', help='작업 칸 ID (예: S-c40-r03). 없으면 옆의 hull_<ID>.json 또는 파일 이름에서 찾음')
+    ap.add_argument('--tiles', default=str(DEFAULT_TILES), help='칸 목록 JSON (기본 KCS kcs_tiles.json)')
+    ap.add_argument('--no-tiles', action='store_true', help='칸 목록 확인 끄기 (ID만 사용)')
+    ap.add_argument('--depth', help='깊이 지도 파일 (16비트 PNG, mm). 없으면 칸 목록의 3D 정보로 시뮬레이션 깊이를 만듦')
+    ap.add_argument('--no-sim-depth', action='store_true', help='시뮬레이션 깊이 끄기 (깊이 없이 실행)')
+    ap.add_argument('--weights')
+    ap.add_argument('--conf', type=float, default=0.25)
+    ap.add_argument('--no-rules', action='store_true', help='규칙 기반(spatter 블랍·색 분할) 박스 끄기')
+    ap.add_argument('--temp', type=float, default=22.0)
+    ap.add_argument('--humidity', type=float, default=55.0)
+    ap.add_argument('--arm', choices=['stub', 'sim', 'real'], default='stub',
+                    help='stub: 기록만 / sim: 가상 SO-101 / real: 실물 SO-101 (--port 필요)')
+    ap.add_argument('--port', help='실물 SO-101 포트 (예: COM5)')
+    ap.add_argument('--arm-speed', type=float, help='공구를 누른 채 긋는 속도 mm/s (기본 so101_control 값 20)')
+    ap.add_argument('--fail', default='', help='로봇이 실패한 것으로 흉내낼 작업 id, 쉼표 구분')
+    ap.add_argument('--max-attempts', type=int, default=5, help='한 단계 최대 작업 횟수, 넘으면 일시 중단 후 관리자 확인 요청')
+    ap.add_argument('--pass-pct', type=float, default=10.0, help='남은 결함 비율(%%)이 이 값 이하면 done')
+    a = ap.parse_args()
+
+    fail = [int(x) for x in a.fail.split(',') if x.strip()]
+    arm = StubArm(fail_ids=fail) if a.arm == 'stub' else SO101Arm(a.arm, port=a.port, speed=a.arm_speed)
+    sv = Supervisor(
+        detector=DetectionNode(a.weights, conf=min(a.conf, 0.2), rules=not a.no_rules),
+        decision=DecisionNode(min_conf=a.conf),
+        env=EnvironmentNode(StubSensor(a.temp, a.humidity)),
+        robot=RobotNode(arm),
+        max_attempts=a.max_attempts,
+        pass_pct=a.pass_pct,
+        tiles=None if a.no_tiles else a.tiles,
+        sim_depth=not a.no_sim_depth,
+    )
+    try:
+        depth = None
+        if a.depth:
+            import cv2, numpy as np
+            depth = cv2.imdecode(np.fromfile(a.depth, np.uint8), cv2.IMREAD_UNCHANGED).astype(np.float32)
+        run, out = sv.run(a.image, depth=depth, tile_id=a.tile)
+    finally:
+        if hasattr(arm, 'close'):
+            arm.close()
+    print(f'\n결과: {out}')
+
+
+if __name__ == '__main__':
+    main()
