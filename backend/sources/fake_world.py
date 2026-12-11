@@ -11,6 +11,7 @@
 팀원 코드가 준비되면 config 의 ROBOT_SOURCE, PROCESS_SOURCE 를 바꾸면 이 파일은 안 쓰인다.
 runs.source 는 'fake' 로 남으므로 실물 통계와 섞이지 않는다.
 """
+import csv
 import math
 import random
 import struct
@@ -54,7 +55,7 @@ PAINT = "9_primer"                   # 1차 프라이머 도장 (검사 반복 �
 MAX_ATTEMPT = 5                      # 단계 하나를 이만큼 해도 미달이면 관리자 확인 요청
 STUBBORN = 0.06                      # 단계가 잘 안 지워질 확률 (→ 관리자 확인까지 감)
 ENV_BAD = 0.06                       # 환경검사에서 습도가 높게 나올 확률 (→ 환경대기)
-ENV_WAIT_SEC = 15.0                  # 환경대기 뒤 다시 재기까지
+ENV_WAIT_SEC = 15.0                  # 환경대기 뒤 다시 재기까지 (데이터셋을 쓰면 '1시간 뒤'를 줄인 것)
 
 # 작업할 격자 칸들 (차례대로 하나씩 작업). 태블릿 한 장 = 칸 하나로 본다
 # 태블릿 크기와 위치 숫자는 fake_world.py 안에만 있음
@@ -133,6 +134,17 @@ def env_reasons(t: float, rh: float, surface, dp: float) -> list[str]:
     return out
 
 
+# 실제 날씨 데이터셋(csv)을 읽는다. 파일이 없으면 빈 목록 → 무작위 값으로 환경검사
+def load_env_dataset(path) -> list[dict]:
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            return [dict(at=r["t"], t_c=float(r["temp_c"]), rh=float(r["humidity"]), dp=float(r["dew_point"]),
+                         surface=float(r["surface_temp_c"]) if r["surface_temp_c"] else None)
+                    for r in csv.DictReader(f)]
+    except FileNotFoundError:
+        return []
+
+
 # ------------------------------------------------------------------ 가짜 팔 (IK 흉내)
 # 펜 끝 좌표 → 관절 각도 5개 (그럴듯한 가짜 계산)
 def pseudo_ik(x: float, y: float, z: float) -> list[float]:
@@ -171,6 +183,8 @@ class FakeWorld:
         self.conf = None                      # 이번 칸 YOLO 신뢰도 평균
         self.paint: list = []
         self.env_wait = False                 # 환경대기 중인지
+        self.env_rows = load_env_dataset(config.ENV_DATASET)   # 기상청 실제 날씨 (작업 시간 1시간 간격)
+        self.env_i = 0                        # 지금 쓰는 날씨 줄
         self.review: dict | None = None       # 답을 기다리는 관리자 확인 요청
         self.actions: list = []
         self.moving = False
@@ -275,6 +289,8 @@ class FakeWorld:
         self.cell = CELLS[self.runs_done % len(CELLS)]
         self.passed, self.stage_i, self.env_wait, self.review = 0, 0, False, None
         self.conf = round(r.uniform(0.82, 0.97), 2)
+        if self.env_rows:                     # 이 칸 작업은 데이터셋의 아무 시각 하나에서 시작
+            self.env_i = r.randrange(len(self.env_rows))
         self.todo = {}
         for s in STAGES:
             if r.random() < s["present"]:
@@ -399,25 +415,32 @@ class FakeWorld:
         return acts
 
     # 환경검사: 기온·습도·표면 온도를 재서 저장. 안 되면 환경대기 → 잠시 뒤 다시 잰다
+    #   데이터셋이 있으면 기상청 거제 실제 날씨(같은 칸 작업 중엔 같은 시각, 대기 뒤엔 다음 시각), 없으면 무작위
     def _env_check(self, sid: str, att: int) -> None:
         r = self.rng
-        t_c = round(r.uniform(12, 28), 1)
-        rh = round(r.uniform(86, 93) if r.random() < ENV_BAD else r.uniform(40, 75), 1)
-        surface = round(t_c + r.uniform(0.0, 2.0), 1)
-        dp = dew_point(t_c, rh)
+        if self.env_rows:
+            w = self.env_rows[self.env_i % len(self.env_rows)]
+            t_c, rh, dp, surface, src = w["t_c"], w["rh"], w["dp"], w["surface"], f" (기상청 거제 {w['at'][:13]}시)"
+        else:
+            t_c = round(r.uniform(12, 28), 1)
+            rh = round(r.uniform(86, 93) if r.random() < ENV_BAD else r.uniform(40, 75), 1)
+            surface = round(t_c + r.uniform(0.0, 2.0), 1)
+            dp, src = dew_point(t_c, rh), ""
         reasons = env_reasons(t_c, rh, surface, dp)
         ok = not reasons
         db.add_env(self.run_id, t_c, rh, dp, ok, "stub", t=db.now_iso(self.clock), stage=sid, attempt=att,
                    surface_temp_c=surface, reasons=reasons or None)
+        surf = f"{surface:g}℃" if surface is not None else "-"
         self._step("환경검사", stage=sid, attempt=att, decision="예" if ok else "아니오",
-                   reason=(f"기온 {t_c:g}℃ · 습도 {rh:g}% · 표면 {surface:g}℃ · 이슬점 {dp:g}℃ → 작업 가능" if ok
-                           else " / ".join(reasons) + " → 환경대기"))
+                   reason=(f"기온 {t_c:g}℃ · 습도 {rh:g}% · 표면 {surf} · 이슬점 {dp:g}℃ → 작업 가능{src}" if ok
+                           else " / ".join(reasons) + f" → 환경대기{src}"))
         if ok and self.env_wait:
             db.set_run_status(self.run_id, "진행중")
             self.env_wait = False
         elif not ok:
             db.set_run_status(self.run_id, "환경대기")
             self.env_wait = True
+            self.env_i += 1                   # 기다렸다가 다음 시각 날씨로 다시 잰다
             self._front([("wait", ENV_WAIT_SEC), ("call", lambda: self._env_check(sid, att))])
 
     # 검사: 남은 결함 수 → 사진(after) → 검사 결과 → 합격이면 다음 단계, 아니면 재작업 또는 관리자 확인
