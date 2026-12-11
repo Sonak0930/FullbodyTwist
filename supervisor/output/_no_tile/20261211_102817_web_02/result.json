@@ -1,0 +1,11039 @@
+{
+ "run_id": "20261211_102817_web_02",
+ "image": "pipeline/data/ref_human/images/web_02.png",
+ "tile": null,
+ "env": {
+  "temp_c": 22.0,
+  "humidity": 55.0,
+  "dew_point": 12.5,
+  "paint_ok": true,
+  "reasons": [],
+  "source": "stub"
+ },
+ "detections": [
+  {
+   "id": 0,
+   "cls": "slag",
+   "conf": 0.935,
+   "box": [
+    0.47296,
+    0.58644,
+    0.02147,
+    0.04988
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 1,
+   "cls": "excess_weld",
+   "conf": 0.873,
+   "box": [
+    0.54702,
+    0.96237,
+    0.02034,
+    0.07526
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 2,
+   "cls": "excess_weld",
+   "conf": 0.769,
+   "box": [
+    0.55736,
+    0.27006,
+    0.03417,
+    0.05672
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 3,
+   "cls": "excess_weld",
+   "conf": 0.683,
+   "box": [
+    0.49086,
+    0.72225,
+    0.03877,
+    0.06292
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 4,
+   "cls": "excess_weld",
+   "conf": 0.643,
+   "box": [
+    0.54997,
+    0.66568,
+    0.02373,
+    0.09131
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 5,
+   "cls": "excess_weld",
+   "conf": 0.605,
+   "box": [
+    0.56948,
+    0.74281,
+    0.03262,
+    0.05114
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 6,
+   "cls": "excess_weld",
+   "conf": 0.597,
+   "box": [
+    0.5958,
+    0.89635,
+    0.02881,
+    0.07375
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 7,
+   "cls": "slag",
+   "conf": 0.593,
+   "box": [
+    0.49042,
+    0.04573,
+    0.02691,
+    0.048
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 8,
+   "cls": "slag",
+   "conf": 0.587,
+   "box": [
+    0.45019,
+    0.51501,
+    0.02008,
+    0.02955
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 9,
+   "cls": "excess_weld",
+   "conf": 0.415,
+   "box": [
+    0.50889,
+    0.30064,
+    0.01556,
+    0.06686
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 10,
+   "cls": "excess_weld",
+   "conf": 0.401,
+   "box": [
+    0.48546,
+    0.2962,
+    0.03868,
+    0.06048
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 11,
+   "cls": "slag",
+   "conf": 0.341,
+   "box": [
+    0.5958,
+    0.89635,
+    0.02881,
+    0.07375
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 12,
+   "cls": "excess_weld",
+   "conf": 0.332,
+   "box": [
+    0.50839,
+    0.23611,
+    0.01718,
+    0.05432
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 13,
+   "cls": "slag",
+   "conf": 0.306,
+   "box": [
+    0.57978,
+    0.70707,
+    0.02008,
+    0.03262
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 14,
+   "cls": "excess_weld",
+   "conf": 0.279,
+   "box": [
+    0.50714,
+    0.41886,
+    0.01862,
+    0.06221
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 15,
+   "cls": "excess_weld",
+   "conf": 0.247,
+   "box": [
+    0.50724,
+    0.41823,
+    0.0181,
+    0.06393
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 16,
+   "cls": "slag",
+   "conf": 0.221,
+   "box": [
+    0.60921,
+    0.27717,
+    0.01467,
+    0.03087
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 17,
+   "cls": "excess_weld",
+   "conf": 0.21,
+   "box": [
+    0.50779,
+    0.94925,
+    0.01861,
+    0.0999
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 18,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.46911,
+    0.00228,
+    0.00509,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 19,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.49237,
+    0.00195,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 20,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.44113,
+    0.00749,
+    0.00654,
+    0.01367
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 21,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.44767,
+    0.01204,
+    0.00799,
+    0.01628
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 22,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.48165,
+    0.01042,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 23,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.18368,
+    0.01335,
+    0.004,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 24,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.47656,
+    0.01367,
+    0.00472,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 25,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.4802,
+    0.01823,
+    0.00472,
+    0.01042
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 26,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.5714,
+    0.01758,
+    0.004,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 27,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.16842,
+    0.02767,
+    0.00472,
+    0.01107
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 28,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.62355,
+    0.03027,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 29,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.60283,
+    0.03223,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 30,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.1121,
+    0.03418,
+    0.00472,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 31,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.46239,
+    0.03516,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 32,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.58993,
+    0.03874,
+    0.004,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 33,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.19295,
+    0.04362,
+    0.00436,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 34,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.12336,
+    0.05241,
+    0.00472,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 35,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.16733,
+    0.0804,
+    0.00472,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 36,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.22929,
+    0.08008,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 37,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.62028,
+    0.10547,
+    0.00727,
+    0.01302
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 38,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.64517,
+    0.11296,
+    0.01272,
+    0.02539
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 39,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.23946,
+    0.11296,
+    0.00509,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 40,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.44822,
+    0.12337,
+    0.00472,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 41,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.42351,
+    0.13314,
+    0.004,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 42,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.44967,
+    0.13737,
+    0.00472,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 43,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.63318,
+    0.14193,
+    0.00472,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 44,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.38826,
+    0.14355,
+    0.00545,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 45,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.11392,
+    0.17253,
+    0.00472,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 46,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.43205,
+    0.18294,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 47,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.67642,
+    0.18424,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 48,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.27471,
+    0.18685,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 49,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.42551,
+    0.19499,
+    0.00654,
+    0.01367
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 50,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.56323,
+    0.21094,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 51,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.625,
+    0.21973,
+    0.01599,
+    0.02279
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 52,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.248,
+    0.22363,
+    0.00472,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 53,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.40116,
+    0.22786,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 54,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.63899,
+    0.22786,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 55,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.10174,
+    0.23828,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 56,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.59684,
+    0.24707,
+    0.00472,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 57,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.60084,
+    0.25358,
+    0.004,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 58,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.59466,
+    0.25488,
+    0.00472,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 59,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.62736,
+    0.25521,
+    0.00472,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 60,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.42369,
+    0.25781,
+    0.00436,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 61,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.58067,
+    0.26302,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 62,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.62137,
+    0.26367,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 63,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.43623,
+    0.26595,
+    0.00472,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 64,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.62064,
+    0.27018,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 65,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.64444,
+    0.26986,
+    0.004,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 66,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.2351,
+    0.27539,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 67,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.62791,
+    0.27539,
+    0.00509,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 68,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.59012,
+    0.28516,
+    0.00581,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 69,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.43477,
+    0.28581,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 70,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.39735,
+    0.28809,
+    0.004,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 71,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.45658,
+    0.29167,
+    0.00545,
+    0.01042
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 72,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.40116,
+    0.29622,
+    0.00872,
+    0.01953
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 73,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.3948,
+    0.29492,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 74,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.63717,
+    0.29883,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 75,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.38445,
+    0.30339,
+    0.00727,
+    0.01432
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 76,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.62227,
+    0.30306,
+    0.00472,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 77,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.40425,
+    0.30306,
+    0.004,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 78,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.63336,
+    0.30566,
+    0.00436,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 79,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.09938,
+    0.30566,
+    0.00545,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 80,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.5972,
+    0.30762,
+    0.00763,
+    0.01237
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 81,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.43332,
+    0.30729,
+    0.00472,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 82,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.44767,
+    0.30762,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 83,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.43805,
+    0.31087,
+    0.00545,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 84,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.59284,
+    0.3099,
+    0.00618,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 85,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.39008,
+    0.31055,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 86,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.68005,
+    0.31608,
+    0.01272,
+    0.02539
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 87,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.61628,
+    0.31803,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 88,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.5952,
+    0.31934,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 89,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.62336,
+    0.32552,
+    0.01199,
+    0.02214
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 90,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.11137,
+    0.3252,
+    0.00472,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 91,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.44731,
+    0.3252,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 92,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.49328,
+    0.33008,
+    0.00472,
+    0.01042
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 93,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.63245,
+    0.33138,
+    0.00545,
+    0.01042
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 94,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.44331,
+    0.33301,
+    0.00509,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 95,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.45185,
+    0.33789,
+    0.00472,
+    0.01042
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 96,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.43914,
+    0.34115,
+    0.0069,
+    0.01302
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 97,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.58576,
+    0.34245,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 98,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.49001,
+    0.34505,
+    0.00545,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 99,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.64898,
+    0.34505,
+    0.00509,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 100,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.45985,
+    0.34701,
+    0.004,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 101,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.58194,
+    0.34635,
+    0.00618,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 102,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.69386,
+    0.34635,
+    0.00472,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 103,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.45694,
+    0.34831,
+    0.00472,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 104,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.23928,
+    0.35026,
+    0.00472,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 105,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.42515,
+    0.34993,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 106,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.44059,
+    0.35124,
+    0.00472,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 107,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.59248,
+    0.35124,
+    0.004,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 108,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.61047,
+    0.35221,
+    0.00436,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 109,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.49727,
+    0.35417,
+    0.00763,
+    0.01042
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 110,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.43714,
+    0.35775,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 111,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.45767,
+    0.36003,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 112,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.4911,
+    0.36003,
+    0.00472,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 113,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.59557,
+    0.36426,
+    0.00581,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 114,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.43496,
+    0.36784,
+    0.00436,
+    0.01042
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 115,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.23547,
+    0.36816,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 116,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.41261,
+    0.37174,
+    0.01126,
+    0.01953
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 117,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.45876,
+    0.36751,
+    0.00545,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 118,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.58212,
+    0.36751,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 119,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.60265,
+    0.3763,
+    0.01781,
+    0.03255
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 120,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.65534,
+    0.36882,
+    0.00545,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 121,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.17569,
+    0.37305,
+    0.0069,
+    0.01302
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 122,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.57395,
+    0.375,
+    0.004,
+    0.01042
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 123,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.67406,
+    0.37467,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 124,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.46094,
+    0.37533,
+    0.004,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 125,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.62064,
+    0.3776,
+    0.00509,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 126,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.64698,
+    0.37695,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 127,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.44568,
+    0.37826,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 128,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.5923,
+    0.38411,
+    0.01017,
+    0.02604
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 129,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.44004,
+    0.37988,
+    0.00581,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 130,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.58285,
+    0.38021,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 131,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.54615,
+    0.38249,
+    0.00509,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 132,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.47929,
+    0.38314,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 133,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.44404,
+    0.38509,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 134,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.56922,
+    0.38932,
+    0.00618,
+    0.01042
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 135,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.43387,
+    0.38835,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 136,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.5645,
+    0.389,
+    0.004,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 137,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.45094,
+    0.3903,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 138,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.13536,
+    0.39225,
+    0.00472,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 139,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.59084,
+    0.39388,
+    0.00654,
+    0.01302
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 140,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.48837,
+    0.39779,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 141,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.62918,
+    0.40007,
+    0.00472,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 142,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.47456,
+    0.40039,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 143,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.48056,
+    0.40332,
+    0.00545,
+    0.01367
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 144,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.57031,
+    0.40462,
+    0.00908,
+    0.01758
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 145,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.58376,
+    0.40202,
+    0.004,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 146,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.58921,
+    0.40299,
+    0.00472,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 147,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.39099,
+    0.40723,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 148,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.46348,
+    0.40658,
+    0.00472,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 149,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.60302,
+    0.41081,
+    0.00908,
+    0.01562
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 150,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.24491,
+    0.41504,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 151,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.56504,
+    0.41764,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 152,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.46421,
+    0.4235,
+    0.00908,
+    0.01758
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 153,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.47638,
+    0.42057,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 154,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.23837,
+    0.42611,
+    0.00727,
+    0.01628
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 155,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.47384,
+    0.42643,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 156,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.59629,
+    0.42969,
+    0.00436,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 157,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.63645,
+    0.43034,
+    0.00472,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 158,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.4177,
+    0.43099,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 159,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.46384,
+    0.43457,
+    0.00618,
+    0.01367
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 160,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.57485,
+    0.43359,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 161,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.59993,
+    0.44173,
+    0.00436,
+    0.01107
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 162,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.45004,
+    0.44727,
+    0.0069,
+    0.01302
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 163,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.47329,
+    0.44629,
+    0.004,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 164,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.19804,
+    0.4502,
+    0.00509,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 165,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.48401,
+    0.45215,
+    0.00945,
+    0.01367
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 166,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.4137,
+    0.45508,
+    0.00836,
+    0.01693
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 167,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.46221,
+    0.48796,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 168,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.53579,
+    0.49284,
+    0.01272,
+    0.01823
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 169,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.5694,
+    0.49382,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 170,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.60138,
+    0.49349,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 171,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.59302,
+    0.49447,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 172,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.60756,
+    0.49382,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 173,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.23728,
+    0.50456,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 174,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.41497,
+    0.50651,
+    0.00509,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 175,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.57522,
+    0.51107,
+    0.00581,
+    0.01042
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 176,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.62427,
+    0.51009,
+    0.00509,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 177,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.59211,
+    0.51237,
+    0.00472,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 178,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.60429,
+    0.51237,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 179,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.58103,
+    0.52246,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 180,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.18368,
+    0.52669,
+    0.00472,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 181,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.23801,
+    0.52995,
+    0.00436,
+    0.00651
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 182,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.12845,
+    0.53353,
+    0.00472,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 183,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.60828,
+    0.5332,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 184,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.17424,
+    0.54036,
+    0.00472,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 185,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.57031,
+    0.54036,
+    0.004,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 186,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.29524,
+    0.5472,
+    0.004,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 187,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.66552,
+    0.54818,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 188,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.61573,
+    0.54883,
+    0.00472,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 189,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.54778,
+    0.55762,
+    0.00545,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 190,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.58957,
+    0.55794,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 191,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.59484,
+    0.56087,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 192,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.66842,
+    0.56771,
+    0.00472,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 193,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.58448,
+    0.57422,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 194,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.43659,
+    0.57812,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 195,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.58739,
+    0.58464,
+    0.00545,
+    0.01042
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 196,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.6012,
+    0.58984,
+    0.00618,
+    0.01042
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 197,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.60828,
+    0.59115,
+    0.00509,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 198,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.56668,
+    0.59505,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 199,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.57667,
+    0.59798,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 200,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.59811,
+    0.59961,
+    0.00509,
+    0.01042
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 201,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.56904,
+    0.60124,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 202,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.60574,
+    0.60514,
+    0.00581,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 203,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.57649,
+    0.60742,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 204,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.61246,
+    0.6123,
+    0.00618,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 205,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.48092,
+    0.61556,
+    0.00472,
+    0.01107
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 206,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.44386,
+    0.61523,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 207,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.61065,
+    0.61882,
+    0.00472,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 208,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.23292,
+    0.61947,
+    0.00581,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 209,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.57049,
+    0.62109,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 210,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.47456,
+    0.6263,
+    0.00654,
+    0.01302
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 211,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.62972,
+    0.62467,
+    0.00509,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 212,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.57558,
+    0.62728,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 213,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.67151,
+    0.63053,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 214,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.23056,
+    0.63249,
+    0.004,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 215,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.46966,
+    0.63281,
+    0.00472,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 216,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.49001,
+    0.63672,
+    0.00472,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 217,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.58739,
+    0.64193,
+    0.00908,
+    0.02344
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 218,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.47384,
+    0.639,
+    0.00509,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 219,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.56831,
+    0.6416,
+    0.00581,
+    0.01107
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 220,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.57158,
+    0.64095,
+    0.00436,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 221,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.61682,
+    0.64225,
+    0.00472,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 222,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.60956,
+    0.6429,
+    0.004,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 223,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.39353,
+    0.64486,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 224,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.47366,
+    0.64648,
+    0.00472,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 225,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.46984,
+    0.64876,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 226,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.61083,
+    0.64941,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 227,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.6577,
+    0.64876,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 228,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.65734,
+    0.6569,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 229,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.57049,
+    0.66211,
+    0.00581,
+    0.01302
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 230,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.5952,
+    0.66536,
+    0.00436,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 231,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.61228,
+    0.66602,
+    0.00799,
+    0.01042
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 232,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.62518,
+    0.67188,
+    0.004,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 233,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.24618,
+    0.67448,
+    0.00472,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 234,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.125,
+    0.67546,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 235,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.41043,
+    0.6862,
+    0.00472,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 236,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.42278,
+    0.68587,
+    0.004,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 237,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.43568,
+    0.69043,
+    0.00509,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 238,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.41334,
+    0.69857,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 239,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.37155,
+    0.70182,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 240,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.43023,
+    0.70573,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 241,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.1657,
+    0.71191,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 242,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.42387,
+    0.71777,
+    0.00908,
+    0.02279
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 243,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.66352,
+    0.71419,
+    0.00509,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 244,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.37227,
+    0.71777,
+    0.004,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 245,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.39317,
+    0.72786,
+    0.00581,
+    0.01432
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 246,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.37391,
+    0.72754,
+    0.00509,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 247,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.64535,
+    0.73145,
+    0.00945,
+    0.02018
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 248,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.43259,
+    0.73177,
+    0.00472,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 249,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.42987,
+    0.74154,
+    0.00799,
+    0.01953
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 250,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.43695,
+    0.73763,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 251,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.64008,
+    0.73926,
+    0.00545,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 252,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.17533,
+    0.74642,
+    0.004,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 253,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.20749,
+    0.75,
+    0.00727,
+    0.01302
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 254,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.21784,
+    0.7487,
+    0.00472,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 255,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.41225,
+    0.74837,
+    0.00472,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 256,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.43677,
+    0.75195,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 257,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.65879,
+    0.75879,
+    0.00872,
+    0.01758
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 258,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.2004,
+    0.75684,
+    0.00472,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 259,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.3988,
+    0.75977,
+    0.00472,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 260,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.64844,
+    0.7627,
+    0.00618,
+    0.01367
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 261,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.68496,
+    0.76074,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 262,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.61501,
+    0.77181,
+    0.004,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 263,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.38118,
+    0.77409,
+    0.00509,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 264,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.57104,
+    0.77767,
+    0.004,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 265,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.63626,
+    0.7793,
+    0.00945,
+    0.01432
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 266,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.43586,
+    0.78516,
+    0.00472,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 267,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.51453,
+    0.79069,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 268,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.63318,
+    0.79199,
+    0.00472,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 269,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.40407,
+    0.7959,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 270,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.66243,
+    0.79753,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 271,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.36519,
+    0.79883,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 272,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.41388,
+    0.80371,
+    0.00509,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 273,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.41315,
+    0.81934,
+    0.00799,
+    0.01628
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 274,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.57158,
+    0.81576,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 275,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.65334,
+    0.82292,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 276,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.14626,
+    0.82357,
+    0.00618,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 277,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.46421,
+    0.83268,
+    0.00472,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 278,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.67024,
+    0.8418,
+    0.00472,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 279,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.44749,
+    0.84277,
+    0.00472,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 280,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.4682,
+    0.8418,
+    0.00545,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 281,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.39807,
+    0.85026,
+    0.00472,
+    0.01042
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 282,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.63227,
+    0.84896,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 283,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.22602,
+    0.85189,
+    0.00509,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 284,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.60919,
+    0.85319,
+    0.00472,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 285,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.2391,
+    0.86198,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 286,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.45076,
+    0.86523,
+    0.00981,
+    0.01953
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 287,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.15044,
+    0.86654,
+    0.00727,
+    0.01042
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 288,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.61301,
+    0.87305,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 289,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.23746,
+    0.87565,
+    0.00472,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 290,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.25291,
+    0.87923,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 291,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.42914,
+    0.88184,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 292,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.66715,
+    0.88118,
+    0.00509,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 293,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.15153,
+    0.90104,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 294,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.44368,
+    0.9043,
+    0.00581,
+    0.01042
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 295,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.24818,
+    0.90853,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 296,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.61701,
+    0.91634,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 297,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.62972,
+    0.91634,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 298,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.22402,
+    0.9541,
+    0.004,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 299,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.11374,
+    0.95768,
+    0.00509,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 300,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.22783,
+    0.99154,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 301,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.57122,
+    0.99772,
+    0.00727,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 302,
+   "cls": "damaged_primer",
+   "conf": 0.0,
+   "box": [
+    0.53198,
+    0.5,
+    0.24128,
+    1.0
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 303,
+   "cls": "damaged_primer",
+   "conf": 0.0,
+   "box": [
+    0.18459,
+    0.5,
+    0.10756,
+    1.0
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 304,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.20458,
+    0.98047,
+    0.03125,
+    0.03906
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 305,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.1577,
+    0.97852,
+    0.01744,
+    0.04297
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 306,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.60392,
+    0.8763,
+    0.01453,
+    0.02344
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 307,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.1657,
+    0.8776,
+    0.04215,
+    0.13021
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 308,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.5436,
+    0.78971,
+    0.00727,
+    0.04557
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 309,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.56432,
+    0.77409,
+    0.02834,
+    0.01953
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 310,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.49528,
+    0.77018,
+    0.00654,
+    0.02214
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 311,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.20821,
+    0.84635,
+    0.04433,
+    0.17969
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 312,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.58539,
+    0.72656,
+    0.00945,
+    0.01562
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 313,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.48547,
+    0.71419,
+    0.04215,
+    0.10026
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 314,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.5556,
+    0.69141,
+    0.03125,
+    0.08333
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 315,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.18496,
+    0.73307,
+    0.07049,
+    0.19271
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 316,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.18786,
+    0.61003,
+    0.05887,
+    0.06641
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 317,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.22965,
+    0.54557,
+    0.01744,
+    0.09375
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 318,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.17224,
+    0.52799,
+    0.07703,
+    0.17839
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 319,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.14462,
+    0.43034,
+    0.00727,
+    0.04557
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 320,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.17805,
+    0.41471,
+    0.02616,
+    0.0612
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 321,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.20349,
+    0.40885,
+    0.01308,
+    0.05469
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 322,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.14135,
+    0.38607,
+    0.01381,
+    0.01953
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 323,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.17151,
+    0.37174,
+    0.02035,
+    0.01172
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 324,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.22057,
+    0.42383,
+    0.01381,
+    0.13151
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 325,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.49128,
+    0.33789,
+    0.01453,
+    0.01172
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 326,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.19731,
+    0.34375,
+    0.02253,
+    0.04167
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 327,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.17987,
+    0.32878,
+    0.00945,
+    0.02474
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 328,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.56504,
+    0.30859,
+    0.02253,
+    0.02604
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 329,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.54397,
+    0.29102,
+    0.00654,
+    0.01432
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 330,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.4931,
+    0.27083,
+    0.02253,
+    0.03646
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 331,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.55269,
+    0.24414,
+    0.02398,
+    0.03776
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 332,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.19041,
+    0.26237,
+    0.0407,
+    0.08724
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 333,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.1686,
+    0.18164,
+    0.00727,
+    0.01953
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 334,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.20349,
+    0.16341,
+    0.00872,
+    0.01693
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 335,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.18278,
+    0.13281,
+    0.03416,
+    0.04427
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 336,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.16751,
+    0.08008,
+    0.00654,
+    0.01172
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 337,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.18677,
+    0.08073,
+    0.01599,
+    0.0599
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 338,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.20058,
+    0.04232,
+    0.00872,
+    0.01432
+   ],
+   "source": "rule",
+   "xyz": null
+  }
+ ],
+ "stages": [
+  {
+   "stage": "1_slag",
+   "flow_id": "B1",
+   "name": "슬래그 치핑 및 박리",
+   "rounds": 1,
+   "result": "done",
+   "initial": 5,
+   "remaining": 0,
+   "remaining_pct": 0.0
+  },
+  {
+   "stage": "2_spatter",
+   "flow_id": "B2",
+   "name": "스패터 긁기 및 국소 연삭",
+   "rounds": 2,
+   "result": "done (10/282 남음, 3.5%)",
+   "initial": 282,
+   "remaining": 10,
+   "remaining_pct": 3.5
+  },
+  {
+   "stage": "3_bead",
+   "flow_id": "B3",
+   "name": "용접 비드 돌출부 연삭",
+   "rounds": 4,
+   "result": "done",
+   "initial": 9,
+   "remaining": 0,
+   "remaining_pct": 0.0
+  },
+  {
+   "stage": "4_edge",
+   "flow_id": "B4",
+   "name": "모서리 라운딩",
+   "rounds": 0,
+   "result": "skip",
+   "initial": 0,
+   "remaining": 0,
+   "remaining_pct": null
+  },
+  {
+   "stage": "5_primer_rust",
+   "flow_id": "B5",
+   "name": "손상 프라이머 및 녹 국부 전처리",
+   "rounds": 1,
+   "result": "done",
+   "initial": 32,
+   "remaining": 0,
+   "remaining_pct": 0.0
+  },
+  {
+   "stage": "6_blast",
+   "flow_id": "B6",
+   "name": "블라스팅 · 조도 형성",
+   "rounds": 1,
+   "result": "done",
+   "initial": 0,
+   "remaining": 0,
+   "remaining_pct": null
+  }
+ ],
+ "tasks": [
+  {
+   "id": 0,
+   "stage": "1_slag",
+   "action": "chip_slag",
+   "tool": "chipping_hammer",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 0,
+     "cls": "slag",
+     "conf": 0.935,
+     "box": [
+      0.47296,
+      0.58644,
+      0.02147,
+      0.04988
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 1,
+   "stage": "1_slag",
+   "action": "chip_slag",
+   "tool": "chipping_hammer",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 7,
+     "cls": "slag",
+     "conf": 0.593,
+     "box": [
+      0.49042,
+      0.04573,
+      0.02691,
+      0.048
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 2,
+   "stage": "1_slag",
+   "action": "chip_slag",
+   "tool": "chipping_hammer",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 8,
+     "cls": "slag",
+     "conf": 0.587,
+     "box": [
+      0.45019,
+      0.51501,
+      0.02008,
+      0.02955
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 3,
+   "stage": "1_slag",
+   "action": "chip_slag",
+   "tool": "chipping_hammer",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 11,
+     "cls": "slag",
+     "conf": 0.341,
+     "box": [
+      0.5958,
+      0.89635,
+      0.02881,
+      0.07375
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 4,
+   "stage": "1_slag",
+   "action": "chip_slag",
+   "tool": "chipping_hammer",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 13,
+     "cls": "slag",
+     "conf": 0.306,
+     "box": [
+      0.57978,
+      0.70707,
+      0.02008,
+      0.03262
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 5,
+   "stage": "2_spatter",
+   "action": "remove_spatter",
+   "tool": "scraper_grinder",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 12,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.46911,
+      0.00228,
+      0.00509,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 13,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.49237,
+      0.00195,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 14,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.44113,
+      0.00749,
+      0.00654,
+      0.01367
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 15,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.44767,
+      0.01204,
+      0.00799,
+      0.01628
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 16,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.48165,
+      0.01042,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 17,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.18368,
+      0.01335,
+      0.004,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 18,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.47656,
+      0.01367,
+      0.00472,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 19,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.49891,
+      0.02214,
+      0.01308,
+      0.02344
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 20,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.5714,
+      0.01758,
+      0.004,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 21,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.16842,
+      0.02767,
+      0.00472,
+      0.01107
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 22,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.62355,
+      0.03027,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 23,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.60283,
+      0.03223,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 24,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.1121,
+      0.03418,
+      0.00472,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 25,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.46239,
+      0.03516,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 26,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.58993,
+      0.03874,
+      0.004,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 27,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.19295,
+      0.04362,
+      0.00436,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 28,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.12336,
+      0.05241,
+      0.00472,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 29,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.16733,
+      0.0804,
+      0.00472,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 30,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.22929,
+      0.08008,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 31,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.62028,
+      0.10547,
+      0.00727,
+      0.01302
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 32,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.64517,
+      0.11296,
+      0.01272,
+      0.02539
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 33,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.23946,
+      0.11296,
+      0.00509,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 34,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.44822,
+      0.12337,
+      0.00472,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 35,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.42351,
+      0.13314,
+      0.004,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 36,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.44967,
+      0.13737,
+      0.00472,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 37,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.63318,
+      0.14193,
+      0.00472,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 38,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.38826,
+      0.14355,
+      0.00545,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 39,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.11392,
+      0.17253,
+      0.00472,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 40,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.43205,
+      0.18294,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 41,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.67642,
+      0.18424,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 42,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.27471,
+      0.18685,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 43,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.42551,
+      0.19499,
+      0.00654,
+      0.01367
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 44,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.56323,
+      0.21094,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 45,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.625,
+      0.21973,
+      0.01599,
+      0.02279
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 46,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.248,
+      0.22363,
+      0.00472,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 47,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.40116,
+      0.22786,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 48,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.63899,
+      0.22786,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 49,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.10174,
+      0.23828,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 50,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.59684,
+      0.24707,
+      0.00472,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 51,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.60084,
+      0.25358,
+      0.004,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 52,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.59466,
+      0.25488,
+      0.00472,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 53,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.62736,
+      0.25521,
+      0.00472,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 54,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.42369,
+      0.25781,
+      0.00436,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 55,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.58067,
+      0.26302,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 56,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.62137,
+      0.26367,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 57,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.43623,
+      0.26595,
+      0.00472,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 58,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.62064,
+      0.27018,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 59,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.64444,
+      0.26986,
+      0.004,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 60,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.2351,
+      0.27539,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 61,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.62791,
+      0.27539,
+      0.00509,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 62,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.59012,
+      0.28516,
+      0.00581,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 63,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.43477,
+      0.28581,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 64,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.39735,
+      0.28809,
+      0.004,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 65,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.45658,
+      0.29167,
+      0.00545,
+      0.01042
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 66,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.40116,
+      0.29622,
+      0.00872,
+      0.01953
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 67,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.3948,
+      0.29492,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 68,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.63717,
+      0.29883,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 69,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.38445,
+      0.30339,
+      0.00727,
+      0.01432
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 70,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.62227,
+      0.30306,
+      0.00472,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 71,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.40425,
+      0.30306,
+      0.004,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 72,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.63336,
+      0.30566,
+      0.00436,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 73,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.09938,
+      0.30566,
+      0.00545,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 74,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.5972,
+      0.30762,
+      0.00763,
+      0.01237
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 75,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.43332,
+      0.30729,
+      0.00472,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 76,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.44767,
+      0.30762,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 77,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.43805,
+      0.31087,
+      0.00545,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 78,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.59284,
+      0.3099,
+      0.00618,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 79,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.39008,
+      0.31055,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 80,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.68005,
+      0.31608,
+      0.01272,
+      0.02539
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 81,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.61628,
+      0.31803,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 82,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.5952,
+      0.31934,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 83,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.62336,
+      0.32552,
+      0.01199,
+      0.02214
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 84,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.11137,
+      0.3252,
+      0.00472,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 85,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.44731,
+      0.3252,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 86,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.49328,
+      0.33008,
+      0.00472,
+      0.01042
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 87,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.63245,
+      0.33138,
+      0.00545,
+      0.01042
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 88,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.44331,
+      0.33301,
+      0.00509,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 89,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.45185,
+      0.33789,
+      0.00472,
+      0.01042
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 90,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.43914,
+      0.34115,
+      0.0069,
+      0.01302
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 91,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.58576,
+      0.34245,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 92,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.49001,
+      0.34505,
+      0.00545,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 93,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.64898,
+      0.34505,
+      0.00509,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 94,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.45985,
+      0.34701,
+      0.004,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 95,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.58194,
+      0.34635,
+      0.00618,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 96,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.69386,
+      0.34635,
+      0.00472,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 97,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.45694,
+      0.34831,
+      0.00472,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 98,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.23928,
+      0.35026,
+      0.00472,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 99,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.42515,
+      0.34993,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 100,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.44059,
+      0.35124,
+      0.00472,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 101,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.59248,
+      0.35124,
+      0.004,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 102,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.61047,
+      0.35221,
+      0.00436,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 103,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.49727,
+      0.35417,
+      0.00763,
+      0.01042
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 104,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.43714,
+      0.35775,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 105,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.45767,
+      0.36003,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 106,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.4911,
+      0.36003,
+      0.00472,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 107,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.59557,
+      0.36426,
+      0.00581,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 108,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.43496,
+      0.36784,
+      0.00436,
+      0.01042
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 109,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.23547,
+      0.36816,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 110,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.41261,
+      0.37174,
+      0.01126,
+      0.01953
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 111,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.45876,
+      0.36751,
+      0.00545,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 112,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.58212,
+      0.36751,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 113,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.60265,
+      0.3763,
+      0.01781,
+      0.03255
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 114,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.65534,
+      0.36882,
+      0.00545,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 115,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.17569,
+      0.37305,
+      0.0069,
+      0.01302
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 116,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.57395,
+      0.375,
+      0.004,
+      0.01042
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 117,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.67406,
+      0.37467,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 118,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.46094,
+      0.37533,
+      0.004,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 119,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.62064,
+      0.3776,
+      0.00509,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 120,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.64698,
+      0.37695,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 121,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.44568,
+      0.37826,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 122,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.5923,
+      0.38411,
+      0.01017,
+      0.02604
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 123,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.44004,
+      0.37988,
+      0.00581,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 124,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.58285,
+      0.38021,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 125,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.54615,
+      0.38249,
+      0.00509,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 126,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.47929,
+      0.38314,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 127,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.44404,
+      0.38509,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 128,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.56922,
+      0.38932,
+      0.00618,
+      0.01042
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 129,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.43387,
+      0.38835,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 130,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.5645,
+      0.389,
+      0.004,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 131,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.45094,
+      0.3903,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 132,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.13536,
+      0.39225,
+      0.00472,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 133,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.59084,
+      0.39388,
+      0.00654,
+      0.01302
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 134,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.48837,
+      0.39779,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 135,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.62918,
+      0.40007,
+      0.00472,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 136,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.47456,
+      0.40039,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 137,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.48056,
+      0.40332,
+      0.00545,
+      0.01367
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 138,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.57031,
+      0.40462,
+      0.00908,
+      0.01758
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 139,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.58376,
+      0.40202,
+      0.004,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 140,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.58921,
+      0.40299,
+      0.00472,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 141,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.39099,
+      0.40723,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 142,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.46348,
+      0.40658,
+      0.00472,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 143,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.60302,
+      0.41081,
+      0.00908,
+      0.01562
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 144,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.24491,
+      0.41504,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 145,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.56504,
+      0.41764,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 146,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.46421,
+      0.4235,
+      0.00908,
+      0.01758
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 147,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.47638,
+      0.42057,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 148,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.23837,
+      0.42611,
+      0.00727,
+      0.01628
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 149,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.47384,
+      0.42643,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 150,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.59629,
+      0.42969,
+      0.00436,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 151,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.63645,
+      0.43034,
+      0.00472,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 152,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.4177,
+      0.43099,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 153,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.46384,
+      0.43457,
+      0.00618,
+      0.01367
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 154,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.57485,
+      0.43359,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 155,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.59993,
+      0.44173,
+      0.00436,
+      0.01107
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 156,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.45004,
+      0.44727,
+      0.0069,
+      0.01302
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 157,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.47329,
+      0.44629,
+      0.004,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 158,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.19804,
+      0.4502,
+      0.00509,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 159,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.48401,
+      0.45215,
+      0.00945,
+      0.01367
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 160,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.4137,
+      0.45508,
+      0.00836,
+      0.01693
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 161,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.46221,
+      0.48796,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 162,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.53579,
+      0.49284,
+      0.01272,
+      0.01823
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 163,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.5694,
+      0.49382,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 164,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.60138,
+      0.49349,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 165,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.59302,
+      0.49447,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 166,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.60756,
+      0.49382,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 167,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.23728,
+      0.50456,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 168,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.41497,
+      0.50651,
+      0.00509,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 169,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.57522,
+      0.51107,
+      0.00581,
+      0.01042
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 170,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.62427,
+      0.51009,
+      0.00509,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 171,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.59211,
+      0.51237,
+      0.00472,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 172,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.60429,
+      0.51237,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 173,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.58103,
+      0.52246,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 174,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.18368,
+      0.52669,
+      0.00472,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 175,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.23801,
+      0.52995,
+      0.00436,
+      0.00651
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 176,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.12845,
+      0.53353,
+      0.00472,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 177,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.60828,
+      0.5332,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 178,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.17424,
+      0.54036,
+      0.00472,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 179,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.57031,
+      0.54036,
+      0.004,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 180,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.29524,
+      0.5472,
+      0.004,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 181,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.66552,
+      0.54818,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 182,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.61573,
+      0.54883,
+      0.00472,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 183,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.54778,
+      0.55762,
+      0.00545,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 184,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.58957,
+      0.55794,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 185,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.59484,
+      0.56087,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 186,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.66842,
+      0.56771,
+      0.00472,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 187,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.58448,
+      0.57422,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 188,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.43659,
+      0.57812,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 189,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.58739,
+      0.58464,
+      0.00545,
+      0.01042
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 190,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.6012,
+      0.58984,
+      0.00618,
+      0.01042
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 191,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.60828,
+      0.59115,
+      0.00509,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 192,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.56668,
+      0.59505,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 193,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.57667,
+      0.59798,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 194,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.59811,
+      0.59961,
+      0.00509,
+      0.01042
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 195,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.56904,
+      0.60124,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 196,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.60574,
+      0.60514,
+      0.00581,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 197,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.57649,
+      0.60742,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 198,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.61246,
+      0.6123,
+      0.00618,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 199,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.44386,
+      0.61523,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 200,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.48092,
+      0.61621,
+      0.00472,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 201,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.61065,
+      0.61882,
+      0.00472,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 202,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.23292,
+      0.61947,
+      0.00581,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 203,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.57049,
+      0.62109,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 204,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.47456,
+      0.6263,
+      0.00654,
+      0.01302
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 205,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.62972,
+      0.62467,
+      0.00509,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 206,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.57558,
+      0.62728,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 207,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.67151,
+      0.63053,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 208,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.23056,
+      0.63249,
+      0.004,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 209,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.46966,
+      0.63281,
+      0.00472,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 210,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.49001,
+      0.63672,
+      0.00472,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 211,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.58739,
+      0.64193,
+      0.00908,
+      0.02344
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 212,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.47384,
+      0.639,
+      0.00509,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 213,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.56831,
+      0.6416,
+      0.00581,
+      0.01107
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 214,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.57158,
+      0.64095,
+      0.00436,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 215,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.61682,
+      0.64225,
+      0.00472,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 216,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.60956,
+      0.6429,
+      0.004,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 217,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.39353,
+      0.64486,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 218,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.47366,
+      0.64648,
+      0.00472,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 219,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.46984,
+      0.64876,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 220,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.61083,
+      0.64941,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 221,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.6577,
+      0.64876,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 222,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.65734,
+      0.6569,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 223,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.57049,
+      0.66211,
+      0.00581,
+      0.01302
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 224,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.5952,
+      0.66536,
+      0.00436,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 225,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.61228,
+      0.66602,
+      0.00799,
+      0.01042
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 226,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.62518,
+      0.67188,
+      0.004,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 227,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.24618,
+      0.67448,
+      0.00472,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 228,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.125,
+      0.67546,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 229,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.41043,
+      0.6862,
+      0.00472,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 230,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.42278,
+      0.68587,
+      0.004,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 231,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.43568,
+      0.69043,
+      0.00509,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 232,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.41334,
+      0.69857,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 233,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.37155,
+      0.70182,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 234,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.43023,
+      0.70573,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 235,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.1657,
+      0.71191,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 236,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.42387,
+      0.71777,
+      0.00908,
+      0.02279
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 237,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.66352,
+      0.71419,
+      0.00509,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 238,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.37227,
+      0.71777,
+      0.004,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 239,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.5883,
+      0.72526,
+      0.00654,
+      0.01432
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 240,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.39317,
+      0.72786,
+      0.00581,
+      0.01432
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 241,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.37391,
+      0.72754,
+      0.00509,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 242,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.64535,
+      0.73145,
+      0.00945,
+      0.02018
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 243,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.43259,
+      0.73177,
+      0.00472,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 244,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.42987,
+      0.74154,
+      0.00799,
+      0.01953
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 245,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.43695,
+      0.73763,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 246,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.64008,
+      0.73926,
+      0.00545,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 247,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.17533,
+      0.74642,
+      0.004,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 248,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.20749,
+      0.75,
+      0.00727,
+      0.01302
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 249,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.21784,
+      0.7487,
+      0.00472,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 250,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.41225,
+      0.74837,
+      0.00472,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 251,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.43677,
+      0.75195,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 252,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.65879,
+      0.75879,
+      0.00872,
+      0.01758
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 253,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.2004,
+      0.75684,
+      0.00472,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 254,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.3988,
+      0.75977,
+      0.00472,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 255,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.64844,
+      0.7627,
+      0.00618,
+      0.01367
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 256,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.68496,
+      0.76074,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 257,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.61501,
+      0.77181,
+      0.004,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 258,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.38118,
+      0.77409,
+      0.00509,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 259,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.57104,
+      0.77767,
+      0.004,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 260,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.63626,
+      0.7793,
+      0.00945,
+      0.01432
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 261,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.43586,
+      0.78516,
+      0.00472,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 262,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.51453,
+      0.79069,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 263,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.63318,
+      0.79199,
+      0.00472,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 264,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.40407,
+      0.7959,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 265,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.66243,
+      0.79753,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 266,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.36519,
+      0.79883,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 267,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.41388,
+      0.80371,
+      0.00509,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 268,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.41315,
+      0.81934,
+      0.00799,
+      0.01628
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 269,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.57158,
+      0.81576,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 270,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.65334,
+      0.82292,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 271,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.14626,
+      0.82357,
+      0.00618,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 272,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.46421,
+      0.83268,
+      0.00472,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 273,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.67024,
+      0.8418,
+      0.00472,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 274,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.44749,
+      0.84277,
+      0.00472,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 275,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.4682,
+      0.8418,
+      0.00545,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 276,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.39807,
+      0.85026,
+      0.00472,
+      0.01042
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 277,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.63227,
+      0.84896,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 278,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.22602,
+      0.85189,
+      0.00509,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 279,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.2391,
+      0.86198,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 280,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.45076,
+      0.86523,
+      0.00981,
+      0.01953
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 281,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.15044,
+      0.86654,
+      0.00727,
+      0.01042
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 282,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.23746,
+      0.87565,
+      0.00472,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 283,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.25291,
+      0.87923,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 284,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.42914,
+      0.88184,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 285,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.66715,
+      0.88118,
+      0.00509,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 286,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.15153,
+      0.90104,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 287,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.44368,
+      0.9043,
+      0.00581,
+      0.01042
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 288,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.24818,
+      0.90853,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 289,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.62972,
+      0.91634,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 290,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.22402,
+      0.9541,
+      0.004,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 291,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.11374,
+      0.95768,
+      0.00509,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 292,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.22783,
+      0.99154,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 293,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.57122,
+      0.99772,
+      0.00727,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 6,
+   "stage": "2_spatter",
+   "action": "remove_spatter",
+   "tool": "scraper_grinder",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 13,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.47965,
+      0.01823,
+      0.00945,
+      0.02214
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 14,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.60629,
+      0.03809,
+      0.00472,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 15,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.56123,
+      0.2194,
+      0.00472,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 16,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.58848,
+      0.25651,
+      0.00618,
+      0.01042
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 17,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.42315,
+      0.26367,
+      0.004,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 18,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.45494,
+      0.28451,
+      0.00363,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 19,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.61283,
+      0.30892,
+      0.00545,
+      0.01107
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 20,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.63372,
+      0.3125,
+      0.00363,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 21,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.61519,
+      0.32324,
+      0.00509,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 22,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.63608,
+      0.33105,
+      0.00472,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 23,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.62209,
+      0.33789,
+      0.00363,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 24,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.61755,
+      0.34082,
+      0.00472,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 25,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.44858,
+      0.34668,
+      0.004,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 26,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.62046,
+      0.34766,
+      0.00472,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 27,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.6468,
+      0.35026,
+      0.00436,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 28,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.42478,
+      0.35417,
+      0.00436,
+      0.01042
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 29,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.44913,
+      0.35254,
+      0.00363,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 30,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.5814,
+      0.36198,
+      0.00363,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 31,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.16806,
+      0.3724,
+      0.00981,
+      0.01562
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 32,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.62318,
+      0.37044,
+      0.00363,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 33,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.5665,
+      0.3724,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 34,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.4722,
+      0.3737,
+      0.00545,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 35,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.61137,
+      0.37891,
+      0.00908,
+      0.01302
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 36,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.67605,
+      0.37988,
+      0.004,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 37,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.46966,
+      0.38672,
+      0.01054,
+      0.02604
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 38,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.48365,
+      0.38965,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 39,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.4653,
+      0.39779,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 40,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.46802,
+      0.40039,
+      0.00436,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 41,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.45549,
+      0.4082,
+      0.00472,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 42,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.24182,
+      0.41634,
+      0.00545,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 43,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.5972,
+      0.44889,
+      0.00472,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 44,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.47366,
+      0.45182,
+      0.004,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 45,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.59539,
+      0.45671,
+      0.00472,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 46,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.58921,
+      0.49935,
+      0.00545,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 47,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.23365,
+      0.52148,
+      0.00581,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 48,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.59339,
+      0.54818,
+      0.01599,
+      0.03906
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 49,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.57049,
+      0.61849,
+      0.01672,
+      0.02734
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 50,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.4851,
+      0.62109,
+      0.00799,
+      0.01172
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 51,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.62028,
+      0.66406,
+      0.00436,
+      0.01042
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 52,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.41842,
+      0.67122,
+      0.00908,
+      0.02214
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 53,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.41261,
+      0.67643,
+      0.004,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 54,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.40734,
+      0.6862,
+      0.00581,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 55,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.16969,
+      0.71842,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 56,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.16479,
+      0.72135,
+      0.00545,
+      0.01042
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 57,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.62972,
+      0.92415,
+      0.00509,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 3,
+   "note": ""
+  },
+  {
+   "id": 7,
+   "stage": "3_bead",
+   "action": "grind_bead",
+   "tool": "disc_grinder",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 0,
+     "cls": "excess_weld",
+     "conf": 0.879,
+     "box": [
+      0.54703,
+      0.96238,
+      0.02026,
+      0.07524
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 8,
+   "stage": "3_bead",
+   "action": "grind_bead",
+   "tool": "disc_grinder",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 1,
+     "cls": "excess_weld",
+     "conf": 0.819,
+     "box": [
+      0.55004,
+      0.66507,
+      0.02365,
+      0.09106
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 9,
+   "stage": "3_bead",
+   "action": "grind_bead",
+   "tool": "disc_grinder",
+   "path_type": "area",
+   "targets": [
+    {
+     "id": 2,
+     "cls": "excess_weld",
+     "conf": 0.776,
+     "box": [
+      0.55739,
+      0.27021,
+      0.03415,
+      0.05642
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 10,
+   "stage": "3_bead",
+   "action": "grind_bead",
+   "tool": "disc_grinder",
+   "path_type": "area",
+   "targets": [
+    {
+     "id": 3,
+     "cls": "excess_weld",
+     "conf": 0.683,
+     "box": [
+      0.49095,
+      0.72245,
+      0.03899,
+      0.06274
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 11,
+   "stage": "3_bead",
+   "action": "grind_bead",
+   "tool": "disc_grinder",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 5,
+     "cls": "excess_weld",
+     "conf": 0.467,
+     "box": [
+      0.50722,
+      0.41778,
+      0.01856,
+      0.06519
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 12,
+   "stage": "3_bead",
+   "action": "grind_bead",
+   "tool": "disc_grinder",
+   "path_type": "area",
+   "targets": [
+    {
+     "id": 6,
+     "cls": "excess_weld",
+     "conf": 0.461,
+     "box": [
+      0.56985,
+      0.74375,
+      0.03217,
+      0.05034
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 13,
+   "stage": "3_bead",
+   "action": "grind_bead",
+   "tool": "disc_grinder",
+   "path_type": "area",
+   "targets": [
+    {
+     "id": 7,
+     "cls": "excess_weld",
+     "conf": 0.446,
+     "box": [
+      0.48546,
+      0.29642,
+      0.03923,
+      0.0608
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 14,
+   "stage": "3_bead",
+   "action": "grind_bead",
+   "tool": "disc_grinder",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 8,
+     "cls": "excess_weld",
+     "conf": 0.446,
+     "box": [
+      0.50878,
+      0.30094,
+      0.01568,
+      0.06795
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 15,
+   "stage": "3_bead",
+   "action": "grind_bead",
+   "tool": "disc_grinder",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 10,
+     "cls": "excess_weld",
+     "conf": 0.349,
+     "box": [
+      0.50842,
+      0.23604,
+      0.0171,
+      0.05421
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 16,
+   "stage": "3_bead",
+   "action": "grind_bead",
+   "tool": "disc_grinder",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 2,
+     "cls": "excess_weld",
+     "conf": 0.57,
+     "box": [
+      0.54751,
+      0.74269,
+      0.01749,
+      0.06517
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 3,
+   "note": ""
+  },
+  {
+   "id": 17,
+   "stage": "3_bead",
+   "action": "grind_bead",
+   "tool": "disc_grinder",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 3,
+     "cls": "excess_weld",
+     "conf": 0.559,
+     "box": [
+      0.54717,
+      0.21407,
+      0.01802,
+      0.05962
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 3,
+   "note": ""
+  },
+  {
+   "id": 18,
+   "stage": "3_bead",
+   "action": "grind_bead",
+   "tool": "disc_grinder",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 6,
+     "cls": "excess_weld",
+     "conf": 0.274,
+     "box": [
+      0.5536,
+      0.74125,
+      0.02922,
+      0.06305
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 3,
+   "note": ""
+  },
+  {
+   "id": 19,
+   "stage": "3_bead",
+   "action": "grind_bead",
+   "tool": "disc_grinder",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 7,
+     "cls": "excess_weld",
+     "conf": 0.265,
+     "box": [
+      0.50795,
+      0.94981,
+      0.01867,
+      0.09968
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 3,
+   "note": ""
+  },
+  {
+   "id": 20,
+   "stage": "3_bead",
+   "action": "grind_bead",
+   "tool": "disc_grinder",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 8,
+     "cls": "excess_weld",
+     "conf": 0.261,
+     "box": [
+      0.17176,
+      0.8373,
+      0.01348,
+      0.04054
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 3,
+   "note": ""
+  },
+  {
+   "id": 21,
+   "stage": "3_bead",
+   "action": "grind_bead",
+   "tool": "disc_grinder",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 1,
+     "cls": "excess_weld",
+     "conf": 0.675,
+     "box": [
+      0.54752,
+      0.1418,
+      0.01699,
+      0.09415
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 4,
+   "note": ""
+  },
+  {
+   "id": 22,
+   "stage": "3_bead",
+   "action": "grind_bead",
+   "tool": "disc_grinder",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 0,
+     "cls": "excess_weld",
+     "conf": 0.856,
+     "box": [
+      0.54714,
+      0.05125,
+      0.01794,
+      0.09499
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 5,
+   "note": ""
+  },
+  {
+   "id": 23,
+   "stage": "5_primer_rust",
+   "action": "brush_prep",
+   "tool": "power_brush",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 27,
+     "cls": "damaged_primer",
+     "conf": 0.0,
+     "box": [
+      0.53052,
+      0.5,
+      0.2311,
+      1.0
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 24,
+   "stage": "5_primer_rust",
+   "action": "brush_prep",
+   "tool": "power_brush",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 28,
+     "cls": "damaged_primer",
+     "conf": 0.0,
+     "box": [
+      0.18605,
+      0.5,
+      0.10465,
+      1.0
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 25,
+   "stage": "5_primer_rust",
+   "action": "brush_prep",
+   "tool": "power_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 32,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.54142,
+      0.79297,
+      0.00291,
+      0.03906
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 26,
+   "stage": "5_primer_rust",
+   "action": "brush_prep",
+   "tool": "power_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 33,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.49528,
+      0.77018,
+      0.00654,
+      0.02214
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 27,
+   "stage": "5_primer_rust",
+   "action": "brush_prep",
+   "tool": "power_brush",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 34,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.20821,
+      0.84766,
+      0.04433,
+      0.17708
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 28,
+   "stage": "5_primer_rust",
+   "action": "brush_prep",
+   "tool": "power_brush",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 41,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.22529,
+      0.54557,
+      0.00872,
+      0.09375
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 29,
+   "stage": "5_primer_rust",
+   "action": "brush_prep",
+   "tool": "power_brush",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 42,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.15298,
+      0.54362,
+      0.03852,
+      0.14714
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 30,
+   "stage": "5_primer_rust",
+   "action": "brush_prep",
+   "tool": "power_brush",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 44,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.14462,
+      0.43034,
+      0.00727,
+      0.04557
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 31,
+   "stage": "5_primer_rust",
+   "action": "brush_prep",
+   "tool": "power_brush",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 46,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.20349,
+      0.40885,
+      0.01308,
+      0.05469
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 32,
+   "stage": "5_primer_rust",
+   "action": "brush_prep",
+   "tool": "power_brush",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 48,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.22057,
+      0.42383,
+      0.01381,
+      0.13151
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 33,
+   "stage": "5_primer_rust",
+   "action": "brush_prep",
+   "tool": "power_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 49,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.49128,
+      0.33789,
+      0.01453,
+      0.01172
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 34,
+   "stage": "5_primer_rust",
+   "action": "brush_prep",
+   "tool": "power_brush",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 52,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.56504,
+      0.29883,
+      0.02253,
+      0.04557
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 35,
+   "stage": "5_primer_rust",
+   "action": "brush_prep",
+   "tool": "power_brush",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 57,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.18677,
+      0.08073,
+      0.01599,
+      0.0599
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 36,
+   "stage": "5_primer_rust",
+   "action": "sand_rust",
+   "tool": "disc_sander",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 29,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.20422,
+      0.98047,
+      0.03052,
+      0.03906
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 37,
+   "stage": "5_primer_rust",
+   "action": "sand_rust",
+   "tool": "disc_sander",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 30,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.1577,
+      0.97852,
+      0.01744,
+      0.04297
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 38,
+   "stage": "5_primer_rust",
+   "action": "sand_rust",
+   "tool": "disc_sander",
+   "path_type": "area",
+   "targets": [
+    {
+     "id": 31,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.16751,
+      0.88997,
+      0.03852,
+      0.10547
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 39,
+   "stage": "5_primer_rust",
+   "action": "sand_rust",
+   "tool": "disc_sander",
+   "path_type": "area",
+   "targets": [
+    {
+     "id": 35,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.17769,
+      0.79036,
+      0.05305,
+      0.07812
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 40,
+   "stage": "5_primer_rust",
+   "action": "sand_rust",
+   "tool": "disc_sander",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 36,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.56686,
+      0.76562,
+      0.02326,
+      0.03646
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 41,
+   "stage": "5_primer_rust",
+   "action": "sand_rust",
+   "tool": "disc_sander",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 37,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.56323,
+      0.70703,
+      0.02471,
+      0.05208
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 42,
+   "stage": "5_primer_rust",
+   "action": "sand_rust",
+   "tool": "disc_sander",
+   "path_type": "area",
+   "targets": [
+    {
+     "id": 38,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.48219,
+      0.71419,
+      0.03561,
+      0.10026
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 43,
+   "stage": "5_primer_rust",
+   "action": "sand_rust",
+   "tool": "disc_sander",
+   "path_type": "area",
+   "targets": [
+    {
+     "id": 39,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.18496,
+      0.69076,
+      0.07049,
+      0.10807
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 44,
+   "stage": "5_primer_rust",
+   "action": "sand_rust",
+   "tool": "disc_sander",
+   "path_type": "area",
+   "targets": [
+    {
+     "id": 40,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.18786,
+      0.61003,
+      0.05887,
+      0.06641
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 45,
+   "stage": "5_primer_rust",
+   "action": "sand_rust",
+   "tool": "disc_sander",
+   "path_type": "area",
+   "targets": [
+    {
+     "id": 43,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.18387,
+      0.48828,
+      0.05378,
+      0.08594
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 46,
+   "stage": "5_primer_rust",
+   "action": "sand_rust",
+   "tool": "disc_sander",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 45,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.17805,
+      0.41471,
+      0.02616,
+      0.0612
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 47,
+   "stage": "5_primer_rust",
+   "action": "sand_rust",
+   "tool": "disc_sander",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 47,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.14499,
+      0.38607,
+      0.00654,
+      0.01953
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 48,
+   "stage": "5_primer_rust",
+   "action": "sand_rust",
+   "tool": "disc_sander",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 50,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.19731,
+      0.34375,
+      0.02253,
+      0.04167
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 49,
+   "stage": "5_primer_rust",
+   "action": "sand_rust",
+   "tool": "disc_sander",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 51,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.17987,
+      0.32878,
+      0.00945,
+      0.02474
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 50,
+   "stage": "5_primer_rust",
+   "action": "sand_rust",
+   "tool": "disc_sander",
+   "path_type": "area",
+   "targets": [
+    {
+     "id": 53,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.19041,
+      0.26237,
+      0.0407,
+      0.08724
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 51,
+   "stage": "5_primer_rust",
+   "action": "sand_rust",
+   "tool": "disc_sander",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 54,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.1686,
+      0.18164,
+      0.00727,
+      0.01953
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 52,
+   "stage": "5_primer_rust",
+   "action": "sand_rust",
+   "tool": "disc_sander",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 55,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.20349,
+      0.16341,
+      0.00872,
+      0.01693
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 53,
+   "stage": "5_primer_rust",
+   "action": "sand_rust",
+   "tool": "disc_sander",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 56,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.18278,
+      0.13281,
+      0.03416,
+      0.04427
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 54,
+   "stage": "5_primer_rust",
+   "action": "sand_rust",
+   "tool": "disc_sander",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 58,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.20058,
+      0.04232,
+      0.00872,
+      0.01432
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 55,
+   "stage": "6_blast",
+   "action": "blast",
+   "tool": "blast_nozzle",
+   "path_type": "area",
+   "targets": [],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  }
+ ],
+ "events": [
+  {
+   "t": 0.053,
+   "kind": "tile",
+   "id": "없음",
+   "source": "-"
+  },
+  {
+   "t": 0.514,
+   "kind": "detected",
+   "n": 339,
+   "by_cls": {
+    "slag": 6,
+    "excess_weld": 12,
+    "spatter": 284,
+    "damaged_primer": 2,
+    "rust": 35
+   }
+  },
+  {
+   "t": 0.514,
+   "kind": "judge",
+   "stage": "1_slag",
+   "round": 1,
+   "tasks": 5,
+   "targets": 5,
+   "tools": [
+    "chipping_hammer"
+   ]
+  },
+  {
+   "t": 0.589,
+   "kind": "work",
+   "stage": "1_slag",
+   "task": 2,
+   "tool": "chipping_hammer",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 0.589,
+   "kind": "work",
+   "stage": "1_slag",
+   "task": 0,
+   "tool": "chipping_hammer",
+   "path": "line",
+   "points": 7,
+   "length": 0.1097,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 0.589,
+   "kind": "work",
+   "stage": "1_slag",
+   "task": 4,
+   "tool": "chipping_hammer",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 0.589,
+   "kind": "work",
+   "stage": "1_slag",
+   "task": 3,
+   "tool": "chipping_hammer",
+   "path": "line",
+   "points": 7,
+   "length": 0.1622,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 0.589,
+   "kind": "work",
+   "stage": "1_slag",
+   "task": 1,
+   "tool": "chipping_hammer",
+   "path": "line",
+   "points": 7,
+   "length": 0.1056,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 1.078,
+   "kind": "inspect",
+   "stage": "1_slag",
+   "round": 1,
+   "passed": true,
+   "remaining": "0/5 (0.0%)"
+  },
+  {
+   "t": 1.078,
+   "kind": "judge",
+   "stage": "2_spatter",
+   "round": 1,
+   "tasks": 1,
+   "targets": 282,
+   "tools": [
+    "scraper_grinder"
+   ]
+  },
+  {
+   "t": 1.173,
+   "kind": "work",
+   "stage": "2_spatter",
+   "task": 5,
+   "tool": "scraper_grinder",
+   "path": "point",
+   "points": 1410,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 1.689,
+   "kind": "inspect",
+   "stage": "2_spatter",
+   "round": 1,
+   "passed": false,
+   "remaining": "45/282 (16.0%)"
+  },
+  {
+   "t": 1.689,
+   "kind": "judge",
+   "stage": "2_spatter",
+   "round": 2,
+   "tasks": 1,
+   "targets": 45,
+   "tools": [
+    "scraper_grinder"
+   ]
+  },
+  {
+   "t": 1.754,
+   "kind": "work",
+   "stage": "2_spatter",
+   "task": 6,
+   "tool": "scraper_grinder",
+   "path": "point",
+   "points": 225,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 2.133,
+   "kind": "inspect",
+   "stage": "2_spatter",
+   "round": 2,
+   "passed": true,
+   "remaining": "10/282 (3.5%)"
+  },
+  {
+   "t": 2.133,
+   "kind": "judge",
+   "stage": "3_bead",
+   "round": 1,
+   "tasks": 9,
+   "targets": 9,
+   "tools": [
+    "disc_grinder"
+   ]
+  },
+  {
+   "t": 2.194,
+   "kind": "work",
+   "stage": "3_bead",
+   "task": 7,
+   "tool": "disc_grinder",
+   "path": "line",
+   "points": 7,
+   "length": 0.158,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 2.194,
+   "kind": "work",
+   "stage": "3_bead",
+   "task": 12,
+   "tool": "disc_grinder",
+   "path": "area",
+   "points": 6,
+   "length": 0.1441,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 2.194,
+   "kind": "work",
+   "stage": "3_bead",
+   "task": 8,
+   "tool": "disc_grinder",
+   "path": "line",
+   "points": 7,
+   "length": 0.2003,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 2.194,
+   "kind": "work",
+   "stage": "3_bead",
+   "task": 10,
+   "tool": "disc_grinder",
+   "path": "area",
+   "points": 6,
+   "length": 0.1714,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 2.194,
+   "kind": "work",
+   "stage": "3_bead",
+   "task": 11,
+   "tool": "disc_grinder",
+   "path": "line",
+   "points": 7,
+   "length": 0.1434,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 2.194,
+   "kind": "work",
+   "stage": "3_bead",
+   "task": 14,
+   "tool": "disc_grinder",
+   "path": "line",
+   "points": 7,
+   "length": 0.1495,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 2.194,
+   "kind": "work",
+   "stage": "3_bead",
+   "task": 13,
+   "tool": "disc_grinder",
+   "path": "area",
+   "points": 6,
+   "length": 0.1671,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 2.194,
+   "kind": "work",
+   "stage": "3_bead",
+   "task": 15,
+   "tool": "disc_grinder",
+   "path": "line",
+   "points": 7,
+   "length": 0.1193,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 2.194,
+   "kind": "work",
+   "stage": "3_bead",
+   "task": 9,
+   "tool": "disc_grinder",
+   "path": "area",
+   "points": 6,
+   "length": 0.1575,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 2.617,
+   "kind": "inspect",
+   "stage": "3_bead",
+   "round": 1,
+   "passed": false,
+   "remaining": "5/9 (55.6%)"
+  },
+  {
+   "t": 2.617,
+   "kind": "judge",
+   "stage": "3_bead",
+   "round": 2,
+   "tasks": 5,
+   "targets": 5,
+   "tools": [
+    "disc_grinder"
+   ]
+  },
+  {
+   "t": 2.681,
+   "kind": "work",
+   "stage": "3_bead",
+   "task": 17,
+   "tool": "disc_grinder",
+   "path": "line",
+   "points": 7,
+   "length": 0.1312,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 2.681,
+   "kind": "work",
+   "stage": "3_bead",
+   "task": 18,
+   "tool": "disc_grinder",
+   "path": "line",
+   "points": 7,
+   "length": 0.1387,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 2.681,
+   "kind": "work",
+   "stage": "3_bead",
+   "task": 16,
+   "tool": "disc_grinder",
+   "path": "line",
+   "points": 7,
+   "length": 0.1434,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 2.681,
+   "kind": "work",
+   "stage": "3_bead",
+   "task": 19,
+   "tool": "disc_grinder",
+   "path": "line",
+   "points": 7,
+   "length": 0.21,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 2.681,
+   "kind": "work",
+   "stage": "3_bead",
+   "task": 20,
+   "tool": "disc_grinder",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.064,
+   "kind": "inspect",
+   "stage": "3_bead",
+   "round": 2,
+   "passed": false,
+   "remaining": "1/9 (11.1%)"
+  },
+  {
+   "t": 3.064,
+   "kind": "judge",
+   "stage": "3_bead",
+   "round": 3,
+   "tasks": 1,
+   "targets": 1,
+   "tools": [
+    "disc_grinder"
+   ]
+  },
+  {
+   "t": 3.124,
+   "kind": "work",
+   "stage": "3_bead",
+   "task": 21,
+   "tool": "disc_grinder",
+   "path": "line",
+   "points": 7,
+   "length": 0.2071,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.483,
+   "kind": "inspect",
+   "stage": "3_bead",
+   "round": 3,
+   "passed": false,
+   "remaining": "1/9 (11.1%)"
+  },
+  {
+   "t": 3.483,
+   "kind": "judge",
+   "stage": "3_bead",
+   "round": 4,
+   "tasks": 1,
+   "targets": 1,
+   "tools": [
+    "disc_grinder"
+   ]
+  },
+  {
+   "t": 3.543,
+   "kind": "work",
+   "stage": "3_bead",
+   "task": 22,
+   "tool": "disc_grinder",
+   "path": "line",
+   "points": 7,
+   "length": 0.207,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.917,
+   "kind": "inspect",
+   "stage": "3_bead",
+   "round": 4,
+   "passed": true,
+   "remaining": "0/9 (0.0%)"
+  },
+  {
+   "t": 3.917,
+   "kind": "judge",
+   "stage": "4_edge",
+   "result": "대상 없음"
+  },
+  {
+   "t": 3.917,
+   "kind": "judge",
+   "stage": "5_primer_rust",
+   "round": 1,
+   "tasks": 32,
+   "targets": 32,
+   "tools": [
+    "disc_sander",
+    "power_brush"
+   ]
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 34,
+   "tool": "power_brush",
+   "path": "line",
+   "points": 7,
+   "length": 0.1002,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 33,
+   "tool": "power_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 23,
+   "tool": "power_brush",
+   "path": "line",
+   "points": 7,
+   "length": 2.0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 41,
+   "tool": "disc_sander",
+   "path": "line",
+   "points": 7,
+   "length": 0.1146,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 40,
+   "tool": "disc_sander",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 25,
+   "tool": "power_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 26,
+   "tool": "power_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 42,
+   "tool": "disc_sander",
+   "path": "area",
+   "points": 6,
+   "length": 0.2539,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 43,
+   "tool": "disc_sander",
+   "path": "area",
+   "points": 6,
+   "length": 0.2736,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 44,
+   "tool": "disc_sander",
+   "path": "area",
+   "points": 6,
+   "length": 0.1795,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 28,
+   "tool": "power_brush",
+   "path": "line",
+   "points": 7,
+   "length": 0.2062,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 24,
+   "tool": "power_brush",
+   "path": "line",
+   "points": 7,
+   "length": 2.0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 45,
+   "tool": "disc_sander",
+   "path": "area",
+   "points": 6,
+   "length": 0.2224,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 29,
+   "tool": "power_brush",
+   "path": "line",
+   "points": 7,
+   "length": 0.3237,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 30,
+   "tool": "power_brush",
+   "path": "line",
+   "points": 7,
+   "length": 0.1002,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 46,
+   "tool": "disc_sander",
+   "path": "line",
+   "points": 7,
+   "length": 0.1346,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 31,
+   "tool": "power_brush",
+   "path": "line",
+   "points": 7,
+   "length": 0.1203,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 32,
+   "tool": "power_brush",
+   "path": "line",
+   "points": 7,
+   "length": 0.2893,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 48,
+   "tool": "disc_sander",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 49,
+   "tool": "disc_sander",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 47,
+   "tool": "disc_sander",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 50,
+   "tool": "disc_sander",
+   "path": "area",
+   "points": 6,
+   "length": 0.2253,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 51,
+   "tool": "disc_sander",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 52,
+   "tool": "disc_sander",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 53,
+   "tool": "disc_sander",
+   "path": "line",
+   "points": 7,
+   "length": 0.0752,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 35,
+   "tool": "power_brush",
+   "path": "line",
+   "points": 7,
+   "length": 0.1318,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 54,
+   "tool": "disc_sander",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 39,
+   "tool": "disc_sander",
+   "path": "area",
+   "points": 6,
+   "length": 0.1667,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 27,
+   "tool": "power_brush",
+   "path": "line",
+   "points": 7,
+   "length": 0.3896,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 38,
+   "tool": "disc_sander",
+   "path": "area",
+   "points": 6,
+   "length": 0.2654,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 37,
+   "tool": "disc_sander",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.981,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 36,
+   "tool": "disc_sander",
+   "path": "line",
+   "points": 7,
+   "length": 0.0672,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 5.442,
+   "kind": "inspect",
+   "stage": "5_primer_rust",
+   "round": 1,
+   "passed": true,
+   "remaining": "0/32 (0.0%)"
+  },
+  {
+   "t": 5.442,
+   "kind": "judge",
+   "stage": "6_blast",
+   "round": 1,
+   "tasks": 1,
+   "targets": 0,
+   "tools": [
+    "blast_nozzle"
+   ]
+  },
+  {
+   "t": 5.503,
+   "kind": "work",
+   "stage": "6_blast",
+   "task": 55,
+   "tool": "blast_nozzle",
+   "path": "area",
+   "points": 42,
+   "length": 20.95,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 5.819,
+   "kind": "inspect",
+   "stage": "6_blast",
+   "round": 1,
+   "passed": true,
+   "remaining": "0/0"
+  },
+  {
+   "t": 5.821,
+   "kind": "finished",
+   "1_slag": "done",
+   "2_spatter": "done (10/282 남음, 3.5%)",
+   "3_bead": "done",
+   "4_edge": "skip",
+   "5_primer_rust": "done",
+   "6_blast": "done"
+  }
+ ],
+ "robot": {
+  "arm": "StubArm",
+  "backend": null,
+  "total_sec": 0,
+  "history": []
+ }
+}

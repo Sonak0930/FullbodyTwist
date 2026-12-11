@@ -1,0 +1,17 @@
+{
+ "stage": "6_blast",
+ "flow_id": "B6",
+ "round": 1,
+ "passed": true,
+ "initial": 0,
+ "remaining_count": 0,
+ "remaining_pct": null,
+ "pass_pct": 10.0,
+ "remaining": [],
+ "measure": {
+  "sa": 2.5,
+  "rough_um": 55.0,
+  "blasts": 1,
+  "reasons": []
+ }
+}

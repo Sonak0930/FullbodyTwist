@@ -1,0 +1,77 @@
+{
+ "stage": "3_bead",
+ "flow_id": "B3",
+ "round": 1,
+ "passed": false,
+ "initial": 9,
+ "remaining_count": 5,
+ "remaining_pct": 55.6,
+ "pass_pct": 10.0,
+ "remaining": [
+  {
+   "id": 2,
+   "cls": "excess_weld",
+   "conf": 0.57,
+   "box": [
+    0.54751,
+    0.74269,
+    0.01749,
+    0.06517
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 3,
+   "cls": "excess_weld",
+   "conf": 0.559,
+   "box": [
+    0.54717,
+    0.21407,
+    0.01802,
+    0.05962
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 6,
+   "cls": "excess_weld",
+   "conf": 0.274,
+   "box": [
+    0.5536,
+    0.74125,
+    0.02922,
+    0.06305
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 7,
+   "cls": "excess_weld",
+   "conf": 0.265,
+   "box": [
+    0.50795,
+    0.94981,
+    0.01867,
+    0.09968
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 8,
+   "cls": "excess_weld",
+   "conf": 0.261,
+   "box": [
+    0.17176,
+    0.8373,
+    0.01348,
+    0.04054
+   ],
+   "source": "model",
+   "xyz": null
+  }
+ ]
+}
