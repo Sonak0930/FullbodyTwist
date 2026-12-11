@@ -19,6 +19,8 @@ export interface SurfaceStrokeParams {
   baseSurface?: BaseSurfaceData | null;
   /** Optional clip rectangles in full-plate mm (0..300 x 0..200) for canvas at 4 px/plate-mm */
   clipRectsMm?: Array<[number, number, number, number]>;
+  /** 이 도구로는 떨어지지 않는 결함 영역(판 mm). 이 안의 픽셀은 건드리지 않는다 */
+  protectBoxesMm?: Array<[number, number, number, number]>;
 }
 
 type CoatingTextureKey = "stripeWhite" | "sprayPrimer";
@@ -308,6 +310,8 @@ export interface DustStrokeParams {
   y1Mm: number;
   pxPerMm: number;
   clipRectsMm?: Array<[number, number, number, number]>;
+  /** 이 도구로는 떨어지지 않는 결함 영역(판 mm). 이 안의 픽셀은 건드리지 않는다 */
+  protectBoxesMm?: Array<[number, number, number, number]>;
 }
 
 export function isSubtractiveTool(toolId: string): boolean {
@@ -345,11 +349,15 @@ function applySubtractiveAbrasion(
   y1: number,
   pxPerMm: number,
   baseSurface: BaseSurfaceData | null | undefined,
-  clipRectsMm: Array<[number, number, number, number]> | undefined
+  clipRectsMm: Array<[number, number, number, number]> | undefined,
+  protectBoxesMm?: Array<[number, number, number, number]>
 ): void {
   const cw = ctx.canvas.width;
   const ch = ctx.canvas.height;
   const basePxPerPlateMm = cw / 300;
+  const protectPx = protectBoxesMm && protectBoxesMm.length
+    ? protectBoxesMm.map(([a, b, c, e]) => [a * basePxPerPlateMm, b * basePxPerPlateMm, c * basePxPerPlateMm, e * basePxPerPlateMm])
+    : null;
 
   let radiusPx = 10 * pxPerMm;
   if (toolId === "01_needle_scaler") radiusPx = 7.9 * pxPerMm;
@@ -430,6 +438,16 @@ function applySubtractiveAbrasion(
         bR = baseData[bOff];
         bG = baseData[bOff + 1];
         bB = baseData[bOff + 2];
+      }
+
+      if (protectPx) {
+        // 이 도구로 안 떨어지는 결함: 상자 안에서도 결함 자체(바탕 강판과 색이 다른 픽셀)만 그대로 둔다
+        let prot = false;
+        for (const q of protectPx) if (px >= q[0] && px <= q[2] && py >= q[1] && py <= q[3]) { prot = true; break; }
+        if (prot) {
+          const bl = 0.299 * bR + 0.587 * bG + 0.114 * bB;
+          if (Math.abs(bl - steelLum) > 16 || bR - bB > 18) continue;
+        }
       }
 
       const wA = out[off + 3] / 255;
@@ -801,6 +819,7 @@ function applyCoatingDeposit(
   const clips = clipRectsMm && clipRectsMm.length ? clipRectsMm.map(([a, b, c, e]) => [a * plate, b * plate, c * plate, e * plate]) : null;
   const hasBase = Boolean(baseSurface && baseSurface.width === cw && baseSurface.height === ch);
   const beadMask = hasBase ? baseSurface!.beadMask ?? null : null;
+  const baseData = hasBase ? baseSurface!.data : null;
   const trackPitch = 0.9 * pxPerMm;
   for (let py = minY; py <= maxY; py++) {
     for (let px = minX; px <= maxX; px++) {
@@ -817,7 +836,11 @@ function applyCoatingDeposit(
         if (!inside) continue;
       }
       const i = ((py - minY) * bw + (px - minX)) * 4;
-      const cr = d[i], cg = d[i + 1], cb = d[i + 2];
+      // 작업층은 바탕 사진 위의 반투명 층: 지금 보이는 색 = 바탕과 합성한 색
+      const wa = d[i + 3] / 255;
+      let br = 139, bg = 131, bbv = 123;
+      if (baseData) { const o = (py * cw + px) * 4; br = baseData[o]; bg = baseData[o + 1]; bbv = baseData[o + 2]; }
+      const cr = br * (1 - wa) + d[i] * wa, cg = bg * (1 - wa) + d[i + 1] * wa, cb = bbv * (1 - wa) + d[i + 2] * wa;
       // 도막 질감: 아주 약한 오렌지필 (위치로 정해지는 값이라 겹쳐도 같음)
       const peel = (valueNoise(px * 0.32, py * 0.32) - 0.5) * (isStripe ? 4 : 6) + (valueNoise(px * 0.06, py * 0.06) - 0.5) * 3;
       let relief = 0;
@@ -877,6 +900,7 @@ export function applyToolSurfaceStroke(
     exactNormal,
     baseSurface,
     clipRectsMm,
+    protectBoxesMm,
   } = params;
   const x0 = x0Mm * pxPerMm;
   const y0 = y0Mm * pxPerMm;
@@ -884,7 +908,7 @@ export function applyToolSurfaceStroke(
   const y1 = y1Mm * pxPerMm;
 
   if (isSubtractiveTool(toolId)) {
-    applySubtractiveAbrasion(ctx, toolId, x0, y0, x1, y1, pxPerMm, baseSurface, clipRectsMm);
+    applySubtractiveAbrasion(ctx, toolId, x0, y0, x1, y1, pxPerMm, baseSurface, clipRectsMm, protectBoxesMm);
     return;
   }
 
