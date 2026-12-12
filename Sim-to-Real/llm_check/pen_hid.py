@@ -22,6 +22,15 @@ def s8(v):
     return v - 256 if v > 127 else v
 
 
+def pen_state(b1):
+    """상태 바이트 → down/hover/out. 비트7 = 감지 범위 안, 비트0 = 펜촉 닿음, 비트1·2 = 옆 버튼 (무시).
+    2026-12-11: 옆 버튼이 눌린 채면 0x82/0x83 이 와서, 0x80/0x81 만 받던 예전 코드는 전부 '벗어남'으로 버렸음."""
+    return "out" if not b1 & 0x80 else "down" if b1 & 0x01 else "hover"
+
+
+assert [pen_state(b) for b in (0x81, 0x80, 0x83, 0x82, 0x00)] == ["down", "hover", "down", "hover", "out"]
+
+
 def find_iface(hid):
     for d in hid.enumerate(VID):
         if d.get("usage_page") == 0xFF00:
@@ -124,7 +133,8 @@ class RawLog:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sim-url", default="http://localhost:8770")
-    ap.add_argument("--rot", type=int, default=1, help="1 = 태블릿 작업면 180° (tablet_weld 기본과 같게)")
+    ap.add_argument("--rot", type=int, default=0, help="1 = 태블릿 작업면 180°. robot_link.tablet_open 의 ?rot= 과 같아야 함. "
+                    "2026-12-11 새 지그: 태블릿 원래 위쪽 모서리가 로봇 쪽 → 0 (탭 2번으로 확인). 예전 거치는 1")
     ap.add_argument("--x-max", type=int, help="x 최대값 직접 지정 (자동으로 못 읽을 때)")
     ap.add_argument("--y-max", type=int)
     ap.add_argument("--p-max", type=int, default=8191)
@@ -173,7 +183,7 @@ def main():
             if r[0] != 0x08 or len(r) < 12:
                 continue
             last_rx = now
-            st = {0x81: "down", 0x80: "hover"}.get(r[1], "out")
+            st = pen_state(r[1])
             if rawlog and st == "out":
                 rawlog.add(t_ns, None, "out", None, None, None, None, None, None)
             if st == "out":

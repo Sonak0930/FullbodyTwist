@@ -8,6 +8,7 @@
 """
 from __future__ import annotations
 from dataclasses import dataclass
+import os
 import numpy as np
 
 PI = np.pi
@@ -62,10 +63,13 @@ class Tool:
 
 
 _c, _s = np.cos(-PI / 4), np.sin(-PI / 4)
+# 펜촉이 홀더 아래로 나온 길이 (mm). 펜을 다시 끼워 길이가 바뀌면 여기만 고침 (환경변수 PEN_TIP_MM 으로도 덮어씀).
+# 설계값 44.5. 2026-12-11 새 홀더는 펜촉 가까이를 잡아 약 18 (자로 잰 값, 손 접촉 4곳 맞춤과 일치: 높이 오차 0.3 mm)
+PEN_TIP_MM = float(os.environ.get("PEN_TIP_MM", "18.0"))
 PEN_TOOL_V41 = Tool(
     name="v4.1 pen 45deg",
     T_flange=_tf((0, 0, -0.046), np.array([[1, 0, 0], [0, _c, -_s], [0, _s, _c]])),
-    tip=np.array([0.037, 0.0, -0.0445]),
+    tip=np.array([0.037, 0.0, -PEN_TIP_MM / 1000]),
     axis=np.array([0, 0, -1.0]),
 )
 

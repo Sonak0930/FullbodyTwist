@@ -60,6 +60,10 @@ def main():
                     print(f"({bx:3.0f},{by:3.0f}) 명령 높이 {h:2.0f} → 실제 {z:5.1f} mm")
         mv.go(np.array(cb.HOME, float))
     finally:
+        try:                    # 오류로 끝나도 힘을 끄기 전에 기본 자세로 (화면 위에서 끄면 팔이 펜째 떨어짐)
+            mv.go(np.array(cb.HOME, float))
+        except BaseException:
+            pass
         b.disconnect()
         link.close()
     Q, D = np.array(Q), np.array(D)

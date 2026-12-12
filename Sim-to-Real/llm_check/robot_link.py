@@ -513,7 +513,7 @@ class RobotLink:
         prof = os.path.join(os.path.dirname(os.path.abspath(self.map_path)), ".tablet_chrome")   # 태블릿 창 전용 프로필 (펜 위치 보정 등이 여기 저장)
         port = (body or {}).get("port") or 8770
         subprocess.Popen([chrome, f"--user-data-dir={prof}", "--no-first-run", f"--window-position={x},{y}", f"--window-size={w},{h}",
-                          "--kiosk", f"--app=http://localhost:{port}/tablet_weld.html?rot=1"])
+                          "--kiosk", f"--app=http://localhost:{port}/tablet_weld.html?rot=0"])   # pen_hid.py --rot 기본값과 같아야 함 (새 지그 = 0)
         return {"ok": True, "monitor": [x, y, w, h]}
 
     def teach_op(self, body):

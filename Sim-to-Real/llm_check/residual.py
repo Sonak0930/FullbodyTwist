@@ -202,15 +202,57 @@ def samples(pts, meas, model, shape_id, speed=20.0):
     return [[round(float(x), 4) for x in r] for r in rows], drawn
 
 
+def is_dot(pts):
+    """점 작업 = 같은 점이 3~5번 (찍는 횟수만큼) 들어 있는 도형"""
+    return len(pts) >= 2 and len({tuple(p) for p in pts}) == 1
+
+
+def dot_samples(p, taps, model, shape_id):
+    """점 작업 표본: 찍을 때마다 (태블릿이 읽은 자리의 중앙값 − 목표) 를 x·y 두 줄로. 방향 u = 0 (서 있음)"""
+    rows, drawn = [], []
+    p = np.asarray(p, float)
+    ctx = (0.0, 0.0, 0.0, 1.0, 0.0)
+    for t in taps:
+        if len(t) < 3:
+            continue
+        e = np.median(np.asarray(t, float), axis=0) - p
+        e_off = e + predict(model, p, (0.0, 0.0), ctx)               # 보정 안 했으면 났을 오차
+        for n in ((1.0, 0.0), (0.0, 1.0)):
+            rows.append([shape_id, *p, 0.0, 0.0, *n, float(e_off @ np.array(n)), *ctx])
+        drawn.append(float(np.linalg.norm(e)))
+    return [[round(float(x), 4) for x in r] for r in rows], drawn
+
+
 def _shape(rng, xr, yr, lines=False):
-    if not lines and rng.random() < 0.45:                                        # ㄹ자 채우기 (면 작업): 크기 15~100 × 10~70 mm, 간격 3~8 mm
-        w, h, gap = rng.uniform(6, 100), rng.uniform(6, 70), rng.uniform(2, 8)
+    """lines=True (--touch): 두 점 직선만 20~120 mm. 아니면 점·ㄹ자 채우기·긴 선·직선을 섞음"""
+    k = 1.0 if lines else rng.random()
+    if k < 0.12:                                                  # 점 작업: 같은 지점을 3~5번 찍음
+        p = (round(float(rng.uniform(*xr)), 1), round(float(rng.uniform(*yr)), 1))
+        return [p] * int(rng.integers(3, 6))
+    if k < 0.52:                                                   # ㄹ자 채우기 (면 작업): 크기 15~100 × 10~70 mm, 간격 3~8 mm
+        swap = rng.random() < 0.35                                 # 세로 획 ㄹ자 (2026-12-11: 세로로 그을 때 방향에 따른 어긋남이 최대 4.7 mm 인데 세로 표본이 거의 없었음)
+        xr0, yr0 = xr, yr
+        if swap:
+            xr, yr = yr, xr
+        w, h, gap = min(rng.uniform(6, 100), 0.9 * (xr[1] - xr[0])), min(rng.uniform(6, 70), 0.9 * (yr[1] - yr[0])), rng.uniform(2, 8)
         x0, y0 = rng.uniform(xr[0], xr[1] - w), rng.uniform(yr[0], yr[1] - h)
         ys = np.arange(y0, y0 + h + 1e-6, gap)
+        xr, yr = xr0, yr0
         if len(ys) >= 2:
-            return [(round(float(x), 1), round(float(y), 1)) for i, y in enumerate(ys) for x in ((x0, x0 + w) if i % 2 == 0 else (x0 + w, x0))]
-    L = float(np.exp(rng.uniform(np.log(20 if lines else 3), np.log(120 if lines else 110))))   # 직선 (선 작업, 3 mm 짧은 것은 점에 가까움). lines: 두 점 직선만 20~120 mm
-    th = rng.uniform(0, 2 * np.pi)
+            lo, hi = np.full(len(ys), x0), np.full(len(ys), x0 + w)
+            if rng.random() < 0.6 and w >= 30:                     # 직사각형이 아닌 면: 획마다 좌우 끝이 달라짐 (획 길이는 10 mm 이상 유지)
+                t = np.linspace(0, 1, len(ys))
+                wave = lambda: 0.5 + 0.5 * np.sin(2 * np.pi * (rng.uniform(0.3, 1.2) * t + rng.random()))
+                lo, hi = x0 + 0.4 * w * rng.random() * wave(), x0 + w - 0.4 * w * rng.random() * wave()
+                hi = np.maximum(hi, lo + 10.0)
+            pts = [(round(float(x), 1), round(float(y), 1)) for i, y in enumerate(ys) for x in ((lo[i], hi[i]) if i % 2 == 0 else (hi[i], lo[i]))]
+            return [(y, x) for x, y in pts] if swap else pts
+    if k < 0.72:                                                   # 작업 영역을 가로지르는 긴 선 (범위의 60~100 %)
+        L = float(rng.uniform(0.6, 1.0) * min(xr[1] - xr[0], 260.0))
+        th = rng.choice([0.0, np.pi]) + rng.uniform(-0.5, 0.5)      # 좌우로 가로지름, ±30° 안에서 비스듬히
+    else:
+        L = float(np.exp(rng.uniform(np.log(20 if lines else 3), np.log(120 if lines else 110))))   # 직선 (선 작업, 3 mm 짧은 것은 점에 가까움). lines: 두 점 직선만 20~120 mm
+        th = rng.uniform(0, 2 * np.pi)
     d = L * np.array([np.cos(th), np.sin(th)])
     lo = np.array([xr[0], yr[0]]) + np.maximum(-d, 0); hi = np.array([xr[1], yr[1]]) - np.maximum(d, 0)
     if np.any(hi < lo):
@@ -289,7 +331,28 @@ def pen_rows(r, last):
     return ([] if last is None else [t for t in trail if t[0] > last]), trail[-1][0]
 
 
+def selftest_shapes():
+    """도형 만들기·점 작업 표본 (빠름): python -c "import residual; residual.selftest_shapes()" """
+    rng, kinds = np.random.default_rng(0), {"dot": 0, "fill": 0, "long": 0, "line": 0}
+    for _ in range(400):
+        pts = _shape(rng, (70, 230), (55, 150))
+        assert all(70 - 1e-6 <= x <= 230 + 1e-6 and 55 - 1e-6 <= y <= 150 + 1e-6 for x, y in pts), pts
+        if is_dot(pts):
+            assert 3 <= len(pts) <= 5; kinds["dot"] += 1
+        elif len(pts) > 2:
+            w = [max(abs(a[0] - b[0]), abs(a[1] - b[1])) for a, b in zip(pts[::2], pts[1::2])]   # 획 길이 (가로 획이든 세로 획이든)
+            assert min(w) >= min(10.0, max(w)) - 0.11, pts          # 획 길이가 변하는 면도 가로 획은 10 mm 이상 (원래 좁은 직사각형은 그대로)
+            kinds["fill"] += 1
+        else:
+            kinds["long" if np.hypot(*np.subtract(pts[1], pts[0])) >= 95 else "line"] += 1
+    assert min(kinds.values()) > 20, kinds
+    rows, drawn = dot_samples((100, 80), [[(101.0, 79.5)] * 5, [(101.2, 79.5)] * 5, [(0, 0)]], None, 7)   # 3번째는 표본이 너무 적어 버림
+    assert len(rows) == 4 and rows[0][:8] == [7, 100, 80, 0, 0, 1, 0, 1.0] and rows[1][7] == -0.5 and abs(drawn[0] - np.hypot(1, 0.5)) < 1e-9
+    print("selftest_shapes ok", kinds)
+
+
 def selftest():
+    selftest_shapes()
     tr = lambda *n: {"state": "down", "trail": [[i, 0, 0, 0.5, 1, 2] for i in n]}
     assert pen_rows(tr(1, 2), None) == ([], 2)                                    # 첫 읽기 전 것은 버림
     assert [t[0] for t in pen_rows(tr(1, 2, 3, 4), 2)[0]] == [3, 4]               # 새 것만, 빠짐없이
@@ -338,6 +401,8 @@ def main():
     ap.add_argument("--wide", action="store_true", help="학습 범위를 작업 영역 거의 전체로 (높이 곡면을 넓게 잰 뒤에만)")
     ap.add_argument("--no-reg", action="store_true", help="시작 전 3점 맞추기 생략")
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--no-fit", action="store_true", help="그리고 표본만 쌓음 (모델 계산은 --fit-only 로 따로. 계산하는 동안 팔이 쉬지 않게)")
+    ap.add_argument("--fit-only", action="store_true", help="팔은 안 움직이고, 쌓인 표본 전체로 모델만 다시 계산")
     a = ap.parse_args()
     if a.selftest:
         return selftest()
@@ -345,6 +410,17 @@ def main():
     real = a.backend == "real"
     a.press = a.press if a.press is not None else (1.0 if a.touch else 2.5)
     a.no_reg = a.no_reg or a.touch
+    if a.fit_only:
+        name = ("residual_touch" if a.touch else "residual") + ("" if real else "_fake")
+        lines = [json.loads(l) for l in open(name + "_data.jsonl", encoding="utf-8")]
+        history = (load(name + ".json") or {}).get("history", [])
+        rms = lambda v: float(np.sqrt(np.mean(np.square(v))))
+        for rows in lines[len(history):]:               # --no-fit 로 쌓인 회차를 이력에 채움 (그때 모델은 꺼져 있었다고 봄)
+            history.append({"peak": "-", "time": time.strftime("%m-%d %H:%M"), "off": round(rms([r[7] for r in rows]), 2), "drawn": round(rms([r[7] for r in rows]), 2), "used": False})
+        model = {**fit_best(augment([r for rows in lines for r in rows])), "history": history}
+        json.dump(model, open(name + ".json", "w", encoding="utf-8"))
+        print("기록:", record("학습기록" if real else "학습기록_fake", model, lines[-1], [r[7] for r in lines[-1]], None, []))
+        return print(f"모델 다시 계산 ({len(history)}회차까지): 보정 {'켬' if model['on'] else '끔'} · 예상 {model['raw']:.2f} → {model['cv']:.2f} mm · 누적 표본 {model['n']}개")
     if not a.no_reg:    # 태블릿이 밀린 것을 팔 오차로 배우지 않게
         cmd = [sys.executable, "-u", os.path.join(HERE, "register3.py")] + (["--backend", "real", "--port", a.port] if real else [])
         if subprocess.run(cmd).returncode:
@@ -368,8 +444,8 @@ def main():
     tp = json.load(open("tablet_pose.json")) if real else {}
     tablet = Tablet(**{k: tp[k] for k in ("tilt", "dist", "side", "z", "pen") if k in tp})
     xr, yr = (((15, 285), (15, 185)) if a.wide else ((70, 230), (55, 150))) if real else ((30, 170), (40, 165))    # --wide: 작업 영역 거의 전체. 단 가장자리 높이 곡면이 아직 틀려서(5~10 mm) 기본은 잰 범위만. 가짜 팔은 오른쪽이 안 닿음
-    rng = np.random.default_rng(len(history))
     next_id = int(max((r[0] for r in data), default=-1)) + 1
+    rng = np.random.default_rng(len(history) + next_id)      # next_id 도 넣음: --no-fit 로 이력이 안 늘어도 회차마다 다른 도형
 
     link = rl.SimLink(who="residual").start()
     if a.backend == "real" and not link.ok:
@@ -389,17 +465,23 @@ def main():
         targets = []
         while done < a.shapes and tries < a.shapes * 10:
             tries += 1
-            pts = random_shape(rng, xr, yr, data + new, lines=a.touch)
+            pts = random_shape(rng, xr, yr, data + new, lines=a.touch)     # --touch 는 두 점 직선만 (점·면·긴 선은 안 나옴)
+            dot = is_dot(pts)
             try:
-                path = command_path(pts, model, reg, speed=a.speed)
-                if a.touch:
-                    try:
-                        path, touched, miss, moved = touch_line(ctrl, pen, path, pts[0], pts[1])
-                    except SystemExit as e:          # F4·못 닿음: 지금까지 그린 선의 표본은 저장하고 끝냄
-                        print(f"  {e} → 이번 회차 여기까지")
-                        break
-                    print(f"    ({pts[0][0]:.0f},{pts[0][1]:.0f})→({pts[1][0]:.0f},{pts[1][1]:.0f}) 높이 " + " ".join(f"{t['h']:+.1f}" for t in touched) + f" mm · 옮김 ({-moved[0]:+.1f}, {-moved[1]:+.1f})")
-                plan = ctrl.plan_strokes([path], speed=a.speed, t0=ctrl.t)
+                if dot:                                 # 점 작업: 같은 자리를 len(pts) 번 찍음 (획 하나 = 점 하나)
+                    c = np.asarray(pts[0], float) - predict(model, pts[0], (0.0, 0.0), (0.0, 0.0, 0.0, 1.0, 0.0))
+                    c = tuple(register3.aim(reg, c) if reg else c)
+                    plan = ctrl.plan_strokes([[c]] * len(pts), speed=a.speed, t0=ctrl.t)
+                else:
+                    path = command_path(pts, model, reg, speed=a.speed)
+                    if a.touch:
+                        try:
+                            path, touched, miss, moved = touch_line(ctrl, pen, path, pts[0], pts[1])
+                        except SystemExit as e:          # F4·못 닿음: 지금까지 그린 선의 표본은 저장하고 끝냄
+                            print(f"  {e} → 이번 회차 여기까지")
+                            break
+                        print(f"    ({pts[0][0]:.0f},{pts[0][1]:.0f})→({pts[1][0]:.0f},{pts[1][1]:.0f}) 높이 " + " ".join(f"{t['h']:+.1f}" for t in touched) + f" mm · 옮김 ({-moved[0]:+.1f}, {-moved[1]:+.1f})")
+                    plan = ctrl.plan_strokes([path], speed=a.speed, t0=ctrl.t)
             except PlanError:
                 continue
             targets.append([[float(v) for v in p] for p in pts])     # 태블릿에 빨간 목표선으로 계속 남김
@@ -416,6 +498,8 @@ def main():
                         pen_log[-1].extend(more)
                     if r and r.get("state") == "down":
                         got.append((r["bx"], r["by"]))
+                    elif got and got[-1] is not None:
+                        got.append(None)                # 펜이 떨어진 자리 표시 (점 작업에서 찍은 횟수를 나눔)
                     time.sleep(0.02)
 
             th = threading.Thread(target=watch, daemon=True)
@@ -425,14 +509,25 @@ def main():
             if not ok:
                 print("정지 요청으로 중단")
                 break
-            rows, err = samples(pts, got, model, next_id + done, a.speed) if got else ([], [])
+            taps = [[]]
+            for g in got:                               # None 으로 끊어 '한 번 닿은 구간'들로 나눔
+                taps.append([]) if g is None else taps[-1].append(g)
+            got = [g for g in got if g is not None]
+            if dot:
+                rows, err = dot_samples(pts[0], taps, model, next_id + done)
+            else:
+                rows, err = samples(pts, got, model, next_id + done, a.speed) if got else ([], [])
             done += 1
             new += rows; drawn += err
-            kind = "직선" if len(pts) == 2 else f"{len(pts) - 1}각형"
+            kind = f"점 {len(pts)}번" if dot else "직선" if len(pts) == 2 else f"{len(pts) - 1}각형"
             print(f"  {done}/{a.shapes} {kind}: 표본 {len(rows)}개" + (f", 오차 RMS {np.sqrt(np.mean(np.square(err))):.2f} mm" if err else " (펜이 안 닿음)"))
         if not ctrl.halted:
             ctrl.home()
     finally:
+        try:                    # 오류로 끝나도 힘을 끄기 전에 기본 자세로 (화면 위에서 끄면 팔이 펜째 떨어짐). 정지(halted)면 home 이 스스로 거부
+            ctrl.home()
+        except Exception:
+            pass
         backend.disconnect()
         link.close()
 
@@ -441,6 +536,12 @@ def main():
     with open(data_path, "a", encoding="utf-8") as f:
         f.write(json.dumps(new) + "\n")
     rms = lambda v: float(np.sqrt(np.mean(np.square(v))))
+    if a.no_fit:                                        # 표본과 펜 원본만 남기고 끝 (모델은 --fit-only 가 따로 계산)
+        folder = "학습기록" if real else "학습기록_fake"
+        os.makedirs(folder, exist_ok=True)
+        raw = os.path.join(folder, time.strftime("raw_%m%d_%H%M%S.json"))
+        json.dump({"reg": reg, "samples": new, "drawn": drawn, "targets": targets, "pen_cols": "seq, bx, by, 필압, 틸트x, 틸트y", "pen": pen_log}, open(raw, "w", encoding="utf-8"))
+        return print(f"표본만 저장 (모델 계산 안 함): {len(new)}개 · 그려진 오차 {rms(drawn):.2f} mm · 원본 {raw}")
     peak = " · ".join(f"{t}/{load:.0f}" for _, (t, load) in sorted(getattr(inner, "peak", {}).items())) or "-"
     history.append({"peak": peak, "time": time.strftime("%m-%d %H:%M"), "off": round(rms([r[7] for r in new]), 2), "drawn": round(rms(drawn), 2), "used": bool(model and model.get("on"))})
     model = {**fit_best(data + new), "history": history}
