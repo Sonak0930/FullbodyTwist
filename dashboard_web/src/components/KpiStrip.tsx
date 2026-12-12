@@ -6,6 +6,8 @@ export interface KpiStripProps {
   toolName: string;
   running: boolean;
   paused: boolean;
+  /** 작업 시작 전 시연 동작 중 */
+  demoPlay?: boolean;
   estop: boolean;
   pct: number;
   stageNo: number;
@@ -19,7 +21,7 @@ export interface KpiStripProps {
 }
 
 export function KpiStrip(p: KpiStripProps) {
-  const state = p.estop ? "비상정지" : p.running ? (p.paused ? "일시정지" : "작업 중") : "대기";
+  const state = p.estop ? "비상정지" : p.running ? (p.paused ? "일시정지" : "작업 중") : p.demoPlay ? "대기 · 시연 동작" : "대기";
   const stateCls = p.estop ? "bad" : p.running ? (p.paused ? "warn" : "ok") : "idle";
   const left = Math.max(0, p.removable - p.removed);
   const gate = p.gateOk == null ? "—" : p.gateOk ? "PASS" : "HOLD";
@@ -64,7 +66,7 @@ export function KpiStrip(p: KpiStripProps) {
       </div>
       <div className="kpi-card">
         <div className="kpi-k">도장 환경</div>
-        <div className={`kpi-v ${p.gateOk === false ? "kpi-bad" : p.gateOk ? "kpi-ok" : ""}`}>{gate}</div>
+        <div className={`kpi-v ${p.gateOk === false ? "kpi-bad" : ""}`}>{gate}</div>
         <div className="kpi-sub">
           {p.rh != null ? `습도 ${p.rh}%` : "습도 —"} · {p.tempC != null ? `${p.tempC}℃` : "—"}
         </div>

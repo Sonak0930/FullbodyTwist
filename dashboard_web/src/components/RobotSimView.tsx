@@ -1,4 +1,7 @@
 import { HoloShipMap } from "./HoloShipMap";
+import { WorkLocationCard } from "./WorkLocationCard";
+/** 작업 위치 카드: false = 2D 전개도 카드(검수 후), true = 예전 3D 홀로 카드 (롤백) */
+const HOLO_3D_CARD = false;
 import { ProcessFlow } from "./ProcessFlow";
 
 /** 오른쪽 패널 공정 플로우차트 (롤백: false) */
@@ -71,7 +74,25 @@ interface RobotSimViewProps {
   /** 기업형 화면: 맨 위 핵심 지표 4칸을 보인다 */
   showKpi?: boolean;
   env?: { gateOk?: boolean; rh?: number; tempC?: number };
+  /** 현재 위치 경로 (좌현 › 블록 › 칸 › 사분면 › 공정): 상단 상태 줄에 보인다 */
+  onLocation?: (path: string[]) => void;
 }
+
+/**
+ * 공구별 접촉력·이송속도 목표 범위 (SO-101 모형 셀 기준 임시값, 검수 12번).
+ * 실제 장비 값은 팀원 API가 붙으면 telemetry.pressure / velocity 로 바뀐다.
+ */
+const TOOL_TARGETS: Record<string, { f: [number, number]; v: [number, number]; nomF: number; nomV: number }> = {
+  "01_needle_scaler": { f: [0.7, 1.1], v: [10, 25], nomF: 0.9, nomV: 18 },
+  "02_disc_grinder": { f: [0.9, 1.5], v: [8, 20], nomF: 1.2, nomV: 14 },
+  "03_power_wire_brush": { f: [0.5, 1.0], v: [20, 40], nomF: 0.75, nomV: 30 },
+  "04_blasting_nozzle": { f: [0, 0], v: [40, 80], nomF: 0, nomV: 60 },
+  "05_vacuum_air_nozzle": { f: [0, 0], v: [60, 100], nomF: 0, nomV: 80 },
+  "06_pressure_fed_stripe_brush": { f: [0.2, 0.6], v: [15, 35], nomF: 0.4, nomV: 25 },
+  "07_airless_spray_gun": { f: [0, 0], v: [80, 160], nomF: 0, nomV: 120 },
+  "08_multi_inspector": { f: [0, 0.3], v: [30, 60], nomF: 0.15, nomV: 45 },
+  pen_v41: { f: [0.3, 0.9], v: [20, 60], nomF: 0.6, nomV: 42.5 },
+};
 
 const FSM_COLORS: Record<string, string> = {
   Idle: "#64748b",
@@ -93,7 +114,10 @@ export function RobotSimView({
   estopSlot,
   showKpi = false,
   env,
+  onLocation,
 }: RobotSimViewProps) {
+  /** 위험 조작 확인: 작업 중단 / 작업 초기화 (검수 6번) */
+  const [confirmAct, setConfirmAct] = useState<null | "stop" | "clear">(null);
   const emergencyStopRef = useRef(emergencyStop);
   emergencyStopRef.current = emergencyStop;
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -696,12 +720,32 @@ export function RobotSimView({
   const activeToolMeta =
     END_EFFECTOR_CATALOG.find((t) => t.id === activeToolId) ?? END_EFFECTOR_CATALOG[0];
 
+  const locSide = activeShipTile?.side === "S" ? "우현" : "좌현";
+  const locBlock = activeShipTile?.block ?? "C02-U";
+  const locTile = activeShipTile?.id ?? "P-c25-r03";
+  const locQuad = quadrant !== "full" ? QUADRANT_META[quadrant].label.replace(/\s*\(.*\)$/, "") : "칸 전체";
+  const locStage = pipelineStatus?.running ? (pipelineStatus.stages[pipelineStatus.stageIdx]?.shortLabel ?? "") : "";
+  const locKey = [locSide, locBlock, locTile, locQuad, locStage].join("|");
+  useEffect(() => {
+    onLocation?.([`${locSide} 외판`, `블록 ${locBlock}`, `칸 ${locTile}`, locQuad, ...(locStage ? [locStage] : [])]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locKey]);
+
+  const toolTarget = TOOL_TARGETS[activeToolId] ?? TOOL_TARGETS.pen_v41;
+  const moving = !!(autoplay || pipelineStatus?.running) && !workPaused && !emergencyStop;
+  const forceN = emergencyStop ? 0 : telemetry?.pressure ?? (sample.contact ? toolTarget.nomF : 0);
+  const speedMm = emergencyStop ? 0 : telemetry?.velocity ?? (moving ? toolTarget.nomV : 0);
+  const fOut = sample.contact && toolTarget.f[1] > 0 && (forceN < toolTarget.f[0] || forceN > toolTarget.f[1]);
+  const vOut = moving && (speedMm < toolTarget.v[0] || speedMm > toolTarget.v[1]);
+  const rangeTxt = (r: [number, number], d: number) => (r[1] === 0 ? "비접촉" : `목표 ${r[0].toFixed(d)}~${r[1].toFixed(d)}`);
+
   const kpi = showKpi ? (
     <KpiStrip
       stage={pipelineStatus?.running || pipelineStatus?.completed ? pipelineStatus.stageLabel : (telemetry?.process ?? activeToolMeta.process)}
       toolName={SHORT_TOOL_NAMES[activeToolMeta.id] ?? activeToolMeta.name_ko}
       running={!!pipelineStatus?.running}
       paused={workPaused}
+      demoPlay={autoplay && !manualMode && !pipelineStatus?.running}
       estop={emergencyStop}
       pct={pipelineStatus?.overallPct ?? 0}
       stageNo={pipelineStatus ? Math.min(pipelineStatus.stages.length, pipelineStatus.stageIdx + 1) : 0}
@@ -777,13 +821,8 @@ export function RobotSimView({
               <button
                 type="button"
                 className="mc-btn"
-                onClick={() => {
-                  sceneRef.current?.stopFullPipeline();
-                  sceneRef.current?.clearTrail();
-                  setWorkedQuadrants({});
-                  setPipelineStatus(null);
-                  syncBusRef.current?.post({ type: "clear_work", source: "dashboard" });
-                }}
+                data-ent-hide=""
+                onClick={() => setConfirmAct("clear")}
                 title="작업 궤적 지우기"
               >
                 <Eraser size={11} /> 초기화
@@ -863,7 +902,34 @@ export function RobotSimView({
                     {pipelineStatus?.running ? <Square size={11} /> : <Play size={11} />}
                     {pipelineStatus?.running ? "전공정 정지" : "전공정 실행"}
                   </button>
+                  <select
+                    className="mc-tile-select mc-demo-select"
+                    value=""
+                    disabled={emergencyStop}
+                    title="발표용 시연 바로가기"
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      e.target.value = "";
+                      if (v === "yolo") void handleStartQ3YoloScenario();
+                      if (v === "final") {
+                        setManualMode(false);
+                        setAutoplay(false);
+                        if (quadrantRef.current === "q3" || pipelineStatus?.quadrant === "q3") {
+                          handleQuadrantChange("q3");
+                          setWorkedQuadrants({ q3: true });
+                        } else {
+                          handleQuadrantChange("full");
+                        }
+                        sceneRef.current?.fastForwardPipelineToEnd();
+                      }
+                    }}
+                  >
+                    <option value="" disabled>시연 바로가기</option>
+                    <option value="yolo">좌하 YOLO 시연</option>
+                    <option value="final">최종 결과 보기</option>
+                  </select>
                   <button
+                    data-ent-hide=""
                     type="button"
                     className="mc-btn mc-btn-yolo"
                     disabled={emergencyStop}
@@ -873,6 +939,7 @@ export function RobotSimView({
                     <Crosshair size={11} /> 좌하 YOLO 시연
                   </button>
                   <button
+                    data-ent-hide=""
                     type="button"
                     className="mc-btn"
                     disabled={emergencyStop}
@@ -906,42 +973,27 @@ export function RobotSimView({
             </div>
 
             <div className="mc-head-right">
-              <div className="mc-seg">
-                <button
-                  type="button"
-                  className={`mc-seg-btn ${surfaceKey === "headcam" ? "active" : ""}`}
-                  onClick={() => setSurfaceKey("headcam")}
-                  title="좌측 3인칭 KCS 시뮬레이터의 현재 작업 칸 화면을 1:1 자동 동기화"
-                >
-                  선박동기
-                </button>
-                <button
-                  type="button"
-                  className={`mc-seg-btn ${surfaceKey === "hull" ? "active" : ""}`}
-                  onClick={() => handleSurfaceSwitch("hull")}
-                >
-                  외판
-                </button>
-                <button
-                  type="button"
-                  className={`mc-seg-btn ${surfaceKey === "weld" ? "active" : ""}`}
-                  onClick={() => handleSurfaceSwitch("weld")}
-                >
-                  시편
-                </button>
-              </div>
+              <select
+                className="mc-tile-select"
+                value={surfaceKey}
+                title="작업판 표면: 선박동기 = 왼쪽 선박 화면의 현재 칸을 그대로 동기화"
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (v === "headcam") setSurfaceKey("headcam");
+                  else handleSurfaceSwitch(v as "hull" | "weld");
+                }}
+              >
+                <option value="headcam">표면: 선박동기</option>
+                <option value="hull">표면: 외판</option>
+                <option value="weld">표면: 시편</option>
+              </select>
 
               <button
                 type="button"
                 className="mc-btn"
-                onClick={() => {
-                  sceneRef.current?.stopFullPipeline();
-                  sceneRef.current?.clearTrail();
-                  setWorkedQuadrants({});
-                  setPipelineStatus(null);
-                  syncBusRef.current?.post({ type: "clear_work", source: "dashboard" });
-                }}
-                title="작업 궤적 지우기"
+                disabled={emergencyStop}
+                onClick={() => setConfirmAct("clear")}
+                title="작업 궤적과 진행을 지우기 (확인 후 실행)"
               >
                 <Eraser size={12} /> 초기화
               </button>
@@ -1016,7 +1068,7 @@ export function RobotSimView({
                     {pipelineStatus.phase} · {pipelineStatus.node}
                   </span>
                 )}
-                <span className="mc-mono-tag" style={{ fontSize: 10 }}>
+                <span className="mc-mono-tag">
                   {pipelineStatus.motionLabel}
                 </span>
                 {pipelineStatus.criteria && (
@@ -1095,14 +1147,10 @@ export function RobotSimView({
                   type="button"
                   className="mc-run-stop"
                   disabled={emergencyStop}
-                  title="작업 정지 (처음부터 다시 시작)"
-                  onClick={() => {
-                    setWorkPaused(false);
-                    sceneRef.current?.setWorkPaused(false);
-                    handleStopFullPipeline();
-                  }}
+                  title="작업 중단 (진행이 처음으로 돌아가요, 확인 후 실행)"
+                  onClick={() => setConfirmAct("stop")}
                 >
-                  <Square size={13} />
+                  <Square size={13} /> 중단
                 </button>
               )}
               <button
@@ -1125,6 +1173,46 @@ export function RobotSimView({
                 {!pipelineStatus?.running ? "작업 시작" : workPaused ? "재개" : "일시정지"}
               </button>
             </div>
+            {confirmAct && (
+              <div className="mc-confirm" role="dialog" aria-label="작업 확인">
+                <strong>{confirmAct === "stop" ? "작업을 중단할까요?" : "작업 궤적과 진행을 지울까요?"}</strong>
+                <span>
+                  {confirmAct === "stop"
+                    ? "지금까지 진행이 처음으로 돌아가요. 잠깐 멈추려면 일시정지를 쓰세요."
+                    : "태블릿 궤적, 사분면 완료 표시, 공정 진행이 모두 지워져요."}
+                </span>
+                <div className="mc-confirm-btns">
+                  <button type="button" className="mc-btn" onClick={() => setConfirmAct(null)}>
+                    취소
+                  </button>
+                  <button
+                    type="button"
+                    className="mc-btn mc-btn-danger"
+                    onClick={() => {
+                      if (confirmAct === "stop") {
+                        setWorkPaused(false);
+                        sceneRef.current?.setWorkPaused(false);
+                        handleStopFullPipeline();
+                      } else {
+                        sceneRef.current?.stopFullPipeline();
+                        sceneRef.current?.clearTrail();
+                        setWorkedQuadrants({});
+                        setPipelineStatus(null);
+                        syncBusRef.current?.post({ type: "clear_work", source: "dashboard" });
+                      }
+                      setConfirmAct(null);
+                    }}
+                  >
+                    {confirmAct === "stop" ? "중단" : "지우기"}
+                  </button>
+                </div>
+              </div>
+            )}
+            {autoplay && !manualMode && !pipelineStatus?.running && !emergencyStop && (
+              <div className="mc-demo-badge" title="작업 시작 전 미리보기 동작이에요. 실제 공정 진행에는 들어가지 않아요.">
+                시연 동작 · 실제 작업 아님
+              </div>
+            )}
             {JOINT_LABELS_3D && (
               <>
                 <JointLabels3D
@@ -1318,40 +1406,30 @@ export function RobotSimView({
                     <span>현재 선박 작업 위치</span>
                     <code>{activeShipTile?.id ?? "P-c25-r03"}</code>
                   </div>
-                  <HoloShipMap tileId={activeShipTile?.id ?? "P-c25-r03"} />
+                  {HOLO_3D_CARD ? (
+                    <HoloShipMap tileId={activeShipTile?.id ?? "P-c25-r03"} />
+                  ) : (
+                    <WorkLocationCard tileId={activeShipTile?.id ?? "P-c25-r03"} />
+                  )}
                 </section>
-
-                {showKpi && PROCESS_FLOW_PANEL && (
-                  <section className="pflow-card">
-                    <div className="mc-section-head">
-                      <span>공정 흐름</span>
-                      <code>
-                        {pipelineStatus?.completed
-                          ? "완료"
-                          : pipelineStatus?.running
-                            ? `${Math.min(pipelineStatus.stages.length, pipelineStatus.stageIdx + 1)} / ${pipelineStatus.stages.length}`
-                            : "대기"}
-                      </code>
-                    </div>
-                    <ProcessFlow stages={pipelineStatus?.stages?.length ? pipelineStatus.stages : IDLE_FLOW_STAGES} completed={!!pipelineStatus?.completed} />
-                  </section>
-                )}
 
                 {showKpi && (
                   <section className={`ent-metrics ${PROCESS_FLOW_PANEL ? "compact" : ""}`}>
-                    <div className="ent-metric">
+                    <div className={`ent-metric ${fOut ? "out" : ""}`}>
                       <span>접촉력</span>
                       <strong>
-                        {(telemetry?.pressure ?? (sample.contact ? 0.68 : 0.0)).toFixed(2)}
+                        {forceN.toFixed(2)}
                         <small> N</small>
                       </strong>
+                      <em>{rangeTxt(toolTarget.f, 1)}{toolTarget.f[1] > 0 ? " N" : ""}</em>
                     </div>
-                    <div className="ent-metric">
+                    <div className={`ent-metric ${vOut ? "out" : ""}`}>
                       <span>이송속도</span>
                       <strong>
-                        {(telemetry?.velocity ?? (autoplay || pipelineStatus?.running ? 42.5 : 0.0)).toFixed(1)}
+                        {speedMm.toFixed(1)}
                         <small> mm/s</small>
                       </strong>
+                      <em>목표 {toolTarget.v[0]}~{toolTarget.v[1]} mm/s</em>
                     </div>
                     {!PROCESS_FLOW_PANEL && (
                       <>
@@ -1368,6 +1446,22 @@ export function RobotSimView({
                         </div>
                       </>
                     )}
+                  </section>
+                )}
+
+                {showKpi && PROCESS_FLOW_PANEL && (
+                  <section className="pflow-card">
+                    <div className="mc-section-head">
+                      <span>공정 흐름</span>
+                      <code>
+                        {pipelineStatus?.completed
+                          ? "완료"
+                          : pipelineStatus?.running
+                            ? `${Math.min(pipelineStatus.stages.length, pipelineStatus.stageIdx + 1)} / ${pipelineStatus.stages.length}`
+                            : "대기"}
+                      </code>
+                    </div>
+                    <ProcessFlow stages={pipelineStatus?.stages?.length ? pipelineStatus.stages : IDLE_FLOW_STAGES} completed={!!pipelineStatus?.completed} />
                   </section>
                 )}
 

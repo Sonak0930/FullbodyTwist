@@ -36,7 +36,16 @@ export function QaReportView({
   progress,
   results,
 }: QaReportViewProps) {
-  const [messages, setMessages] = useState<QAMessage[]>([]);
+  /** 데모 모드: 빈 화면 대신 예시 질의응답 1건을 미리 보여준다 (검수 14번) */
+  const [messages, setMessages] = useState<QAMessage[]>(() => {
+    if (dataSource !== "demo" || !progress || !results) return [];
+    const q = QUICK_PROMPTS[0];
+    const res = getDemoQaAnswer(q, progress, results);
+    return [
+      { role: "user", content: `${q} (데모 예시)`, image_ids: [] },
+      { role: "assistant", content: res.answer, image_ids: res.image_ids },
+    ];
+  });
   const [input, setInput] = useState("");
   const [qaBusy, setQaBusy] = useState(false);
 
