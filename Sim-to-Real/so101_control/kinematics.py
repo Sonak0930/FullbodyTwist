@@ -8,6 +8,7 @@
 """
 from __future__ import annotations
 from dataclasses import dataclass
+import os
 import numpy as np
 
 PI = np.pi
@@ -62,10 +63,13 @@ class Tool:
 
 
 _c, _s = np.cos(-PI / 4), np.sin(-PI / 4)
+# 펜촉이 홀더 아래로 나온 길이 (mm). 펜을 다시 끼워 길이가 바뀌면 여기만 고침 (환경변수 PEN_TIP_MM 으로도 덮어씀).
+# 설계값 44.5. 2026-12-11 새 홀더는 펜촉 가까이를 잡아 약 18 (자로 잰 값, 손 접촉 4곳 맞춤과 일치: 높이 오차 0.3 mm)
+PEN_TIP_MM = float(os.environ.get("PEN_TIP_MM", "18.0"))
 PEN_TOOL_V41 = Tool(
     name="v4.1 pen 45deg",
     T_flange=_tf((0, 0, -0.046), np.array([[1, 0, 0], [0, _c, -_s], [0, _s, _c]])),
-    tip=np.array([0.037, 0.0, -0.0445]),
+    tip=np.array([0.037, 0.0, -PEN_TIP_MM / 1000]),
     axis=np.array([0, 0, -1.0]),
 )
 
@@ -83,9 +87,12 @@ DIR_STOP = float(os.environ.get('IK_DIR_STOP', '2e-3'))  # 방향 종료 기준(
 POS_STOP = float(os.environ.get('IK_POS_STOP_M', '3e-4'))  # IK 위치 종료 기준(m). 기본 0.3 mm
 
 class Arm:
-    def __init__(self, tool: Tool = PEN_TOOL_V41, pos_tol_mm=1.0, ang_tol_deg=3.0):
+    def __init__(self, tool: Tool = PEN_TOOL_V41, pos_tol_mm=1.0, ang_tol_deg=3.0, pos_stop_mm=None, dir_stop_deg=None):
         self.tool = tool
         self.pos_tol_mm, self.ang_tol_deg = pos_tol_mm, ang_tol_deg
+        # 반복 종료 기준. 느슨하면 다음 목표가 기준 안일 때 갱신 0회로 같은 각도를 돌려줘 직선이 계단이 됨 (runs_real/ik_tol)
+        self.pos_stop = POS_STOP if pos_stop_mm is None else pos_stop_mm / 1000
+        self.dir_stop = DIR_STOP if dir_stop_deg is None else np.radians(dir_stop_deg) * 0.04
 
     # ---------- FK ----------
     def frames(self, q):
@@ -111,7 +118,7 @@ class Arm:
         for _ in range(iters):
             p, d = self.fk(v)
             e = np.concatenate([tp - p, (td - d) * w_dir])
-            if np.linalg.norm(e[:3]) < POS_STOP and np.linalg.norm(e[3:]) < DIR_STOP * w_dir / 0.04:
+            if np.linalg.norm(e[:3]) < self.pos_stop and np.linalg.norm(e[3:]) < self.dir_stop * w_dir / 0.04:
                 break
             J = np.empty((6, 5))
             for k in range(5):

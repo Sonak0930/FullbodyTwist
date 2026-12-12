@@ -92,6 +92,23 @@ def test_lead_in_lands_moving():
     assert np.degrees(np.abs(touch[0][1] - start)).max() < 3              # 15 mm 앞에서 출발
 
 
+def test_line_is_straight_and_smooth():
+    """계단 회귀 방지: 직선 중간에서 같은 각도를 다시 보내지 않고, 펜촉이 직선·평면·수직 자세를 지키며, 최소 저크로 0 → 0."""
+    c = ArmController()
+    plan = c.plan_strokes([[(90, 100), (210, 100)]], speed=20)
+    seg = [s for s in plan.segments if s[0].endswith(":stroke")][0][2]
+    T, Q = np.array([t for t, _ in seg]), np.array([q for _, q in seg])
+    P = np.array([c.tablet.robot_to_work(c.arm.fk_mm(q)[0]) for q in Q])
+    D = np.array([c.arm.fk(q)[1] for q in Q])
+    assert np.abs(P[:, 1] - 100).max() < 0.05                              # 직선에서 벗어남 (mm)
+    assert np.abs(P[:, 2] + c.cfg.press_mm).max() < 0.05                  # 평면 높이 (mm)
+    assert np.degrees(np.arccos(np.clip(D @ -c.tablet.normal, -1, 1))).max() < 0.2   # 수직 자세 (°)
+    mid = slice(len(Q) // 10, len(Q) * 9 // 10)
+    assert np.all(np.abs(np.diff(Q[mid], axis=0)).max(axis=1) > 0)        # 가운데 80% 에 멈춘 명령 없음
+    v = np.diff(P[:, 0]) / np.diff(T)
+    assert v[0] < 0.5 and v[-1] < 0.5 and abs(v.max() - 20) < 0.5         # 시작·끝 정지, 최고 속도 = speed
+
+
 def test_overheat_stops_motion():
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "llm_check"))
     import robot_link as rl

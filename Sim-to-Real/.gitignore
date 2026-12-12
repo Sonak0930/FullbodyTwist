@@ -11,3 +11,8 @@ gate/
 demo_out/
 joint_map.json
 tablet_pose.json
+# 태블릿 창 전용 크롬 프로필 (방문 기록·쿠키가 들어 있음. 절대 올리지 않음)
+.tablet_chrome/
+# 지그 교체 전 보정값 백업, 회차별 펜 원본 덤프 (각자 PC에만)
+calib_backup_*/
+학습기록/raw_*.json

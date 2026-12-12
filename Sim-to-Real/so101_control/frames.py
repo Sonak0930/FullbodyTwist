@@ -9,7 +9,11 @@
 """
 from __future__ import annotations
 from dataclasses import dataclass, field
+import json, os
 import numpy as np
+
+# 태블릿 툴 칸 7개 (작업 영역 mm). 원본은 sim_local/tool_buttons.json — 태블릿·시뮬레이터 화면도 같은 파일을 읽음
+TOOL_SLOTS = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sim_local", "tool_buttons.json"), encoding="utf-8"))["slots"]
 
 PAN_X = 38.8                 # 어깨 회전축 x (mm)
 SCREEN_W, SCREEN_H = 476.64, 268.11
@@ -41,9 +45,14 @@ class ScreenMapper:
         return min(a, c), min(b, d), max(a, c), max(b, d)
 
 
+# 높이를 잰 범위 = 9점 (height_check.py 기본). 넓게(--wide, 18곳) 재면 (20, 280), (30, 165) 로 바꿔야 하지만,
+# 2026-12-11 에 재 보니 넓은 범위는 이 2차 곡면으로 안 맞음 (최대 2.65 mm, 가운데는 낮고 양옆 먼 쪽이 높은 울퉁불퉁한 모양) → 격자 보간이 필요. 값: runs_real/height_wide_1211.json
+SURF_X, SURF_Y = (70.0, 230.0), (55.0, 150.0)
+
+
 def surface(bx, by):
     """높이 보정 곡면의 항. 잰 범위 밖은 가장자리 값 (곡면이 튀지 않게)"""
-    x, y = min(max(bx, 70.0), 230.0) - 150.0, min(max(by, 55.0), 150.0) - 100.0
+    x, y = min(max(bx, SURF_X[0]), SURF_X[1]) - 150.0, min(max(by, SURF_Y[0]), SURF_Y[1]) - 100.0
     return [1.0, x, y, x * x, y * y]
 
 

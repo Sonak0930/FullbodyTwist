@@ -17,7 +17,7 @@ class Detection:
     cls: str
     conf: float                 # 규칙 기반으로 찾은 박스는 0.0
     box: tuple                  # (cx, cy, w, h) 정규화
-    source: str = 'model'       # 'model' | 'rule'
+    source: str = 'model'       # 'model' | 'rule' | 'measure'(모의 측정: oil·low_dft·pinhole) | 'merge'(묶은 용접부)
     xyz: Optional[tuple] = None  # 깊이로 계산한 3D 위치(m), 카메라 좌표계
 
 
@@ -25,11 +25,13 @@ class Detection:
 class Task:
     """작업 판단 노드가 정한 작업 한 건 (흐름도의 작업 노드 하나에 대응)."""
     id: int
-    stage: str                  # 1_slag | 2_spatter | 3_bead | 4_edge | 5_primer_rust | 6_blast (흐름도 B1~B6)
-    action: str                 # chip_slag | remove_spatter | grind_bead | round_edge | brush_prep | sand_rust | blast
+    stage: str                  # 1_slag … 6_blast (① B1~B6) | 7_dust 8_contam (② C1 C2) | 9_coat (③ D1) | 10_qc (④ E4·E5)
+    action: str                 # chip_slag | remove_spatter | grind_bead | brush_prep | sand_rust | blast
+                                # | vacuum_blow | solvent_wipe | water_wash | stripe_coat | spray_coat | touch_up
     tool: str                   # chipping_hammer | scraper_grinder | disc_grinder | power_brush | disc_sander | blast_nozzle
-    path_type: str              # area_repeat(면형 반복) | point_local(점형 국소) | line_follow(선형 추종) | area_raster(면형 래스터)
-    targets: list               # [Detection, ...] 이 작업이 처리할 결함들 (블라스팅은 빈 목록 = 전체 면)
+                                # | vacuum_nozzle | solvent_wiper | water_jet | stripe_brush | airless_spray | touch_up_brush
+    path_type: str              # point(점) | line(선) | area(면)
+    targets: list               # [Detection, ...] 이 작업이 처리할 대상 (빈 목록 = 작업 영역 전체 면)
     needs_env: bool = False     # True면 환경 조건 게이트 통과 필요
     status: str = 'pending'     # pending | blocked | done | failed
     attempts: int = 0
