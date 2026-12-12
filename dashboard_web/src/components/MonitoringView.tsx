@@ -80,7 +80,7 @@ export function MonitoringView({
         </div>
         <div className="kpi-card">
           <span className="kpi-label">품질 검사 합격률</span>
-          <strong className="kpi-value text-ok">{passRate}%</strong>
+          <strong className="kpi-value">{passRate}%</strong>
           <span className="kpi-sub">
             {passCount} / {inspections.length}건 기준 통과
           </span>
@@ -104,7 +104,7 @@ export function MonitoringView({
           </div>
           <div className="bar-list">
             {progress.processes.map((p) => {
-              const color = p.progress >= 100 ? "#10b981" : p.progress > 0 ? "#38bdf8" : "#475569";
+              const color = p.progress >= 100 ? "#64748b" : p.progress > 0 ? "var(--accent)" : "#334155";
               return (
                 <div key={p.no} className="bar-row">
                   <div className="bar-meta">
@@ -139,7 +139,7 @@ export function MonitoringView({
                     {item.no}. {item.process}
                   </span>
                   <span>
-                    <strong className={item.passed ? "text-ok" : "text-danger"}>
+                    <strong className={item.passed ? "" : "text-danger"}>
                       {item.score.toFixed(1)}%
                     </strong>{" "}
                     <span className="text-muted">/ 기준 {item.threshold}%</span>
@@ -150,7 +150,7 @@ export function MonitoringView({
                     className="bar-fill"
                     style={{
                       width: `${Math.min(100, item.score)}%`,
-                      backgroundColor: item.passed ? "#10b981" : "#ef4444",
+                      backgroundColor: item.passed ? "#64748b" : "#ef4444",
                     }}
                   />
                   <div

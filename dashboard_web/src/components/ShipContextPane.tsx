@@ -497,25 +497,17 @@ export function ShipContextPane({
             ))}
           </div>
 
-          <div className="mc-seg">
-            {(
-              [
-                ["layout", "전개도"],
-                ["block", "블록"],
-                ["tile", "칸"],
-                ["contam", "오염"],
-              ] as Array<[KcsViewMode, string]>
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                className={`mc-seg-btn ${hullMode === id ? "active" : ""}`}
-                onClick={() => handleMode(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <select
+            className="mc-tile-select"
+            value={hullMode}
+            onChange={(e) => handleMode(e.target.value as KcsViewMode)}
+            title="선체 표시 방식"
+          >
+            <option value="layout">표시: 전개도</option>
+            <option value="block">표시: 블록</option>
+            <option value="tile">표시: 칸</option>
+            <option value="contam">표시: 오염</option>
+          </select>
 
           {atlasCount > 0 && (
             <button
@@ -615,7 +607,7 @@ export function ShipContextPane({
               value={timeHour}
               onChange={(e) => onTimeHourChange(Number(e.target.value))}
             />
-            <div className="mc-seg">
+            <div className="mc-seg" data-ent-hide="">
               {(
                 [
                   [9, "오전"],
