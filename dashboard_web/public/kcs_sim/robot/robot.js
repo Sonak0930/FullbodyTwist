@@ -468,13 +468,12 @@ K.robot = {
 }
 
 // ---------- 대차 공구 거치대 (노란 ㄷ자 딥바 + 검은 그립, 공구가 그립에 바로 걸림). false면 롤백 ----------
-// 대차 데크 좌우 가장자리에 한 줄씩(선체 방향 z로 나란히), 바는 x 방향. 공구 크기(팔 배율)에 맞춰 바 길이·간격을 정하고 서로 닿지 않게 띄운다.
+// 승강 대차 좌우에 받침 선반을 달고 한 줄씩(선체 방향 z로 나란히), 바는 x 방향. 공구 크기(팔 배율)에 맞춰 바 길이·간격을 정하고 서로 닿지 않게 띄운다.
 const CARRIAGE_RACK = true;
-const rackGrp = new THREE.Group(); rackGrp.visible = CARRIAGE_RACK; robot.add(rackGrp);
+const rackGrp = new THREE.Group(); rackGrp.visible = CARRIAGE_RACK; trolley.add(rackGrp);   // 승강 대차에 달려 붐 높이를 따라 오르내림
 const rackCopies = {}, rackEmpty = {};
 const RACK_ORDER = ['01_needle_scaler', '02_disc_grinder', '03_power_wire_brush', '04_blasting_nozzle', '05_vacuum_air_nozzle', '06_pressure_fed_stripe_brush', '07_airless_spray_gun', '08_multi_inspector'];
-const RACK_DECK = 2.11;   // GLB 대차 데크 윗면 (레이캐스트 실측)
-const RACK_EDGE = 3.45, RACK_Z0 = -1.35, RACK_GAP = 0.16;
+const RACK_DECK = -1.45, RACK_SIDE = 1.26, RACK_ZC = 0.1, RACK_GAP = 0.16;   // 선반 윗면(대차 기준), 대차 몸체 옆면 x, 줄 가운데 z
 function buildRackCopies() {
   if (Object.keys(rackCopies).length) return;
   const yel = M(0xf2c318, .38, .25), blk = M(0x141619, .85, 0), r = 0.028, R = 0.09, V = new V3();
@@ -492,19 +491,25 @@ function buildRackCopies() {
     return { id, g, along: Math.max(ex, ey), across: Math.min(ex, ey), len: (mx[2] - mn[2]) * ARMK } });
   const maxLen = Math.max(...items.filter(Boolean).map(t => t.len)), grip = RACK_DECK + 0.22 + maxLen + r + 0.01;
   const half = Math.max(...items.filter(Boolean).map(t => t.along)) / 2 + 0.12;
-  const zs = [RACK_Z0, RACK_Z0];
-  items.forEach((t, i) => { if (!t) return; const sideI = i < 4 ? 0 : 1, sx = sideI ? 1 : -1, x = sx * (RACK_EDGE - half);
-    const z = zs[sideI] + t.across / 2; zs[sideI] += t.across + RACK_GAP;
-    const x0 = x - half, x1 = x + half;
-    for (const lx of [x0, x1]) { cyl(r, grip - R - RACK_DECK, yel, rackGrp, lx, (RACK_DECK + grip - R) / 2, z); cyl(0.07, 0.02, yel, rackGrp, lx, RACK_DECK + 0.01, z) }
-    for (const [cx, sgn] of [[x0 + R, -1], [x1 - R, 1]]) { const c = new THREE.Mesh(new THREE.TorusGeometry(R, r, 10, 16, PI / 2), yel); c.castShadow = true; rackGrp.add(c);
-      c.position.set(cx, grip - R, z); c.rotation.z = sgn > 0 ? 0 : PI / 2 }
-    cyl(r, x1 - x0 - 2 * R, yel, rackGrp, x, grip, z, 'x', 14);
-    cyl(r + 0.012, Math.min(0.34, x1 - x0 - 2 * R - 0.1), blk, rackGrp, x, grip, z, 'x', 14);   // 검은 그립 슬리브
-    t.g.position.set(x, grip - r - 0.016, z); rackGrp.add(t.g); rackCopies[t.id] = t.g;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(Math.min(0.12, t.across / 2), 0.014, 8, 28), new THREE.MeshBasicMaterial({ color: 0xf28c18 }));
-    ring.rotation.x = PI / 2; ring.position.set(x, RACK_DECK + 0.03, z); ring.visible = false; rackGrp.add(ring); rackEmpty[t.id] = ring });
-  for (const sideI of [0, 1]) { const sx = sideI ? 1 : -1, zl = zs[sideI] - RACK_GAP; box(2 * half + 0.1, 0.05, zl - RACK_Z0 + 0.2, mat.dark, rackGrp, sx * (RACK_EDGE - half), RACK_DECK + 0.025, (RACK_Z0 + zl) / 2) }
+  const rows = [items.slice(0, 4), items.slice(4)].map(r => r.filter(Boolean));
+  rows.forEach((row, sideI) => { const sx = sideI ? 1 : -1, x = sx * (RACK_SIDE + 0.1 + half), span = row.reduce((a, t) => a + t.across, 0) + RACK_GAP * (row.length - 1);
+    let zc = RACK_ZC - span / 2;
+    row.forEach(t => { const z = zc + t.across / 2; zc += t.across + RACK_GAP;
+      const x0 = x - half, x1 = x + half;
+      for (const lx of [x0, x1]) { cyl(r, grip - R - RACK_DECK, yel, rackGrp, lx, (RACK_DECK + grip - R) / 2, z); cyl(0.07, 0.02, yel, rackGrp, lx, RACK_DECK + 0.01, z) }
+      for (const [cx, sgn] of [[x0 + R, -1], [x1 - R, 1]]) { const c = new THREE.Mesh(new THREE.TorusGeometry(R, r, 10, 16, PI / 2), yel); c.castShadow = true; rackGrp.add(c);
+        c.position.set(cx, grip - R, z); c.rotation.z = sgn > 0 ? 0 : PI / 2 }
+      cyl(r, x1 - x0 - 2 * R, yel, rackGrp, x, grip, z, 'x', 14);
+      cyl(r + 0.012, Math.min(0.34, x1 - x0 - 2 * R - 0.1), blk, rackGrp, x, grip, z, 'x', 14);   // 검은 그립 슬리브
+      t.g.position.set(x, grip - r - 0.016, z); rackGrp.add(t.g); rackCopies[t.id] = t.g;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(Math.min(0.12, t.across / 2), 0.014, 8, 28), new THREE.MeshBasicMaterial({ color: 0xf28c18 }));
+      ring.rotation.x = PI / 2; ring.position.set(x, RACK_DECK + 0.03, z); ring.visible = false; rackGrp.add(ring); rackEmpty[t.id] = ring });
+    // 받침 선반 + 대차 몸체에 붙는 브래킷 2개 (선반 아래 삼각 리브)
+    const w = 2 * half + 0.16, cxs = sx * (RACK_SIDE + w / 2), L = span + 0.24;
+    box(w, 0.06, L, mat.dark, rackGrp, cxs, RACK_DECK - 0.03, RACK_ZC);
+    box(0.06, 0.3, L, mat.dark, rackGrp, sx * (RACK_SIDE + 0.03), RACK_DECK - 0.2, RACK_ZC);
+    for (const dz of [-L / 2 + 0.12, L / 2 - 0.12]) tube(new V3(sx * (RACK_SIDE + 0.03), RACK_DECK - 0.36, RACK_ZC + dz), new V3(sx * (RACK_SIDE + w - 0.1), RACK_DECK - 0.06, RACK_ZC + dz), 0.035, mat.dark, rackGrp);   // 경사 지지대
+  });
   rackGrp.userData.grip = grip;
   syncRack() }
 function syncRack() { for (const id of RACK_ORDER) { const on = id === desiredToolId; if (rackCopies[id]) rackCopies[id].visible = !on; if (rackEmpty[id]) rackEmpty[id].visible = on && !!rackCopies[id] } K.req() }
