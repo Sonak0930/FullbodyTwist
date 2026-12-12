@@ -9,7 +9,11 @@
 """
 from __future__ import annotations
 from dataclasses import dataclass, field
+import json, os
 import numpy as np
+
+# 태블릿 툴 칸 7개 (작업 영역 mm). 원본은 sim_local/tool_buttons.json — 태블릿·시뮬레이터 화면도 같은 파일을 읽음
+TOOL_SLOTS = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sim_local", "tool_buttons.json"), encoding="utf-8"))["slots"]
 
 PAN_X = 38.8                 # 어깨 회전축 x (mm)
 SCREEN_W, SCREEN_H = 476.64, 268.11

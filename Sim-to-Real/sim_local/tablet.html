@@ -132,6 +132,7 @@ const GP = 2; let GW, GH, NPX;
 const W2S = (bx, by) => [bx + S.OX, by + S.OY], S2W = (sx, sy) => [sx - S.OX, sy - S.OY];
 // 툴 칸: 작업 영역 오른쪽 바깥 여백의 세 버튼. 펜으로 누르면 그 툴로 바뀜 (so101_control/process_tools.py TOOL_BUTTONS 와 같은 좌표, 작업 영역 mm)
 const TOOLBTN = { needle_scaler: [343, 20, 385, 58, '니들 스케일러', '#d6336c'], scraper: [343, 66, 385, 104, '스크레이퍼', '#1971c2'], disc_grinder: [343, 112, 385, 150, '디스크 그라인더', '#e8590c'] };   // so101_control/weld_tools.py TOOL_BUTTONS
+fetch('tool_buttons.json', { cache: 'no-store' }).then(r => r.json()).then(d => d.slots.forEach(s => { if (TOOLBTN[s.key]) TOOLBTN[s.key].splice(0, 4, ...s.rect); })).catch(() => {});   // 칸 좌표 원본 = tool_buttons.json (이 화면은 기존 세 툴만 씀)
 let TOOL = null, toolDown = false;
 function toolAt(sx, sy) { const [bx, by] = S2W(sx, sy); return Object.keys(TOOLBTN).find(k => { const b = TOOLBTN[k]; return bx >= b[0] && bx <= b[2] && by >= b[1] && by <= b[3]; }) || null; }
 function drawToolBtns(c) { for (const [k, b] of Object.entries(TOOLBTN)) { const [x0, y0] = W2S(b[0], b[1]), w = b[2] - b[0], h = b[3] - b[1], on = k === TOOL;

@@ -78,9 +78,9 @@ def main():
                 json.dump({"rows": got}, open(time.strftime("runs_real/heightv_%m%d_%H%M.json"), "w"))
             return ctrl.home()
         for bx, by in (WIDE if a.wide else POINTS):
-            top = 26.0 if a.wide else 14.0
-            pl = Plan(); pl.add("air", False, ctrl._joint_move(ctrl.q, ctrl.solve(bx, by, 34.0 if a.wide else 22.0, ctrl.q), ctrl.t)); ctrl.execute(pl)
-            move(ctrl, [(bx, by, 34.0 if a.wide else 22.0), (bx, by, top)], 20.0)
+            top = 26.0 if a.wide else 20.0          # 12-10: 펜이 14 mm 위에서도 닿아서 기본도 20 부터
+            pl = Plan(); pl.add("air", False, ctrl._joint_move(ctrl.q, ctrl.solve(bx, by, 34.0 if a.wide else 28.0, ctrl.q), ctrl.t)); ctrl.execute(pl)
+            move(ctrl, [(bx, by, 34.0 if a.wide else 28.0), (bx, by, top)], 20.0)
             first = at_p = tilt = None
             h = top
             while h >= -6.0:
@@ -96,7 +96,7 @@ def main():
                     break
                 move(ctrl, [(bx, by, h), (bx, by, h - 0.5)], 5.0)
                 h -= 0.5
-            move(ctrl, [(bx, by, h), (bx, by, 34.0 if a.wide else 22.0)], 20.0)
+            move(ctrl, [(bx, by, h), (bx, by, 34.0 if a.wide else 28.0)], 20.0)
             rows.append({"at": [bx, by], "first": first, "at_p": at_p, "tilt": tilt})
             print(f"  ({bx:3.0f},{by:3.0f}) 처음 닿음 {first} mm · 필압 {a.p} 높이 {at_p} mm · 기울기 {tilt}°")
             if first == top:

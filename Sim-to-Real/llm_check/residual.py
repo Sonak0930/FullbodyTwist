@@ -202,26 +202,26 @@ def samples(pts, meas, model, shape_id, speed=20.0):
     return [[round(float(x), 4) for x in r] for r in rows], drawn
 
 
-def _shape(rng, xr, yr):
-    if rng.random() < 0.45:                                        # ㄹ자 채우기 (면 작업): 크기 15~100 × 10~70 mm, 간격 3~8 mm
+def _shape(rng, xr, yr, lines=False):
+    if not lines and rng.random() < 0.45:                                        # ㄹ자 채우기 (면 작업): 크기 15~100 × 10~70 mm, 간격 3~8 mm
         w, h, gap = rng.uniform(6, 100), rng.uniform(6, 70), rng.uniform(2, 8)
         x0, y0 = rng.uniform(xr[0], xr[1] - w), rng.uniform(yr[0], yr[1] - h)
         ys = np.arange(y0, y0 + h + 1e-6, gap)
         if len(ys) >= 2:
             return [(round(float(x), 1), round(float(y), 1)) for i, y in enumerate(ys) for x in ((x0, x0 + w) if i % 2 == 0 else (x0 + w, x0))]
-    L = float(np.exp(rng.uniform(np.log(3), np.log(110))))           # 직선 (선 작업, 3 mm 짧은 것은 점에 가까움)
+    L = float(np.exp(rng.uniform(np.log(20 if lines else 3), np.log(120 if lines else 110))))   # 직선 (선 작업, 3 mm 짧은 것은 점에 가까움). lines: 두 점 직선만 20~120 mm
     th = rng.uniform(0, 2 * np.pi)
     d = L * np.array([np.cos(th), np.sin(th)])
     lo = np.array([xr[0], yr[0]]) + np.maximum(-d, 0); hi = np.array([xr[1], yr[1]]) - np.maximum(d, 0)
     if np.any(hi < lo):
-        return _shape(rng, xr, yr)
+        return _shape(rng, xr, yr, lines)
     a = rng.uniform(lo, hi)
     return [tuple(np.round(a, 1)), tuple(np.round(a + d, 1))]
 
 
-def random_shape(rng, xr, yr, data=None, tries=12):
+def random_shape(rng, xr, yr, data=None, tries=12, lines=False):
     """무작위 도형. data(지금까지의 표본)가 있으면 후보 12개 중 표본이 가장 적은 20 mm 칸을 지나는 것을 고름 → 빈 곳부터 채움"""
-    cand = [_shape(rng, xr, yr) for _ in range(tries if data is not None and len(data) else 1)]
+    cand = [_shape(rng, xr, yr, lines) for _ in range(tries if data is not None and len(data) else 1)]
     if len(cand) == 1:
         return cand[0]
     d = np.asarray(data, float)
@@ -332,7 +332,8 @@ def main():
     ap.add_argument("--backend", default="fake", choices=["fake", "real"])
     ap.add_argument("--port")
     ap.add_argument("--shapes", type=int, default=6)
-    ap.add_argument("--press", type=float, default=2.5)
+    ap.add_argument("--press", type=float, help="누름 mm (기본 2.5, --touch 면 처음 닿은 높이에서 1.0)")
+    ap.add_argument("--touch", action="store_true", help="무작위 두 점 직선만 · 선마다 세 곳 높이·밀림 재기(line_check 와 같음) · 3점 맞추기 안 함 · residual_touch* 에 따로 학습")
     ap.add_argument("--speed", type=float, default=20.0)
     ap.add_argument("--wide", action="store_true", help="학습 범위를 작업 영역 거의 전체로 (높이 곡면을 넓게 잰 뒤에만)")
     ap.add_argument("--no-reg", action="store_true", help="시작 전 3점 맞추기 생략")
@@ -342,6 +343,8 @@ def main():
         return selftest()
 
     real = a.backend == "real"
+    a.press = a.press if a.press is not None else (1.0 if a.touch else 2.5)
+    a.no_reg = a.no_reg or a.touch
     if not a.no_reg:    # 태블릿이 밀린 것을 팔 오차로 배우지 않게
         cmd = [sys.executable, "-u", os.path.join(HERE, "register3.py")] + (["--backend", "real", "--port", a.port] if real else [])
         if subprocess.run(cmd).returncode:
@@ -353,10 +356,10 @@ def main():
     from so101_control.controller import ArmController, PlanError
     from so101_control.frames import Tablet
     from so101_control.backends import JointMap
-    from press_check import PenReader
+    from press_check import PenReader, touch_line
     from dot_center import LinkedBackend
 
-    name = "residual" if real else "residual_fake"
+    name = ("residual_touch" if a.touch else "residual") + ("" if real else "_fake")      # touch 는 누름·밀림 고침이 달라서 따로 배움
     data_path, model_path = name + "_data.jsonl", name + ".json"
     data = augment([r for line in open(data_path, encoding="utf-8") for r in json.loads(line)]) if os.path.exists(data_path) else []
     model = load(model_path)
@@ -386,9 +389,17 @@ def main():
         targets = []
         while done < a.shapes and tries < a.shapes * 10:
             tries += 1
-            pts = random_shape(rng, xr, yr, data + new)
+            pts = random_shape(rng, xr, yr, data + new, lines=a.touch)
             try:
-                plan = ctrl.plan_strokes([command_path(pts, model, reg, speed=a.speed)], speed=a.speed, t0=ctrl.t)
+                path = command_path(pts, model, reg, speed=a.speed)
+                if a.touch:
+                    try:
+                        path, touched, miss, moved = touch_line(ctrl, pen, path, pts[0], pts[1])
+                    except SystemExit as e:          # F4·못 닿음: 지금까지 그린 선의 표본은 저장하고 끝냄
+                        print(f"  {e} → 이번 회차 여기까지")
+                        break
+                    print(f"    ({pts[0][0]:.0f},{pts[0][1]:.0f})→({pts[1][0]:.0f},{pts[1][1]:.0f}) 높이 " + " ".join(f"{t['h']:+.1f}" for t in touched) + f" mm · 옮김 ({-moved[0]:+.1f}, {-moved[1]:+.1f})")
+                plan = ctrl.plan_strokes([path], speed=a.speed, t0=ctrl.t)
             except PlanError:
                 continue
             targets.append([[float(v) for v in p] for p in pts])     # 태블릿에 빨간 목표선으로 계속 남김
@@ -434,7 +445,7 @@ def main():
     history.append({"peak": peak, "time": time.strftime("%m-%d %H:%M"), "off": round(rms([r[7] for r in new]), 2), "drawn": round(rms(drawn), 2), "used": bool(model and model.get("on"))})
     model = {**fit_best(data + new), "history": history}
     json.dump(model, open(model_path, "w", encoding="utf-8"))
-    print("기록:", record("학습기록" if real else "학습기록_fake", model, new, drawn, reg, pen_log))
+    print("기록:", record(("학습기록" if real else "학습기록_fake") + ("_touch" if a.touch else ""), model, new, drawn, reg, pen_log))
     h = history[-1]
     print(f"결과 {len(history)}회차: 그려진 오차 {h['drawn']:.2f} mm" + (f" (보정 안 했으면 {h['off']:.2f})" if h["used"] else " (보정 없이 그림)"))
     print(f"다음부터 보정 {'켬' if model['on'] else '끔 (아직 처음 보는 도형에서 안 나아짐)'}: 예상 {model['raw']:.2f} → {model['cv'] if model['on'] else model['raw']:.2f} mm · 누적 표본 {model['n']}개")

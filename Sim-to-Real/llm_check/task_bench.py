@@ -2,6 +2,8 @@
 
     python llm_check/task_bench.py                                   # 가짜 팔로 흐름 확인
     python llm_check/task_bench.py --backend real --port COM4 --models none,residual.json --reps 1
+    python llm_check/task_bench.py --list                                         # 항목 번호 보기 (팔 안 움직임)
+    python llm_check/task_bench.py --backend real --port COM4 --models residual.json --only 선 --item 3   # 하나만
 
   점: 같은 세 곳을 5번씩 연속으로 찍음 → 목표와 평균 위치 차이, 흩어짐(반복 정밀도), 못 찍은 횟수
   선: 두 점 사이 직선 5개 → 선에 수직인 어긋남 RMS, 안 시킨 곳 · 빠진 곳
@@ -62,7 +64,14 @@ def score_path(path, meas):
     return dev, float(extra), float(1 - len(cells) / n)
 
 
+def picked(only, item, kind, i):
+    """--only/--item 거르기. 둘 다 없으면 전부"""
+    return (not only or only == kind) and (not item or item == i)
+
+
 def _selftest():
+    assert picked(None, None, "선", 3) and picked("선", 3, "선", 3)
+    assert not picked("선", 3, "선", 2) and not picked("면", None, "선", 1)
     p = zigzag()
     pts = []
     for a, b in zip(p[:-1], p[1:]):
@@ -84,10 +93,23 @@ def main():
     ap.add_argument("--reps", type=int, default=1)
     ap.add_argument("--speed", type=float, default=20.0)
     ap.add_argument("--strikes", type=int, default=5)
+    ap.add_argument("--only", choices=["점", "선", "면"], help="이 작업만 (점/선/면)")
+    ap.add_argument("--item", type=int, help="그 작업의 몇 번째 하나만 (1부터, --list 로 번호 확인)")
+    ap.add_argument("--list", action="store_true", help="항목 번호·좌표만 보여주고 끝냄 (팔 안 움직임)")
+    ap.add_argument("--land", type=float, default=0.0, help="꼬리 방지: 이 높이(mm)로 수평 접근 후 시작점 2 mm 앞에서 내려찍음 (0 = 기존)")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
     if a.selftest:
         return _selftest()
+    if a.list:
+        for i, d in enumerate(DOTS[a.backend], 1):
+            print(f"점 {i}: {d}")
+        for i, (p, q) in enumerate(LINES[a.backend], 1):
+            print(f"선 {i}: {p} → {q}, 길이 {np.hypot(q[0] - p[0], q[1] - p[1]):.0f} mm")
+        for i, f in enumerate(FILLS[a.backend], 1):
+            print(f"면 {i}: ㄹ자 {f['x1'] - f['x0']}×{f['y1'] - f['y0']} mm, x {f['x0']}~{f['x1']}, y {f['y0']}~{f['y1']}, 간격 {f['gap']} mm")
+        return
+    want = lambda kind, i: picked(a.only, a.item, kind, i)
 
     import robot_link as rl, register3, residual
     from so101_control.controller import ArmController
@@ -108,12 +130,13 @@ def main():
     pen = PenReader("http://127.0.0.1:8770") if real else PenReader(fake=inner.fake)
     backend = LinkedBackend(inner, link)
     backend.connect()
-    rows, k = [], 0
+    rows, pen_log, seq = [], [], [0]
 
     def run(ctrl, path, model, phase):
         """path 를 한 획으로 그리고 닿은 점들을 돌려줌"""
         plan = ctrl.plan_strokes([residual.command_path(path, model, reg, speed=a.speed)], speed=a.speed, t0=ctrl.t)
-        link.push(calib={"t": time.time(), "paths": [[list(p) for p in path]], "phase": phase, "n": 0, "done": 0})
+        seq[0] += 1                                    # done 을 늘려 보내야 태블릿이 항목마다 새로 표시
+        link.push(calib={"t": time.time(), "paths": [[list(p) for p in path]], "phase": phase, "n": 0, "done": seq[0]})
         got, stop = [], threading.Event()
 
         def watch():
@@ -129,18 +152,21 @@ def main():
         stop.set(); th.join(1)
         if not ok:
             raise SystemExit("정지 요청으로 중단")
+        pen_log.append({"phase": phase, "target": [list(map(float, p)) for p in path], "pen": [list(map(float, g)) for g in got]})
         return got
 
     try:
         ctrl = ArmController(backend=backend, tablet=tablet)
         ctrl.interrupt = lambda: link.take_stop()
-        ctrl.cfg.press_mm, ctrl.cfg.lead_mm = 2.5, 15.0
+        ctrl.cfg.press_mm, ctrl.cfg.lead_mm, ctrl.cfg.land_h = 2.5, 15.0, a.land
         ctrl.home()
         for rep in range(a.reps):
             for name, model in models.items():
+                start = len(rows)
                 # 점: 같은 곳을 연속으로 찍음 (0.6 mm 짧은 획 = 내려가 찍고 올라감)
                 dev_, spread_, miss_ = [], [], []
-                for d in DOTS[a.backend]:
+                dots = [d for i, d in enumerate(DOTS[a.backend], 1) if want("점", i)]
+                for d in dots:
                     ctr = []
                     for _ in range(a.strikes):
                         g = run(ctrl, [d, (d[0] + 0.6, d[1])], model, "점")
@@ -151,18 +177,22 @@ def main():
                         c = np.asarray(ctr)
                         dev_.append(float(np.linalg.norm(c.mean(0) - np.array(d) - [0.3, 0.0])))      # 찍은 평균 위치 − 목표
                         spread_.append(float(np.sqrt(np.mean(np.sum((c - c.mean(0)) ** 2, axis=1)))))   # 평균에서 흩어짐
-                dev, spread, miss = (float(np.mean(v)) if v else 4.0 for v in (dev_, spread_, miss_))
-                rows.append([name, rep + 1, "점", round(dev, 3), round(spread, 3), 0.0, round(miss, 3), round(dev + spread + W["missing"] * miss, 3)])
+                if dots:
+                    dev, spread, miss = (float(np.mean(v)) if v else 4.0 for v in (dev_, spread_, miss_))
+                    rows.append([name, rep + 1, "점", round(dev, 3), round(spread, 3), 0.0, round(miss, 3), round(dev + spread + W["missing"] * miss, 3)])
                 # 선
-                r = [score_path(list(l), run(ctrl, list(l), model, "선")) for l in LINES[a.backend]]
-                dev, ex, mi = (float(np.mean([x[i] for x in r])) for i in range(3))
-                rows.append([name, rep + 1, "선", round(dev, 3), "-", round(ex, 3), round(mi, 3), round(dev + W["extra"] * ex + W["missing"] * mi, 3)])
+                r = [score_path(list(l), run(ctrl, list(l), model, f"선 {i}")) for i, l in enumerate(LINES[a.backend], 1) if want("선", i)]
+                if r:
+                    dev, ex, mi = (float(np.mean([x[i] for x in r])) for i in range(3))
+                    rows.append([name, rep + 1, "선", round(dev, 3), "-", round(ex, 3), round(mi, 3), round(dev + W["extra"] * ex + W["missing"] * mi, 3)])
                 # 면 (ㄹ자 채우기)
-                for fl in FILLS[a.backend]:
+                for i, fl in enumerate(FILLS[a.backend], 1):
+                    if not want("면", i):
+                        continue
                     zz = zigzag(**fl)
-                    dev, ex, mi = score_path(zz, run(ctrl, zz, model, "면"))
+                    dev, ex, mi = score_path(zz, run(ctrl, zz, model, f"면 {i}"))
                     rows.append([name, rep + 1, f"면 {fl['x1'] - fl['x0']}×{fl['y1'] - fl['y0']}", round(dev, 3), "-", round(ex, 3), round(mi, 3), round(dev + W["extra"] * ex + W["missing"] * mi, 3)])
-                for rr in rows[-(2 + len(FILLS[a.backend])):]:
+                for rr in rows[start:]:
                     print(f"  {rr[0]:18s} {rr[1]}회 {rr[2]}: 어긋남 {rr[3]} mm · 흩어짐 {rr[4]} · 안 시킨 곳 {rr[5]} · 빠진 곳 {rr[6]} → 비용 {rr[7]}")
         ctrl.home()
     finally:
@@ -171,10 +201,11 @@ def main():
     for name in models:
         for t in ("점", "선", "면"):
             v = [r[7] for r in rows if r[0] == name and r[2].startswith(t)]
-            print(f"{name:18s} {t}: 평균 비용 {np.mean(v):.3f}")
+            if v: print(f"{name:18s} {t}: 평균 비용 {np.mean(v):.3f}")
     if real:
-        path = time.strftime("runs_real/task_%m%d_%H%M.json")
+        path = time.strftime("runs_real/task_%m%d_%H%M%S.json")
         json.dump({"title": "점·선·면 작업 평가", "cols": ["모델 파일", "회", "작업", "어긋남 mm", "흩어짐 mm", "안 시킨 곳", "빠진 곳", "비용"], "rows": rows,
+                   "pick": {"only": a.only, "item": a.item, "land": a.land}, "pen": pen_log,
                    "model": "none=보정 없음, residual.json=" + ((residual.load("residual.json") or {}).get("kind", "ridge")),
                    "note": f"속도 {a.speed} mm/s · 점 {len(DOTS[a.backend])}곳 × {a.strikes}번 · 선 {len(LINES[a.backend])}개 (12~110 mm) · 면 ㄹ자 {len(FILLS[a.backend])}개 (35×18 ~ 110×80 mm)"}, open(path, "w", encoding="utf-8"), ensure_ascii=False)
         print("저장:", path)

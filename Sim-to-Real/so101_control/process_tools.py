@@ -28,7 +28,8 @@ INSPECT_H, INSPECT_SPEED = 25.0, 30.0
 TOOL_CHANGE_S = 2.0
 # 툴 칸: 툴은 하드웨어가 아니라 태블릿 화면 속 버튼. 작업 영역·철판 그림(x ≤ 340) 오른쪽 화면 여백에 세 칸, 펜으로 콕 찍으면 그 툴로 바뀜.
 # 작업 영역 mm 좌표 (x0, y0, x1, y1). tablet.html·시뮬레이터 화면에도 같은 칸이 그려짐.
-TOOL_BUTTONS = {"grinder": (343.0, 20.0, 385.0, 58.0), "sprayer": (343.0, 66.0, 385.0, 104.0), "inspector": (343.0, 112.0, 385.0, 150.0)}
+from .frames import TOOL_SLOTS
+TOOL_BUTTONS = {k: tuple(map(float, s["rect"])) for k, s in zip(TOOLS, TOOL_SLOTS)}   # 칸 1~3 (sim_local/tool_buttons.json)
 TOOL_TAP_S = 0.3               # 칸을 누르고 있는 시간
 
 _base = {s["name"]: s for s in TOOL_SPECS}
