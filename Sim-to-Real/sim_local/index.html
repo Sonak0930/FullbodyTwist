@@ -3103,6 +3103,7 @@ function trailShow(on) { trailInit(); TRAIL.line.visible = on && TRAIL.on; if (T
 // --- 툴 칸 (그래프 실험 탭): 툴은 하드웨어가 아니라 태블릿 화면 속 버튼. 작업 영역 오른쪽 바깥 여백의 세 칸을 펜으로 콕 찍으면 그 툴로 바뀜.
 // 좌표는 so101_control/process_tools.py TOOL_BUTTONS 와 같음 (작업 영역 mm). select_tool 궤적이 실제로 이 칸을 누르고, 오른쪽 패널 버튼도 같은 동작 ---
 const TOOLBTN = { needle_scaler: [343, 20, 385, 58], scraper: [343, 66, 385, 104], disc_grinder: [343, 112, 385, 150] };   // so101_control/weld_tools.py TOOL_BUTTONS
+fetch('tool_buttons.json', { cache: 'no-store' }).then(r => r.json()).then(d => d.slots.forEach(s => { if (TOOLBTN[s.key]) TOOLBTN[s.key].splice(0, 4, ...s.rect); })).catch(() => {});   // 칸 좌표 원본 = tool_buttons.json (이 화면은 기존 세 툴만 씀)
 const RACK = { mounted: null, on: false, ov: null, cv: null, tex: null, flash: null, busy: false };
 const RACK_COL = { needle_scaler: '#d6336c', scraper: '#1971c2', disc_grinder: '#e8590c', grinder: '#e8590c', sprayer: '#1971c2', inspector: '#2b8a3e' };
 function rackDraw() {

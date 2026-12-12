@@ -234,7 +234,7 @@ class FakeArm:
         """태블릿이 실제로 읽는 값: 물리 펜 끝을 '진짜' 태블릿 위치로 본 좌표. 떠 있으면 hover."""
         p, _ = self.arm.fk_mm(self.q_phys)
         bx, by, dz = self.tab_true.robot_to_work(p)
-        if not (-5 <= bx <= 305 and -5 <= by <= 205) or dz > 8:
+        if not (-88 <= bx <= 388 and -51 <= by <= 217) or dz > 8:      # 화면 전체 (작업 영역 밖 툴 칸 포함)
             return None
         n = self.rng.normal(0, 0.08, 2)                       # 태블릿 디지타이저 떨림 (~0.1 mm)
         p_ = float(np.clip(0.15 + (-dz) * 0.18, 0, 1)) if dz < 0 else 0.0
@@ -497,6 +497,8 @@ class RobotLink:
     def tablet_alive(self, body):
         """실제 태블릿 창(tablet_weld.html, embed 아님)이 2초마다 보내는 신호 → 시뮬레이터가 '태블릿 연결됨/안 열림' 표시"""
         self.tab_seen = time.time()
+        if "fs" in body:
+            self.tab_screen = {k: body.get(k) for k in ("fs", "w", "h", "sw", "sh")}
         return {"ok": True}
 
     def tablet_open(self, body):
@@ -927,7 +929,7 @@ class RobotLink:
                     "follow": self.follow, "follow_msg": self.follow_msg,
                     "external": self.released_by, "calib_file": bool(self.calib_file), "joint_map": os.path.exists(self.map_path),
                     "joints": JOINT_NAMES, "last": last, "pen": pen, "pen_gap_mm": gap, "pen_err": pen_err,
-                    "hold": self.hold, "load_peak": {k: round(v, 1) for k, v in self.load_peak.items()}, "calib": self.calib, "tab_set": self.tab_settings()["tab_set"], "tablet_alive": time.time() - getattr(self, "tab_seen", 0) < 5, "teach": ({"n": len(self.teach["samples"]), "result": self.teach["result"], "mark": self.teach.get("mark", 0)} if self.teach else None),
+                    "hold": self.hold, "load_peak": {k: round(v, 1) for k, v in self.load_peak.items()}, "calib": self.calib, "tab_set": self.tab_settings()["tab_set"], "tablet_alive": time.time() - getattr(self, "tab_seen", 0) < 5, "tablet_screen": getattr(self, "tab_screen", None), "teach": ({"n": len(self.teach["samples"]), "result": self.teach["result"], "mark": self.teach.get("mark", 0)} if self.teach else None),
                     "tablet": {"tilt": self.tablet.tilt, "dist": self.tablet.dist, "side": self.tablet.side}}
 
     def api(self, path, method, body):
@@ -1002,7 +1004,21 @@ class SimLink:
             self.ok = False
         if self.ok:
             threading.Thread(target=self._loop, daemon=True).start()
+        if os.name == "nt":                    # 서버가 없어도 F4 는 동작
+            threading.Thread(target=self._f4_loop, daemon=True).start()
+            print("[긴급 중단] F4 를 누르면 팔이 그 자리에서 멈춰요 (어느 창이 앞에 있어도 됨)")
         return self
+
+    def _f4_loop(self):
+        """F4 를 누르면 비상 정지: interrupt(take_stop)가 다음 관절 명령(≤20 ms)에서 끊고, 이후 움직이는 명령은 다 거부됨.
+        토크는 켠 채 그 자리에 섬. 소프트웨어 정지라 진짜 비상 정지는 서보 전원을 뽑는 것"""
+        import ctypes
+        key = ctypes.windll.user32.GetAsyncKeyState
+        while self._run:
+            if key(0x73) & 0x8000 and not self.estop:      # 0x73 = VK_F4, 0x8000 = 지금 눌려 있음
+                self.estop, self.estop_msg = True, "F4 긴급 중단"
+                print("\n[긴급 중단] F4 → 팔을 멈춥니다", flush=True)
+            time.sleep(0.02)
 
     def _loop(self):
         while self._run:
@@ -1055,8 +1071,8 @@ class SimLink:
             return False
 
     def close(self):
+        self._run = False
         if self.ok:
-            self._run = False
             try:
                 self._post("/api/robot/resume", {})
             except Exception:
@@ -1295,8 +1311,29 @@ class StsBackend(Backend):
             pass
 
 
+def check_tablet_fullscreen(url="http://localhost:8770"):
+    """태블릿 창(tablet_weld.html)이 전체화면이 아니면 멈춤. 펜 좌표 mm 변환·목표선 그리기가 '캔버스 = 화면 전체'를 가정해서,
+    창 모드면 목표와 측정이 같이 밀림. 창이 안 열렸거나 서버가 꺼져 있으면 경고만. 끄기: 환경변수 TABLET_FS_CHECK=0"""
+    if os.environ.get("TABLET_FS_CHECK", "1") == "0":
+        return
+    try:
+        s = json.loads(urllib.request.urlopen(url + "/api/robot/state", timeout=0.5).read().decode())
+    except Exception:
+        print("[태블릿] 서버에 연결이 안 돼서 전체화면인지 확인 못 함")
+        return
+    scr = s.get("tablet_screen")
+    if not s.get("tablet_alive") or scr is None:
+        print("[태블릿] tablet_weld.html 창이 안 열렸거나 전체화면 신호가 없음 (창을 새로고침하면 보냄) · 확인 못 함")
+        return
+    if not scr.get("fs"):
+        raise SystemExit(f"[태블릿] 화면이 전체화면이 아니에요 (창 {scr.get('w')}×{scr.get('h')}, 화면 {scr.get('sw')}×{scr.get('sh')}). "
+                         "태블릿 창을 누르고 F 키로 전체화면을 만든 뒤 다시 실행하세요 (검사 끄기: TABLET_FS_CHECK=0)")
+    print("[태블릿] 전체화면 확인")
+
+
 def make_real_backend(port, robot_id="so101_pen", joint_map=None, driver="sts"):
     """--backend real 의 팔. driver: sts(기본, 서보 5개 직접) / lerobot(그리퍼까지 6개일 때 LeRobot)"""
+    check_tablet_fullscreen()
     if driver == "lerobot":
         from so101_control.backends import LeRobotBackend
         return LeRobotBackend(port, robot_id, joint_map)

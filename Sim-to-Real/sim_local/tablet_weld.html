@@ -27,11 +27,15 @@
   #set .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
   #set button { font: inherit; padding: 4px 12px; border-radius: 5px; border: 1px solid #d6d3d1; background: #fff; cursor: pointer; }
   #set button.primary { background: #1c1917; color: #fff; border-color: #1c1917; }
+#fsbtn { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 50; padding: 28px 56px; font: bold 34px sans-serif;
+  color: #fff; background: #2563eb; border: none; border-radius: 18px; box-shadow: 0 6px 24px rgba(0,0,0,.25); cursor: pointer; white-space: nowrap; }
+#fsbtn[hidden] { display: none; }
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
 <div id="hud"></div>
+<button id="fsbtn" hidden>⛶ 전체화면</button>
 <input type="file" id="photoIn" accept="image/*" hidden><input type="file" id="hullIn" accept=".json,application/json" hidden>
 <div id="set"><div class="box">
   <h3>설정</h3>
@@ -64,7 +68,8 @@ if (!EMBED && !/[?&]mouse=1/.test(location.search)) S.Mouse = false;   // 실제
 
 // ================= 고정 배치 (작업 영역 mm, so101_control 과 같음) =================
 const WORK = [0, 0, 300, 200];
-const TOOLBTN = { needle_scaler: [343, 20, 385, 58, '니들 스케일러', '#d6336c'], scraper: [343, 66, 385, 104, '스크레이퍼', '#1971c2'], disc_grinder: [343, 112, 385, 150, '디스크 그라인더', '#e8590c'] };   // weld_tools.py TOOL_BUTTONS
+// 툴 칸 8개: 원본 tool_buttons.json (작업 영역 mm, so101_control 도 같은 파일). 값 = [x0, y0, x1, y1, 이름, 색, 칸 번호]
+const TOOLBTN = {}; fetch('tool_buttons.json', { cache: 'no-store' }).then(r => r.json()).then(d => { d.slots.forEach(s => TOOLBTN[s.key] = [...s.rect, s.label, s.color, s.id]); dirty = true; }).catch(() => {});
 const ARUCO = ['111111101001110101111001111011111111', '111111111111100001101101101011111111', '111111111001111001111011100101111111', '111111101101101101110111110011111111'];
 const ARUCO_POS = [[-82, -47], [352, -47], [-82, 167], [352, 167]], ARUCO_MM = 30;
 const KIND = { slag: ['슬래그', '#d6336c'], spatter: ['스패터', '#1971c2'], bead: ['비드', '#2b8a3e'], excess_weld: ['비드 돌출', '#2b8a3e'], marking: ['마킹', '#1c7ed6'], unknown: ['애매', '#7c3aed'] };
@@ -92,7 +97,7 @@ function wearPasses(x, y, tools) { const i = Math.round(Math.min(Math.max(x, 0),
 function slagNeed(id, i) { const u = rnd(977 * (+id + 3) + 31 * i)(); return u < 0.7 ? 1 : u < 0.95 ? 2 : 3; }
 const DRAW = { kind: null, drafts: [], cur: null };          // 영역 그려 넣기 (검출기 대신 사람이)
 const PH = { img: null, name: '', alpha: 0.85 };
-const CLEAN = !/[?&]full=1/.test(location.search);   // 기본: 결함 그림·툴 칸·ArUco 숨김 (주소에 ?full=1 이면 다 보임)
+const CLEAN = !/[?&]full=1/.test(location.search);   // 기본: 결함 그림·ArUco 숨김 (툴 칸은 늘 보임) (주소에 ?full=1 이면 다 보임)
 const VIEW = { aruco: !CLEAN, grid: false, hud: false };   // 상태줄은 기본 숨김 (시뮬레이터 '설정' 또는 H 키)
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), hudEl = document.getElementById('hud');
 // 작업면이 180° 돌아가 있어도(S.Rot) 글자는 로봇 쪽(펜이 들어오는 쪽)에서 바로 읽히게: 글자마다 제자리(글자 상자 가운데)에서 180° 되돌림
@@ -169,7 +174,7 @@ function drawAruco(c, k) { const cell = ARUCO_MM / 6;
 function drawToolBtns(c) { for (const [k, b] of Object.entries(TOOLBTN)) { const [x0, y0] = W2S(b[0], b[1]), w = b[2] - b[0], h = b[3] - b[1], on = k === ST.tool;
   c.fillStyle = on ? b[5] : '#fff'; c.strokeStyle = b[5]; c.lineWidth = 1.2; c.beginPath(); c.roundRect(x0, y0, w, h, 4); c.fill(); c.stroke();
   let fs = h * 0.3; c.font = `bold ${fs}px sans-serif`; while (c.measureText(b[4]).width > w - 4 && fs > 3) c.font = `bold ${fs -= 0.5}px sans-serif`;
-  c.fillStyle = on ? '#fff' : b[5]; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b[4], x0 + w / 2, y0 + h / 2); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; } }
+  c.fillStyle = on ? '#fff' : b[5]; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b[4], x0 + w / 2, y0 + h / 2); c.font = `${h * 0.16}px sans-serif`; c.fillText(String(b[6]), x0 + h * 0.12, y0 + h * 0.13); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; } }
 // 시나리오에 사진이 있으면(예: W15 실제 검출 이미지) 그 사진을, 아니면 직접 불러온 사진을 깔아 줌
 function scnPhoto() { const u = ST.scene && ST.scene.photo; if (!u) return null; if (PH.su !== u) { PH.su = u; PH.simg = null; const im = new Image(); im.onload = () => { if (PH.su === u) { PH.simg = im; dirty = true; } }; im.src = u; } return PH.simg; }
 function drawPhoto(c) { const img = scnPhoto() || PH.img; if (!img) return; const [a, b] = W2S(WORK[0], WORK[1]), W = WORK[2] - WORK[0], H = WORK[3] - WORK[1], iw = img.width, ih = img.height;
@@ -189,10 +194,10 @@ function draw() {
   DRAW.drafts.concat(DRAW.cur ? [DRAW.cur] : []).forEach((d, i) => { const [x0, y0, x1, y1] = d.bbox_mm, [p, q] = W2S(Math.min(x0, x1), Math.min(y0, y1)), K = KIND[d.kind];
     ctx.strokeStyle = K[1]; ctx.lineWidth = 0.7; ctx.setLineDash([3, 1.5]); ctx.strokeRect(p, q, Math.abs(x1 - x0), Math.abs(y1 - y0)); ctx.setLineDash([]);
     ctx.fillStyle = K[1] + '22'; ctx.fillRect(p, q, Math.abs(x1 - x0), Math.abs(y1 - y0)); label(ctx, p, q, `새 ${i + 1} ${K[0]}`, K[1]); });
-  if (!CLEAN) drawToolBtns(ctx); if (VIEW.aruco) drawAruco(ctx, k);
+  drawToolBtns(ctx); if (VIEW.aruco) drawAruco(ctx, k);
   drawCalib(ctx); drawPcal(k, ox, oy);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';                  // 잉크: 필압만큼 굵게 (0.3 ~ 2.5 mm)
-  for (const s of INK) for (let i = 1; i < s.length; i++) { const [x0, y0] = s[i - 1], [x1, y1, p] = s[i]; ctx.strokeStyle = 'rgba(37,99,235,.85)'; ctx.lineWidth = 0.3 + 2.2 * p; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+  for (const s of INK) for (let i = 1; i < s.length; i++) { const [x0, y0] = s[i - 1], [x1, y1, p] = s[i]; ctx.strokeStyle = s.col || 'rgba(37,99,235,.85)'; ctx.lineWidth = 0.3 + 2.2 * p; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
   if (PEN.at && PEN.state !== 'out' && !PCAL.on) { const [x, y] = PEN.at, on = PEN.state === 'down', r = 1.5 + 6 * PEN.p;
     ctx.strokeStyle = on ? '#2563eb' : '#57534e'; ctx.lineWidth = on ? 0.6 : 0.4; ctx.setLineDash(on ? [] : [1.5, 1.5]); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.setLineDash([]);
     ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x + 3, y); ctx.moveTo(x, y - 3); ctx.lineTo(x, y + 3); ctx.stroke(); }
@@ -285,7 +290,7 @@ async function saveScene() {
 
 // ================= 입력: 필압 · 기울기 · 툴 칸 · 영역 그리기 · 잉크 =================
 function toMM(e) { const r = cv.getBoundingClientRect(), d = cv.width / r.width, k = kpx(), [ox, oy] = OFF(); let x = ((e.clientX - r.left) * d - ox) / k, y = ((e.clientY - r.top) * d - oy) / k; PCAL.raw = [x, y]; const A = !PCAL.on && S.PenA; if (A) [x, y] = [A[0] * x + A[1] * y + A[2], A[3] * x + A[4] * y + A[5]]; if (S.Rot) { x = S.SW - x; y = S.SH - y; } return [x, y]; }
-function toolAt(bx, by) { if (CLEAN) return null; return Object.keys(TOOLBTN).find(k => { const b = TOOLBTN[k]; return bx >= b[0] && bx <= b[2] && by >= b[1] && by <= b[3]; }) || null; }
+function toolAt(bx, by) { return Object.keys(TOOLBTN).find(k => { const b = TOOLBTN[k]; return bx >= b[0] && bx <= b[2] && by >= b[1] && by <= b[3]; }) || null; }
 const inWork = (bx, by) => bx >= WORK[0] && bx <= WORK[2] && by >= WORK[1] && by <= WORK[3];
 let wasDown = false;
 function onPtr(e) {
@@ -306,7 +311,7 @@ function onPtr(e) {
     } else if (DRAW.kind === 'erase') {
       if (down && !wasDown) { const i = DRAW.drafts.findIndex(d => { const [x0, y0, x1, y1] = d.bbox_mm; return bx >= Math.min(x0, x1) && bx <= Math.max(x0, x1) && by >= Math.min(y0, y1) && by <= Math.max(y0, y1); }); if (i >= 0) DRAW.drafts.splice(i, 1); }
     } else if (WEAR.on) { if (WEAR.rec || !WEAR.run) wearAdd(bx, by, down && !tb, ST.tool); }
-    else if (down && ev.pointerType === 'pen') { if (!stroke) { stroke = []; INK.push(stroke); } stroke.push([sx, sy, p]); }
+    else if (down && ev.pointerType === 'pen') { if (!stroke) { stroke = []; stroke.col = TOOLBTN[ST.tool] && TOOLBTN[ST.tool][5]; INK.push(stroke); } stroke.push([sx, sy, p]); }
     if (!down) stroke = null;
     wasDown = down;
   }
@@ -380,7 +385,7 @@ if (!API) ST.msg = '파일로 열었어요. 시뮬레이터 따라가기·장면
 (() => { if (!/^https?:$/.test(location.protocol) || !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(location.host)) return;
   let last = '', fails = 0;
   setInterval(() => { if (HIDP.on) return; const st = PEN.state, at = PEN.at && S2W(...PEN.at);
-    const body = st === 'out' || !at ? { state: 'out' } : { bx: +at[0].toFixed(2), by: +at[1].toFixed(2), p: +PEN.p.toFixed(3), state: st, type: PEN.type, tx: PEN.tx, ty: PEN.ty };
+    const body = st === 'out' || !at ? { state: 'out', tool: ST.tool } : { tool: ST.tool, bx: +at[0].toFixed(2), by: +at[1].toFixed(2), p: +PEN.p.toFixed(3), state: st, type: PEN.type, tx: PEN.tx, ty: PEN.ty };
     const k = JSON.stringify(body); if (k === last && st === 'out') return; last = k;
     fetch('/api/robot/pen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: k }).then(r => { fails = r.ok ? 0 : fails + 1; }).catch(() => fails++); }, 33); })();
 
@@ -396,7 +401,7 @@ const CAL = { c: null, tip: null };
 // 로봇 테스트(dot_center·calibrate 등)가 끝나면(포트를 서버에 돌려주면) 5초 뒤 화면의 선·점·캘리브레이션 표시를 지움
 (() => { if (!API) return; let ext = null;
   setInterval(async () => { try { const s = await (await fetch('/api/robot/state')).json();
-    if (ext && !s.external) setTimeout(() => { if (ext) return; INK = []; stroke = null; CAL.cut = (s.calib && s.calib.t) || 0; CAL.c = CAL.tip = null; CAL.k = ''; dirty = true; }, s.calib && s.calib.phase === '잔차학습' ? 60000 : 5000);   // 학습 도형은 볼 수 있게 1분 · 그 사이 다음 실행이 시작되면 안 지움
+    if (ext && !s.external) setTimeout(() => { if (ext) return; INK = []; stroke = null; CAL.cut = (s.calib && s.calib.t) || 0; CAL.c = CAL.tip = null; CAL.k = ''; dirty = true; }, s.calib && ['잔차학습', '도구 점'].includes(s.calib.phase) ? 60000 : 5000);   // 학습 도형은 볼 수 있게 1분 · 그 사이 다음 실행이 시작되면 안 지움
     ext = s.external; } catch (e) {} }, 500); })();
 // 시뮬레이터 '설정'에서 바꾼 값. 바뀐 항목만 반영 (키보드로 바꾼 것은 다음 변경 전까지 그대로)
 let tabSeen = null;
@@ -429,7 +434,15 @@ function drawCalib(c) { const C = CAL.c; if (!C) return;
 // ---- 펜 위치 맞추기 (P): 화면 mm 의 + 5개를 펜 끝으로 찍으면, 드라이버가 준 자리 → 실제 펜 끝 자리 아핀 변환(S.PenA)을 최소제곱으로 구해 toMM 에 적용 ----
 // Huion 드라이버 없이 윈도우 기본 펜(마우스로 잡힘)으로 쓰면 펜 끝과 커서가 몇 mm 어긋날 수 있음. 회전(S.Rot)과 상관없이 화면 기준이라 한 번 맞추면 그대로.
 // 실제 태블릿 창이면 2초마다 '열려 있음' 신호 (시뮬레이터가 연결 상태를 보여 줌). 시뮬레이터 안 미리보기(embed)는 안 보냄
-if (API && !EMBED) setInterval(() => fetch('/api/robot/tablet_alive', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {}), 2000);
+// 전체화면 버튼: 전체화면이 아닐 때만 가운데에 큰 버튼 (펜 좌표 mm 변환이 '화면 전체'를 가정해서). F 키와 같음
+const isFs = () => !!document.fullscreenElement || (Math.abs(innerWidth - screen.width) <= 1 && Math.abs(innerHeight - screen.height) <= 1);
+(() => { const b = document.getElementById('fsbtn'), sync = () => { b.hidden = EMBED || isFs(); };
+  b.onclick = () => document.documentElement.requestFullscreen().catch(() => {}).finally(sync);
+  addEventListener('resize', sync); document.addEventListener('fullscreenchange', sync); sync(); })();
+// 살아 있음 + 전체화면 여부 (펜 좌표 mm 변환이 '캔버스 = 화면 전체'를 가정하므로, 아니면 실물 스크립트가 시작을 거부함)
+if (API && !EMBED) { const beat = () => fetch('/api/robot/tablet_alive', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fs: isFs(), w: innerWidth, h: innerHeight, sw: screen.width, sh: screen.height }) }).catch(() => {});
+  setInterval(beat, 2000); addEventListener('resize', beat); document.addEventListener('fullscreenchange', beat); }
 var PCAL = { on: false, i: 0, got: [], raw: null };
 // + 5개는 작업 영역 안(팔이 닿는 곳): 작업 좌표 → 화면 mm (회전 반영). 손으로 찍어도, 시뮬레이터로 실물 팔을 움직여 펜을 대도 됨
 const PCW = [[30, 25], [270, 25], [270, 175], [30, 175], [150, 100]];

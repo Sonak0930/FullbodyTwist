@@ -63,6 +63,98 @@ def move(ctrl, pts3, speed):
     ctrl.execute(p)
 
 
+def touch_height(ctrl, pen, bx, by, top):
+    """(bx, by) 에서 펜이 처음 닿는 높이 (저장된 면 기준 mm) 와 그때 태블릿이 읽은 자리 (작업 mm). 2 mm 씩 내려 찾고, 2 mm 올라가 0.5 mm 씩 다시"""
+    seen = []
+
+    def down():
+        if ctrl.halted:
+            raise SystemExit(f"정지: {ctrl.halted}")
+        time.sleep(0.15)
+        r = pen.read() or {}
+        ok = r.get("state") == "down" and r.get("p", 0) > 0
+        if ok:
+            seen.append((r["bx"], r["by"]))
+        return ok
+
+    def go(h0, h1, v):
+        move(ctrl, [(bx, by, h0), (bx, by, h1)], v)
+
+    pl = Plan(); pl.add("touch_air", False, ctrl._joint_move(ctrl.q, ctrl.solve(bx, by, top, ctrl.q, outside=True), ctrl.t)); ctrl.execute(pl)
+    if down():
+        raise SystemExit(f"({bx:.0f},{by:.0f}) 에서 {top:.0f} mm 위인데도 닿아 있어요 → 시작 높이를 올리거나 펜·홀더 확인")
+    h = top
+    while not down():
+        if h - 2 < -10:                 # 저장된 면보다 10 mm 아래까지 (안 닿으면 태블릿이 없거나 크게 어긋남)
+            go(h, top, 20.0)
+            raise SystemExit(f"({bx:.0f},{by:.0f}) 에서 −10 mm 까지 내려도 안 닿아요 (태블릿·펜 확인)")
+        go(h, h - 2, 5.0); h -= 2
+    go(h, h + 2, 10.0); h += 2
+    while not down():
+        go(h, h - 0.5, 5.0); h -= 0.5
+    go(h, top, 20.0)
+    return h, seen[-1]
+
+
+def touch_line(ctrl, pen, path, p0, p1, top=15.0, shift=True):
+    """touch-off: 보낼 경로(command_path, p0→p1 같은 간격)의 시작·중간·끝에서 처음 닿는 높이와 태블릿이 읽은 자리를 잼.
+    높이는 세 점을 지나는 2차 곡선으로 경로 점마다 붙이고(x, y, h), shift 면 세 곳의 밀림+회전(태블릿이 놓인 자리)을 반대로 고침.
+    돌려줌: (경로 [(x, y, h)], 기록, 세 곳 밀림 (읽은 자리 − 목표), 평균으로 옮긴 양)"""
+    import register3
+    P = np.asarray(path, float)
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; s /= s[-1]
+    idx = [0, len(P) // 2, len(P) - 1]
+    got = [touch_height(ctrl, pen, *P[i], top) for i in idx]
+    hs = [g[0] for g in got]
+    T = np.asarray(p0, float) + np.outer(np.linspace(0, 1, len(P)), np.subtract(p1, p0))
+    miss = np.array([np.subtract(g[1], T[i]) for g, i in zip(got, idx)])
+    moved = np.zeros(2)
+    if shift:
+        fit = register3.fit_rigid(T[idx], [g[1] for g in got])
+        fix = np.array([register3.aim(fit, t) for t in T]) - T
+        P, moved = P + fix, -fix.mean(0)
+    hz = np.polyval(np.polyfit(s[idx], hs, 2), s)
+    touched = [{"at": P[i].round(2).tolist(), "h": h, "read": list(g[1]), "miss": miss[k].round(2).tolist()} for k, (i, h, g) in enumerate(zip(idx, hs, got))]
+    return [(x, y, h) for (x, y), h in zip(P, hz)], touched, miss, moved
+
+
+CAL_POINTS = [(50, 40), (250, 40), (50, 165), (250, 165), (150, 100)]   # 네 모서리 + 가운데 (태블릿이 1~2 cm 밀려도 팔이 닿음, 12-10 확인)
+CAL_FILE = "touch_cal.json"
+
+
+def _hfeat(x, y):
+    """높이 모델 항: 평면 + 가운데가 낮은 그릇 (12-10 높이 측정에서 가운데가 4 mm 낮았음)"""
+    return np.array([1.0, x - 150, y - 100, ((x - 150) ** 2 + (y - 100) ** 2) / 1e4])
+
+
+def touch_area(ctrl, pen, top=15.0, pts=CAL_POINTS, path=None):
+    """작업을 시작할 때 한 번: 다섯 곳에서 처음 닿는 높이와 태블릿이 읽은 자리를 재서 높이 곡면 + 밀림·회전을 구함.
+    path 를 주면 저장 (line_check 가 다음 실행에서 다시 씀). 다섯 곳 → 높이 항 4개라 1개가 남아 맞음을 확인할 수 있음"""
+    import register3
+    got = [touch_height(ctrl, pen, x, y, top) for x, y in pts]
+    hs = np.array([g[0] for g in got])
+    A = np.array([_hfeat(x, y) for x, y in pts])
+    hz = np.linalg.lstsq(A, hs, rcond=None)[0]
+    fit = register3.fit_rigid(pts, [g[1] for g in got])
+    pred = np.array([register3.predict(fit, q) for q in pts])
+    cal = {"time": time.strftime("%Y-%m-%d %H:%M:%S"), "h": hz.tolist(), "fit": fit,
+           "points": [{"at": list(q), "h": g[0], "read": list(g[1])} for q, g in zip(pts, got)],
+           "h_res_max": round(float(np.abs(A @ hz - hs).max()), 2),
+           "xy_res_max": round(float(np.linalg.norm(pred - [g[1] for g in got], axis=1).max()), 2)}
+    if path:
+        json.dump(cal, open(path, "w", encoding="utf-8"), indent=1)
+    return cal
+
+
+def apply_cal(cal, path, p0, p1):
+    """touch_area 결과로 보낼 경로(command_path, p0→p1 같은 간격)를 고침: 밀림·회전을 반대로 + 점마다 높이 (x, y, h)"""
+    import register3
+    P = np.asarray(path, float)
+    T = np.asarray(p0, float) + np.outer(np.linspace(0, 1, len(P)), np.subtract(p1, p0))
+    P = P + np.array([register3.aim(cal["fit"], t) for t in T]) - T
+    return [(x, y, float(_hfeat(x, y) @ cal["h"])) for x, y in P]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--backend", default="fake", choices=["fake", "real"])

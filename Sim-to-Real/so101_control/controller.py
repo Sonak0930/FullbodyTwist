@@ -4,7 +4,7 @@
 from __future__ import annotations
 from dataclasses import dataclass, field
 import numpy as np
-from .frames import Tablet, ScreenMapper
+from .frames import Tablet, ScreenMapper, PAN_X
 from dataclasses import replace
 from .kinematics import Arm, HOME, LOWER, UPPER, PEN_TOOL_V41
 from .backends import Backend, SimBackend
@@ -23,12 +23,27 @@ def ease(length, speed, rate_hz, ramp_s):
     return t[4::4], s[4::4]
 
 
+def min_jerk(length, peak_speed, rate_hz, min_s):
+    """길이 length 를 최소 저크로 갈 때의 (시각, 거리) 표본 (t=0 제외). s = 10u³-15u⁴+6u⁵ 라서
+    시작·끝 속도·가속도 0, 최고 속도 = 1.875 L/T. T 는 최고 속도가 peak_speed 가 되게 잡음 (최소 min_s)."""
+    dur = max(1.875 * length / peak_speed, min_s)
+    n = max(2, int(np.ceil(dur * rate_hz)))
+    u = np.arange(1, n + 1) / n
+    return dur * u, length * (10 * u**3 - 15 * u**4 + 6 * u**5)
+
+
 @dataclass
 class ControlConfig:
     rate_hz: float = 50.0          # 관절 명령 보내는 주기
     joint_speed_dps: float = 60.0  # 공중 이동 최대 관절 속도 (°/s)
-    draw_speed: float = 20.0       # 펜 누른 채 이동 (mm/s). 시뮬레이터 8단계 속도 10~40
-    ease_s: float = 0.3            # 직선 동작의 출발·정지 가감속 시간 (s)
+    draw_speed: float = 20.0       # 펜 누른 채 이동 최고 속도 (mm/s). 시뮬레이터 8단계 속도 10~40
+    ease_s: float = 0.3            # 직선 동작(최소 저크) 최소 시간의 절반 (s). 아주 짧은 선도 0.6 s 이상
+    ik_pos_stop_mm: float = 0.01   # 경로 IK 수렴 기준. 0.3 이면 목표가 0.2 mm 씩 갈 때 절반이 '갱신 0회'로 멈춰 계단이 됨
+    ik_dir_stop_deg: float = 0.05
+    pop_mm: float = 1.0            # 펜 떼기: 누른 깊이 + 이만큼을 pop_s 안에 빠르게 올림. 천천히 떼면 눌려 휘었던 팔이 되돌아오며 5 mm 꼬리를 끎 (12-10 실측)
+    pop_s: float = 0.1
+    spring_mm: float = 0.0         # >0 이면 떼는 동안 이만큼 바깥(어깨→펜 방향)으로 마주 움직임. 12-10 실물에서 6 mm 는 오히려 바깥으로 5 mm 끌려서 끔
+                                   # (12-10 실물, 누름 2 mm: 떼며 로봇 쪽으로 4.9~7.4 mm 끌림). 누름을 바꾸면 다시 잴 것, 0 = 끔
     approach_speed: float = 10.0   # 펜 내리기/들기 (mm/s)
     descend_speed: float = 40.0    # 이동 높이 → 내리기 직전 높이까지 (mm/s)
     lift_mm: float = 20.0          # 스트로크 사이 이동 높이 (필름 위)
@@ -67,8 +82,9 @@ class ArmController:
                  arm: Arm | None = None, config: ControlConfig | None = None):
         self.backend = backend or SimBackend()
         self.tablet = tablet or Tablet()
-        self.arm = arm or (Arm(replace(PEN_TOOL_V41, axis=np.array(self.tablet.pen))) if self.tablet.pen else Arm())
         self.cfg = config or ControlConfig()
+        stop = dict(pos_stop_mm=self.cfg.ik_pos_stop_mm, dir_stop_deg=self.cfg.ik_dir_stop_deg)
+        self.arm = arm or Arm(replace(PEN_TOOL_V41, axis=np.array(self.tablet.pen)) if self.tablet.pen else PEN_TOOL_V41, **stop)
         self.q = self.backend.read_joints()
         self.t = 0.0
         self.stopped = False
@@ -110,13 +126,21 @@ class ArmController:
             out.append((t0 + dur * k / n, q0 + (q1 - q0) * s))
         return out
 
-    def _line(self, pts3, speed, q_start, t0, outside=False):
-        """작업 영역 3D 점 목록 [(bx, by, dz)] 을 따라가는 궤적. 출발·정지는 부드럽게(S자), 가운데는 일정 속도."""
+    def _outward(self, bx, by):
+        """작업 영역 (bx, by) 에서 어깨 회전축 → 펜 방향 (작업 영역 단위벡터). 누르면 팔이 이쪽으로 휨"""
+        p = self.tablet.work_to_robot(bx, by)
+        r = np.array([p[0] - PAN_X, p[1], 0.0]); r /= np.linalg.norm(r)
+        d = np.subtract(self.tablet.robot_to_work(p + r)[:2], self.tablet.robot_to_work(p)[:2])
+        return d / np.linalg.norm(d)
+
+    def _line(self, pts3, speed, q_start, t0, outside=False, min_s=None):
+        """작업 영역 3D 점 목록 [(bx, by, dz)] 을 따라가는 Cartesian 궤적 (MoveL). 경로 길이를 최소 저크로 시간 배분하고
+        표본마다 직전 해에서 IK 를 끝까지 수렴시킴. 꺾이는 점은 멈추지 않고 지나감 (꼭짓점이 많은 스트로크도 한 번에)."""
         pts3 = np.asarray(pts3, float)
         cum = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(pts3, axis=0), axis=1))]
         if cum[-1] <= 1e-9:
             return [(t0 + 1.0 / self.cfg.rate_hz, self.solve(*pts3[-1], q_start, outside=outside))]
-        ts, ss = ease(cum[-1], speed, self.cfg.rate_hz, self.cfg.ease_s)
+        ts, ss = min_jerk(cum[-1], speed, self.cfg.rate_hz, 2 * self.cfg.ease_s if min_s is None else min_s)
         marks = np.union1d(ss, cum[1:-1])                     # 꺾이는 점은 꼭 지나감
         ts, ss = np.interp(marks, ss, ts), marks
         q, out = q_start, []
@@ -134,29 +158,35 @@ class ArmController:
         q = self.q if q_start is None else q_start
         plan, t = Plan(), t0
         for i, s in enumerate(strokes):
-            s = [tuple(p) for p in s]
+            # 점 = (x, y) 또는 (x, y, h). h = 그 자리에서 잰 실제 면 높이 (모델 면 기준 mm, line_check 의 touch-off). 높이는 모두 h 위로 잼
+            hz = [p[2] if len(p) > 2 else 0.0 for p in s]
+            s = [tuple(p[:2]) for p in s]
             if not s:
                 continue
-            (x0, y0), (xe, ye) = s[0], s[-1]
+            (x0, y0), (xe, ye), h0, he = s[0], s[-1], hz[0], hz[-1]
             lx, ly = x0, y0                      # 내려앉기 시작하는 자리
             if c.lead_mm and len(s) > 1:
                 d = np.subtract(s[1], s[0])
                 lx, ly = np.subtract(s[0], d / np.linalg.norm(d) * c.lead_mm)
-            q_up = self.solve(lx, ly, c.lift_mm, q)
+            q_up = self.solve(lx, ly, c.lift_mm + h0, q)
             seg = self._joint_move(q, q_up, t); plan.add(f"{label}{i}:travel", False, seg); t, q = seg[-1][0], seg[-1][1]
-            seg = self._line([(lx, ly, c.lift_mm), (lx, ly, c.hover_mm)], c.descend_speed, q, t)
+            seg = self._line([(lx, ly, c.lift_mm + h0), (lx, ly, c.hover_mm + h0)], c.descend_speed, q, t)
             if seg: plan.add(f"{label}{i}:descend", False, seg); t, q = seg[-1]
-            pts = [(lx, ly, c.hover_mm), (x0, y0, -c.press_mm)]
+            pts = [(lx, ly, c.hover_mm + h0), (x0, y0, h0 - c.press_mm)]
             if c.land_h and c.lead_mm and len(s) > 1:
                 u = np.subtract(s[0], (lx, ly)); u = u / np.linalg.norm(u)
-                pts = [(lx, ly, c.hover_mm), (x0 - u[0] * c.land_run, y0 - u[1] * c.land_run, c.land_h), (x0, y0, -c.press_mm)]
+                pts = [(lx, ly, c.hover_mm + h0), (x0 - u[0] * c.land_run, y0 - u[1] * c.land_run, c.land_h + h0), (x0, y0, h0 - c.press_mm)]
             seg = self._line(pts, c.approach_speed, q, t)
             plan.add(f"{label}{i}:touch", True, seg); t, q = seg[-1]
             if len(s) > 1:
-                seg = self._line([(x, y, -c.press_mm) for x, y in s], speed, q, t)
+                seg = self._line([(x, y, h - c.press_mm) for (x, y), h in zip(s, hz)], speed, q, t)
                 plan.add(f"{label}{i}:stroke", True, seg); t, q = seg[-1]
                 plan.draw_mm += P.length([s])
-            seg = self._line([(xe, ye, -c.press_mm), (xe, ye, c.lift_mm)], c.approach_speed * 2, q, t)
+            up = he + c.pop_mm
+            ox, oy = self._outward(xe, ye) * c.spring_mm
+            seg = self._line([(xe, ye, he - c.press_mm), (xe + ox, ye + oy, up)], 1.875 * (c.press_mm + c.pop_mm) / c.pop_s, q, t, outside=True, min_s=c.pop_s)
+            plan.add(f"{label}{i}:pop", False, seg); t, q = seg[-1]
+            seg = self._line([(xe + ox, ye + oy, up), (xe + ox, ye + oy, c.lift_mm + he)], c.approach_speed * 2, q, t, outside=True)   # 바깥으로 밀린 만큼 작업 영역 가장자리를 넘을 수 있음
             plan.add(f"{label}{i}:lift", False, seg); t, q = seg[-1]
         return plan
 

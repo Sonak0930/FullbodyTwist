@@ -23,7 +23,8 @@ from . import paths as P
 TOOLS = {"needle_scaler": "니들 스케일러 (슬래그 치핑·박리)", "scraper": "스크레이퍼 (스패터 긁기)", "disc_grinder": "디스크 그라인더 (국소 연삭·비드 연삭)"}
 TOOL_KO = {"needle_scaler": "니들 스케일러", "scraper": "스크레이퍼", "disc_grinder": "디스크 그라인더"}
 # 툴 칸 (작업 영역 mm). 예전 공정 버전과 같은 자리 — tablet.html·시뮬레이터에도 같은 칸
-TOOL_BUTTONS = {"needle_scaler": (343.0, 20.0, 385.0, 58.0), "scraper": (343.0, 66.0, 385.0, 104.0), "disc_grinder": (343.0, 112.0, 385.0, 150.0)}
+from .frames import TOOL_SLOTS
+TOOL_BUTTONS = {s["key"]: tuple(map(float, s["rect"])) for s in TOOL_SLOTS if s["key"] in TOOLS}   # sim_local/tool_buttons.json
 TOOL_TAP_S = 0.3
 
 # 합격 기준

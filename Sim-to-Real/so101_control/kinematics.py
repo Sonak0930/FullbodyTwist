@@ -83,9 +83,12 @@ DIR_STOP = float(os.environ.get('IK_DIR_STOP', '2e-3'))  # 방향 종료 기준(
 POS_STOP = float(os.environ.get('IK_POS_STOP_M', '3e-4'))  # IK 위치 종료 기준(m). 기본 0.3 mm
 
 class Arm:
-    def __init__(self, tool: Tool = PEN_TOOL_V41, pos_tol_mm=1.0, ang_tol_deg=3.0):
+    def __init__(self, tool: Tool = PEN_TOOL_V41, pos_tol_mm=1.0, ang_tol_deg=3.0, pos_stop_mm=None, dir_stop_deg=None):
         self.tool = tool
         self.pos_tol_mm, self.ang_tol_deg = pos_tol_mm, ang_tol_deg
+        # 반복 종료 기준. 느슨하면 다음 목표가 기준 안일 때 갱신 0회로 같은 각도를 돌려줘 직선이 계단이 됨 (runs_real/ik_tol)
+        self.pos_stop = POS_STOP if pos_stop_mm is None else pos_stop_mm / 1000
+        self.dir_stop = DIR_STOP if dir_stop_deg is None else np.radians(dir_stop_deg) * 0.04
 
     # ---------- FK ----------
     def frames(self, q):
@@ -111,7 +114,7 @@ class Arm:
         for _ in range(iters):
             p, d = self.fk(v)
             e = np.concatenate([tp - p, (td - d) * w_dir])
-            if np.linalg.norm(e[:3]) < POS_STOP and np.linalg.norm(e[3:]) < DIR_STOP * w_dir / 0.04:
+            if np.linalg.norm(e[:3]) < self.pos_stop and np.linalg.norm(e[3:]) < self.dir_stop * w_dir / 0.04:
                 break
             J = np.empty((6, 5))
             for k in range(5):
