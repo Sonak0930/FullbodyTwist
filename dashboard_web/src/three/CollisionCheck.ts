@@ -82,3 +82,41 @@ export function findOverlaps(a: Obb[], b: Obb[], max = 50): Array<[string, strin
   }
   return hits;
 }
+
+/** 메시 꼭짓점(솎아서)을 월드 좌표 점 묶음으로. 굽은 CAD 링크처럼 경계 상자가 실물보다 훨씬 큰 메시용 */
+export interface PointSet { name: string; pts: THREE.Vector3[] }
+export function meshPoints(root: THREE.Object3D, tag = "", maxPerMesh = 500): PointSet[] {
+  const out: PointSet[] = [];
+  root.updateWorldMatrix(true, true);
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || !m.visible || !m.geometry || !isVisibleChain(m)) return;
+    const mat = m.material as THREE.MeshBasicMaterial;
+    if (mat && mat.transparent && mat.opacity < 0.6) return;
+    const pos = m.geometry.attributes.position;
+    if (!pos) return;
+    const step = Math.max(1, Math.floor(pos.count / maxPerMesh));
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i < pos.count; i += step) pts.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld));
+    out.push({ name: `${tag}${m.name || m.parent?.name || m.geometry.type}`, pts });
+  });
+  return out;
+}
+
+/** 점이 OBB 안(경계에서 marginMm 안쪽)에 들어가면 겹침 */
+export function pointsInObbs(sets: PointSet[], obbs: Obb[], marginMm = 1, max = 30): Array<[string, string]> {
+  const hits: Array<[string, string]> = [];
+  const mg = marginMm / 1000;
+  const d = new THREE.Vector3();
+  for (const s of sets) for (const b of obbs) {
+    for (const p of s.pts) {
+      d.subVectors(p, b.c);
+      if (Math.abs(d.dot(b.u[0])) < b.e[0] - mg && Math.abs(d.dot(b.u[1])) < b.e[1] - mg && Math.abs(d.dot(b.u[2])) < b.e[2] - mg) {
+        hits.push([s.name, b.name]);
+        if (hits.length >= max) return hits;
+        break;
+      }
+    }
+  }
+  return hits;
+}

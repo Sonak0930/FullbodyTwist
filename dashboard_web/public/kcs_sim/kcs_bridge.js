@@ -86,7 +86,7 @@ const QUAD_UV_BOUNDS = {
   q4: [0.5, 0.5, 1.0, 1.0],
 };
 
-let activeQuadrant = "q3";
+let activeQuadrant = "q1";
 let quadGroup = null;
 
 function clearQuadGroup() {
@@ -217,6 +217,66 @@ function buildHullAtlasOverlay(K, atlasData) {
   return atlasTileCount;
 }
 
+// ---------- 다음 작업 경로 (src/lib/workPath.ts 와 같은 규칙) ----------
+// 구역(블록 × 현측) 안에서 레일 방향(col)으로만 나아가고, 열 안에서는 높이 지그재그. 선저 칸 제외. 블록 끝나면 다음 블록.
+const NEXT_PATH = true; // 롤백: false
+function blockOrder(tiles, side, block) {
+  const mine = tiles.filter((t) => t.side === side && t.block === block && t.reach !== "bottom");
+  const cols = [...new Set(mine.map((t) => t.col))].sort((a, b) => a - b);
+  const out = [];
+  cols.forEach((c, i) => out.push(...mine.filter((t) => t.col === c).sort((a, b) => (i % 2 === 0 ? a.row - b.row : b.row - a.row))));
+  return out;
+}
+function nextWorkCells(tiles, cur, n = 5) {
+  if (!cur) return [];
+  const out = [];
+  let order = blockOrder(tiles, cur.side, cur.block), i = order.findIndex((t) => t.id === cur.id), guard = 0;
+  while (out.length < n && guard++ < 6) {
+    out.push(...order.slice(i + 1, i + 1 + (n - out.length)));
+    if (out.length >= n || !order.length) break;
+    const maxCol = Math.max(...order.map((t) => t.col));
+    const nb = tiles.find((t) => t.side === cur.side && t.col === maxCol + 1 && t.row === cur.row);
+    if (!nb) break;
+    order = blockOrder(tiles, nb.side, nb.block); i = -1;
+  }
+  return out;
+}
+let pathGroup = null;
+const numTex = {};
+function numberTexture(THREE, k) {
+  if (numTex[k]) return numTex[k];
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const x = c.getContext("2d");
+  x.fillStyle = "rgba(4,47,58,0.92)"; x.beginPath(); x.arc(64, 64, 58, 0, Math.PI * 2); x.fill();
+  x.lineWidth = 9; x.strokeStyle = "#7cf7ff"; x.stroke();
+  x.fillStyle = "#e6fdff"; x.font = "bold 76px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(String(k), 64, 70);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; numTex[k] = t; return t;
+}
+function renderNextPath(tile) {
+  const K = window.KCS;
+  if (!NEXT_PATH || !K || !K.ship || !K.THREE) return;
+  const THREE = K.THREE;
+  if (!pathGroup) { pathGroup = new THREE.Group(); K.ship.add(pathGroup); }
+  for (const ch of [...pathGroup.children]) { pathGroup.remove(ch); ch.geometry?.dispose?.(); if (ch.material && !ch.isSprite) ch.material.dispose?.(); }
+  if (!tile) { K.req(); return; }
+  const nx = nextWorkCells(K.tiles(), tile, 5);
+  const ctr = (t, off) => (K.evalTilePoint ? K.evalTilePoint(t, 0.5, 0.5, off) : t.c.map((v, j) => v + t.n[j] * off));
+  const pts = [tile, ...nx].map((t) => new THREE.Vector3(...ctr(t, 0.35)));
+  if (pts.length > 1) {
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineDashedMaterial({ color: 0x7cf7ff, dashSize: 0.5, gapSize: 0.3, depthTest: false, transparent: true }));
+    line.computeLineDistances(); line.renderOrder = 20; pathGroup.add(line);
+    const a = pts[pts.length - 2], b = pts[pts.length - 1], dir = b.clone().sub(a).normalize();
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.8, 16), new THREE.MeshBasicMaterial({ color: 0x7cf7ff, depthTest: false, transparent: true }));
+    head.position.copy(b).addScaledVector(dir, 0.9); head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); head.renderOrder = 21; pathGroup.add(head);
+  }
+  nx.forEach((t, i) => {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: numberTexture(THREE, i + 1), depthTest: false, transparent: true }));
+    sp.position.copy(pts[i + 1]); sp.scale.setScalar(1.1); sp.renderOrder = 22; pathGroup.add(sp);
+  });
+  K.req();
+}
+
 async function initBridge() {
   const K = window.KCS;
   if (!K || !K.tiles || K.tiles().length === 0 || !K.robot || !K.selected()) {
@@ -233,7 +293,9 @@ async function initBridge() {
   K.onSelect = (t) => {
     if (typeof prevOnSelect === "function") prevOnSelect(t);
     syncSelectedTile(t);
+    renderNextPath(t);
   };
+  renderNextPath(K.selected());
 
   // Refresh close-up tablet surface automatically for non-rendered tiles when internal KCS state changes
   const modeButtons = [
@@ -300,7 +362,7 @@ async function initBridge() {
       activeQuadrant = d.quadrant;
       renderQuadrantOverlay(K.selected(), activeQuadrant);
     } else if (d.type === "parent:syncArm") {
-      K.robot.setLiveArm(d.joints5, Boolean(d.contact), d.colorHex, d.toolYaw);
+      K.robot.setLiveArm(d.joints5, Boolean(d.contact), d.colorHex, d.toolYaw, d.mountedToolId, d.atcBoom);
     } else if (d.type === "parent:setTool" && typeof d.toolId === "string") {
       K.robot.setActiveTool?.(d.toolId);
     } else if (d.type === "parent:setEstop") {

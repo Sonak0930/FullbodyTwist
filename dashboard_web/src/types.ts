@@ -145,6 +145,10 @@ export interface SceneLiveSample {
   contact: boolean;
   atcState?: string;
   toolYaw?: number;
+  /** 팔에 붙어 있는 공구 ("" = 빈 커플러) */
+  mountedToolId?: string;
+  /** 공구 교체 중 VESSEL LOCATOR 붐 단계: go(거치대로) · at(거치대) · back(칸으로) */
+  atcBoom?: "go" | "at" | "back";
   revolver?: RevolverLiveState;
   debug?: {
     press: number;

@@ -217,9 +217,12 @@ def match_tile_tone(tile_arr: np.ndarray, layout_arr: np.ndarray) -> np.ndarray:
         med_l = np.median(layout_arr[m], axis=0)
         mb = _box_blur(m.astype(np.float32), 2)
         d = np.linalg.norm(tile_arr - med_t[None, None, :], axis=2)
-        wgt = mb * np.exp(-((d / 38.0) ** 2))
-        graded = tile_arr - med_t[None, None, :] + med_l[None, None, :]
-        out += wgt[:, :, None] * (graded - tile_arr)
+        # 칠 같은 픽셀: 바탕(연속 도장 결 포함)을 쓰고 렌더의 잔결만 약하게 얹는다 → 밝기·선명도가 바탕과 같아진다.
+        # 칠과 다른 픽셀(녹·스패터·용접·마킹)은 렌더 색 그대로 둔다
+        paint = mb * np.exp(-((d / 85.0) ** 2))
+        hp = tile_arr - np.stack([_box_blur(tile_arr[:, :, c], 3) for c in range(3)], axis=2)
+        paint_px = layout_arr + 0.3 * hp
+        out += paint[:, :, None] * (paint_px - out)
     return np.clip(out, 0.0, 255.0)
 
 
@@ -282,7 +285,7 @@ def build_seamless_hull_wrap(tiles_root: Path, layout_ps_path: Path) -> dict | N
         return None
 
     # 1. Feather inward at unrendered layout_PS.png borders with smooth cosine ramp
-    steps = 10
+    steps = 16
     dist = np.full((WRAP_H, WRAP_W), steps + 1, dtype=np.int16)
     dist[~cov] = 0
     for _ in range(steps):

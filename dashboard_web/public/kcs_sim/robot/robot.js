@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id), PI = Math.PI, V3 = THREE.Vector3, D
 const LIFT = K.LIFT, RAIL = 24, GAUGE = 6, RAILTOP = 0.25 + 0.105, MAST0 = 1.75, SECT = 3.0, NSEC = 10, MASTW = 1.6;
 const BOOM = { root: 0.9, len: 4.4, min: 5.5, max: 20 }, HEAD_DROP = 0.75, YAWLIM = 75, PZ = 1.6, LUFF = 10;   // PZ: luffing pin on the trolley front flange
 const MASTTOP = MAST0 + SECT * NSEC, AXMIN = MAST0 + 2.55, AXMAX = MASTTOP - 1.2;
-const ARMK = 10, ARM_B = [0, -0.9, 0.9], TAB_X = 0.2588, TAB_Z = -0.0208, CAMD = 2.2;
+const ARMK = 10, ARM_B = [0, -0.9, 0.9], TAB_X = 0.2588, TAB_Z = -0.0208, CAMD = 3.6, CAMD_GLB = 2.2;   // 헤드 카메라는 칸에서 3.6 m (EXECUTION CELL 카메라 리그 0.38 m ×10과 맞춤): 팔이 공구 교체·검사기 호버로 들려도 닿지 않게
 const root = new THREE.Group(); K.scene.add(root);
 // ---------- UI (inserted after the camera section) ----------
 const sec = document.createElement('section');
@@ -157,7 +157,12 @@ const PROC = []; [robot, trolley, ...bsec, headYaw, headPitch].forEach(g => g.ch
   const MM = { graphite: mat.dark, accent_orange: mat.acc, rubber: mat.rub, paint_white: mat.white, steel: mat.steel, glass: mat.glass, led: mat.led };
   const host = { BASE: robot, TROLLEY: trolley, HEAD_YAW: headYaw, HEAD_PITCH: headPitch, HEAD_ROLL: headRoll, HEAD_CAM: headRoll }; bsec.forEach((g, i) => host['BOOM' + i] = g);
   const nodes = gl.scene.children.slice(); let n = 0;
-  for (const nd of nodes) { const h = host[nd.name]; if (!h) continue; nd.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (MM[o.material.name]) o.material = MM[o.material.name] } }); h.add(nd); n++; if (nd.name === 'HEAD_CAM') { nd.traverse(o => o.layers.set(1)); K.cam.layers.enable(1) } }   // pod on layer 1: drawn by the main view only, not by the head-camera inset
+  for (const nd of nodes) { const h = host[nd.name]; if (!h) continue; nd.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (MM[o.material.name]) o.material = MM[o.material.name] } }); h.add(nd); n++; if (nd.name === 'HEAD_CAM') { nd.position.z -= CAMD - CAMD_GLB; nd.traverse(o => o.layers.set(1)); K.cam.layers.enable(1) }
+    if (nd.name === 'HEAD_ROLL' && CAMD > CAMD_GLB) {   // 거치대 끝에서 옮긴 카메라까지 이어 주는 연장 기둥 (카메라 뒤쪽, 화면에 안 보임)
+      const a = new V3(0, camLocal.y, 0.9 - TAB_Z * ARMK - CAMD_GLB - 0.2), b2 = new V3(0, camLocal.y, camLocal.z - 0.17);
+      const ext = mesh(new THREE.CylinderGeometry(0.075, 0.075, a.distanceTo(b2), 20), mat.white, headRoll);
+      ext.position.copy(a).lerp(b2, 0.5); ext.rotation.x = PI / 2; ext.castShadow = true;
+      const cap = mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 24), mat.dark, headRoll); cap.position.copy(b2); cap.rotation.x = PI / 2 } }   // pod on layer 1: drawn by the main view only, not by the head-camera inset
   if (n >= 11) PROC.forEach(o => o.visible = false); K.req() } catch (e) { console.warn('robot.glb', e) } })();
 // work arm = SO-101 (so101_new_calib.urdf) × 10
 const J = [[[0.0388353, 0, 0.0624], [PI, 0, -PI], -1.91986, 1.91986], [[-0.0303992, -0.0182778, -0.0542], [-1.5708, -1.5708, 0], -1.74533, 1.74533],
@@ -336,6 +341,7 @@ function applyToolSelection(toolId) {
 }
 
 K.robot = {
+  _dbg: { P, apply, get armRoot() { return armRoot }, robot, headYaw, link, toolF, toolGroups },
   getPose: () => ({ sg: P.sg, x: P.x, ax: P.ax, L: P.L, ok: !!cur?.ok, anim: !!anim, work: !!work }),
   focusRobot: () => $('rb-view')?.click(),
   focusHead: () => $('rb-head')?.click(),

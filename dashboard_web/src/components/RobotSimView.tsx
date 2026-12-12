@@ -1,5 +1,18 @@
 import { HoloShipMap } from "./HoloShipMap";
+import { ProcessFlow } from "./ProcessFlow";
+
+/** 오른쪽 패널 공정 플로우차트 (롤백: false) */
+const PROCESS_FLOW_PANEL = true;
+/** 작업 시작 전 흐름도에 보일 기본 공정 목록 */
+const IDLE_FLOW_STAGES = buildFullProcessStages([]).map((st) => ({
+  shortLabel: st.shortLabel,
+  toolId: st.toolId,
+  inspector: st.inspector,
+  done: false,
+  active: false,
+}));
 import { JointLabels3D } from "./JointLabels3D";
+import { KpiStrip } from "./KpiStrip";
 
 /** 관절 표시: true = 3D 라벨(관절 옆 숫자, 눌러서 개별 슬라이더), false = 예전 아래 페이더 띠 */
 const JOINT_LABELS_3D = true;
@@ -33,6 +46,7 @@ import {
   type WorkQuadrant,
 } from "../utils/tabletSync";
 import type { PipelineStatus, RawTileDefect } from "../three/DefectPipeline";
+import { buildFullProcessStages } from "../three/DefectPipeline";
 import { SHORT_TOOL_NAMES, TOOL_RACK_SLOTS } from "../three/toolCatalog";
 import {
   END_EFFECTOR_CATALOG,
@@ -54,6 +68,9 @@ interface RobotSimViewProps {
   emergencyStop: boolean;
   /** 비상정지 버튼: 시뮬레이터 오른쪽 아래에 놓는다 */
   estopSlot?: React.ReactNode;
+  /** 기업형 화면: 맨 위 핵심 지표 4칸을 보인다 */
+  showKpi?: boolean;
+  env?: { gateOk?: boolean; rh?: number; tempC?: number };
 }
 
 const FSM_COLORS: Record<string, string> = {
@@ -74,6 +91,8 @@ export function RobotSimView({
   activeFsm,
   emergencyStop,
   estopSlot,
+  showKpi = false,
+  env,
 }: RobotSimViewProps) {
   const emergencyStopRef = useRef(emergencyStop);
   emergencyStopRef.current = emergencyStop;
@@ -92,6 +111,7 @@ export function RobotSimView({
   const [autoplay, setAutoplay] = useState(true);
   const [manualMode, setManualMode] = useState(false);
   const [workPaused, setWorkPaused] = useState(false);
+  const [tileDefectCount, setTileDefectCount] = useState<number | null>(null);
   const [surfaceKey, setSurfaceKey] = useState<"headcam" | "hull" | "weld">("headcam");
   const lastSyncedTileIdRef = useRef("");
   const [camPreset, setCamPreset] = useState<CameraPreset>("orbit");
@@ -122,7 +142,7 @@ export function RobotSimView({
   timeHourRef.current = timeHour;
   const shipSideRef = useRef<"P" | "S">("P");
   shipSideRef.current = activeShipTile?.side ?? "P";
-  const [quadrant, setQuadrant] = useState<WorkQuadrant>("q3");
+  const [quadrant, setQuadrant] = useState<WorkQuadrant>("q1");
   const quadrantRef = useRef<WorkQuadrant>(quadrant);
   quadrantRef.current = quadrant;
   const [workedQuadrants, setWorkedQuadrants] = useState<Record<string, boolean>>({});
@@ -489,6 +509,7 @@ export function RobotSimView({
     if (allDefects) {
       rawDefectsByTileRef.current[tileId] = allDefects;
     }
+    setTileDefectCount(totalLabels ?? allDefects?.length ?? regions.length);
     const runningSame = pipelineRunningRef.current && tileId === currentTileRef.current.tileId;
     const isNewTile = tileId !== lastSyncedTileIdRef.current;
     lastSyncedTileIdRef.current = tileId;
@@ -542,7 +563,6 @@ export function RobotSimView({
     if (emergencyStopRef.current) return;
     setManualMode(false);
     setAutoplay(false);
-    handleQuadrantChange("full");
     setWorkedQuadrants({});
     sceneRef.current?.startFullPipeline(pipelineSpeed);
   }
@@ -622,6 +642,17 @@ export function RobotSimView({
     sceneRef.current?.startQ3YoloScenario(pipelineSpeed);
   }
 
+  // 사분면 순서 작업: 장면이 다음 사분면으로 넘어가면 화면·태블릿·VESSEL LOCATOR 도 따라간다
+  useEffect(() => {
+    const q = pipelineStatus?.running ? (pipelineStatus.quadrant as WorkQuadrant | undefined) : undefined;
+    if (!q || q === quadrantRef.current) return;
+    const prevQ = quadrantRef.current;
+    quadrantRef.current = q;
+    setQuadrant(q);
+    if (prevQ !== "full") setWorkedQuadrants((w) => ({ ...w, [prevQ]: true }));
+    syncBusRef.current?.post({ type: "quadrant_change", source: "dashboard", quadrant: q });
+  }, [pipelineStatus?.running, pipelineStatus?.quadrant]);
+
   useEffect(() => {
     if (!pipelineStatus?.running || emergencyStop) {
       setWorkPaused(false);
@@ -665,7 +696,28 @@ export function RobotSimView({
   const activeToolMeta =
     END_EFFECTOR_CATALOG.find((t) => t.id === activeToolId) ?? END_EFFECTOR_CATALOG[0];
 
+  const kpi = showKpi ? (
+    <KpiStrip
+      stage={pipelineStatus?.running || pipelineStatus?.completed ? pipelineStatus.stageLabel : (telemetry?.process ?? activeToolMeta.process)}
+      toolName={SHORT_TOOL_NAMES[activeToolMeta.id] ?? activeToolMeta.name_ko}
+      running={!!pipelineStatus?.running}
+      paused={workPaused}
+      estop={emergencyStop}
+      pct={pipelineStatus?.overallPct ?? 0}
+      stageNo={pipelineStatus ? Math.min(pipelineStatus.stages.length, pipelineStatus.stageIdx + 1) : 0}
+      stageTotal={pipelineStatus?.stages.length ?? 0}
+      removed={pipelineStatus?.removedCount ?? 0}
+      removable={pipelineStatus?.totalRemovable ?? 0}
+      tileDefects={tileDefectCount}
+      gateOk={env?.gateOk}
+      rh={env?.rh}
+      tempC={env?.tempC}
+    />
+  ) : null;
+
   return (
+    <div className={showKpi ? "ent-sim" : "ent-sim-off"}>
+    {kpi}
     <div
       className={`mc-workspace layout-${viewportLayout} ${
         inspectorOpen ? "with-inspector" : "no-inspector"
@@ -693,6 +745,8 @@ export function RobotSimView({
               jointsRad: sample.jointsRad,
               atcState: sample.atcState,
               toolYaw: sample.toolYaw,
+              mountedToolId: sample.mountedToolId,
+              atcBoom: sample.atcBoom,
             }}
             expanded={viewportLayout === "ship"}
             onToggleExpand={() =>
@@ -715,7 +769,7 @@ export function RobotSimView({
                   {QUADRANT_META[quadrant].label}
                 </span>
               )}
-              <span className="mc-meta-dim">
+              <span className="mc-meta-dim" data-ent-hide="">
                 {SHORT_TOOL_NAMES[activeToolId] ?? activeToolMeta.name_ko}
               </span>
             </div>
@@ -779,6 +833,7 @@ export function RobotSimView({
               {dataSource === "demo" ? (
                 <>
                   <button
+                    data-ent-hide=""
                     type="button"
                     className={`mc-btn ${autoplay && !manualMode && !pipelineStatus?.running ? "active" : ""}`}
                     disabled={emergencyStop}
@@ -796,6 +851,7 @@ export function RobotSimView({
                     {autoplay && !manualMode && !pipelineStatus?.running ? "일시정지" : "시연 재생"}
                   </button>
                   <button
+                    data-ent-hide=""
                     type="button"
                     className={`mc-btn ${pipelineStatus?.running ? "mc-btn-danger" : "mc-btn-pipe"}`}
                     disabled={emergencyStop}
@@ -933,6 +989,7 @@ export function RobotSimView({
 
           {pipelineStatus && pipelineStatus.stages.length > 0 && (
             <div className="mc-pipeline-bar">
+              {!(showKpi && PROCESS_FLOW_PANEL) && (
               <div className="mc-pipe-stages">
                 {pipelineStatus.stages.map((st) => (
                   <span
@@ -944,6 +1001,7 @@ export function RobotSimView({
                   </span>
                 ))}
               </div>
+              )}
               <div className="mc-pipe-meta">
                 {pipelineStatus.scenarioLabel && (
                   <span
@@ -992,7 +1050,7 @@ export function RobotSimView({
 
           <div className="mc-pane-body">
             <div ref={mountRef} className="three-canvas-host" />
-            <div className="mc-micro-telemetry">
+            <div className="mc-micro-telemetry" data-ent-hide="">
               <span className="mc-status-inline">
                 <span
                   className={`status-dot ${
@@ -1263,8 +1321,58 @@ export function RobotSimView({
                   <HoloShipMap tileId={activeShipTile?.id ?? "P-c25-r03"} />
                 </section>
 
+                {showKpi && PROCESS_FLOW_PANEL && (
+                  <section className="pflow-card">
+                    <div className="mc-section-head">
+                      <span>공정 흐름</span>
+                      <code>
+                        {pipelineStatus?.completed
+                          ? "완료"
+                          : pipelineStatus?.running
+                            ? `${Math.min(pipelineStatus.stages.length, pipelineStatus.stageIdx + 1)} / ${pipelineStatus.stages.length}`
+                            : "대기"}
+                      </code>
+                    </div>
+                    <ProcessFlow stages={pipelineStatus?.stages?.length ? pipelineStatus.stages : IDLE_FLOW_STAGES} completed={!!pipelineStatus?.completed} />
+                  </section>
+                )}
+
+                {showKpi && (
+                  <section className={`ent-metrics ${PROCESS_FLOW_PANEL ? "compact" : ""}`}>
+                    <div className="ent-metric">
+                      <span>접촉력</span>
+                      <strong>
+                        {(telemetry?.pressure ?? (sample.contact ? 0.68 : 0.0)).toFixed(2)}
+                        <small> N</small>
+                      </strong>
+                    </div>
+                    <div className="ent-metric">
+                      <span>이송속도</span>
+                      <strong>
+                        {(telemetry?.velocity ?? (autoplay || pipelineStatus?.running ? 42.5 : 0.0)).toFixed(1)}
+                        <small> mm/s</small>
+                      </strong>
+                    </div>
+                    {!PROCESS_FLOW_PANEL && (
+                      <>
+                        <div className="ent-metric">
+                          <span>상태</span>
+                          <strong style={{ color: FSM_COLORS[displayedFsm] ?? "#e2e8f0", fontSize: 18 }}>{displayedFsm}</strong>
+                        </div>
+                        <div className="ent-metric">
+                          <span>공구</span>
+                          <strong style={{ fontSize: 16 }}>
+                            {TOOL_RACK_SLOTS.find((t) => t.toolId === activeToolId) ? `T${TOOL_RACK_SLOTS.find((t) => t.toolId === activeToolId)!.slotNo} ` : ""}
+                            {SHORT_TOOL_NAMES[activeToolId] ?? activeToolMeta.name_ko}
+                          </strong>
+                        </div>
+                      </>
+                    )}
+                  </section>
+                )}
+
                 {/* FSM State Strip */}
-                <section className="mc-section">
+                <section className="mc-section" data-ent-hide="">
                   <div className="mc-section-head">
                     <span>Supervisor FSM</span>
                     <strong style={{ color: FSM_COLORS[displayedFsm] ?? "#e2e8f0" }}>
@@ -1314,6 +1422,7 @@ export function RobotSimView({
           </div>
         </aside>
       )}
+    </div>
     </div>
   );
 }

@@ -114,7 +114,7 @@ export function buildOverheadSensorGantry(scx: number, bodyH: number, _workW: nu
   const M = makeDeviceMaterials();
   const mm = (v: number) => v / 1000;
 
-  const camZ = bodyH + 0.335;
+  const camZ = bodyH + 0.38; // 팔꿈치가 먼 모서리(300,200)로 뻗을 때 FLIR 렌즈와 닿지 않게 45 mm 올림
   const halfSpan = 0.258;
   const colH = camZ - bodyH;
 
