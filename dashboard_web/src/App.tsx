@@ -10,6 +10,11 @@ import { SettingsDrawer } from "./components/SettingsDrawer";
 
 type ActiveTab = "sim" | "monitoring" | "qa";
 
+/** 기업형 화면(왼쪽 메뉴 + 위 핵심 지표 카드). false 로 두면 예전 위쪽 탭 화면으로 돌아간다 */
+const ENTERPRISE_LAYOUT = true;
+/** 왼쪽 사이드바 내비 (사용자 요청으로 끔: 메뉴는 상단 가로 바) */
+const ENTERPRISE_SIDEBAR = false;
+
 export function App() {
   const [tab, setTab] = useState<ActiveTab>("sim");
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -117,8 +122,46 @@ export function App() {
   </div>
   );
 
+  const navItems: Array<{ id: ActiveTab; label: string; icon: React.ReactNode }> = [
+    { id: "sim", label: "3D 관제", icon: <Bot size={17} /> },
+    { id: "monitoring", label: "텔레메트리", icon: <BarChart3 size={17} /> },
+    { id: "qa", label: "QA 리포트", icon: <MessageSquare size={17} /> },
+  ];
+
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${ENTERPRISE_LAYOUT ? "ent" : ""} ${ENTERPRISE_LAYOUT && ENTERPRISE_SIDEBAR ? "ent-sidebar" : ""}`}>
+      {ENTERPRISE_LAYOUT && ENTERPRISE_SIDEBAR && (
+        <aside className="ent-side">
+          <div className="ent-brand">
+            <span className="brand-dot" />
+            <span>HULL·AI</span>
+          </div>
+          <nav className="ent-nav">
+            {navItems.map((n) => (
+              <button
+                key={n.id}
+                type="button"
+                className={`ent-nav-btn ${tab === n.id ? "active" : ""}`}
+                onClick={() => setTab(n.id)}
+              >
+                {n.icon}
+                <span>{n.label}</span>
+              </button>
+            ))}
+          </nav>
+          <div className="ent-side-foot">
+            <a href="/tablet.html" target="_blank" rel="noreferrer" className="ent-nav-btn">
+              <Tablet size={17} />
+              <span>태블릿 화면</span>
+            </a>
+            <button type="button" className="ent-nav-btn" onClick={() => setSettingsOpen(true)}>
+              <Settings size={17} />
+              <span>설정</span>
+            </button>
+          </div>
+        </aside>
+      )}
+      <div className="ent-main">
       <header className="top-bar">
         <div className="brand-area">
           <div className="brand-mark">
@@ -227,6 +270,8 @@ export function App() {
             activeFsm={emergencyStop ? "Hold" : (progress?.fsm_state ?? "Execution")}
             emergencyStop={emergencyStop}
             estopSlot={tab === "sim" ? estopPod("in-cell") : null}
+            showKpi={ENTERPRISE_LAYOUT}
+            env={{ gateOk: env?.gate_ok ?? undefined, rh: env?.humidity_rh ?? undefined, tempC: env?.temperature_c ?? undefined }}
           />
         </div>
         {tab === "monitoring" && (
@@ -251,6 +296,8 @@ export function App() {
           />
         )}
       </main>
+
+      </div>
 
       <SettingsDrawer
         open={settingsOpen}

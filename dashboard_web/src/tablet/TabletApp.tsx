@@ -90,7 +90,7 @@ export function TabletApp() {
   const [tileMap, setTileMap] = useState<Record<string, RenderedTileEntry>>({});
   const [tileId, setTileId] = useState<string>(initialTile);
   const [customSurfaceUrl, setCustomSurfaceUrl] = useState<string | null>(null);
-  const [quadrant, setQuadrant] = useState<WorkQuadrant>("q3");
+  const [quadrant, setQuadrant] = useState<WorkQuadrant>("q1");
   const [timeHour, setTimeHour] = useState<number>(() => {
     const raw = Number(params.get("time"));
     return Number.isFinite(raw) && raw >= 0 && raw <= 24 ? raw : 10;
