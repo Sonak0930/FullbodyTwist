@@ -195,6 +195,22 @@ function triplanar(mat,t,scale,mix){mat.onBeforeCompile=sh=>{sh.uniforms.tpTex={
 const GLSLN=`float hh(vec3 p){p=fract(p*0.3183099+.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
  return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
+// PBR_PATCH_V1: CC0 PBR sets (tex/pbr/*, SOURCES.md) as continuous world-space triplanar detail: colour grain, roughness, height bump
+function pbrSet(n){const L=u=>{const t=TL.load(`tex/pbr/${n}/${u}_1k.jpg`,()=>req());t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t};return{c:L('color'),h:L('height'),r:L('roughness')}}
+const PBR={paint:pbrSet('painted_steel'),rust:pbrSet('rust'),blast:pbrSet('blasted_steel'),primer:pbrSet('primer')};
+function pbrTri(mat,set,o){o=Object.assign({scale:.5,col:.25,rough:.35,bump:.0012,desat:1},o);const prev=mat.onBeforeCompile;
+ mat.onBeforeCompile=(sh,r)=>{if(prev)prev(sh,r);const U=sh.uniforms;U.pC={value:set.c};U.pH={value:set.h};U.pR={value:set.r};U.pS={value:o.scale};U.pA={value:new THREE.Vector4(o.col,o.rough,o.bump,o.desat)};
+  if(!/varying vec3 vPW;/.test(sh.vertexShader))sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vPW;varying vec3 vPN;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvPW=(modelMatrix*vec4(transformed,1.0)).xyz;vPN=normalize(mat3(modelMatrix)*objectNormal);');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vPW;varying vec3 vPN;uniform sampler2D pC;uniform sampler2D pH;uniform sampler2D pR;uniform float pS;uniform vec4 pA;float pHt=0.;
+vec3 triS(sampler2D t,vec3 p,vec3 w){return texture2D(t,p.zy*pS).rgb*w.x+texture2D(t,p.xz*pS).rgb*w.y+texture2D(t,p.xy*pS).rgb*w.z;}
+vec3 triW(){vec3 w=pow(abs(normalize(vPN)),vec3(4.0));return w/(w.x+w.y+w.z);}`).replace('#include <color_fragment>',`#include <color_fragment>
+ {vec3 w=triW();vec3 c=triS(pC,vPW,w);float l=dot(c,vec3(.299,.587,.114));vec3 cd=mix(c,vec3(l),pA.w);
+  vec3 c2=triS(pC,vPW*.31+.37,w);float l2=dot(c2,vec3(.299,.587,.114));
+  diffuseColor.rgb*=mix(vec3(1.),cd/max(.08,l)*(.75+.5*l)*(.85+.3*l2),pA.x);pHt=triS(pH,vPW,w).r;}`).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+ {float rr=triS(pR,vPW,triW()).r;roughnessFactor=clamp(roughnessFactor*mix(1.,.55+rr*.9,pA.y),.04,1.);}`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ {vec3 vp=-vViewPosition;vec3 dpx=dFdx(vp),dpy=dFdy(vp);float hx=dFdx(pHt*pA.z),hy=dFdy(pHt*pA.z);vec3 r1=cross(dpy,normal),r2=cross(normal,dpx);float det=dot(dpx,r1);vec3 g=sign(det)*(hx*r1+hy*r2);normal=normalize(abs(det)*normal-g);}`)};
+ const pk=mat.customProgramCacheKey.bind(mat);mat.customProgramCacheKey=()=>pk()+'|pbr'+o.scale+o.col+o.rough+o.bump+o.desat;return mat}
 const buildMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.1,side:THREE.DoubleSide});
 buildMat.onBeforeCompile=sh=>{const U=sh.uniforms;U.uBB={value:LB.B.map(b=>b-MID)};U.uBL={value:LB.L.map(b=>b-MID)};U.uBU={value:LB.U.map(b=>b-MID)};U.uS1={value:S1};U.uS2={value:S2};
  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
@@ -537,7 +553,7 @@ $('r-time').oninput=e=>setTime(+e.target.value);
 
 // ---- LAYOUT_PATCH_V1: paint layout texture + internal framing ----
 const layoutT=TL.load('tex/layout_PS.png',()=>req());layoutT.colorSpace=THREE.SRGBColorSpace;layoutT.anisotropy=8;
-const layoutMat=new THREE.MeshStandardMaterial({map:layoutT,roughness:.62,metalness:.08,side:THREE.DoubleSide});
+const layoutMat=pbrTri(new THREE.MeshStandardMaterial({map:layoutT,roughness:.62,metalness:.08,side:THREE.DoubleSide}),PBR.paint,{scale:1/2.2,col:.18,rough:.45,bump:.0016,desat:1});
 const LX0=-6,LX1=238.5,LSM=31.5;let SEC=null,uvDone=false,frameObj=null,frameBusy=false;
 function getSec(){if(SEC)return SEC;const sec={P:new Map(),S:new Map()};
  const add=(sd,x,g,p)=>{const k=Math.round(x*100);let a=sec[sd].get(k);if(!a)sec[sd].set(k,a=[]);a.push([g,p[1],p[2]])};
@@ -590,7 +606,12 @@ async function loadGLB(){const t=new TextDecoder().decode(await getBytes('kcs_hu
  gl.scene.traverse(o=>{if(!o.isMesh)return;const hasC=!!o.geometry.attributes.color;const prop=o.name.startsWith('EXTRA_prop');
   const N=o.name,anc=/ANCHOR_(anchor|hawse)|bollard/.test(N),pnt=/deckh|funnel|LNG_|CTR_|ANCHOR_(pocket|wind)|cranes|rudder/.test(N);
   o.material=new THREE.MeshStandardMaterial({vertexColors:hasC,roughness:prop?.3:anc?.45:/trunk|cofferd|mooring/.test(N)?.82:.55,metalness:prop?.85:anc?.6:.12,side:THREE.DoubleSide});
-  if(!prop&&!N.startsWith('SHELL'))triplanar(o.material,anc?steelT:grainT,anc?1/0.8:1/1.6,anc?.5:.28);o.castShadow=true;o.receiveShadow=true;
+  const deckG=/^DECK_main|LNG_trunkdeck/.test(N);
+  if(deckG){o.material.vertexColors=false;o.material.color.set(0x2f5a3a);o.material.roughness=.78;pbrTri(o.material,PBR.paint,{scale:1/3,col:.45,rough:.5,bump:.0018,desat:.35})}
+  else if(anc)triplanar(o.material,steelT,1/0.8,.5);
+  else if(/deckh|funnel/.test(N)&&!/windows/.test(N))pbrTri(o.material,PBR.paint,{scale:1/2.5,col:.22,rough:.4,bump:.0012,desat:1});
+  else if(/LNG_|rudder|cranes/.test(N))pbrTri(o.material,PBR.paint,{scale:1/1.5,col:.25,rough:.4,bump:.001,desat:1});
+  else if(!prop&&!N.startsWith('SHELL'))triplanar(o.material,grainT,1/1.6,.28);o.castShadow=true;o.receiveShadow=true;
   if(o.name.startsWith('SHELL')){o.userData.blk=new THREE.MeshStandardMaterial({color:blkColor(o.name),roughness:.6,side:THREE.DoubleSide});hullMeshes.push(o)}
   else if(o.name.includes('_LNG_'))lngParts.push(o);else if(o.name.includes('_CTR_'))ctrParts.push(o);
   else if(/EXTRA_(deckh|funnel)/.test(o.name))tops.push(o);if(/ANCHOR_(anchor|chain)/.test(o.name))ancParts.push(o)});

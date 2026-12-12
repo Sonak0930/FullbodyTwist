@@ -1906,12 +1906,42 @@ select {
 }
 
 /* 현재 선박 작업 위치: 홀로그램 선체 미니맵 */
-.holo-ship { position: relative; height: 150px; margin-top: 6px; border-radius: 6px; overflow: hidden;
+.holo-ship { position: relative; height: 140px; margin-top: 6px; border-radius: 6px; overflow: hidden;
   background: radial-gradient(ellipse at 50% 60%, rgba(34, 211, 238, 0.12), rgba(4, 16, 24, 0.0) 70%), #041019;
   border: 1px solid rgba(34, 211, 238, 0.25); }
 .holo-ship-canvas { position: absolute; inset: 0; }
+.holo-ship-tag { position: absolute; transform: translate(-50%, -100%); padding: 1px 6px; border-radius: 3px;
+  background: #ff8a1f; color: #1a0d00; font: 700 11px/1.3 ui-monospace, monospace; white-space: nowrap; pointer-events: none;
+  box-shadow: 0 0 10px rgba(255, 138, 31, 0.7); }
 .holo-ship-canvas canvas { width: 100%; height: 100%; display: block; }
 .holo-ship-scan { position: absolute; inset: 0; pointer-events: none;
   background: repeating-linear-gradient(0deg, rgba(34, 211, 238, 0.05) 0 1px, transparent 1px 3px); }
 .holo-ship-label { position: absolute; left: 8px; bottom: 6px; font: 600 11px/1.2 ui-monospace, monospace;
   color: #a5f3fc; text-shadow: 0 0 6px rgba(34, 211, 238, 0.7); letter-spacing: 0.02em; }
+
+/* EXECUTION CELL: 관절 각도 3D 라벨 (JointLabels3D) */
+.jl3d { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.jl3d-tag { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.jl3d-chip { pointer-events: auto; display: inline-flex; gap: 4px; align-items: baseline; padding: 1px 6px; border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.35); background: rgba(8, 11, 16, 0.72); color: #e2e8f0;
+  font: 500 10px/1.4 var(--font-mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; cursor: pointer; white-space: nowrap; }
+.jl3d-chip b { color: #94a3b8; font-weight: 600; }
+.jl3d-chip:hover, .jl3d-tag.open .jl3d-chip { border-color: var(--accent, #38bdf8); color: #fff; }
+.jl3d-chip:disabled { cursor: default; opacity: 0.6; }
+.jl3d-slider { pointer-events: auto; width: 120px; margin: 0; accent-color: var(--accent, #38bdf8); }
+.mc-joint-ctl { position: absolute; top: 30px; left: 10px; z-index: 2; display: flex; gap: 4px; }
+
+/* EXECUTION CELL: 작업 시작 / 일시정지 (비상정지 위) */
+.mc-run-ctl { position: absolute; right: 12px; bottom: 112px; z-index: 4; display: flex; gap: 6px; align-items: stretch; }
+.mc-run-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 136px; padding: 9px 14px;
+  border: 0; border-radius: 10px; background: #16a34a; color: #fff; font-size: 14px; font-weight: 700; letter-spacing: 0.02em;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(134, 239, 172, 0.5); cursor: pointer; }
+.mc-run-btn:hover { background: #15803d; }
+.mc-run-btn.running { background: #d97706; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(253, 230, 138, 0.5); }
+.mc-run-btn.running:hover { background: #b45309; }
+.mc-run-btn.paused { background: #2563eb; }
+.mc-run-btn:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; box-shadow: none; }
+.mc-run-stop { width: 40px; border: 0; border-radius: 10px; background: rgba(15, 23, 42, 0.9); color: #f1f5f9;
+  box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.4); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.mc-run-stop:hover { background: #1e293b; }
+.mc-joint-ctl .mc-btn { background: rgba(8, 11, 16, 0.82); }
