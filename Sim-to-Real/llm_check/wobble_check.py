@@ -116,6 +116,10 @@ def main():
             print(f"  선 {i + 1} {p0}→{p1}: 방향 차이 {fmt(row['dir'])} · 반복 차이 {fmt(row['rep'])} · 닿은 칸 {row['bins']}")
         ctrl.home()
     finally:
+        try:                    # 오류로 끝나도 힘을 끄기 전에 기본 자세로 (화면 위에서 끄면 팔이 펜째 떨어짐)
+            ctrl.home()
+        except Exception:
+            pass
         backend.disconnect()
         link.close()
 

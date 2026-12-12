@@ -36,6 +36,12 @@ ap.add_argument("--touch-top", type=float, default=15.0, help="touch-off 를 시
 ap.add_argument("--fake-z", help="가짜 팔 전용: 실제 면이 저장된 높이 보정보다 '상수,x기울기' 만큼 높음 (예 5,0.02 = 5 mm 높고 x 로 기욺)")
 ap.add_argument("--lead", type=float, default=15.0, help="시작점 앞에서 비스듬히 내려앉는 길이 mm (0 = 수직으로 찍기)")
 ap.add_argument("--speed", type=float, default=20.0)
+ap.add_argument("--land", default="off", choices=["off", "slow"], help="slow = 시작점 위에서 재고 xy 를 고친 뒤 z 만 천천히 내려 닿는 순간 멈추고 획 (llm_check/landing.py)")
+ap.add_argument("--land-hover", type=float, default=10.0)
+ap.add_argument("--land-speed", type=float, default=1.5)
+ap.add_argument("--land-press", type=float, default=0.5)
+ap.add_argument("--land-dwell", type=float, default=0.5)
+ap.add_argument("--land-fade", type=float, default=15.0)
 ap.add_argument("--no-reg", action="store_true", help="3점 맞추기(reg.json) 적용 안 함")
 ap.add_argument("--no-res", action="store_true", help="잔차학습 보정(residual.json) 적용 안 함")
 a = ap.parse_args()
@@ -60,7 +66,7 @@ else:
 pen = PenReader("http://127.0.0.1:8770") if real else PenReader(fake=inner.fake)
 backend = LinkedBackend(inner, link)
 backend.connect()
-rows, run = [], threading.Event()
+rows, run, land = [], threading.Event(), None
 
 
 def watch():
@@ -98,10 +104,17 @@ try:
         path, touched, miss, shift = touch_line(ctrl, pen, path, p0, p1, a.touch_top, shift=not a.no_shift)
         print("처음 닿는 높이 (저장된 면 기준): " + " · ".join(f"({t['at'][0]:.0f},{t['at'][1]:.0f}) {t['h']:+.1f} mm" for t in touched))
         print(f"태블릿이 읽은 밀림: 세 곳 " + " · ".join(f"({m[0]:+.1f},{m[1]:+.1f})" for m in miss) + f" mm → 선을 ({-shift[0]:+.1f}, {-shift[1]:+.1f}) mm 옮겨 그음")
-    plan = ctrl.plan_strokes([path], speed=a.speed, t0=ctrl.t)
+    if a.land == "off":
+        plan = ctrl.plan_strokes([path], speed=a.speed, t0=ctrl.t)
     th = threading.Thread(target=watch, daemon=True)
     th.start()
-    ctrl.execute(plan)
+    if a.land == "off":
+        ctrl.execute(plan)
+    else:
+        import landing
+        land = landing.land_and_stroke(ctrl, backend, pen, path, p0, a.speed, hover=a.land_hover, land_speed=a.land_speed,
+                                       press=a.land_press, dwell=a.land_dwell, fade=a.land_fade)
+        print("[착지]", json.dumps(land, ensure_ascii=False))
     run.set(); th.join(1)
     ctrl.home()
 finally:
@@ -130,5 +143,5 @@ print(f"필압: 평균 {down[:, 2].mean():.2f}, 최소 {down[:, 2].min():.2f}, �
 os.makedirs("runs_real", exist_ok=True)
 if real:
     out = os.path.join("runs_real", time.strftime("line_%m%d_%H%M%S.json"))
-    json.dump({"from": p0.tolist(), "to": p1.tolist(), "press": a.press, "speed": a.speed, "lead": a.lead, "touch": touched, "pen": [[float(v) for v in r] for r in rows]}, open(out, "w"))
+    json.dump({"from": p0.tolist(), "to": p1.tolist(), "press": a.press, "speed": a.speed, "lead": a.lead, "touch": touched, **({"land": land} if land else {}), "pen": [[float(v) for v in r] for r in rows]}, open(out, "w"))
     print("저장:", out)

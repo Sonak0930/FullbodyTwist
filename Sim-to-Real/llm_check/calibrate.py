@@ -377,6 +377,10 @@ def main():
         time.sleep(0.5)
         raise
     finally:
+        try:                    # 오류로 끝나도 힘을 끄기 전에 기본 자세로 (화면 위에서 끄면 팔이 펜째 떨어짐). 비상 정지면 link.check() 가 막아서 그 자리에 섬
+            mv.go(np.array(HOME, float))
+        except BaseException:
+            pass
         backend.disconnect()
         link.close()
 

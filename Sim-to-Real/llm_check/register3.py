@@ -122,6 +122,10 @@ def main():
             print(f"  {i + 1}/3 목표 ({x:.0f},{y:.0f}) → ({meas[-1][0]:.1f}, {meas[-1][1]:.1f})")
         ctrl.home()
     finally:
+        try:                    # 오류로 끝나도 힘을 끄기 전에 기본 자세로 (화면 위에서 끄면 팔이 펜째 떨어짐). 비상 정지면 home 이 스스로 거부
+            ctrl.home()
+        except Exception:
+            pass
         backend.disconnect()
         link.close()
 
