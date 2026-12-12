@@ -28,8 +28,10 @@ PROCESS_SOURCE = os.getenv("PROCESS_SOURCE", "fake")
 SIM_SERVER_URL = os.getenv("SIM_SERVER_URL", "http://localhost:8770")
 RESULT_DIR = Path(os.getenv("RESULT_DIR", BASE_DIR / "data" / "results"))
 
-# --- 가짜 세계 환경검사에 쓸 실제 날씨 (기상청 거제 294, tools/kma_env_dataset.py 로 만듦). 없으면 무작위 값 ---
+# --- 온습도 (기상청 거제 294 데이터셋, tools/kma_env_dataset.py 로 만듦) ---
+#   과거 날씨 달력에 쓰고, 가짜 온습도 센서(sources/env_stub.py)가 이 데이터에서 그 달의 범위를 정한다
 ENV_DATASET = Path(os.getenv("ENV_DATASET", BASE_DIR / "datasets" / "kma_geoje_294_2025.csv"))
+ENV_STUB_MONTH = int(os.getenv("ENV_STUB_MONTH", "0")) or None   # 가짜 센서가 흉내 낼 달 (0 = 지금 달)
 
 # --- 주기 ---
 RECORD_HZ = float(os.getenv("RECORD_HZ", "10"))   # 기록기가 로봇 상태를 저장하는 횟수/초
@@ -45,3 +47,4 @@ MOTION_MODEL_VERSION = os.getenv("MOTION_MODEL_VERSION", "nn-v2")
 # 무료 등급은 보낸 내용이 Google 제품 개선에 쓰일 수 있음 (민감한 데이터 주의)
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+GEMINI_THINKING = os.getenv("GEMINI_THINKING", "low")   # 생각 정도 low / high. 비우면 모델 기본값 (느림)

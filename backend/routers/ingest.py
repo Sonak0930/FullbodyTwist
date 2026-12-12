@@ -1,11 +1,14 @@
 """공정 기록 받기: POST /ingest/{kind}. 화면이 아니라 공정 프로그램(슈퍼바이저)이 부른다.
 
-슈퍼바이저 순서: run_start → 회차마다 (env, step, inspection, image) → 멈추면 review·run_status → run_end
+슈퍼바이저 순서: run_start → step(검출, found_counts) → 회차마다 (env, step, inspection, image)
+                → 멈추면 review·run_status → run_end
 로봇 상태(robot_state)는 이와 따로 robot.py 가 0.1초마다 보낸다 (실물 로봇일 때만).
 시각을 빼면 받은 시각을 넣는다. 형식은 YYYY-MM-DDTHH:MM:SS.fff
 """
 import base64
 import binascii
+import re
+from datetime import datetime
 
 from fastapi import APIRouter, Body, HTTPException
 from fastapi.concurrency import run_in_threadpool
@@ -26,16 +29,22 @@ REQUIRED = {
     "review": ("run_id", "stage", "attempt", "reason"),
     "robot_state": ("actual_joint", "link_status"),
     "run_end": ("run_id", "result"),
-    # 아래 둘은 명세서에 없는 이 백엔드의 추가분: 진행률용 작업량, 관리자 답 반영 완료 표시
-    "workload": ("run_id", "stage", "attempt", "planned_sec"),
+    # 아래는 명세서에 없는 이 백엔드의 추가분: 관리자 답 반영 완료 표시
     "review_done": ("review_id",),
 }
 
-# 값이 정해진 칸: (kind, 칸) → 허용 값
+# 값이 정해진 칸: (kind, 칸) → 허용 값. 슈퍼바이저 오타가 그대로 저장되지 않게 막는다
 ALLOWED = {
     ("step", "node"): db.NODES,
+    ("step", "stage"): db.STAGES,
+    ("step", "tool"): db.TOOLS,
     ("step", "path_type"): db.PATH_TYPES,
     ("step", "decision"): db.DECISIONS,
+    ("inspection", "stage"): db.STAGES,
+    ("inspection", "defect_type"): db.DEFECT_TYPES,
+    ("env", "stage"): db.STAGES,
+    ("review", "stage"): db.STAGES,
+    ("image", "stage"): (db.SCAN_STAGE,) + db.STAGES,
     ("image", "kind"): db.IMAGE_KINDS,
     ("run_status", "result"): db.OPEN_RESULTS,
     ("run_end", "result"): db.END_RESULTS,
@@ -44,8 +53,38 @@ ALLOWED = {
 }
 
 
+# 시각 칸: 문자열 비교로 기간 조회를 하므로 형식이 하나여야 한다. 받으면 밀리초 3자리로 맞춰 저장
+TIME_FIELDS = ("t", "started_at", "ended_at", "taken_at", "requested_at")
+TIME_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?$")
+
+
 def _bad(field: str, msg: str):
     raise HTTPException(422, [{"loc": ["body", field], "msg": msg}])
+
+
+# 검출 때 단계별 결함 수: {"1_slag": 12, "6_blast": null, ...}. 0 = 대상 없음, null = 개수 없는 공정
+def _check_found_counts(fc) -> None:
+    if not isinstance(fc, dict) or not fc:
+        _bad("found_counts", '{"단계 ID": 결함 수} 모양이어야 함')
+    for k, v in fc.items():
+        if k not in db.STAGES:
+            _bad("found_counts", f"{k!r} 는 단계 ID 가 아님 ({list(db.STAGES)} 중 하나)")
+        if v is not None and (isinstance(v, bool) or not isinstance(v, int) or v < 0):
+            _bad("found_counts", f"{k} 의 값은 0 이상 정수 또는 null")
+
+
+# 시각 형식 검사: 2026-12-11T14:03:21.123 (밀리초는 없어도 됨, 시간대 표시는 안 됨). 맞으면 .fff 3자리로 맞춘다
+def _check_times(b: dict) -> None:
+    for k in TIME_FIELDS:
+        v = b.get(k)
+        if v is None:
+            continue
+        try:
+            if not (isinstance(v, str) and TIME_RE.match(v)):
+                raise ValueError
+            b[k] = db.now_iso(datetime.fromisoformat(v))   # 13월·32일 같은 없는 날짜도 여기서 걸린다
+        except ValueError:
+            _bad(k, "시각은 YYYY-MM-DDTHH:MM:SS.fff 형식 (예: 2026-12-11T14:03:21.123, 시간대 표시 없이)")
 
 
 def _pick(b: dict, *keys) -> dict:
@@ -62,6 +101,9 @@ async def ingest(kind: str, b: dict = Body(...)):
     for (kd, k), ok in ALLOWED.items():
         if kd == kind and b.get(k) is not None and b[k] not in ok:
             _bad(k, f"{list(ok)} 중 하나")
+    _check_times(b)
+    if kind == "step" and b.get("found_counts") is not None:
+        _check_found_counts(b["found_counts"])
 
     if kind == "robot_state":           # 받는 즉시 화면으로, 그다음 저장
         s = dict(b)
@@ -106,9 +148,6 @@ def _write(kind: str, b: dict) -> dict:
                                                    "pass_pct", "requested_at"))}
     if kind == "run_end":
         db.end_run(b["run_id"], b["result"], b.get("conditions_passed"), b.get("ended_at"))
-        return {"ok": True}
-    if kind == "workload":
-        db.put_workload(b["run_id"], b["stage"], b["attempt"], b["planned_sec"], b.get("done_sec"), b.get("t"))
         return {"ok": True}
     if kind == "review_done":
         if not db.finish_review(b["review_id"]):

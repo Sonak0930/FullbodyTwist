@@ -3,6 +3,7 @@
 화면에는 DB 를 읽어서 주기만 한다. 로봇에 명령하지 않는다.
 DB 에 쓰는 곳은 두 군데뿐: 공정 프로그램이 보내는 /ingest/{kind}, 관리자 답 POST /reviews/{id} (저장만).
 비상정지·따라가기 같은 명령은 화면이 로봇 쪽으로 직접 보낸다.
+Q&A(/qa, /report)는 DB 를 읽어 Gemini 로 답·보고서를 만든다 (조회만).
 """
 from contextlib import asynccontextmanager
 
@@ -10,7 +11,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 import db
-from routers import ingest, monitor, sim
+from routers import env, ingest, monitor, qa, sim
 
 
 @asynccontextmanager
@@ -26,6 +27,7 @@ app = FastAPI(title="선박 표면처리 로봇 · 백엔드", version="0.2.0", 
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 app.include_router(monitor.router)   # 관제: GET /status /progress /results /reviews, POST /reviews/{id}
+app.include_router(env.router)       # 관제: GET /env/calendar /env/day (작업 환경 달력)
 app.include_router(sim.router)       # 시뮬: GET /robot/history /steps, WS /ws/live
 app.include_router(ingest.router)    # 공정 기록 받기: POST /ingest/{kind}
-# 나중 단계: Q&A(/qa, /report) 라우터를 여기에 한 줄 추가
+app.include_router(qa.router)        # Q&A: POST /qa (자연어 질문), POST /report (보고서). Gemini 사용, 조회만
