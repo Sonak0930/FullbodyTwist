@@ -302,6 +302,8 @@ const TOOL_SWEEP_R: Record<string, number> = {
 const standSlot = (toolId: string) => STAND_SLOTS.find((s) => s.toolId === toolId);
 /** 공구 교체 때 VESSEL LOCATOR 붐이 거치대까지 오가는 동안 기다리는 시간(s). 0이면 끔(롤백) */
 const LOCATOR_BOOM_DWELL = 0;
+/** EXECUTION CELL 공구 스탠드 표시. false면 시야를 위해 생략하고 공구 교체는 VESSEL LOCATOR 대차 거치대에서 하는 것으로 표현 (true면 롤백) */
+const EXEC_CELL_RACK = false;
 /** 작업 시작 기본 영역: 사분면 순서 (빈 배열이면 예전처럼 칸 전체 1×로 롤백) */
 const QUAD_SEQUENCE: WorkQuadrant[] = ["q1", "q2", "q3", "q4"];
 
@@ -591,6 +593,7 @@ export class So101Scene {
     this.root.add(buildMountFixture(PAN.x + KV.near));
     this.root.position.y = MOUNT_PLATE_T + MOUNT_FOOT_GAP;
     this.buildToolRack();
+    this.toolRackGroup.visible = EXEC_CELL_RACK;
 
     this.targetMarker = new THREE.Mesh(
       new THREE.SphereGeometry(0.0055, 16, 12),
@@ -2703,14 +2706,22 @@ export class So101Scene {
       add(above.clone(), "ATC: 붐이 공구 거치대로 이동", undefined, LOCATOR_BOOM_DWELL, carried ?? undefined);
       path[path.length - 1].boom = "go";
     }
-    if (carried && fromSlot) {
+    if (!EXEC_CELL_RACK) {
+      // 스탠드 생략: 팔은 작업면 위로 들린 채, 교체는 VESSEL LOCATOR 대차의 ㄷ자 거치대에서 일어난다
+      if (carried) add(above.clone(), "ATC: 대차 거치대에 공구 반납 (VESSEL LOCATOR)", "park", fast ? 0.5 : 0.8, carried);
+      if (toolId !== "pen_v41" && this.toolGroups[toolId]) {
+        add(above.clone(), "ATC: 대차 거치대에서 공구 체결 (VESSEL LOCATOR)", "attach", fast ? 0.5 : 0.8, toolId);
+        add(above.clone(), "ATC: 작업 위치 복귀", undefined, seatT, toolId);
+      }
+    }
+    if (EXEC_CELL_RACK && carried && fromSlot) {
       add(this.dockPoint(fromSlot, laneZ, true), `ATC: #${fromSlot.slotNo} 스탠드 앞 통로로 이동`, undefined, undefined, carried);
       add(this.dockPoint(fromSlot, laneZ), `ATC: #${fromSlot.slotNo} 포크에 밀어 넣기`, undefined, undefined, carried);
       add(this.dockPoint(fromSlot, 0), `ATC: #${fromSlot.slotNo} 안착·해제`, "park", seatT, carried);
       add(this.dockPoint(fromSlot, freeZ), "ATC: 빈 커플러 상승", undefined, seatT);
       add(this.dockPoint(fromSlot, freeZ, true), "ATC: 통로로 빠지기");
     }
-    if (toSlot && toolId !== "pen_v41" && this.toolGroups[toolId]) {
+    if (EXEC_CELL_RACK && toSlot && toolId !== "pen_v41" && this.toolGroups[toolId]) {
       add(this.dockPoint(toSlot, freeZ, true), `ATC: #${toSlot.slotNo} 스탠드 앞으로 이동`);
       add(this.dockPoint(toSlot, freeZ), `ATC: #${toSlot.slotNo} 커플러 진입`, undefined, undefined, toolId);
       add(this.dockPoint(toSlot, 0), `ATC: #${toSlot.slotNo} 정렬·잠금 체결`, "attach", seatT, toolId);

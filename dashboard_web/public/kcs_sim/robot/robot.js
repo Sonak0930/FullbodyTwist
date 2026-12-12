@@ -8,7 +8,9 @@ const $ = id => document.getElementById(id), PI = Math.PI, V3 = THREE.Vector3, D
 const LIFT = K.LIFT, RAIL = 24, GAUGE = 6, RAILTOP = 0.25 + 0.105, MAST0 = 1.75, SECT = 3.0, NSEC = 10, MASTW = 1.6;
 const BOOM = { root: 0.9, len: 4.4, min: 5.5, max: 20 }, HEAD_DROP = 0.75, YAWLIM = 75, PZ = 1.6, LUFF = 10;   // PZ: luffing pin on the trolley front flange
 const MASTTOP = MAST0 + SECT * NSEC, AXMIN = MAST0 + 2.55, AXMAX = MASTTOP - 1.2;
-const ARMK = 10, ARM_B = [0, -0.9, 0.9], TAB_X = 0.2588, TAB_Z = -0.0208, CAMD = 3.6, CAMD_GLB = 2.2;   // 헤드 카메라는 칸에서 3.6 m (EXECUTION CELL 카메라 리그 0.38 m ×10과 맞춤): 팔이 공구 교체·검사기 호버로 들려도 닿지 않게
+/** 팔 배율: 5배면 태블릿 1장 = 칸의 사분면 1개(1.49×1.05 m). 10이면 예전(태블릿 = 칸 전체)으로 롤백 */
+const ARM5 = false;   // 작업 중: 사분면 헤드 이동·카메라 붐 끝 고정 검증 전까지 끔
+const ARMK = ARM5 ? 5 : 10, ARM_B = [0, -0.9, 0.9], TAB_X = 0.2588, TAB_Z = -0.0208, CAMD = 3.6, CAMD_GLB = 2.2;   // 헤드 카메라는 칸에서 3.6 m (EXECUTION CELL 카메라 리그 0.38 m ×10과 맞춤): 팔이 공구 교체·검사기 호버로 들려도 닿지 않게
 const root = new THREE.Group(); K.scene.add(root);
 // ---------- UI (inserted after the camera section) ----------
 const sec = document.createElement('section');
@@ -215,6 +217,26 @@ let REACH = null;
 const WHY = { bottom: '선저 평판: 용골 받침 높이 1.6 m라 카메라 거리 2.2 m를 잡을 수 없음', yaw: `칸이 배 길이 방향을 봐서 헤드 좌우 ±${YAWLIM}°를 넘음`,
   head: '곡면이 심해 헤드·팔 받침이 선체에 닿음', arm: '작업 팔이 선체 곡면에 닿음', len: `붐 길이 범위(${BOOM.min}~${BOOM.max} m) 밖`, ax: '붐 높이 범위 밖',
   boom: '붐이 선체를 지나감', transit: '이동 중 자세가 선체에 닿음' };
+const QUV = { q1: [0, 0, .5, .5], q2: [.5, 0, 1, .5], q3: [0, .5, .5, 1], q4: [.5, .5, 1, 1] };
+let curQuad = 'q1';
+/** 사분면 중심 (월드). 칸 곡면 위의 점 */
+function quadCenter(t, q) {
+  const b = QUV[q];
+  if (!ARM5 || !b || !K.evalTilePoint) return new V3(t.c[0], t.c[1] + LIFT, t.c[2]);
+  const p = K.evalTilePoint(t, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, 0);
+  return new V3(p[0], p[1] + LIFT, p[2]) }
+/** 칸(도달 표의 붐 기울기·헤드 방향)을 그대로 쓰고, 헤드 위치만 사분면 중심에 맞춰 붐 높이·길이를 다시 구한다 */
+function solveQ(t, q) {
+  const s = solve(t); if (!s.ok) return s;
+  const r = REACH[t.id], flip = r[3], vv = flip ? s.v.clone().negate() : s.v;
+  const c = quadCenter(t, q);
+  const G = c.clone().addScaledVector(vv, TAB_X * ARMK + 0.9).addScaledVector(s.n, -TAB_Z * ARMK + 0.9);
+  const lz = s.sg > 0 ? RAIL - G.z : G.z + RAIL, tipY = G.y + HEAD_DROP;
+  const Lm = (lz - PZ) / Math.cos(s.beta), L = Lm + PZ, ax = tipY - Math.sin(s.beta) * Lm;
+  const why = [];
+  if (L < BOOM.min - 1e-3 || L > BOOM.max + 1e-3) why.push(WHY.len);
+  if (ax < AXMIN - 1e-3 || ax > AXMAX + 1e-3) why.push(WHY.ax);
+  return { ...s, c, x: G.x, ax, L, ok: !why.length, why, quad: q } }
 function solve(t) {
   const sg = t.side === 'S' ? 1 : -1, c = new V3(t.c[0], t.c[1] + LIFT, t.c[2]), n = new V3(...t.n).normalize(), f = n.clone().negate();
   const psi = Math.atan2(f.x, f.z), al = -Math.asin(THREE.MathUtils.clamp(f.y, -1, 1));
@@ -337,11 +359,12 @@ function applyToolSelection(toolId) {
   }
   const tcp = isPen ? [37, 0, -44.5] : (toolTcp[toolId] || [0, 0, -105]);
   tipObj.position.set(tcp[0] / 1000, tcp[1] / 1000, tcp[2] / 1000);
+  if (typeof syncRack === 'function' && Object.keys(rackCopies).length) syncRack();
   K.req();
 }
 
 K.robot = {
-  _dbg: { P, apply, get armRoot() { return armRoot }, robot, headYaw, link, toolF, toolGroups },
+  _dbg: { get rackGrp() { return rackGrp }, get rackCopies() { return rackCopies }, P, apply, get armRoot() { return armRoot }, robot, headYaw, link, toolF, toolGroups, solve, solveQ, get REACH() { return REACH } },
   getPose: () => ({ sg: P.sg, x: P.x, ax: P.ax, L: P.L, ok: !!cur?.ok, anim: !!anim, work: !!work }),
   focusRobot: () => $('rb-view')?.click(),
   focusHead: () => $('rb-head')?.click(),
@@ -443,6 +466,48 @@ K.robot = {
   toolTcp['08_multi_inspector'] = [0, 0, -106];
   spinMeshes['08_multi_inspector'] = [inspTurret];
 }
+
+// ---------- 대차 공구 거치대 (노란 ㄷ자 딥바 + 검은 그립, 공구가 그립에 바로 걸림). false면 롤백 ----------
+// 대차 데크 좌우 가장자리에 한 줄씩(선체 방향 z로 나란히), 바는 x 방향. 공구 크기(팔 배율)에 맞춰 바 길이·간격을 정하고 서로 닿지 않게 띄운다.
+const CARRIAGE_RACK = true;
+const rackGrp = new THREE.Group(); rackGrp.visible = CARRIAGE_RACK; robot.add(rackGrp);
+const rackCopies = {}, rackEmpty = {};
+const RACK_ORDER = ['01_needle_scaler', '02_disc_grinder', '03_power_wire_brush', '04_blasting_nozzle', '05_vacuum_air_nozzle', '06_pressure_fed_stripe_brush', '07_airless_spray_gun', '08_multi_inspector'];
+const RACK_DECK = 2.11;   // GLB 대차 데크 윗면 (레이캐스트 실측)
+const RACK_EDGE = 3.45, RACK_Z0 = -1.35, RACK_GAP = 0.16;
+function buildRackCopies() {
+  if (Object.keys(rackCopies).length) return;
+  const yel = M(0xf2c318, .38, .25), blk = M(0x141619, .85, 0), r = 0.028, R = 0.09, V = new V3();
+  const items = RACK_ORDER.map(id => { const src = toolGroups[id]; if (!src) return null;
+    const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner);
+    const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+    src.traverse(o => { if (!o.isMesh) return; const rel = new THREE.Matrix4(), chain = []; let q = o; while (q && q !== src) { chain.unshift(q); q = q.parent }
+      chain.forEach(c => { c.updateMatrix(); rel.multiply(c.matrix) });
+      const m = new THREE.Mesh(o.geometry, o.material); m.matrixAutoUpdate = false; m.matrix.copy(rel); m.castShadow = true; inner.add(m);
+      const pa = o.geometry.attributes.position; for (let i = 0; i < pa.count; i += 2) { V.fromBufferAttribute(pa, i).applyMatrix4(rel); const a = [V.x, V.y, V.z]; for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], a[k]); mx[k] = Math.max(mx[k], a[k]) } } });
+    // 공구 축(-z)을 아래로, 긴 가로 치수를 바(x) 방향으로
+    const ex = (mx[0] - mn[0]) * ARMK, ey = (mx[1] - mn[1]) * ARMK, swap = ey > ex;
+    inner.position.set(-(mn[0] + mx[0]) / 2, -(mn[1] + mx[1]) / 2, -mx[2]);
+    g.scale.setScalar(ARMK); g.rotation.set(-PI / 2, 0, 0); if (swap) g.rotation.set(-PI / 2, 0, PI / 2, 'YXZ');
+    return { id, g, along: Math.max(ex, ey), across: Math.min(ex, ey), len: (mx[2] - mn[2]) * ARMK } });
+  const maxLen = Math.max(...items.filter(Boolean).map(t => t.len)), grip = RACK_DECK + 0.22 + maxLen + r + 0.01;
+  const half = Math.max(...items.filter(Boolean).map(t => t.along)) / 2 + 0.12;
+  const zs = [RACK_Z0, RACK_Z0];
+  items.forEach((t, i) => { if (!t) return; const sideI = i < 4 ? 0 : 1, sx = sideI ? 1 : -1, x = sx * (RACK_EDGE - half);
+    const z = zs[sideI] + t.across / 2; zs[sideI] += t.across + RACK_GAP;
+    const x0 = x - half, x1 = x + half;
+    for (const lx of [x0, x1]) { cyl(r, grip - R - RACK_DECK, yel, rackGrp, lx, (RACK_DECK + grip - R) / 2, z); cyl(0.07, 0.02, yel, rackGrp, lx, RACK_DECK + 0.01, z) }
+    for (const [cx, sgn] of [[x0 + R, -1], [x1 - R, 1]]) { const c = new THREE.Mesh(new THREE.TorusGeometry(R, r, 10, 16, PI / 2), yel); c.castShadow = true; rackGrp.add(c);
+      c.position.set(cx, grip - R, z); c.rotation.z = sgn > 0 ? 0 : PI / 2 }
+    cyl(r, x1 - x0 - 2 * R, yel, rackGrp, x, grip, z, 'x', 14);
+    cyl(r + 0.012, Math.min(0.34, x1 - x0 - 2 * R - 0.1), blk, rackGrp, x, grip, z, 'x', 14);   // 검은 그립 슬리브
+    t.g.position.set(x, grip - r - 0.016, z); rackGrp.add(t.g); rackCopies[t.id] = t.g;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(Math.min(0.12, t.across / 2), 0.014, 8, 28), new THREE.MeshBasicMaterial({ color: 0xf28c18 }));
+    ring.rotation.x = PI / 2; ring.position.set(x, RACK_DECK + 0.03, z); ring.visible = false; rackGrp.add(ring); rackEmpty[t.id] = ring });
+  for (const sideI of [0, 1]) { const sx = sideI ? 1 : -1, zl = zs[sideI] - RACK_GAP; box(2 * half + 0.1, 0.05, zl - RACK_Z0 + 0.2, mat.dark, rackGrp, sx * (RACK_EDGE - half), RACK_DECK + 0.025, (RACK_Z0 + zl) / 2) }
+  rackGrp.userData.grip = grip;
+  syncRack() }
+function syncRack() { for (const id of RACK_ORDER) { const on = id === desiredToolId; if (rackCopies[id]) rackCopies[id].visible = !on; if (rackEmpty[id]) rackEmpty[id].visible = on && !!rackCopies[id] } K.req() }
 (async () => {
   try { const parts = await (await fetch('robot/so101_parts.json')).json(), geos = {};
     for (const [l, k, xyz, rpy] of VIS) { geos[k] ??= toGeo(parts[k]); const m = mesh(geos[k], k.startsWith('sts') ? mat.armS : mat.armP, link[l]); m.position.set(...xyz); m.rotation.set(rpy[0], rpy[1], rpy[2], 'ZYX') }
@@ -479,6 +544,7 @@ K.robot = {
       }
       toolsPackLoaded = true;
       applyToolSelection(desiredToolId);
+      buildRackCopies();
     }
   } catch (e) { console.warn('end_effectors.json', e) }
   try { REACH = await (await fetch('robot/reach.json')).json() } catch (e) { $('rb-state').textContent = '도달 표를 불러오지 못했어요: ' + e.message }
