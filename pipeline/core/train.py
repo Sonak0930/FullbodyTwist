@@ -1,7 +1,7 @@
 """Train YOLO on an approved dataset version. Runs ultralytics in a subprocess, logs to runs/<run>/train.log."""
 import subprocess, sys, time, json
 from pathlib import Path
-from .common import RUNS, DEFAULT_WEIGHTS, read_json, write_json
+from .common import RUNS, REPO, read_json, write_json
 from . import dataset
 
 WORKER = '''
@@ -34,7 +34,8 @@ def start(version, epochs=50, imgsz=640, batch=4, weights=None, device=None, val
     run = next_run_name(version); rd = RUNS / run; rd.mkdir()
     yaml = dataset.build_yolo(version, rd / 'dataset', val_ratio, seed)
     task = dataset.get_task(version)
-    weights = str(weights or latest_best(task) or ('yolo11n-seg.pt' if task == 'segment' else 'yolo11n.pt'))
+    default_weights = REPO / ('yolo11n-seg.pt' if task == 'segment' else 'yolo11n.pt')
+    weights = str(weights or latest_best(task) or default_weights)
     device = device if device is not None else (0 if torch.cuda.is_available() else 'cpu')
     cfg = dict(weights=weights, data=str(yaml), epochs=epochs, imgsz=imgsz, batch=batch, device=device,
                project=str(rd), amp=bool(torch.cuda.is_available()))

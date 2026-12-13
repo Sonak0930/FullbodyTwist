@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>swatch — 텍스처·도구·참조사진 갤러리</title>
+<style>
+:root{--bg:#1b1d21;--fg:#e6e8eb;--mut:#9aa1ab;--card:#262a30;--line:#3a4048}
+@media (prefers-color-scheme:light){:root{--bg:#f3f4f6;--fg:#16181c;--mut:#5b6470;--card:#fff;--line:#d5d9df}}
+body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-serif}
+h1{font-size:18px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+p.n{color:var(--mut);margin:2px 0 8px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--w,200px),1fr));gap:10px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px;overflow:hidden}
+.c img,.c canvas{display:block;width:100%;height:auto;border-radius:3px;background:#555}
+.c .t{font-size:12px;margin-top:4px;word-break:break-all}.c .s{font-size:11px;color:var(--mut)}
+.lic{display:inline-block;font-size:10px;padding:0 5px;border-radius:8px;margin-left:4px;background:#3b6;color:#fff}
+.lic.ref{background:#c63}
+.tile{--w:260px}.ph{--w:300px}.tl{--w:220px}
+.bar{height:8px;margin:6px 0;background:repeating-linear-gradient(90deg,var(--fg) 0 2px,transparent 2px 20px);width:400px}
+</style></head><body>
+<h1>swatch — 자산 비교 갤러리</h1>
+<p class="n">저장소 루트에서 <code>python -m http.server</code> 후 <code>/simulator/sim_local/swatch.html</code> 로 연다. 새 타일·도구가 생기면 아래 배열에 한 줄 추가해 참조 사진과 나란히 비교한다.</p>
+
+<h2>스케일 기준 (격자 2px/mm · 패널 380×156 mm = 760×312 px)</h2>
+<div class="bar" title="400 px ≈ 200 mm"></div>
+<p class="n">막대 길이 400 px = 실제 200 mm (tablet 100% 보기 기준). 스패터 3 mm ≈ 6 px.</p>
+
+<h2>현재 시뮬레이터 텍스처 (tex/)</h2><div class="g tile" id="tex"></div>
+<h2>PBR 축소본 (tex/pbr/)</h2><div class="g tile" id="pbr"></div>
+<h2>ambientCG 원본 후보 (pbr_textures/*/Color)</h2><div class="g tile" id="amb"></div>
+<h2>도구 스프라이트 (tools3d.js)</h2><p class="n" id="tmsg">three.js 로딩 중…</p><div class="g tl" id="tools"></div>
+<h2>현장 용접 참조 사진 (keep/)</h2><div class="g ph" id="keep"></div>
+<h2>도구 참조 사진 (tool_photos/) — 라이선스 배지: 초록=CC0/PD, 주황=참조 전용</h2><div class="g ph" id="tp"></div>
+
+<script src="vendor/three.r128.min.js"></script>
+<script src="tools3d.js"></script>
+<script>
+const R='../../erection_weld_images/';
+const card=(host,src,t,s,lic)=>{const d=document.createElement('div');d.className='c';d.innerHTML=`<img loading="lazy" src="${src}" alt=""><div class="t">${t}${lic?`<span class="lic ${lic==='ok'?'':'ref'}">${lic==='ok'?'CC0/PD':'ref'}</span>`:''}</div><div class="s">${s||''}</div>`;document.getElementById(host).appendChild(d);d.querySelector('img').onerror=function(){this.style.minHeight='40px';this.alt='missing'};};
+['steel','rust','weld','ground','derust','blast','dust','stripe','primer','tape','flange','port'].forEach(n=>card('tex','tex/'+n+(n==='weld'||n==='flange'||n==='port'?'.png':'.jpg'),n,'출처 미확인'));
+['steel_color','steel_rough','grease','blade_color','disc_color'].forEach(n=>card('pbr','tex/pbr/'+n+'.jpg',n,'ambientCG 축소 CC0'));
+['Metal059B','Metal062C','Metal020','Rust002','Rust004','Rust006','Metal021','Metal033','PaintedMetal004'].forEach(n=>card('amb',R+'pbr_textures/'+n+'/'+n+'_1K-JPG_Color.jpg',n,'CC0'));
+for(let i=0;i<0;i++);
+fetch(R+'tool_photos/metadata.csv').then(r=>r.text()).then(t=>{
+  t.replace(/^﻿/,'').trim().split(/\r?\n/).slice(1).forEach(l=>{const c=l.split(',');const f=c[0],tool=c[1],lic=c[3]||'';
+    if(f.startsWith('user_provided/'))return;
+    card('tp',R+'tool_photos/'+f,tool+' / '+f,lic,/CC0|Public domain/i.test(lic)?'ok':'ref');});
+}).catch(()=>{});
+fetch(R+'keep/').then(r=>r.text()).then(h=>{[...h.matchAll(/href="([^"]+\.(?:png|jpg))"/g)].forEach(m=>card('keep',R+'keep/'+m[1],m[1],'현장 사진 · 참조'));}).catch(()=>{});
+if(window.Tools3D){document.getElementById('tmsg').textContent='top(커서)·icon(버튼) 시점. 접촉점=원점.';
+  Tools3D.ready.then(sp=>{for(const [k,v] of Object.entries(sp))for(const view of ['top','icon']){const d=document.createElement('div');d.className='c';d.appendChild(v[view]);const t=document.createElement('div');t.className='t';t.textContent=k+' · '+view;d.appendChild(t);document.getElementById('tools').appendChild(d);}});}
+else document.getElementById('tmsg').textContent='three.js 없음 — 도구 스프라이트 생략';
+</script></body></html>

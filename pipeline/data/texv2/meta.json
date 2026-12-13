@@ -1,0 +1,11 @@
+{
+ "classes": [
+  "excess_weld",
+  "slag",
+  "spatter",
+  "damaged_primer",
+  "rust"
+ ],
+ "status": {},
+ "task": "segment"
+}
