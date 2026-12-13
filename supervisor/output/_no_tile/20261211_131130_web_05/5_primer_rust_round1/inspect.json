@@ -1,0 +1,11 @@
+{
+ "stage": "5_primer_rust",
+ "flow_id": "B5",
+ "round": 1,
+ "passed": true,
+ "initial": 29,
+ "remaining_count": 0,
+ "remaining_pct": 0.0,
+ "pass_pct": 10.0,
+ "remaining": []
+}

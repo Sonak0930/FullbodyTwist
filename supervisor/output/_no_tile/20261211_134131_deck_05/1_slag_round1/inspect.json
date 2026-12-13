@@ -1,0 +1,38 @@
+{
+ "stage": "1_slag",
+ "flow_id": "B1",
+ "round": 1,
+ "passed": false,
+ "initial": 12,
+ "remaining_count": 2,
+ "remaining_pct": 16.7,
+ "pass_pct": 10.0,
+ "remaining": [
+  {
+   "id": 2,
+   "cls": "slag",
+   "conf": 0.296,
+   "box": [
+    0.08998,
+    0.2243,
+    0.00989,
+    0.02417
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 4,
+   "cls": "slag",
+   "conf": 0.27,
+   "box": [
+    0.86777,
+    0.87548,
+    0.00765,
+    0.02482
+   ],
+   "source": "model",
+   "xyz": null
+  }
+ ]
+}

@@ -1,0 +1,617 @@
+서버를 다시 켰어요. 열어 둔 시뮬레이터 탭은 그대로 쓰면 돼요.
+----------------------------------------
+Exception occurred during processing of request from ('::1', 58191, 0, 0)
+----------------------------------------
+Exception occurred during processing of request from ('::1', 59715, 0, 0)
+Traceback (most recent call last):
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 81, in _api
+    return self._json(r) if r is not None else self._json({"ok": False, "error": "없는 주소"}, 404)
+           ^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 62, in _json
+    self.wfile.write(body)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 32, in __init__
+    super().__init__(*a, directory=SIM_DIR, **kw)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 672, in __init__
+    super().__init__(*args, **kwargs)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 142, in do_POST
+    return self._api("POST")
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 137, in _api
+    return self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 61, in _json
+    self.end_headers()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 39, in end_headers
+    super().end_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+Traceback (most recent call last):
+----------------------------------------
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 81, in _api
+    return self._json(r) if r is not None else self._json({"ok": False, "error": "없는 주소"}, 404)
+           ^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 62, in _json
+    self.wfile.write(body)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 32, in __init__
+    super().__init__(*a, directory=SIM_DIR, **kw)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 672, in __init__
+    super().__init__(*args, **kwargs)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 142, in do_POST
+    return self._api("POST")
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 137, in _api
+    return self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 61, in _json
+    self.end_headers()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 39, in end_headers
+    super().end_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+----------------------------------------
+서버를 다시 켰어요. 열어 둔 시뮬레이터 탭은 그대로 쓰면 돼요.
+----------------------------------------
+Exception occurred during processing of request from ('::1', 62528, 0, 0)
+----------------------------------------
+Exception occurred during processing of request from ('::1', 62529, 0, 0)
+Traceback (most recent call last):
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 81, in _api
+    return self._json(r) if r is not None else self._json({"ok": False, "error": "없는 주소"}, 404)
+           ^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 62, in _json
+    self.wfile.write(body)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 32, in __init__
+    super().__init__(*a, directory=SIM_DIR, **kw)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 672, in __init__
+    super().__init__(*args, **kwargs)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+Traceback (most recent call last):
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 81, in _api
+    return self._json(r) if r is not None else self._json({"ok": False, "error": "없는 주소"}, 404)
+           ^^^^^^^^^^^^^
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 142, in do_POST
+    return self._api("POST")
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 62, in _json
+    self.wfile.write(body)
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 137, in _api
+    return self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 61, in _json
+    self.end_headers()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 39, in end_headers
+    super().end_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+----------------------------------------
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 32, in __init__
+    super().__init__(*a, directory=SIM_DIR, **kw)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 672, in __init__
+    super().__init__(*args, **kwargs)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 142, in do_POST
+    return self._api("POST")
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 137, in _api
+    return self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 61, in _json
+    self.end_headers()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 39, in end_headers
+    super().end_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+----------------------------------------
+서버를 다시 켰어요. 열어 둔 시뮬레이터 탭은 그대로 쓰면 돼요.
+----------------------------------------
+Exception occurred during processing of request from ('::1', 62121, 0, 0)
+----------------------------------------
+Exception occurred during processing of request from ('::1', 62120, 0, 0)
+Traceback (most recent call last):
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 81, in _api
+    return self._json(r) if r is not None else self._json({"ok": False, "error": "없는 주소"}, 404)
+           ^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 62, in _json
+    self.wfile.write(body)
+Traceback (most recent call last):
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 81, in _api
+    return self._json(r) if r is not None else self._json({"ok": False, "error": "없는 주소"}, 404)
+           ^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 62, in _json
+    self.wfile.write(body)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+
+During handling of the above exception, another exception occurred:
+
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+Traceback (most recent call last):
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 32, in __init__
+    super().__init__(*a, directory=SIM_DIR, **kw)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 672, in __init__
+    super().__init__(*args, **kwargs)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 32, in __init__
+    super().__init__(*a, directory=SIM_DIR, **kw)
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 142, in do_POST
+    return self._api("POST")
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 672, in __init__
+    super().__init__(*args, **kwargs)
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 137, in _api
+    return self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 61, in _json
+    self.end_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 39, in end_headers
+    super().end_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 142, in do_POST
+    return self._api("POST")
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 137, in _api
+    return self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 61, in _json
+    self.end_headers()
+----------------------------------------
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 39, in end_headers
+    super().end_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+----------------------------------------
+서버를 다시 켰어요. 열어 둔 시뮬레이터 탭은 그대로 쓰면 돼요.
+----------------------------------------
+Exception occurred during processing of request from ('::1', 49277, 0, 0)
+----------------------------------------
+Exception occurred during processing of request from ('::1', 59427, 0, 0)
+Traceback (most recent call last):
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 81, in _api
+    return self._json(r) if r is not None else self._json({"ok": False, "error": "없는 주소"}, 404)
+           ^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 62, in _json
+    self.wfile.write(body)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+Traceback (most recent call last):
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 81, in _api
+    return self._json(r) if r is not None else self._json({"ok": False, "error": "없는 주소"}, 404)
+           ^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 32, in __init__
+    super().__init__(*a, directory=SIM_DIR, **kw)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 672, in __init__
+    super().__init__(*args, **kwargs)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 62, in _json
+    self.wfile.write(body)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 142, in do_POST
+    return self._api("POST")
+           ^^^^^^^^^^^^^^^^^
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 137, in _api
+    return self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 61, in _json
+    self.end_headers()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 39, in end_headers
+    super().end_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 32, in __init__
+    super().__init__(*a, directory=SIM_DIR, **kw)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 672, in __init__
+    super().__init__(*args, **kwargs)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 142, in do_POST
+    return self._api("POST")
+           ^^^^^^^^^^^^^^^^^
+----------------------------------------
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 137, in _api
+    return self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 61, in _json
+    self.end_headers()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 39, in end_headers
+    super().end_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+----------------------------------------
+서버를 다시 켰어요. 열어 둔 시뮬레이터 탭은 그대로 쓰면 돼요.
+----------------------------------------
+Exception occurred during processing of request from ('::1', 58002, 0, 0)
+----------------------------------------
+Exception occurred during processing of request from ('::1', 58250, 0, 0)
+----------------------------------------
+Exception occurred during processing of request from ('::1', 53102, 0, 0)
+Traceback (most recent call last):
+Traceback (most recent call last):
+Traceback (most recent call last):
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 81, in _api
+    return self._json(r) if r is not None else self._json({"ok": False, "error": "없는 주소"}, 404)
+           ^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 81, in _api
+    return self._json(r) if r is not None else self._json({"ok": False, "error": "없는 주소"}, 404)
+           ^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 81, in _api
+    return self._json(r) if r is not None else self._json({"ok": False, "error": "없는 주소"}, 404)
+           ^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 62, in _json
+    self.wfile.write(body)
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 62, in _json
+    self.wfile.write(body)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+
+During handling of the above exception, another exception occurred:
+
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+Traceback (most recent call last):
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 62, in _json
+    self.wfile.write(body)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 32, in __init__
+    super().__init__(*a, directory=SIM_DIR, **kw)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 672, in __init__
+    super().__init__(*args, **kwargs)
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 32, in __init__
+    super().__init__(*a, directory=SIM_DIR, **kw)
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+
+During handling of the above exception, another exception occurred:
+
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 672, in __init__
+    super().__init__(*args, **kwargs)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+Traceback (most recent call last):
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 142, in do_POST
+    return self._api("POST")
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 32, in __init__
+    super().__init__(*a, directory=SIM_DIR, **kw)
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 137, in _api
+    return self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 672, in __init__
+    super().__init__(*args, **kwargs)
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 61, in _json
+    self.end_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 39, in end_headers
+    super().end_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 142, in do_POST
+    return self._api("POST")
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 142, in do_POST
+    return self._api("POST")
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 137, in _api
+    return self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 61, in _json
+    self.end_headers()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 137, in _api
+    return self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 61, in _json
+    self.end_headers()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 39, in end_headers
+    super().end_headers()
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+----------------------------------------
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 39, in end_headers
+    super().end_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+----------------------------------------
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+----------------------------------------
+서버를 다시 켰어요. 열어 둔 시뮬레이터 탭은 그대로 쓰면 돼요.
+----------------------------------------
+Exception occurred during processing of request from ('::1', 63050, 0, 0)
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 65098)
+Traceback (most recent call last):
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 81, in _api
+    return self._json(r) if r is not None else self._json({"ok": False, "error": "없는 주소"}, 404)
+           ^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 62, in _json
+    self.wfile.write(body)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 32, in __init__
+    super().__init__(*a, directory=SIM_DIR, **kw)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 672, in __init__
+    super().__init__(*args, **kwargs)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 142, in do_POST
+    return self._api("POST")
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 137, in _api
+    return self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 61, in _json
+    self.end_headers()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 39, in end_headers
+    super().end_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+----------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 81, in _api
+    return self._json(r) if r is not None else self._json({"ok": False, "error": "없는 주소"}, 404)
+           ^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 62, in _json
+    self.wfile.write(body)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 32, in __init__
+    super().__init__(*a, directory=SIM_DIR, **kw)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 672, in __init__
+    super().__init__(*args, **kwargs)
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 142, in do_POST
+    return self._api("POST")
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 137, in _api
+    return self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 61, in _json
+    self.end_headers()
+  File "C:\Users\samsung\Desktop\Sim-to-Real\llm_check\sim_server.py", line 39, in end_headers
+    super().end_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Users\samsung\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] 현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다
+----------------------------------------

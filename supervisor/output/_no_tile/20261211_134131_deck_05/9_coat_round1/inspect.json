@@ -1,0 +1,19 @@
+{
+ "stage": "9_coat",
+ "flow_id": "D1",
+ "round": 1,
+ "passed": false,
+ "initial": 0,
+ "remaining_count": 0,
+ "remaining_pct": null,
+ "pass_pct": 10.0,
+ "remaining": [],
+ "measure": {
+  "coats": 1,
+  "required": 2,
+  "cure_h": 8.0,
+  "reasons": [
+   "남은 층 1 (스트라이프·스프레이 각 2회)"
+  ]
+ }
+}

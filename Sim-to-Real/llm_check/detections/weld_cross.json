@@ -1,0 +1,252 @@
+{
+ "about": "예시 검출 결과 (사용자가 준 이미지 weld_cross.jpg 의 YOLO 상자를 옮겨 적음, 신뢰도 일부는 글자가 작아 근사값). SO101_DETECTOR=json:llm_check/detections/weld_cross.json 으로 그대로 쓸 수 있음",
+ "image": {
+  "w": 1672,
+  "h": 941,
+  "file": "sim_local/scenes/weld_cross.jpg"
+ },
+ "detections": [
+  {
+   "id": 1,
+   "class": "slag",
+   "conf": 0.61,
+   "bbox_px": [
+    925,
+    293,
+    1082,
+    385
+   ]
+  },
+  {
+   "id": 2,
+   "class": "slag",
+   "conf": 0.42,
+   "bbox_px": [
+    920,
+    388,
+    975,
+    451
+   ]
+  },
+  {
+   "id": 3,
+   "class": "slag",
+   "conf": 0.34,
+   "bbox_px": [
+    993,
+    428,
+    1070,
+    491
+   ]
+  },
+  {
+   "id": 4,
+   "class": "slag",
+   "conf": 0.63,
+   "bbox_px": [
+    1439,
+    334,
+    1539,
+    393
+   ]
+  },
+  {
+   "id": 5,
+   "class": "slag",
+   "conf": 0.7,
+   "bbox_px": [
+    229,
+    407,
+    309,
+    472
+   ]
+  },
+  {
+   "id": 6,
+   "class": "slag",
+   "conf": 0.32,
+   "bbox_px": [
+    1013,
+    736,
+    1077,
+    793
+   ]
+  },
+  {
+   "id": 7,
+   "class": "slag",
+   "conf": 0.3,
+   "bbox_px": [
+    138,
+    434,
+    173,
+    482
+   ]
+  },
+  {
+   "id": 8,
+   "class": "spatter",
+   "conf": 0.44,
+   "bbox_px": [
+    143,
+    281,
+    172,
+    323
+   ]
+  },
+  {
+   "id": 9,
+   "class": "spatter",
+   "conf": 0.3,
+   "bbox_px": [
+    123,
+    310,
+    155,
+    359
+   ]
+  },
+  {
+   "id": 10,
+   "class": "spatter",
+   "conf": 0.28,
+   "bbox_px": [
+    200,
+    304,
+    230,
+    353
+   ]
+  },
+  {
+   "id": 11,
+   "class": "spatter",
+   "conf": 0.4,
+   "bbox_px": [
+    378,
+    442,
+    402,
+    481
+   ]
+  },
+  {
+   "id": 12,
+   "class": "spatter",
+   "conf": 0.58,
+   "bbox_px": [
+    695,
+    438,
+    721,
+    482
+   ]
+  },
+  {
+   "id": 13,
+   "class": "spatter",
+   "conf": 0.51,
+   "bbox_px": [
+    1020,
+    72,
+    1044,
+    116
+   ]
+  },
+  {
+   "id": 14,
+   "class": "spatter",
+   "conf": 0.56,
+   "bbox_px": [
+    1047,
+    132,
+    1074,
+    179
+   ]
+  },
+  {
+   "id": 15,
+   "class": "spatter",
+   "conf": 0.47,
+   "bbox_px": [
+    1354,
+    148,
+    1378,
+    186
+   ]
+  },
+  {
+   "id": 16,
+   "class": "spatter",
+   "conf": 0.62,
+   "bbox_px": [
+    1280,
+    198,
+    1312,
+    244
+   ]
+  },
+  {
+   "id": 17,
+   "class": "spatter",
+   "conf": 0.41,
+   "bbox_px": [
+    1220,
+    263,
+    1249,
+    310
+   ]
+  },
+  {
+   "id": 18,
+   "class": "spatter",
+   "conf": 0.39,
+   "bbox_px": [
+    1202,
+    581,
+    1228,
+    623
+   ]
+  },
+  {
+   "id": 19,
+   "class": "spatter",
+   "conf": 0.5,
+   "bbox_px": [
+    1215,
+    714,
+    1241,
+    759
+   ]
+  },
+  {
+   "id": 20,
+   "class": "excess_weld",
+   "conf": 0.67,
+   "bbox_px": [
+    348,
+    348,
+    553,
+    419
+   ]
+  },
+  {
+   "id": 21,
+   "class": "excess_weld",
+   "conf": 0.46,
+   "bbox_px": [
+    1225,
+    357,
+    1326,
+    416
+   ]
+  },
+  {
+   "id": 22,
+   "class": "excess_weld",
+   "conf": 0.7,
+   "bbox_px": [
+    1094,
+    573,
+    1149,
+    717
+   ]
+  }
+ ]
+}

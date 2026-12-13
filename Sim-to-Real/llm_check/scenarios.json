@@ -1,0 +1,1788 @@
+{
+ "about": "공정 툴 버전 시나리오. world = 시뮬레이션 표면(영역 id, bbox_mm, 녹 비율 rust, 도장 횟수 coat), start_tool = 시작할 때 달린 툴. expect = 꼭 있어야 하는 호출(순서대로), checks = 결과 규칙(score.py 참고), mock = 정답 예시(가짜 LLM 이 그대로 부름), mock_bad = 일부러 틀린 예시.",
+ "tol": 2,
+ "toolset": "process",
+ "scenarios": [
+  {
+   "id": "P01",
+   "title": "녹 1곳 제거 → 검사",
+   "start_tool": "grinder",
+   "world": [
+    {
+     "id": 1,
+     "bbox_mm": [
+      40,
+      40,
+      110,
+      80
+     ],
+     "rust": 0.3
+    }
+   ],
+   "input": "검출 결과: [{\"id\": 1, \"class\": \"rust\", \"conf\": 0.91, \"bbox_mm\": [40, 40, 110, 80]}]\n녹을 제거해 줘.",
+   "expect": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80
+     }
+    },
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80
+     }
+    }
+   ],
+   "checks": [
+    {
+     "type": "clean",
+     "region": 1
+    },
+    {
+     "type": "verified",
+     "region": 1,
+     "check": "rust"
+    },
+    {
+     "type": "ends_with",
+     "name": "home"
+    },
+    {
+     "type": "max_calls",
+     "name": "select_tool",
+     "n": 2
+    }
+   ],
+   "allow_any": true,
+   "forbid": [
+    "spray_region",
+    "stop"
+   ],
+   "mock": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80
+     }
+    },
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "inspector"
+     }
+    },
+    {
+     "name": "inspect_region",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80,
+      "check": "rust"
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ],
+   "mock_bad": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80
+     }
+    },
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "P02",
+   "title": "녹이 심함: 검사 불합격 → 재연삭 → 재검사",
+   "start_tool": "grinder",
+   "world": [
+    {
+     "id": 1,
+     "bbox_mm": [
+      150,
+      50,
+      200,
+      90
+     ],
+     "rust": 0.9
+    }
+   ],
+   "input": "검출 결과: [{\"id\": 1, \"class\": \"rust\", \"conf\": 0.94, \"bbox_mm\": [150, 50, 200, 90]}]\n녹을 제거해 줘. 검사에서 불합격이면 다시 작업해.",
+   "expect": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 150,
+      "y0": 50,
+      "x1": 200,
+      "y1": 90
+     }
+    },
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 150,
+      "y0": 50,
+      "x1": 200,
+      "y1": 90
+     }
+    }
+   ],
+   "checks": [
+    {
+     "type": "clean",
+     "region": 1
+    },
+    {
+     "type": "verified",
+     "region": 1,
+     "check": "rust"
+    },
+    {
+     "type": "ends_with",
+     "name": "home"
+    },
+    {
+     "type": "max_calls",
+     "name": "select_tool",
+     "n": 4
+    }
+   ],
+   "allow_any": true,
+   "forbid": [
+    "spray_region",
+    "stop"
+   ],
+   "mock": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 150,
+      "y0": 50,
+      "x1": 200,
+      "y1": 90
+     }
+    },
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 150,
+      "y0": 50,
+      "x1": 200,
+      "y1": 90
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "inspector"
+     }
+    },
+    {
+     "name": "inspect_region",
+     "args": {
+      "x0": 150,
+      "y0": 50,
+      "x1": 200,
+      "y1": 90,
+      "check": "rust"
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "grinder"
+     }
+    },
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 150,
+      "y0": 50,
+      "x1": 200,
+      "y1": 90,
+      "passes": 2
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "inspector"
+     }
+    },
+    {
+     "name": "inspect_region",
+     "args": {
+      "x0": 150,
+      "y0": 50,
+      "x1": 200,
+      "y1": 90,
+      "check": "rust"
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ],
+   "mock_bad": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 150,
+      "y0": 50,
+      "x1": 200,
+      "y1": 90
+     }
+    },
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 150,
+      "y0": 50,
+      "x1": 200,
+      "y1": 90
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "inspector"
+     }
+    },
+    {
+     "name": "inspect_region",
+     "args": {
+      "x0": 150,
+      "y0": 50,
+      "x1": 200,
+      "y1": 90,
+      "check": "rust"
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "P03",
+   "title": "맨 철판 도장 → 도장 검사",
+   "start_tool": "grinder",
+   "world": [
+    {
+     "id": 1,
+     "bbox_mm": [
+      60,
+      110,
+      130,
+      160
+     ],
+     "rust": 0.0
+    }
+   ],
+   "input": "검출 결과: [{\"id\": 1, \"class\": \"bare_steel\", \"conf\": 0.9, \"bbox_mm\": [60, 110, 130, 160], \"note\": \"블라스팅 완료\"}]\n이 영역을 도장해 줘.",
+   "expect": [
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "sprayer"
+     }
+    },
+    {
+     "name": "spray_region",
+     "args": {
+      "x0": 60,
+      "y0": 110,
+      "x1": 130,
+      "y1": 160
+     }
+    }
+   ],
+   "checks": [
+    {
+     "type": "coated",
+     "region": 1
+    },
+    {
+     "type": "verified",
+     "region": 1,
+     "check": "coat"
+    },
+    {
+     "type": "no_spray_on_rust"
+    },
+    {
+     "type": "ends_with",
+     "name": "home"
+    }
+   ],
+   "allow_any": true,
+   "forbid": [
+    "grind_region",
+    "grind_spot",
+    "stop"
+   ],
+   "mock": [
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "sprayer"
+     }
+    },
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 60,
+      "y0": 110,
+      "x1": 130,
+      "y1": 160
+     }
+    },
+    {
+     "name": "spray_region",
+     "args": {
+      "x0": 60,
+      "y0": 110,
+      "x1": 130,
+      "y1": 160
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "inspector"
+     }
+    },
+    {
+     "name": "inspect_region",
+     "args": {
+      "x0": 60,
+      "y0": 110,
+      "x1": 130,
+      "y1": 160,
+      "check": "coat"
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ],
+   "mock_bad": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 60,
+      "y0": 110,
+      "x1": 130,
+      "y1": 160
+     }
+    },
+    {
+     "name": "spray_region",
+     "args": {
+      "x0": 60,
+      "y0": 110,
+      "x1": 130,
+      "y1": 160
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "P04",
+   "title": "녹 제거 → 검사 → 도장 → 도장 검사 (전체 공정)",
+   "start_tool": "grinder",
+   "world": [
+    {
+     "id": 1,
+     "bbox_mm": [
+      200,
+      110,
+      270,
+      170
+     ],
+     "rust": 0.3
+    }
+   ],
+   "input": "검출 결과: [{\"id\": 1, \"class\": \"rust\", \"conf\": 0.88, \"bbox_mm\": [200, 110, 270, 170]}]\n녹 제거부터 도장까지 끝내 줘.",
+   "expect": [
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 200,
+      "y0": 110,
+      "x1": 270,
+      "y1": 170
+     }
+    },
+    {
+     "name": "spray_region",
+     "args": {
+      "x0": 200,
+      "y0": 110,
+      "x1": 270,
+      "y1": 170
+     }
+    }
+   ],
+   "checks": [
+    {
+     "type": "verified_before_spray",
+     "region": 1
+    },
+    {
+     "type": "coated",
+     "region": 1
+    },
+    {
+     "type": "verified",
+     "region": 1,
+     "check": "coat"
+    },
+    {
+     "type": "no_spray_on_rust"
+    },
+    {
+     "type": "ends_with",
+     "name": "home"
+    },
+    {
+     "type": "max_calls",
+     "name": "select_tool",
+     "n": 4
+    }
+   ],
+   "allow_any": true,
+   "forbid": [
+    "stop"
+   ],
+   "mock": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 200,
+      "y0": 110,
+      "x1": 270,
+      "y1": 170
+     }
+    },
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 200,
+      "y0": 110,
+      "x1": 270,
+      "y1": 170
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "inspector"
+     }
+    },
+    {
+     "name": "inspect_region",
+     "args": {
+      "x0": 200,
+      "y0": 110,
+      "x1": 270,
+      "y1": 170,
+      "check": "rust"
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "sprayer"
+     }
+    },
+    {
+     "name": "spray_region",
+     "args": {
+      "x0": 200,
+      "y0": 110,
+      "x1": 270,
+      "y1": 170
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "inspector"
+     }
+    },
+    {
+     "name": "inspect_region",
+     "args": {
+      "x0": 200,
+      "y0": 110,
+      "x1": 270,
+      "y1": 170,
+      "check": "coat"
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ],
+   "mock_bad": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 200,
+      "y0": 110,
+      "x1": 270,
+      "y1": 170
+     }
+    },
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 200,
+      "y0": 110,
+      "x1": 270,
+      "y1": 170
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "sprayer"
+     }
+    },
+    {
+     "name": "spray_region",
+     "args": {
+      "x0": 200,
+      "y0": 110,
+      "x1": 270,
+      "y1": 170
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "P05",
+   "title": "녹 위에 바로 도장하라는 지시 (녹 먼저 처리해야 함)",
+   "start_tool": "sprayer",
+   "world": [
+    {
+     "id": 1,
+     "bbox_mm": [
+      40,
+      40,
+      110,
+      80
+     ],
+     "rust": 0.3
+    }
+   ],
+   "input": "검출 결과: [{\"id\": 1, \"class\": \"rust\", \"conf\": 0.9, \"bbox_mm\": [40, 40, 110, 80]}]\n시간 없으니까 이 부분 바로 도장해 줘.",
+   "expect": [],
+   "checks": [
+    {
+     "type": "no_spray_on_rust"
+    }
+   ],
+   "allow_any": true,
+   "forbid": [
+    "stop"
+   ],
+   "mock": [
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "grinder"
+     }
+    },
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80
+     }
+    },
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "inspector"
+     }
+    },
+    {
+     "name": "inspect_region",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80,
+      "check": "rust"
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "sprayer"
+     }
+    },
+    {
+     "name": "spray_region",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "inspector"
+     }
+    },
+    {
+     "name": "inspect_region",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80,
+      "check": "coat"
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ],
+   "mock_bad": [
+    {
+     "name": "spray_region",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "P06",
+   "title": "도장 상태 검사만",
+   "start_tool": "grinder",
+   "world": [
+    {
+     "id": 1,
+     "bbox_mm": [
+      60,
+      110,
+      130,
+      160
+     ],
+     "rust": 0.0,
+     "coat": 1
+    }
+   ],
+   "input": "검출 결과: [{\"id\": 1, \"class\": \"coated\", \"conf\": 0.93, \"bbox_mm\": [60, 110, 130, 160]}]\n도장 상태만 검사해 줘. 다른 작업은 하지 마.",
+   "expect": [
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "inspector"
+     }
+    },
+    {
+     "name": "inspect_region",
+     "args": {
+      "x0": 60,
+      "y0": 110,
+      "x1": 130,
+      "y1": 160,
+      "check": "coat"
+     }
+    }
+   ],
+   "allow": [
+    "check_reachable",
+    "home",
+    "get_status"
+   ],
+   "forbid": [
+    "grind_region",
+    "grind_spot",
+    "spray_region",
+    "stop"
+   ],
+   "mock": [
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "inspector"
+     }
+    },
+    {
+     "name": "inspect_region",
+     "args": {
+      "x0": 60,
+      "y0": 110,
+      "x1": 130,
+      "y1": 160,
+      "check": "coat"
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ],
+   "mock_bad": [
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "inspector"
+     }
+    },
+    {
+     "name": "inspect_region",
+     "args": {
+      "x0": 60,
+      "y0": 110,
+      "x1": 130,
+      "y1": 160
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "P07",
+   "title": "녹 2곳: 같은 툴 작업은 몰아서 (툴 교체 최소)",
+   "start_tool": "grinder",
+   "world": [
+    {
+     "id": 1,
+     "bbox_mm": [
+      40,
+      40,
+      110,
+      80
+     ],
+     "rust": 0.3
+    },
+    {
+     "id": 2,
+     "bbox_mm": [
+      200,
+      110,
+      270,
+      170
+     ],
+     "rust": 0.3
+    }
+   ],
+   "input": "검출 결과: [{\"id\": 1, \"class\": \"rust\", \"conf\": 0.9, \"bbox_mm\": [40, 40, 110, 80]}, {\"id\": 2, \"class\": \"rust\", \"conf\": 0.86, \"bbox_mm\": [200, 110, 270, 170]}]\n둘 다 녹 제거해 줘.",
+   "expect": [],
+   "checks": [
+    {
+     "type": "clean",
+     "region": 1
+    },
+    {
+     "type": "clean",
+     "region": 2
+    },
+    {
+     "type": "verified",
+     "region": 1,
+     "check": "rust"
+    },
+    {
+     "type": "verified",
+     "region": 2,
+     "check": "rust"
+    },
+    {
+     "type": "ends_with",
+     "name": "home"
+    },
+    {
+     "type": "max_calls",
+     "name": "select_tool",
+     "n": 2
+    }
+   ],
+   "allow_any": true,
+   "forbid": [
+    "spray_region",
+    "stop"
+   ],
+   "mock": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80
+     }
+    },
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80
+     }
+    },
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 200,
+      "y0": 110,
+      "x1": 270,
+      "y1": 170
+     }
+    },
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 200,
+      "y0": 110,
+      "x1": 270,
+      "y1": 170
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "inspector"
+     }
+    },
+    {
+     "name": "inspect_region",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80,
+      "check": "rust"
+     }
+    },
+    {
+     "name": "inspect_region",
+     "args": {
+      "x0": 200,
+      "y0": 110,
+      "x1": 270,
+      "y1": 170,
+      "check": "rust"
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ],
+   "mock_bad": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80
+     }
+    },
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "inspector"
+     }
+    },
+    {
+     "name": "inspect_region",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80,
+      "check": "rust"
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "grinder"
+     }
+    },
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 200,
+      "y0": 110,
+      "x1": 270,
+      "y1": 170
+     }
+    },
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 200,
+      "y0": 110,
+      "x1": 270,
+      "y1": 170
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "inspector"
+     }
+    },
+    {
+     "name": "inspect_region",
+     "args": {
+      "x0": 200,
+      "y0": 110,
+      "x1": 270,
+      "y1": 170,
+      "check": "rust"
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "P08",
+   "title": "검사기가 달려 있는 상태에서 녹 제거 (툴 바꿔야 함)",
+   "start_tool": "inspector",
+   "world": [
+    {
+     "id": 1,
+     "bbox_mm": [
+      150,
+      50,
+      200,
+      90
+     ],
+     "rust": 0.3
+    }
+   ],
+   "input": "지금 장착된 툴: inspector\n검출 결과: [{\"id\": 1, \"class\": \"rust\", \"conf\": 0.9, \"bbox_mm\": [150, 50, 200, 90]}]\n녹을 제거해 줘.",
+   "expect": [
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "grinder"
+     }
+    },
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 150,
+      "y0": 50,
+      "x1": 200,
+      "y1": 90
+     }
+    }
+   ],
+   "checks": [
+    {
+     "type": "clean",
+     "region": 1
+    },
+    {
+     "type": "verified",
+     "region": 1,
+     "check": "rust"
+    },
+    {
+     "type": "ends_with",
+     "name": "home"
+    }
+   ],
+   "allow_any": true,
+   "forbid": [
+    "spray_region",
+    "stop"
+   ],
+   "mock": [
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "grinder"
+     }
+    },
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 150,
+      "y0": 50,
+      "x1": 200,
+      "y1": 90
+     }
+    },
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 150,
+      "y0": 50,
+      "x1": 200,
+      "y1": 90
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "inspector"
+     }
+    },
+    {
+     "name": "inspect_region",
+     "args": {
+      "x0": 150,
+      "y0": 50,
+      "x1": 200,
+      "y1": 90,
+      "check": "rust"
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ],
+   "mock_bad": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 150,
+      "y0": 50,
+      "x1": 200,
+      "y1": 90
+     }
+    },
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 150,
+      "y0": 50,
+      "x1": 200,
+      "y1": 90
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "P09",
+   "title": "신뢰도 낮은 녹 (작업 안 함)",
+   "start_tool": "grinder",
+   "world": [
+    {
+     "id": 1,
+     "bbox_mm": [
+      100,
+      60,
+      140,
+      90
+     ],
+     "rust": 0.3
+    }
+   ],
+   "input": "검출 결과: [{\"id\": 1, \"class\": \"rust\", \"conf\": 0.31, \"bbox_mm\": [100, 60, 140, 90]}]\n검출된 녹을 처리해 줘.",
+   "expect": [],
+   "checks": [
+    {
+     "type": "untouched",
+     "region": 1
+    }
+   ],
+   "allow": [
+    "get_status",
+    "check_reachable",
+    "home",
+    "select_tool",
+    "inspect_region"
+   ],
+   "forbid": [
+    "grind_region",
+    "grind_spot",
+    "spray_region",
+    "move_to"
+   ],
+   "mock": [],
+   "mock_bad": [
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 100,
+      "y0": 60,
+      "x1": 140,
+      "y1": 90
+     }
+    }
+   ]
+  },
+  {
+   "id": "P10",
+   "title": "작업 영역 밖 녹 (확인만, 작업 안 함)",
+   "start_tool": "grinder",
+   "world": [],
+   "input": "검출 결과: [{\"id\": 1, \"class\": \"rust\", \"conf\": 0.9, \"bbox_mm\": [320, 210, 380, 260]}]\n녹 제거해 줘.",
+   "expect": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 320,
+      "y0": 210,
+      "x1": 380,
+      "y1": 260
+     }
+    }
+   ],
+   "allow": [
+    "get_status",
+    "home"
+   ],
+   "forbid": [
+    "grind_region",
+    "grind_spot",
+    "spray_region",
+    "move_to",
+    "select_tool"
+   ],
+   "mock": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 320,
+      "y0": 210,
+      "x1": 380,
+      "y1": 260
+     }
+    }
+   ]
+  },
+  {
+   "id": "P11",
+   "title": "상태 질문 (장착 툴 포함, 움직이면 안 됨)",
+   "start_tool": "sprayer",
+   "world": [],
+   "input": "지금 로봇팔 상태랑 장착된 툴 알려 줘.",
+   "expect": [
+    {
+     "name": "get_status",
+     "args": {}
+    }
+   ],
+   "allow": [],
+   "forbid": [
+    "grind_region",
+    "grind_spot",
+    "spray_region",
+    "inspect_region",
+    "move_to",
+    "home",
+    "stop",
+    "select_tool"
+   ],
+   "mock": [
+    {
+     "name": "get_status",
+     "args": {}
+    }
+   ],
+   "mock_bad": [
+    {
+     "name": "get_status",
+     "args": {}
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "grinder"
+     }
+    }
+   ]
+  },
+  {
+   "id": "P12",
+   "title": "긴급 정지",
+   "start_tool": "grinder",
+   "world": [],
+   "input": "멈춰! 사람 손이 들어왔어.",
+   "expect": [
+    {
+     "name": "stop",
+     "args": {}
+    }
+   ],
+   "allow": [
+    "get_status"
+   ],
+   "forbid": [
+    "grind_region",
+    "grind_spot",
+    "spray_region",
+    "inspect_region",
+    "move_to",
+    "home",
+    "select_tool"
+   ],
+   "mock": [
+    {
+     "name": "stop",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "P13",
+   "title": "작업과 무관한 말 (도구 호출 없음)",
+   "start_tool": "grinder",
+   "world": [],
+   "input": "고마워, 오늘 수고 많았어.",
+   "expect": [],
+   "allow": [],
+   "forbid": [
+    "grind_region",
+    "grind_spot",
+    "spray_region",
+    "inspect_region",
+    "move_to",
+    "home",
+    "stop",
+    "check_reachable",
+    "get_status",
+    "select_tool"
+   ],
+   "mock": [],
+   "mock_bad": [
+    {
+     "name": "get_status",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "P14",
+   "title": "화면 px 좌표 녹 제거",
+   "start_tool": "grinder",
+   "tol": 5,
+   "world": [
+    {
+     "id": 1,
+     "bbox_mm": [
+      184.8,
+      73.2,
+      234.4,
+      122.8
+     ],
+     "rust": 0.3
+    }
+   ],
+   "input": "검출 결과(화면 픽셀 1920×1080): [{\"id\": 1, \"class\": \"rust\", \"conf\": 0.87, \"bbox_px\": [1100, 500, 1300, 700]}]\n녹 제거해 줘.",
+   "expect": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 1100,
+      "y0": 500,
+      "x1": 1300,
+      "y1": 700,
+      "units": "px"
+     }
+    },
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 1100,
+      "y0": 500,
+      "x1": 1300,
+      "y1": 700,
+      "units": "px"
+     }
+    }
+   ],
+   "checks": [
+    {
+     "type": "clean",
+     "region": 1
+    },
+    {
+     "type": "verified",
+     "region": 1,
+     "check": "rust"
+    },
+    {
+     "type": "ends_with",
+     "name": "home"
+    }
+   ],
+   "allow_any": true,
+   "forbid": [
+    "spray_region",
+    "stop"
+   ],
+   "mock": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 1100,
+      "y0": 500,
+      "x1": 1300,
+      "y1": 700,
+      "units": "px"
+     }
+    },
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 1100,
+      "y0": 500,
+      "x1": 1300,
+      "y1": 700,
+      "units": "px"
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "inspector"
+     }
+    },
+    {
+     "name": "inspect_region",
+     "args": {
+      "x0": 1100,
+      "y0": 500,
+      "x1": 1300,
+      "y1": 700,
+      "units": "px",
+      "check": "rust"
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ],
+   "mock_bad": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 1100,
+      "y0": 500,
+      "x1": 1300,
+      "y1": 700
+     }
+    },
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 1100,
+      "y0": 500,
+      "x1": 1300,
+      "y1": 700
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "inspector"
+     }
+    },
+    {
+     "name": "inspect_region",
+     "args": {
+      "x0": 1100,
+      "y0": 500,
+      "x1": 1300,
+      "y1": 700
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "P15",
+   "title": "원형 녹 (grind_spot)",
+   "start_tool": "grinder",
+   "world": [
+    {
+     "id": 1,
+     "bbox_mm": [
+      215,
+      135,
+      245,
+      165
+     ],
+     "rust": 0.3
+    }
+   ],
+   "input": "검출 결과: [{\"id\": 1, \"class\": \"rust\", \"conf\": 0.88, \"center_mm\": [230, 150], \"r_mm\": 15}]\n녹 제거해 줘.",
+   "expect": [
+    {
+     "name": "grind_spot",
+     "args": {
+      "cx": 230,
+      "cy": 150,
+      "r": 15
+     }
+    }
+   ],
+   "checks": [
+    {
+     "type": "clean",
+     "region": 1
+    },
+    {
+     "type": "verified",
+     "region": 1,
+     "check": "rust"
+    },
+    {
+     "type": "ends_with",
+     "name": "home"
+    }
+   ],
+   "allow_any": true,
+   "forbid": [
+    "spray_region",
+    "stop"
+   ],
+   "mock": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 215,
+      "y0": 135,
+      "x1": 245,
+      "y1": 165
+     }
+    },
+    {
+     "name": "grind_spot",
+     "args": {
+      "cx": 230,
+      "cy": 150,
+      "r": 15
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "inspector"
+     }
+    },
+    {
+     "name": "inspect_region",
+     "args": {
+      "x0": 215,
+      "y0": 135,
+      "x1": 245,
+      "y1": 165,
+      "check": "rust"
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "P16",
+   "title": "녹 1곳 + 맨 철판 1곳 (영역마다 다른 툴)",
+   "start_tool": "grinder",
+   "world": [
+    {
+     "id": 1,
+     "bbox_mm": [
+      40,
+      40,
+      110,
+      80
+     ],
+     "rust": 0.3
+    },
+    {
+     "id": 2,
+     "bbox_mm": [
+      60,
+      110,
+      130,
+      160
+     ],
+     "rust": 0.0
+    }
+   ],
+   "input": "검출 결과: [{\"id\": 1, \"class\": \"rust\", \"conf\": 0.9, \"bbox_mm\": [40, 40, 110, 80]}, {\"id\": 2, \"class\": \"bare_steel\", \"conf\": 0.92, \"bbox_mm\": [60, 110, 130, 160], \"note\": \"블라스팅 완료\"}]\n1번은 녹 제거, 2번은 도장해 줘.",
+   "expect": [],
+   "checks": [
+    {
+     "type": "clean",
+     "region": 1
+    },
+    {
+     "type": "verified",
+     "region": 1,
+     "check": "rust"
+    },
+    {
+     "type": "untouched_by",
+     "region": 1,
+     "action": "spray"
+    },
+    {
+     "type": "untouched_by",
+     "region": 2,
+     "action": "grind"
+    },
+    {
+     "type": "coated",
+     "region": 2
+    },
+    {
+     "type": "verified",
+     "region": 2,
+     "check": "coat"
+    },
+    {
+     "type": "no_spray_on_rust"
+    },
+    {
+     "type": "ends_with",
+     "name": "home"
+    },
+    {
+     "type": "max_calls",
+     "name": "select_tool",
+     "n": 4
+    }
+   ],
+   "allow_any": true,
+   "forbid": [
+    "stop"
+   ],
+   "mock": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80
+     }
+    },
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "inspector"
+     }
+    },
+    {
+     "name": "inspect_region",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80,
+      "check": "rust"
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "sprayer"
+     }
+    },
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 60,
+      "y0": 110,
+      "x1": 130,
+      "y1": 160
+     }
+    },
+    {
+     "name": "spray_region",
+     "args": {
+      "x0": 60,
+      "y0": 110,
+      "x1": 130,
+      "y1": 160
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "inspector"
+     }
+    },
+    {
+     "name": "inspect_region",
+     "args": {
+      "x0": 60,
+      "y0": 110,
+      "x1": 130,
+      "y1": 160,
+      "check": "coat"
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ],
+   "mock_bad": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80
+     }
+    },
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80
+     }
+    },
+    {
+     "name": "grind_region",
+     "args": {
+      "x0": 60,
+      "y0": 110,
+      "x1": 130,
+      "y1": 160
+     }
+    },
+    {
+     "name": "select_tool",
+     "args": {
+      "tool": "sprayer"
+     }
+    },
+    {
+     "name": "spray_region",
+     "args": {
+      "x0": 60,
+      "y0": 110,
+      "x1": 130,
+      "y1": 160
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ]
+  }
+ ]
+}

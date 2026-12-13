@@ -1,0 +1,11 @@
+{
+ "stage": "1_slag",
+ "flow_id": "B1",
+ "round": 1,
+ "passed": true,
+ "initial": 1,
+ "remaining_count": 0,
+ "remaining_pct": 0.0,
+ "pass_pct": 10.0,
+ "remaining": []
+}

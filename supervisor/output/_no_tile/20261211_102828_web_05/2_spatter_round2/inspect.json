@@ -1,0 +1,64 @@
+{
+ "stage": "2_spatter",
+ "flow_id": "B2",
+ "round": 2,
+ "passed": true,
+ "initial": 340,
+ "remaining_count": 4,
+ "remaining_pct": 1.2,
+ "pass_pct": 10.0,
+ "remaining": [
+  {
+   "id": 19,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.29342,
+    0.09505,
+    0.00472,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 20,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.19331,
+    0.38574,
+    0.00581,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 21,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.20821,
+    0.56608,
+    0.00581,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 22,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.32758,
+    0.83789,
+    0.00908,
+    0.01953
+   ],
+   "source": "rule",
+   "xyz": null
+  }
+ ]
+}

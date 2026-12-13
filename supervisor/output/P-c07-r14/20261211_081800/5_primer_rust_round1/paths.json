@@ -1,0 +1,1 @@
+[{"task": 2, "stage": "5_primer_rust", "flow_id": "B5", "round": 1, "tool": "power_brush", "path_type": "line_follow", "length": 2.0, "waypoints": [[0, 0.762, false], [0, 0.762, true], [1, 0.762, true], [1, 0.762, true], [0, 0.762, true]]}]

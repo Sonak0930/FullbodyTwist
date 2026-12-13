@@ -1,0 +1,155 @@
+{
+ "stage": "2_spatter",
+ "flow_id": "B2",
+ "round": 1,
+ "passed": false,
+ "initial": 103,
+ "remaining_count": 11,
+ "remaining_pct": 10.7,
+ "pass_pct": 10.0,
+ "remaining": [
+  {
+   "id": 3,
+   "cls": "spatter",
+   "conf": 0.318,
+   "box": [
+    0.62972,
+    0.82587,
+    0.00906,
+    0.0237
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 4,
+   "cls": "spatter",
+   "conf": 0.312,
+   "box": [
+    0.26764,
+    0.86444,
+    0.01115,
+    0.02384
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 9,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.11967,
+    0.7515,
+    0.01133,
+    0.017
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 10,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.90133,
+    0.8145,
+    0.01067,
+    0.011
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 11,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.74767,
+    0.835,
+    0.01267,
+    0.02
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 12,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.65067,
+    0.849,
+    0.00933,
+    0.01
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 13,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.24267,
+    0.8865,
+    0.01333,
+    0.019
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 14,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.13833,
+    0.889,
+    0.01133,
+    0.02
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 15,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.79333,
+    0.9055,
+    0.02933,
+    0.031
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 16,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.93533,
+    0.913,
+    0.00667,
+    0.012
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 17,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.80733,
+    0.9185,
+    0.008,
+    0.011
+   ],
+   "source": "rule",
+   "xyz": null
+  }
+ ]
+}

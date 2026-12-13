@@ -1,0 +1,45 @@
+{
+ "format": "hull-tile-render-v7",
+ "side": "P",
+ "window_m": {
+  "x": [
+   71.22,
+   74.19
+  ],
+  "s": [
+   0.0,
+   2.1
+  ]
+ },
+ "tile_mm": [
+  2970,
+  2100
+ ],
+ "map_px": [
+  2392,
+  1692
+ ],
+ "weld_m": 0,
+ "jig_grind_arcs": [],
+ "labels": [
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    1523,
+    462,
+    1746,
+    576
+   ],
+   "n": 6
+  },
+  {
+   "cls": "no_work",
+   "box_mm": [
+    1700,
+    530,
+    1859,
+    669
+   ]
+  }
+ ]
+}

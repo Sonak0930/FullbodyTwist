@@ -1,0 +1,15 @@
+{
+ "stage": "7_dust",
+ "flow_id": "C1",
+ "round": 1,
+ "passed": true,
+ "initial": 0,
+ "remaining_count": 0,
+ "remaining_pct": null,
+ "pass_pct": 10.0,
+ "remaining": [],
+ "measure": {
+  "dust": 1,
+  "reasons": []
+ }
+}
