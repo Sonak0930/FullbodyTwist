@@ -257,9 +257,6 @@ body.issmode #refList{display:grid!important;grid-template-columns:repeat(auto-f
 .aibtns{display:flex;gap:8px;flex-wrap:wrap}.aibtns button{min-width:110px}
 .stagebtns{position:absolute;bottom:12px;right:12px;z-index:5;justify-content:flex-end;max-width:calc(100% - 24px)}
 .stagebtns[hidden]{display:none}
-body.g1work #tbWrap{position:fixed!important;z-index:30;border-radius:6px;cursor:crosshair}body.g1work #aiCv{display:none}body.g1ro #tbWrap{pointer-events:none}body.g1ro #tbClose{pointer-events:auto}
-#tbClose{display:none;position:absolute;top:6px;right:8px;z-index:4;font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid #888;background:rgba(255,255,255,.92);cursor:pointer}body.g1work #tbClose{display:block}
-#g1Btns{top:44px;bottom:auto;left:12px;right:auto;justify-content:flex-start;gap:4px;max-height:42%;overflow:auto}#g1Btns button{min-width:0;font-size:11px;line-height:1.15;padding:3px 7px;height:auto;min-height:0}#g1Btns button.on{outline:2px solid currentColor}#g1Btns .g1h{align-self:center;font-size:12px;opacity:.85;background:rgba(0,0,0,.55);color:#fff;border-radius:6px;padding:4px 8px}
 .colwarn{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:7;background:#e03131;color:#fff;border-radius:10px;padding:8px 14px;font-size:13px;box-shadow:0 4px 16px rgba(224,49,49,.35);max-width:min(560px,calc(100% - 24px));text-align:center}
 .colwarn[hidden]{display:none}
 .singwarn{top:56px;background:#e8a40c;color:#1b1b1b;box-shadow:0 4px 16px rgba(232,164,12,.35)}
@@ -668,7 +665,6 @@ body.wson.issmode .wsinsp>.side{padding:12px 16px}
       </div>
     </div>
     <div class="aibtns stagebtns" id="aiBtns" hidden><button id="aiRun">8단계 자동 실행</button><button id="aiStop" disabled>정지</button><button id="aiNew">새 배치 (랜덤)</button><button id="aiMax">크게 보기</button></div>
-    <div class="aibtns stagebtns" id="g1Btns" hidden></div>
     <div class="colwarn" id="colWarn" role="alert" hidden></div>
     <div class="colwarn singwarn" id="singWarn" role="status" hidden></div>
     <div class="hud">
@@ -938,7 +934,7 @@ body.wson.issmode .wsinsp>.side{padding:12px 16px}
     <div class="tbengine" aria-hidden="true">   <!-- tablet.html runs here off-screen; its screen is shown in the AI view and on the 3D tablet -->
       <button id="tbRun" disabled hidden></button><button id="tbStop" disabled hidden></button><button id="tbFixed" class="on" hidden></button><button id="tbRand" hidden></button>
       <div id="tbWrap" hidden style="position:absolute;left:-10000px;top:0;width:100%;aspect-ratio:476.64/268.11;overflow:hidden;border-radius:8px;border:1px solid var(--line,#ddd);background:#fff">
-        <iframe id="tbFrame" title="태블릿 화면 (tablet.html)" style="position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0"></iframe><button id="tbClose" type="button">작업창 닫기 ✕</button>
+        <iframe id="tbFrame" title="태블릿 화면 (tablet.html)" style="position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0"></iframe>
       </div>
       <p id="tbNote" hidden></p>
     </div>
@@ -949,10 +945,8 @@ body.wson.issmode .wsinsp>.side{padding:12px 16px}
    </div>
   </aside>
 </div>
-<script src="vendor/three.r128.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="hullsurf.js"></script>
-<script src="toolfx.js"></script><script src="tools3d.js"></script>
 <script>
 {
 const V3 = THREE.Vector3, PI = Math.PI;
@@ -2764,12 +2758,12 @@ async function pgInit() {
     $('pgModel').innerHTML = m.models.map(x => `<option>${esc(x)}</option>`).join('');
     const pref = m.models.find(x => x.startsWith('qwen3.5:4b')) || m.models[0]; $('pgModel').value = pref;
     if (m.error) $('pgMsg').textContent = m.error + ' · mock 모델로는 실행할 수 있어요.';
-    PG.scn = pgWithG1(s.scenarios); $('pgScn').innerHTML = PG.scn.map(x => `<option value="${esc(x.id)}">${esc(x.id + ' ' + x.title)}</option>`).join('');
+    PG.scn = s.scenarios; $('pgScn').innerHTML = PG.scn.map(x => `<option value="${esc(x.id)}">${esc(x.id + ' ' + x.title)}</option>`).join('');
     $('pgScn').onchange = () => { const x = PG.scn.find(y => y.id === $('pgScn').value); $('pgInput').value = x ? x.input : '';
       PG.card = { id: x && x.id, calls: [], upto: null, st: 'wait' }; pgCard(true); if (x && !TRJ.on && !queue.length && !cur) rackSet(x.start_tool); };
     $('pgScn').value = PG.scn.some(y => y.id === 'W06') ? 'W06' : PG.scn[0].id; $('pgScn').onchange();
     $('pgScn').addEventListener('mousedown', async () => {     // 태블릿에서 새로 저장한 장면(T01…)을 목록에 반영
-      try { const s2 = await pgApi('/api/scenarios'); if ((s2.scenarios || []).length + 1 === PG.scn.length) return; const v = $('pgScn').value; PG.scn = pgWithG1(s2.scenarios);
+      try { const s2 = await pgApi('/api/scenarios'); if ((s2.scenarios || []).length === PG.scn.length) return; const v = $('pgScn').value; PG.scn = s2.scenarios;
         $('pgScn').innerHTML = PG.scn.map(x => `<option value="${esc(x.id)}">${esc(x.id + ' ' + x.title)}</option>`).join(''); $('pgScn').value = v; } catch (e) {} });
     PG.tpl = t.templates; $('pgTpl').innerHTML = Object.keys(PG.tpl).map(k => `<option>${esc(k)}</option>`).join('');
     if (localStorage.getItem('pgSet') !== 'weld1') { localStorage.removeItem('pgCode'); localStorage.removeItem('pgTpl'); localStorage.setItem('pgSet', 'weld1'); }   // 공정이 바뀌면 예전 코드는 버림 (내 그래프 저장분은 그대로)
@@ -2942,21 +2936,7 @@ async function tlSave() { $('tlNewSt').textContent = '확인 중…'; $('tlNewSt
 $('tlNewBtn').onclick = tlOpen; $('tlClose').onclick = () => { $('tlNew').hidden = true; $('tlNewBtn').hidden = false; };
 $('tlSave').onclick = tlSave;
 $('tlEx').onclick = () => { const v = tlCode(); if (v.includes('def chip_until_clean')) { $('tlNewSt').textContent = '예시가 이미 들어 있어요.'; return; } TL.ed.setValue(v.replace(/\s*$/, '') + '\n\n\n' + TL.example + '\n'); $('tlNewSt').textContent = '예시를 넣었어요. 저장하면 도구가 돼요.'; };
-// G1 유분·그리스 탈지: 서버 LLM 시나리오가 아니라 태블릿(tablet.html)과 같은 판 위에서 팔이 도구를 바꿔 가며 순서대로 하는 고정 시나리오
-const G1SCN = { id: 'G1', title: '유분·그리스 탈지 — 사선 조명 → UV → 스크레이퍼 → 용제·건조 와이핑 → 검증', group: 'G1', world: [], start_tool: null, g1: true,
-  input: '두꺼운 그리스와 얇은 유막이 있는 강판을 탈지한다.\n순서: 사선 조명·UV 검사 → 유분 판단 → 스크레이퍼 → 용제 와이핑 → 건조 와이핑 → UV·물 분무 검증 → 제출.' };
-function pgWithG1(a) { return (a || []).filter(x => x.id !== 'G1').concat([G1SCN]); }
-setInterval(() => { const c = $('g1Mir'); if (!c || c.offsetParent === null) return; const T = tabApi(); if (!T || !T.screen) return;
-  const sc = T.screen, h = Math.round(c.width * sc.height / sc.width); if (c.height !== h) c.height = h; const x = c.getContext('2d'); x.drawImage(sc, 0, 0, c.width, c.height);
-  const ov = T.overlayFrame && T.overlayFrame(); if (ov) x.drawImage(ov, 0, 0, c.width, c.height);
-  const t = T.tool; $('g1MirT').textContent = t ? (T.GKO[t] || t) : '없음'; $('g1MirT').dataset.t = t || ''; $('g1MirS').textContent = SC.prog || ''; }, 150);
-async function g1Scenario() {
-  if (TB.running || SC.running) return; const btn = $('pgRun'); btn.classList.add('busy'); btn.textContent = '실행 중…'; $('pgMsg').textContent = 'G1 유분·그리스 탈지 — 태블릿 연동 후 순서대로 실행합니다.';
-  try { if (!TB.on) $('tbOpen').click(); for (let i = 0; i < 80 && !(tabApi() && tabApi().setGrease && tabApi().PANEL); i++) await new Promise(r => setTimeout(r, 100));
-    if (!tabApi()) throw new Error('태블릿을 불러오지 못했어요'); await g1Run(); } catch (e) { $('pgMsg').textContent = 'G1 오류: ' + (e && e.message || e); }
-  pgRunEnd(); $('pgMsg').textContent = 'G1 실행이 끝났어요 (판정은 AI 관제 기록 참고).'; }
 async function pgRun() {
-  if ($('pgScn').value === 'G1') return g1Scenario();
   if (!PG.api) return;
   if (PG.run) { if (!PG.attached) return; PG.run = null; }     // 이어 보던 앞 실행 → 다시 누르면 멈추고 새로 시작
   const code = pgCode(), model = $('pgModel').value, scenario = $('pgScn').value;
@@ -3020,7 +3000,6 @@ function pgCardFromRun(o) { const m = o.meta || {}, x = PG.scn && PG.scn.find(y 
   const sc = m.score; PG.card = { id: x.id, calls: o.calls || [], upto: -1, st: sc ? (sc.pass ? 'ok' : 'bad') : 'wait', replay: true, model: m.model, notes: sc && sc.notes }; pgCard(false); }
 function pgCard(drawTablet) { const el = $('pgCard'), C = PG.card, x = C && PG.scn && PG.scn.find(y => y.id === C.id);
   if (!x) { el.innerHTML = ''; return; }
-  if (x.g1) { el.innerHTML = `<div class="sh"><span class="sid">G1</span><b>${esc(x.title)}</b></div><canvas id="g1Mir" width="480" height="320" style="width:100%;border-radius:6px;border:1px solid var(--line);background:#fff"></canvas><div class="stool">지금 도구 <span class="tl" id="g1MirT">–</span> <span id="g1MirS" style="margin-left:8px;color:var(--mute)"></span></div><p class="sk">3D 태블릿·AI 관제·이 화면은 모두 같은 태블릿(tablet.html) 판을 보여 줍니다.</p>`; return; }
   const all = (C.calls || []).map(CV), n = C.upto == null ? all.length : C.upto + 1, done = all.slice(0, n);
   let surf = null, tool = x.start_tool; done.forEach(c => { if (c.surface) surf = c.surface; if (c.name === 'select_tool' && c.ok && c.tool) tool = c.tool; });
   const S = w => (surf && surf[String(w.id)]) || w;
@@ -3047,7 +3026,6 @@ function pgCard(drawTablet) { const el = $('pgCard'), C = PG.card, x = C && PG.s
 }
 // 정지: 서버의 그래프 실행을 취소하고, 팔 재생(궤적·툴 교체 큐)도 그 자리에서 멈춤
 async function pgStop() {
-  if (TB.running) { tbAbort(); pgRunEnd(); }
   const starting = $('pgRun').classList.contains('busy') && !PG.run, id = PG.run, wasArm = TRJ.on || RACK.busy || queue.length > 0;
   PG.stopGen = (PG.stopGen || 0) + 1; PG.run = null; pgRunEnd();
   if (TRJ.on) trjStop('정지 버튼으로 멈췄어요');
@@ -3202,30 +3180,8 @@ RACK.tools = {};
 function rackLook() { const show = !!(RACK.on && RACK.mounted);
   PENBODIES.forEach(b => b.visible = !show);
   Object.keys(TOOLBTN).forEach(k => { if (k === RACK.mounted && show && !RACK.tools[k]) RACK.tools[k] = rackToolMesh(k); if (RACK.tools[k]) RACK.tools[k].visible = show && k === RACK.mounted; }); }
-const G13D = window.G13D = { m: {}, flat: { wet_rag: 1, dry_rag: 1, white: 1 }, key: null };
-function g1ToolMesh(k) {      // 태블릿(tools3d.js)과 같은 3D 모델을 팔 끝에 끼움: 접촉점 = 팔 끝 점, 몸통은 펜 축 위쪽
-  if (G13D.m[k] !== undefined) return G13D.m[k]; const t = window.Tools3D && Tools3D.mesh(k); if (!t) return (G13D.m[k] = null);
-  t.rotation.set(G13D.flat[k] ? PI / 2 : 0, G13D.flat[k] ? 0 : PI / 2, 0);                    // 날붙이·램프: 끝이 아래(-z) · 헝겊: 면이 아래
-  const sc = new THREE.Group(); sc.scale.setScalar(0.001); sc.add(t); const g = new THREE.Group(); g.add(sc); g.visible = false; root.add(g); return (G13D.m[k] = g);
-}
-function g1ToolFrame(f) {
-  const T = TB.on ? tabApi() : null, k = T && T.ST && T.ST.step === 8 && T.tool && T.tool !== 'new_rag' ? T.tool : null, m = k && g1ToolMesh(k);
-  const key = m ? k : null; if (key !== G13D.key) { G13D.key = key; PENBODIES.forEach(b => b.visible = !key && !(RACK.on && RACK.mounted)); Object.keys(G13D.m).forEach(x => { if (G13D.m[x]) G13D.m[x].visible = x === key; }); }
-  if (m) { m.position.copy(f.p); m.quaternion.setFromUnitVectors(_rz, f.d); }
-}
 const _rz = new V3(0, 0, -1);
 function rackFrame(f) { const t = RACK.on && RACK.mounted && RACK.tools[RACK.mounted]; if (!t) return; t.position.copy(f.p); t.quaternion.setFromUnitVectors(_rz, f.d); }
-// 도구별 접촉 효과 (toolfx.js): 태블릿 작업면에 닿은 도구 끝에서 불꽃·칩·부스러기·먼지·불빛을 냄. 접촉 판정은 scFrame 과 같은 식
-const FXS = { last: new V3(), has: false, v: new V3() };
-function fxFrame(f, dt) {
-  if (!window.ToolFX || !(RACK.on && RACK.mounted)) { if (window.ToolFX && ToolFX.ok) ToolFX.update(dt, null); return; }
-  if (!ToolFX.ok) ToolFX.init(root);
-  const fp = scLocal(f.p), touching = moveContact && Math.abs(fp.z - SC.ztop) < 0.004 && f.d.dot(TB_N) < -0.9;
-  if (FXS.has && dt > 0) FXS.v.copy(f.p).sub(FXS.last).multiplyScalar(1 / dt); else FXS.v.set(0, 0, 0);
-  FXS.last.copy(f.p); FXS.has = true;
-  const n = TB_N.clone().transformDirection(TB_M), p = f.p.clone().addScaledVector(n, 0.0004);
-  ToolFX.update(dt, { tool: RACK.mounted, touching, p, n, v: FXS.v, scale: ren.domElement.height * 1.45 });
-}
 function rackSet(tool) { RACK.mounted = tool || null; rackDraw(); rackUI(); rackLook(); if (typeof TABS !== 'undefined' && TABS.world) tabSync(TABS.world, TABS.surf); }
 function rackShow(on) { RACK.on = on; rackDraw(); rackLook(); }
 function rackTap(tool) { RACK.flash = tool; rackSet(tool); clearTimeout(RACK.ft); RACK.ft = setTimeout(() => { RACK.flash = null; rackDraw(); }, 700); }
@@ -3303,11 +3259,7 @@ function tabSync(world, surf) { TABS.world = world; TABS.surf = surf; try { if (
   clearTimeout(TABS.tm); TABS.tm = setTimeout(() => fetch('/api/tablet_state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: TABS.last }).catch(() => {}), 160); }
 function scnDraw(world, surf) {
   tabSync(world, surf);
-  if (!world || !world.length) { if (SCN.ov) SCN.ov.visible = false; if (window.HullSurf) HullSurf.hide(); return; }
-  // 실사 작업면(hullsurf.js): 준비되면 강판·녹·슬래그·스패터·비드를 PBR 로 그리고, 캔버스 오버레이는 상태 테두리·라벨만 남김. 준비 전/실패 시 예전 2D 그림
-  let hsOn = false;
-  if (window.HullSurf) { if (!HullSurf.ok) { HullSurf.onReady = () => scnDraw(world, surf); HullSurf.ensure({ ren, scBoard, scx: PAN.x + KV.near + KV.bodyD / 2, ztop: SC.ztop, KV }); }
-    else hsOn = HullSurf.paint(world, surf, { isWeld, weldDots }); }
+  if (!world || !world.length) { if (SCN.ov) SCN.ov.visible = false; return; }
   if (!SCN.ov) { SCN.cv = mkCv(); SCN.tex = new THREE.CanvasTexture(SCN.cv); const scx = PAN.x + KV.near + KV.bodyD / 2;
     SCN.ov = new THREE.Mesh(new THREE.PlaneGeometry(KV.scrW / 1000, KV.scrH / 1000), new THREE.MeshBasicMaterial({ map: SCN.tex, transparent: true, depthWrite: false }));
     SCN.ov.rotation.z = PI / 2; SCN.ov.position.set(scx, 0, SC.ztop + 0.0005); scBoard.add(SCN.ov); }
@@ -3321,13 +3273,12 @@ function scnDraw(world, surf) {
     const [X0, Y0] = P(b[0], b[1]), [X1, Y1] = P(b[2], b[3]);
     if (!isWeld(st)) {         // 예전 녹·도장 버전
       const rust = +st.rust || 0, coat = +st.coat || 0;
-      x.fillStyle = rust > 0.1 ? `rgba(150,62,22,${(0.3 + 0.6 * Math.min(1, rust)).toFixed(2)})` : coat > 0 ? 'rgba(25,113,194,0.6)' : 'rgba(173,181,189,0.45)'; if (!hsOn) x.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+      x.fillStyle = rust > 0.1 ? `rgba(150,62,22,${(0.3 + 0.6 * Math.min(1, rust)).toFixed(2)})` : coat > 0 ? 'rgba(25,113,194,0.6)' : 'rgba(173,181,189,0.45)'; x.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
       x.lineWidth = 3; x.strokeStyle = rust > 0.1 ? '#ff6a13' : coat > 0 ? '#74c0fc' : '#f1f3f5'; x.strokeRect(X0, Y0, X1 - X0, Y1 - Y0);
       scnLabel(x, `${w.id} · 녹 ${Math.round(rust * 100)}%${coat ? ' · 도장' + coat : ''}`, X0, Y0); return; }
     const kind = st.kind || w.kind, [fill, line] = weldLook(st); let sd = 131 * (+w.id || 1); const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     x.save(); x.beginPath(); x.rect(X0, Y0, X1 - X0, Y1 - Y0); x.clip();
-    if (hsOn && kind !== 'marking') {            // 실사 표면이 그리므로 여기서는 그리지 않음
-    } else if (kind === 'slag') {            // 슬래그: 검은 회색 딱지 조각 (덮인 비율만큼), 가장자리 갈라짐
+    if (kind === 'slag') {            // 슬래그: 검은 회색 딱지 조각 (덮인 비율만큼), 가장자리 갈라짐
       const cov = Math.min(1, +st.cover || 0), area = (X1 - X0) * (Y1 - Y0), n = Math.round(10 + 50 * cov);
       for (let i = 0; i < n; i++) { const cx = X0 + rnd() * (X1 - X0), cy = Y0 + rnd() * (Y1 - Y0), r = Math.sqrt(area * cov / n / PI) * (0.7 + 0.6 * rnd());
         x.fillStyle = `rgba(${40 + rnd() * 25 | 0},${36 + rnd() * 20 | 0},${32 + rnd() * 15 | 0},0.92)`; x.beginPath();
@@ -3349,7 +3300,7 @@ function scnDraw(world, surf) {
       x.beginPath(); x.moveTo(X0 + 6, my); x.lineTo(X1 - 6, my); x.moveTo(mx, Y0 + 6); x.lineTo(mx, Y1 - 6); x.stroke(); x.setLineDash([]);
     }
     x.restore();
-    x.globalAlpha = hsOn ? 0.18 : 1; x.fillStyle = fill; x.fillRect(X0, Y0, X1 - X0, Y1 - Y0); x.globalAlpha = 1;   // 실사 표면 위에서는 합격·보류 색을 옅게만
+    x.fillStyle = fill; x.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
     x.lineWidth = 3; x.strokeStyle = line; x.setLineDash(kind === 'marking' || st.held || (st.shown && st.shown !== kind && st.conf < 0.9) ? [10, 6] : []); x.strokeRect(X0, Y0, X1 - X0, Y1 - Y0); x.setLineDash([]);
     scnLabel(x, `${w.id} · ${weldTxt(st)}`, X0, Y0); });
   SCN.tex.needsUpdate = true; SCN.ov.visible = true;
@@ -3403,7 +3354,7 @@ function frameBody(now) {
   if (!rbLive) colGuard(dt);
   forceStep(dt, moveContact);
   const f = fk(q);
-  scFrame(f, dt); rackFrame(f); fxFrame(f, dt); trailFrame(f); dynFrame(f, dt); if (typeof singFrame === 'function') singFrame(dt); evoFrame(f, dt); if (typeof hwFrame === 'function') hwFrame(dt);
+  scFrame(f, dt); rackFrame(f); trailFrame(f); dynFrame(f, dt); if (typeof singFrame === 'function') singFrame(dt); evoFrame(f, dt); if (typeof hwFrame === 'function') hwFrame(dt);
   for (let i = 0; i < 6; i++) {
     const shown = i === 5 ? Math.atan2(Math.sin(q[5]), Math.cos(q[5])) : q[i];
     if (document.activeElement !== sIn[i]) sIn[i].value = shown;
@@ -3997,111 +3948,16 @@ function tbLinked() {
   $('tbNote').textContent = `연결됨 · ${TB.mode === 'fixed' ? '고정 배치' : '랜덤 배치 #' + T.S.Seed} · 판 ${T.PANEL.x1 - T.PANEL.x0}×${T.PANEL.y1 - T.PANEL.y0}mm, ${variant === 'D' ? '툴 v4: 펜촉 = 가상 공구(Ø50) 중심' : '지우개 Ø50, 펜은 H5(중심에서 37mm 옆)'}`;
 }
 $('tbOpen').onclick = () => {
-  TB.on = !TB.on; $('tbWrap').hidden = !TB.on; $('aiDash').hidden = !TB.on; $('aiBtns').hidden = !TB.on; $('g1Btns').hidden = !TB.on; document.body.classList.toggle('tbon', TB.on); if (!TB.on) aiSetMax(false); $('tbOpen').classList.toggle('on', TB.on); $('tbOpen').textContent = TB.on ? '연동 끊기' : '태블릿 연동';
+  TB.on = !TB.on; $('tbWrap').hidden = !TB.on; $('aiDash').hidden = !TB.on; $('aiBtns').hidden = !TB.on; document.body.classList.toggle('tbon', TB.on); if (!TB.on) aiSetMax(false); $('tbOpen').classList.toggle('on', TB.on); $('tbOpen').textContent = TB.on ? '연동 끊기' : '태블릿 연동';
   if (TB.on) { SC.blank = false; scOn(); if (variant !== 'C' && variant !== 'D') setVariant('D'); const fr = $('tbFrame'); if (!fr.src) { fr.onload = () => tbLinked(); fr.src = 'tablet.html?embed=1&v=' + Date.now(); } else tbLinked(); requestAnimationFrame(tbFit); }
-  else { g1Work(false); tbAbort(); $('tbRun').disabled = true; $('tbNote').textContent = '연결 끊김 · 태블릿 화면은 흰 화면으로 돌아갔어요.'; SC.blank = true; scBuildBoard(); scDrawBoard(); }
+  else { tbAbort(); $('tbRun').disabled = true; $('tbNote').textContent = '연결 끊김 · 태블릿 화면은 흰 화면으로 돌아갔어요.'; SC.blank = true; scBuildBoard(); scDrawBoard(); }
 };
 $('tbFixed').onclick = () => { TB.mode = 'fixed'; $('tbFixed').classList.add('on'); $('tbRand').classList.remove('on'); if (TB.on && !TB.running) tbLinked(); };
 $('tbRand').onclick = () => { TB.mode = 'random'; $('tbRand').classList.add('on'); $('tbFixed').classList.remove('on'); if (TB.on && !TB.running) tbLinked(); };
 $('tbStop').onclick = () => tbAbort();
-// ---- G1 유분·그리스 탈지: 연동된 태블릿(tablet.html)의 단계 8. 도구는 태블릿 툴 칸과 같은 이름·색, 3D 화면의 펜으로 작업 ----
-function g1Work(on) { TB.direct = !!on; g1View(on || TB.g1auto); tbFit(); setTimeout(tbFit, 60); if (on) { SC.tip = null; const T = tabApi(); if (T && T.penOut) T.penOut(); } }
-function g1View(on) {    // AI 관제의 카메라 영상 자리에 같은 태블릿(tablet.html)을 겹쳐 띄움 (iframe 을 옮기면 새로고침되므로 DOM 은 그대로, 위치만 맞춤). 수동일 때만 마우스 입력
-  document.body.classList.toggle('g1work', !!on); document.body.classList.toggle('g1ro', !!on && !TB.direct); const host = document.querySelector('.aiview'), w = $('tbWrap');
-  if (!on) { host.style.minHeight = ''; w.style.clipPath = ''; ['left', 'top', 'width'].forEach(k => w.style[k] = ''); tbFit(); return; }
-  g1Place(); $('aiDash').scrollIntoView({ block: 'nearest' }); setTimeout(g1Place, 60); }
-function g1Place() {
-  if (!document.body.classList.contains('g1work')) return; const host = document.querySelector('.aiview'), w = $('tbWrap'); if (!host || host.offsetParent === null) return;
-  host.style.minHeight = (host.getBoundingClientRect().width * 268.11 / 476.64) + 'px'; const r = host.getBoundingClientRect(), h = r.width * 268.11 / 476.64;
-  w.style.left = r.left + 'px'; w.style.top = r.top + 'px'; w.style.width = r.width + 'px';
-  let sc = host.parentElement; while (sc && sc !== document.body) { const o = getComputedStyle(sc).overflowY; if (o === 'auto' || o === 'scroll') break; sc = sc.parentElement; }
-  const c = sc && sc !== document.body ? sc.getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };      // 스크롤 영역 밖으로 나간 부분은 잘라냄
-  w.style.clipPath = `inset(${Math.max(0, c.top - r.top)}px ${Math.max(0, r.right - c.right)}px ${Math.max(0, r.top + h - c.bottom)}px ${Math.max(0, c.left - r.left)}px)`; tbFit(); }
-addEventListener('scroll', g1Place, true); addEventListener('resize', g1Place); setInterval(g1Place, 250);
-// ---- G1 AI 자동 실행: 검사 → 판단 → 스크레이퍼 → 용제 닦기 → 건조 닦기 → 검증·제출 (로봇 팔이 태블릿 위에서 실제로 움직임) ----
-async function g1Run() {
-  const T = tabApi(); if (!T || TB.running || SC.running) return;
-  scOn(); if (variant !== 'C' && variant !== 'D') setVariant('D'); setMode('joint'); stopAll();
-  if (T.ST.step !== 8) T.setGrease('dirty');
-  TB.direct = false; TB.g1auto = true; g1View(true); TB.running = SC.running = true; SC.abort = false; $('tbRun').disabled = true; $('tbStop').disabled = false; aiButtons(); scUI(); g1Render();
-  const S = () => SC.S, prog = t => { SC.prog = t; scUI(); }, P = T.PANEL, sleep = scSleep;
-  const clampB = (b, m = 15) => { m = Math.max(m, 15); return [Math.max(P.x0 + m, b[0]), Math.min(P.x1 - m, b[2]), Math.max(P.y0 + m, b[1]), Math.min(P.y1 - m, b[3])]; };      // 판 가장자리 15mm 안쪽만 (팔이 어깨와 부딪히지 않는 범위)
-  const stroke = async (sg, sp, name) => {      // 접촉점 폴리라인을 로봇 팔로 따라감 (누른 채)
-    const pts = sg.map(([x, y]) => scRoot(x, y, 0)), sol = await scSolveAll(pts, null, name); if (!sol) throw 0;
-    const above = j => scSolve(pts[j].clone().addScaledVector(TB_N, 0.03), sol[j].q).q; let spin = q[5];
-    CONTACT = false; LIN = false; go(above(0), 0.9 / S()); CONTACT = true; go(sol[0].q.slice(0, 5).concat([spin]), 0.4 / S()); LIN = true;
-    for (let j = 1; j < sg.length; j++) { const dt = Math.hypot(sg[j][0] - sg[j - 1][0], sg[j][1] - sg[j - 1][1]) / sp; go(sol[j].q.slice(0, 5).concat([spin]), Math.max(0.002, dt / S())); }
-    LIN = false; CONTACT = false; go(above(sg.length - 1), 0.4 / S()); if (!await waitQ()) throw 0; };
-  const chunk = (segs, L) => { const out = []; for (const sg of segs) { let c = [sg[0]], d = 0; for (let i = 1; i < sg.length; i++) { d += Math.hypot(sg[i][0] - sg[i - 1][0], sg[i][1] - sg[i - 1][1]); c.push(sg[i]); if (d >= L && i < sg.length - 1) { out.push(c); c = [sg[i]]; d = 0; } } if (c.length > 2) out.push(c); else if (c.length === 2 && out.length) out[out.length - 1].push(c[1]); } return out; };
-  const LOADKEY = { wet_rag: r => r.wet.load, dry_rag: r => r.dry.load, scraper: r => r.scr.load };
-  const pass = async (tool, box, step, sp, label, m) => {   // 도구를 고르고 영역 래스터 (구간마다 헝겊·날 오염도 확인, 용제는 마르기 전에 다시 적심)
-    const pick = () => { T.setTool(tool); }; pick(); aiLog(`도구 선택 — ${T.GKO[tool]}`, 'AI'); await sleep(450); if (SC.abort) throw 0;
-    const b = clampB(box, m), segs = tool === 'scraper' ? chunk(T.raster(b[0], b[1], b[2], b[3], step), 22) : T.raster(b[0], b[1], b[2], b[3], step); let k = 0;
-    for (const sg of segs) { k++;
-      const r = T.gStats().rag, ld = LOADKEY[tool] ? LOADKEY[tool](r) : 0; if (ld > (tool === 'scraper' ? 0.3 : 0.5)) { T.setTool('new_rag'); aiLog(`${T.GKO[tool]} 교체 (오염 ${(ld * 100).toFixed(0)}%)`, 'AI'); pick(); await sleep(250); }
-      else if (tool === 'wet_rag' && r.wet.wet < 0.35) { pick(); }
-      prog(`${label} — ${T.GKO[tool]} ${k}/${segs.length}`); await stroke(sg, sp, label); } };
-  const pairWipe = async (box, label) => {   // 용제 한 줄 닦고 마르기 전에 곧바로 건조 와이핑 (구간 단위로 짝지음)
-    T.setTool('wet_rag'); aiLog(`도구 선택 — ${T.GKO.wet_rag}`, 'AI'); await sleep(350); const b = clampB([box[0] - 6, box[1] - 6, box[2] + 6, box[3] + 6]), segs = chunk(T.raster(b[0], b[1], b[2], b[3], 30), 30);   // 30mm 마다 끊어 → 용제 직후 건조 (마르기 전에)
-    for (let i = 0; i < segs.length; i++) { const r = T.gStats().rag; if (r.wet.load > 0.45 || r.dry.load > 0.45) { T.setTool('new_rag'); aiLog('헝겊 교체 (오염 포화)', 'AI'); }
-      T.setTool('wet_rag'); prog(`${label} — 용제 와이핑 ${i + 1}/${segs.length}`); await stroke(segs[i], 95, label);
-      T.setTool('dry_rag'); prog(`${label} — 건조 와이핑 ${i + 1}/${segs.length}`); await stroke(segs[i], 110, label); } };
-  const whole = [P.x0, P.y0, P.x1, P.y1];
-  try {
-    go(HOME.slice(), 1.0 / S()); if (!await waitQ()) throw 0;
-    aiLog('G1 시작 — 유분·그리스 탈지: 육안 확인 → 사선 조명 → UV 로 결함을 찾습니다', 'AI'); AI.phase = 'run';
-    // 1) 결함 찾기 (아직 충분히 안 봤으면)
-    if (T.gStats().insp < 55) { await pass('rake', whole, 40, 90, '1) 사선 조명 검사', 4); await pass('uv', whole, 40, 90, '1) UV 검사', 4); }
-    const objs = T.objects().filter(o => o.step === 8), thick = objs.filter(o => o.kind === 'grease'), films = objs.filter(o => o.kind === 'oil');
-    const found = objs.length > 0;
-    aiLog(`검출: 두꺼운 그리스 ${thick.length}곳 · 얇은 유막 ${films.length}곳 → ${found ? '유분 있음, 탈지 필요' : '유분 없음'}`, 'AI'); T.g1Decide(found ? 'yes' : 'no'); await sleep(600);
-    if (found) for (let round = 1; round <= 3; round++) {
-      const cur = T.objects().filter(o => o.step === 8 && o.pct < 99.5); if (!cur.length) break; if (round > 1) aiLog(`잔류 확인 → ${round}차 처리 (${cur.length}곳)`, 'AI');
-      // 2) 두꺼운 그리스는 먼저 스크레이퍼로 걷어냄
-      for (const o of cur.filter(o => o.kind === 'grease')) for (let k = 1; k <= 3; k++) await pass('scraper', o.box, 12, 22, `2) 스크레이퍼 ${k}/3 (${o.cls})`, 2);
-      // 3) 각 영역: 용제 헝겊으로 한 방향 겹쳐 닦고 → 마르기 전에 바로 마른 헝겊으로 닦아냄
-      for (const o of cur) await pairWipe(o.box, `3) 용제→건조 (${o.cls})`);
-      // 4) 검증: UV 로 다시 훑어 잔류 확인
-      await pass('uv', whole, 40, 90, '5) UV 검증', 4);
-    }
-    else await pass('white', [P.x0 + 60, P.y0 + 30, P.x1 - 60, P.y0 + 90], 50, 40, '5) 흰천 시험', 8);
-    go(HOME.slice(), 1.0 / S()); await waitQ();
-    const r = T.g1Submit(); aiLog(`G1 ${r.ok ? '합격' : '불합격'} ${r.score}점 — 잔류 ${r.pRes.toFixed(1)}% · 검증 ${r.ver.toFixed(0)}% · 위반 ${r.viol.length ? r.viol.map(v => T.GVT[v].split(' — ')[0]).join(' / ') : '없음'}`, 'G1'); prog(`G1 끝 — ${r.ok ? '합격' : '불합격'} ${r.score}점`); AI.phase = 'end';
-  } catch (e) { if (e) { prog('오류: ' + e.message); aiLog('G1 오류로 멈춤: ' + e.message, '시스템'); console.error(e); } else aiLog('일시정지 — 수동으로 이어서 작업할 수 있어요', 'AI'); }
-  TB.running = SC.running = false; CONTACT = false; LIN = false; TB.g1auto = false; $('tbRun').disabled = !TB.on; $('tbStop').disabled = true; aiButtons(); scUI();
-  if (T.ST.step === 8 && TB.on && AI.phase !== 'end') g1Work(true); else if (AI.phase === 'end') g1View(true);     // 일시정지 → 수동 조작
-  g1Render();
-}
-function g1Render() {
-  const T = tabApi(), box = $('g1Btns'); if (!box) return; if (!T || !T.GTOOLBTN) { box.innerHTML = ''; return; }
-  const on = T.ST.step === 8, g = T.gStats(), run = TB.g1auto;
-  if (!on) { box.innerHTML = `<button data-a="auto" title="Mermaid ① 표면처리 첫 노드: 유분·그리스 → 용제 탈지를 AI 가 자동으로 실행">G1 유분 탈지 시작 (AI 자동)</button>`; return; }
-  box.innerHTML = (run ? `<button data-a="pause" class="on">⏸ 일시정지 (수동 전환)</button>` : `<button data-a="auto" class="on">▶ AI 자동 ${g.res ? '다시' : '이어서'} 실행</button>`) + `<button data-a="toggle">G1 끄기</button>`
-    + `<span class="g1h">${run ? 'AI 작업 중' : '수동'} · 도구 <b>${g.tool ? T.GKO[g.tool] : '맨눈'}</b> · 검사 ${g.insp.toFixed(0)}% · 위반 ${g.viol.length}${g.res ? ` · ${g.res.ok ? '합격' : '불합격'} ${g.res.score}점` : ''}</span>`
-    + (run ? '' : Object.entries(T.GTOOLBTN).map(([k, b]) => `<button data-t="${k}" class="${g.tool === k ? 'on' : ''}" style="border-bottom:3px solid ${b[5]}">${b[4]}</button>`).join('')
-    + `<button data-a="yes" class="${g.g1 === 'yes' ? 'on' : ''}">유분 있음</button><button data-a="no" class="${g.g1 === 'no' ? 'on' : ''}">유분 없음</button><button data-a="done">검증·제출</button><button data-a="mode" title="유분 있음 → 얇은 유막만 → 유분 없음">시나리오: ${({ dirty: '유분 있음', hidden: '유막만', clean: '유분 없음' })[g.mode] || ''}</button>`);
-}
-$('g1Btns').onclick = e => {
-  const b = e.target.closest('button'), T = tabApi(); if (!b || !T || !T.GTOOLBTN) return;
-  if (b.dataset.a === 'auto') { if (!TB.running) { if (T.ST.step !== 8) T.setGrease('dirty'); g1Run(); } }
-  else if (b.dataset.a === 'pause') tbAbort();
-  else if (TB.running) return;
-  else if (b.dataset.t) T.setTool(b.dataset.t);
-  else if (b.dataset.a === 'toggle') { T.setGrease('off'); TB.direct = false; g1View(false); }
-  else if (b.dataset.a === 'yes' || b.dataset.a === 'no') T.g1Decide(b.dataset.a);
-  else if (b.dataset.a === 'done') { const r = T.g1Submit(); aiLog(`G1 ${r.ok ? '합격' : '불합격'} ${r.score}점 — 잔류 ${r.pRes.toFixed(1)}% · 검증 ${r.ver.toFixed(0)}% · 위반 ${r.viol.length ? r.viol.map(v => T.GVT[v].split(' — ')[0]).join(' / ') : '없음'}`, 'G1'); }
-  else if (b.dataset.a === 'mode') T.setGrease({ dirty: 'hidden', hidden: 'clean', clean: 'dirty' }[T.greaseMode] || 'dirty');
-  g1Render();
-};
-$('tbClose').onclick = () => { if (TB.running) tbAbort(); else { TB.direct = false; g1View(false); } g1Render(); };
-setInterval(() => { if (TB.on && !$('g1Btns').hidden) { g1Render(); const T = tabApi(); if (T && T.ST && T.ST.step === 8) aiPanel(); } }, 600);
 function tbAbort() { if (!TB.running) return; scAbort(); }
-function tbSync(T) {
-  const v = T.version, ov = T.overlayFrame ? T.overlayFrame() : null;      // UV·분무·물방울 같은 움직이는 효과는 화면 버전과 무관하게 매 프레임 덧그림
-  if (v !== TB.ver || ov || TB.hadOv) { TB.ver = v; TB.hadOv = !!ov; const fx = SC.fcv.getContext('2d'); fx.drawImage(T.screen, 0, 0, SC.GW, SC.GH); if (ov) fx.drawImage(ov, 0, 0, SC.GW, SC.GH); SC.cv.getContext('2d').drawImage(SC.fcv, 0, 0); SC.texScreen.needsUpdate = true; } }
 function tbFrame(f, dt) {          // robot pen → tablet, tablet screen → 3D texture
   const T = tabApi(); if (!T) return;
-  if (TB.direct) { tbSync(T); return; }      // G1 작업창: 사람이 태블릿 화면을 직접 조작 (로봇 펜은 끔) · 같은 인스턴스의 화면이 3D 태블릿에 그대로 보임
   const nib = root.worldToLocal(variant === 'D' ? effOf()[0].getWorldPosition(new V3()) : new V3(PEN.x, PEN.y, PEN.nib).applyMatrix4(gC.matrixWorld));
   nib.applyMatrix4(TB_Mi); const fp = scLocal(f.p);
   const bx = (nib.y + 0.15) * 1000, by = (nib.x - (SC.cx - 0.1)) * 1000, h = nib.z - SC.ztop, [sx, sy] = T.W2S(bx, by);
@@ -4120,12 +3976,13 @@ function tbFrame(f, dt) {          // robot pen → tablet, tablet screen → 3D
   if (T.ST.pen !== 'out') T.ST.nib = onScreen ? [sx, sy] : null;
   let est = null; if (onScreen) { T.S.Auto = true; const [px, py] = T.S2W(...T.penToCentre(sx, sy)); T.S.Auto = false; est = Math.hypot(px - ex, py - ey); }
   TB.diag = { h: h * 1000, gap: gap * 1000, face, est, pen: T.ST.pen, stamps: (TB.diag && TB.diag.stamps || 0) + (T.ST.pen === 'down' ? 1 : 0) };
-  tbSync(T);
+  const v = T.version;
+  if (v !== TB.ver) { TB.ver = v; SC.fcv.getContext('2d').drawImage(T.screen, 0, 0, SC.GW, SC.GH); SC.cv.getContext('2d').drawImage(SC.fcv, 0, 0); SC.texScreen.needsUpdate = true; }
 }
 async function tbRun() {
   const T = tabApi(); if (!T || TB.running || SC.running) return;
   scOn(); if (variant !== 'C' && variant !== 'D') setVariant('D'); setMode('joint'); stopAll();
-  g1Work(false); tbLinked(); if (T.setGrease && T.greaseMode !== 'off') T.setGrease('off');      // 8단계 자동 실행은 G1 없이 (G1 은 아래 'G1 유분 탈지' 버튼으로 사람이 시험)
+  tbLinked();
   TB.running = SC.running = true; SC.abort = false; $('tbRun').disabled = true; $('tbStop').disabled = false; aiButtons(); scUI();
   const S = () => SC.S, prog = t => { SC.prog = t; scUI(); };
   try {
@@ -4166,8 +4023,8 @@ async function tbRun() {
 // ================= AI control view =================
 // The detections come from the tablet's own layout (ground truth of this simulated plate), shown the way the vision step would report them.
 const AI = { phase: 'idle', step: -1, anim: false, nDet: 0, nPlan: 0, scan: 0, log: [], max: false };
-const AI_KIND = { part: { col: '#1c7ed6', tag: '보호' }, bead: { col: '#f76707', tag: '1' }, spatter: { col: '#f59f00', tag: '1' }, rust: { col: '#e03131', tag: '2' }, grease: { col: '#a16207', tag: 'G1' }, oil: { col: '#7c3aed', tag: 'G1' } };
-const AI_ORDER = { part: 0, bead: 1, spatter: 2, rust: 3, grease: 4, oil: 5 };
+const AI_KIND = { part: { col: '#1c7ed6', tag: '보호' }, bead: { col: '#f76707', tag: '1' }, spatter: { col: '#f59f00', tag: '1' }, rust: { col: '#e03131', tag: '2' } };
+const AI_ORDER = { part: 0, bead: 1, spatter: 2, rust: 3 };
 function aiReset() { AI.phase = 'idle'; AI.step = -1; AI.anim = false; AI.nDet = 0; AI.nPlan = 0; AI.log = []; TB.seg = null; aiButtons(); aiDraw(); aiPanel(); }
 function aiLog(t, who) { const d = new Date(), ts = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`; AI.log.unshift([ts, who, t]); if (AI.log.length > 60) AI.log.pop(); aiPanel(); }
 function aiButtons() { $('aiRun').disabled = !TB.on || TB.running; $('aiStop').disabled = !TB.running; }
@@ -4215,11 +4072,7 @@ function aiPanel() {
   [...$('aiPipe').children].forEach((li, i) => { li.className = i === pi ? 'on' : (pi > i || AI.phase === 'end' || (run && i < 5)) ? 'done' : ''; });
   // headline
   const N = T.STEPS;
-  const g1 = T.ST.step === 8 ? T.gStats() : null;
-  if (g1 && TB.g1auto) { $('aiNow').innerHTML = `G1 유분 탈지<small>${SC.prog || 'AI 작업 중'} · 검사 ${g1.insp.toFixed(0)}% · 잔류 ${g1.residual.toFixed(1)}%</small>`; $('aiWhy').textContent = '왜 지금: 결함을 사선 조명·UV 로 찾고 → 두꺼운 그리스는 스크레이퍼 → 용제 와이핑 직후 건조 와이핑 → UV 로 검증합니다.'; }
-  else if (g1 && g1.res) { $('aiNow').innerHTML = `G1 ${g1.res.ok ? '합격' : '불합격'} ${g1.res.score}점<small>잔류 ${g1.res.pRes.toFixed(1)}% · 위반 ${g1.res.viol.length}건</small>`; $('aiWhy').textContent = '일시정지하면 수동 도구로 이어서 작업할 수 있어요.'; }
-  else if (g1) { $('aiNow').innerHTML = `G1 일시정지 · 수동<small>도구 ${g1.tool ? T.GKO[g1.tool] : '맨눈'} · 검사 ${g1.insp.toFixed(0)}% · 잔류 ${g1.residual.toFixed(1)}%</small>`; $('aiWhy').textContent = '태블릿 화면에서 직접 도구를 골라 작업하세요. "AI 자동 이어서 실행"을 누르면 AI가 남은 작업을 이어갑니다.'; }
-  else if (AI.phase === 'idle') { $('aiNow').innerHTML = '대기 중'; $('aiWhy').textContent = '8단계 자동 실행을 누르면 AI가 판을 촬영·분석하고 작업 순서를 정합니다.'; }
+  if (AI.phase === 'idle') { $('aiNow').innerHTML = '대기 중'; $('aiWhy').textContent = '8단계 자동 실행을 누르면 AI가 판을 촬영·분석하고 작업 순서를 정합니다.'; }
   else if (['capture', 'aruco', 'detect', 'plan', 'path'].includes(AI.phase)) {
     const t = { capture: ['카메라 촬영', '작업판 전체를 위에서 찍습니다.'], aruco: ['ArUco 보정', '네 모서리 마커로 원근을 펴서 화면을 mm 좌표로 맞춥니다.'], detect: ['객체 검출', `보호 부품 · 용접 비드 · 스패터 · 녹을 찾는 중 (${AI.nDet}개)`],
       plan: ['작업 순서 판단', '검출 결과와 공정 선후 관계로 8단계 순서를 정합니다.'], path: ['경로 생성', '단계마다 지우개 중심 경로를 만듭니다.'] }[AI.phase];
@@ -4299,8 +4152,7 @@ function aiDraw() {
 $('tbRun').onclick = () => tbRun();
 function scFrame(f, dt) {
   if (!SC.on) return;
-  if (!TB.on && G13D.key) g1ToolFrame(f);
-  if (TB.on) { g1ToolFrame(f); tbFrame(f, dt); SC.tip = null; SC.acc += dt; if (AI.anim) aiDraw(); if (SC.acc > 0.1) { SC.acc = 0; scDrawCam(); if (!AI.anim) aiDraw(); } return; }
+  if (TB.on) { tbFrame(f, dt); SC.tip = null; SC.acc += dt; if (AI.anim) aiDraw(); if (SC.acc > 0.1) { SC.acc = 0; scDrawCam(); if (!AI.anim) aiDraw(); } return; }
   const fp = scLocal(f.p), touching = moveContact && Math.abs(fp.z - SC.ztop) < 0.003 && f.d.dot(TB_N) < -0.95;
   const bx = (fp.y + 0.15) * 1000, by = (fp.x - (SC.cx - 0.1)) * 1000, r = SC.d / 2;
   if (touching) {
