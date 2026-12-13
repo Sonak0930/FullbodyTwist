@@ -1,11 +1,11 @@
 // 외판 작업 로봇 (레일 대차 + 격자 마스트 + 5단 망원 붐 + 2축 헤드 + SO-101×10 팔). KCS 뷰어(index.html)의 window.KCS 위에서 돈다.
-// 치수 근거: DIN 536 A120 레일, 타워크레인 하부(6×6 m)·마스트(1.6×1.6×3 m, L160×16), 웜 선회 구동, SO-101 URDF·STL. 붐·승강 대차·브래킷은 추정.
+// 치수 근거: DIN 536 A120 레일, 타워크레인 하부(6×6 m)·마스트(2.4×2.4×3 m 보강, 설계 근거 7절 해석), 웜 선회 구동, SO-101 URDF·STL. 붐·승강 대차·브래킷은 추정.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const K = window.KCS; if (!K) throw new Error('KCS viewer not found');
 const $ = id => document.getElementById(id), PI = Math.PI, V3 = THREE.Vector3, D = 180 / PI;
-const LIFT = K.LIFT, RAIL = 24, GAUGE = 6, RAILTOP = 0.25 + 0.105, MAST0 = 1.75, SECT = 3.0, NSEC = 10, MASTW = 1.6;
+const LIFT = K.LIFT, RAIL = 24, GAUGE = 6, RAILTOP = 0.25 + 0.105, MAST0 = 1.75, SECT = 3.0, NSEC = 10, MASTW = 2.4, MASTOFF = -(MASTW - 1.6) / 2;   // 2.4 m 보강 마스트: 선체 쪽 면(z 0.7)은 그대로 두고 뒤·옆으로만 키움 → 붐·헤드 기구학 불변
 const BOOM = { root: 0.9, len: 4.4, min: 5.5, max: 20 }, HEAD_DROP = 0.75, YAWLIM = 75, PZ = 1.6, LUFF = 10;   // PZ: luffing pin on the trolley front flange
 const MASTTOP = MAST0 + SECT * NSEC, AXMIN = MAST0 + 2.55, AXMAX = MASTTOP - 1.2;
 /** 팔 배율: 5배면 태블릿 1장 = 칸의 사분면 1개(1.49×1.05 m). 10이면 예전(태블릿 = 칸 전체)으로 롤백 */
@@ -25,7 +25,7 @@ sec.innerHTML = `<h2>작업 로봇 (레일 + 마스트 + 붐 + SO-101 10배 팔)
 <details style="margin-top:8px"><summary>부품과 치수 근거</summary><table class="rbt"><tbody>
 <tr><td>주행 레일</td><td>DIN 536 A120 (높이 105, 발 220, 머리 120 mm), 궤간 6 m, 선체 중심선에서 24 m <span class="tag pub">공개</span> <a href="https://rails.arcelormittal.com/wp-content/uploads/2023/10/ArcelorMittal-CRANE-Rails-EN.pdf">ArcelorMittal</a></td></tr>
 <tr><td>주행 대차</td><td>타워크레인 레일 하부처럼 모서리 6 × 6 m 십자 프레임, 바퀴 블록 4조, 밸러스트, 케이블 릴 <span class="tag pub">공개</span> <a href="https://www.WOLFFKRAN.com/resources/ecics_110.pdf">WOLFFKRAN</a></td></tr>
-<tr><td>마스트</td><td>1.6 × 1.6 m 격자, 3.0 m × 10마디, 주재 L160×16 <span class="tag pub">공개</span> <a href="https://ruikai-machine.en.made-in-china.com/product/mJLrNdIPJDpV/China-L46A1-Tower-Crane-Mast-Section.html">L44A1 마스트</a></td></tr>
+<tr><td>마스트</td><td>2.4 × 2.4 m 보강 격자, 3.0 m × 10마디, 주재 CHS 168.3×12.5 <span class="tag est">해석</span> (1.6 m안은 바람 20 m/s에서 헤드 ±19 mm → 2.4 m ±7.8 mm) · 참고 <span class="tag pub">공개</span> <a href="https://ruikai-machine.en.made-in-china.com/product/mJLrNdIPJDpV/China-L46A1-Tower-Crane-Mast-Section.html">L44A1 마스트</a></td></tr>
 <tr><td>승강 대차</td><td>마스트를 감싸는 프레임, 랙·피니언 구동, 뒤쪽 균형추 <span class="tag est">추정</span></td></tr>
 <tr><td>망원 붐</td><td>5단 상자형, 레일 중심에서 5.5~20 m <span class="tag est">추정</span> (참고: <a href="https://www.aerialtitans.com/cdn/shop/files/2025_JLG_660SJ.pdf">JLG 660SJ</a> 수평 17.4 m)</td></tr>
 <tr><td>헤드</td><td>웜 선회 구동 2개(좌우·위아래) <span class="tag pub">공개</span> <a href="https://www.Liebherr.com/shared/media/components/documents/grosswaelzlager/worm-slewing-drive-units/short-description-worm-slewing-drive-units.pdf">Liebherr 레이스웨이 223~725 mm</a></td></tr>
@@ -76,21 +76,23 @@ function lathe(pts, m, p, seg = 48) { return mesh(new THREE.LatheGeometry(pts.ma
   const drum = new THREE.Group(); drum.position.set(-2.2, yb + 2.35, -2.75); robot.add(drum);
   cyl(0.95, 0.9, mat.dark, drum, 0, 0, 0, 'x', 48); cyl(0.97, 0.06, mat.acc, drum, 0.47, 0, 0, 'x', 48); cyl(0.97, 0.06, mat.white, drum, -0.47, 0, 0, 'x', 48) }
 // mast: closed column built from 3 m modules, linear guides + rack on the ship face, cable duct on the back
-{ const s = new THREE.Shape(), a = 0.7, r = 0.14; s.moveTo(-a + r, -a); s.lineTo(a - r, -a); s.quadraticCurveTo(a, -a, a, -a + r); s.lineTo(a, a - r); s.quadraticCurveTo(a, a, a - r, a); s.lineTo(-a + r, a); s.quadraticCurveTo(-a, a, -a, a - r); s.lineTo(-a, -a + r); s.quadraticCurveTo(-a, -a, -a + r, -a);
+{ const s = new THREE.Shape(), a = MASTW / 2 - 0.1, r = 0.18, mz = MASTOFF; s.moveTo(-a + r, -a); s.lineTo(a - r, -a); s.quadraticCurveTo(a, -a, a, -a + r); s.lineTo(a, a - r); s.quadraticCurveTo(a, a, a - r, a); s.lineTo(-a + r, a); s.quadraticCurveTo(-a, a, -a, a - r); s.lineTo(-a, -a + r); s.quadraticCurveTo(-a, -a, -a + r, -a);
   const H = MASTTOP - MAST0, g = new THREE.ExtrudeGeometry(s, { depth: H, bevelEnabled: false, curveSegments: 6 }); g.rotateX(-PI / 2);
-  const m = mesh(g, mat.white, robot); m.position.y = yb2();
-  const seams = []; for (let i = 1; i < NSEC; i++) seams.push([0, MAST0 + i * SECT, 0]); inst(new THREE.BoxGeometry(1.44, 0.05, 1.44), mat.dark, seams, robot);
-  for (const x of [-0.42, 0.42]) RB(0.09, H, 0.1, 0.02, mat.steel, robot, x, MAST0 + H / 2, a + 0.05);
-  RB(0.12, H, 0.07, 0.01, mat.dark, robot, 0, MAST0 + H / 2, a + 0.035);
-  RB(0.36, H, 0.22, 0.05, mat.dark, robot, 0, MAST0 + H / 2, -a - 0.1);
-  RB(1.6, 0.35, 1.6, 0.12, mat.dark, robot, 0, MASTTOP + 0.15, 0);
-  mesh(new THREE.SphereGeometry(0.09, 16, 12), new THREE.MeshStandardMaterial({ color: 0xff3b2f, emissive: 0xff2010, emissiveIntensity: .8 }), robot).position.set(0, MASTTOP + 0.4, 0) }
+  const m = mesh(g, mat.white, robot); m.position.set(0, yb2(), mz);
+  const seams = []; for (let i = 1; i < NSEC; i++) seams.push([0, MAST0 + i * SECT, mz]); inst(new THREE.BoxGeometry(2 * a + 0.04, 0.05, 2 * a + 0.04), mat.dark, seams, robot);
+  for (const x of [-0.42, 0.42]) RB(0.09, H, 0.1, 0.02, mat.steel, robot, x, MAST0 + H / 2, mz + a + 0.05);
+  RB(0.12, H, 0.07, 0.01, mat.dark, robot, 0, MAST0 + H / 2, mz + a + 0.035);
+  for (const x of [-a + 0.02, a - 0.02]) for (const z of [mz - a + 0.02, mz + a - 0.02]) RB(0.16, H, 0.16, 0.05, mat.white, robot, x, MAST0 + H / 2, z);   // 주재(코너) 덮개 강조
+  RB(0.36, H, 0.22, 0.05, mat.dark, robot, 0, MAST0 + H / 2, mz - a - 0.1);
+  RB(MASTW, 0.35, MASTW, 0.12, mat.dark, robot, 0, MASTTOP + 0.15, mz);
+  mesh(new THREE.SphereGeometry(0.09, 16, 12), new THREE.MeshStandardMaterial({ color: 0xff3b2f, emissive: 0xff2010, emissiveIntensity: .8 }), robot).position.set(0, MASTTOP + 0.4, mz) }
 function yb2() { return MAST0 }
 // lift carriage: one housing around the mast, counterweight in the same shell, boom root flange
 const trolley = new THREE.Group(); robot.add(trolley);
-{ RB(2.2, 2.6, 2.4, 0.22, mat.white, trolley, 0, -0.55, 0.15);
-  RB(2.24, 0.12, 2.44, 0.05, mat.acc, trolley, 0, -1.55, 0.15);
-  RB(1.7, 1.9, 1.3, 0.2, mat.dark, trolley, 0, -0.75, -1.65);
+{ const tw = 2.2 + (MASTW - 1.6), td = 2.4 + (MASTW - 1.6), tz = 1.35 - td / 2;
+  RB(tw, 2.6, td, 0.22, mat.white, trolley, 0, -0.55, tz);
+  RB(tw + 0.04, 0.12, td + 0.04, 0.05, mat.acc, trolley, 0, -1.55, tz);
+  RB(tw - 0.5, 1.9, 1.3, 0.2, mat.dark, trolley, 0, -0.75, tz - td / 2 - 0.6);
   RB(1.25, 1.35, 0.35, 0.1, mat.dark, trolley, 0, 0, 1.38) }
 // telescopic boom: five rounded sections, graphite collars, cable carrier on top of the base section
 const bsec = [], boomPiv = new THREE.Group(); robot.add(boomPiv);   // boom luffing about the trolley pin (local z = PZ)
@@ -152,6 +154,13 @@ const camLocal = new V3(0, -0.9 - TAB_X * ARMK, 0.9 - TAB_Z * ARMK - CAMD);
   sensorSuite.traverse(o => o.layers.set(1));
   K.cam.layers.enable(1);
 }
+// 2.4 m 보강 마스트 (설계 근거 7절): Blender 모델은 1.6 m 마스트라 불러온 뒤 정점을 늘림. 선체 쪽 면(z 0.8)은 고정하고 옆·뒤로만 키워 붐·헤드 기구학은 그대로
+function editVerts(nd, fn) { nd.traverse(o => { if (!o.isMesh) return; const a = o.geometry.attributes.position, v = new V3();
+  for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i); if (fn(v)) a.setXYZ(i, v.x, v.y, v.z) } a.needsUpdate = true; o.geometry.computeVertexNormals(); o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere() }) }
+function widenMast(nd) { const s = MASTW / 1.6, F = 0.8; if (s === 1) return;
+  editVerts(nd, v => { if (v.y < 1.6 || Math.abs(v.x) > 1.0 || v.z < -1.1 || v.z > 1.0) return false; v.x *= s; v.z = (v.z - F) * s + F; return true }) }
+function widenTrolley(nd) { const d = MASTW - 1.6, kx = (2.4 + d) / 2.4; if (!d) return;
+  editVerts(nd, v => { v.x *= kx; if (v.z < -0.6) v.z -= d; return true }) }
 // Blender model (robot/robot.glb, build.py): one node per moving part, each in its own pivot frame. Procedural meshes above stay as fallback.
 const PROC = []; [robot, trolley, ...bsec, headYaw, headPitch].forEach(g => g.children.forEach(o => { if (o.isMesh && o !== cable) PROC.push(o) }));
 (async () => { try {
@@ -159,12 +168,9 @@ const PROC = []; [robot, trolley, ...bsec, headYaw, headPitch].forEach(g => g.ch
   const MM = { graphite: mat.dark, accent_orange: mat.acc, rubber: mat.rub, paint_white: mat.white, steel: mat.steel, glass: mat.glass, led: mat.led };
   const host = { BASE: robot, TROLLEY: trolley, HEAD_YAW: headYaw, HEAD_PITCH: headPitch, HEAD_ROLL: headRoll, HEAD_CAM: headRoll }; bsec.forEach((g, i) => host['BOOM' + i] = g);
   const nodes = gl.scene.children.slice(); let n = 0;
-  for (const nd of nodes) { const h = host[nd.name]; if (!h) continue; nd.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (MM[o.material.name]) o.material = MM[o.material.name] } }); h.add(nd); n++; if (nd.name === 'HEAD_CAM') { nd.position.z -= CAMD - CAMD_GLB; nd.traverse(o => o.layers.set(1)); K.cam.layers.enable(1) }
-    if (nd.name === 'HEAD_ROLL' && CAMD > CAMD_GLB) {   // 거치대 끝에서 옮긴 카메라까지 이어 주는 연장 기둥 (카메라 뒤쪽, 화면에 안 보임)
-      const a = new V3(0, camLocal.y, 0.9 - TAB_Z * ARMK - CAMD_GLB - 0.2), b2 = new V3(0, camLocal.y, camLocal.z - 0.17);
-      const ext = mesh(new THREE.CylinderGeometry(0.075, 0.075, a.distanceTo(b2), 20), mat.white, headRoll);
-      ext.position.copy(a).lerp(b2, 0.5); ext.rotation.x = PI / 2; ext.castShadow = true;
-      const cap = mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 24), mat.dark, headRoll); cap.position.copy(b2); cap.rotation.x = PI / 2 } }   // pod on layer 1: drawn by the main view only, not by the head-camera inset
+  for (const nd of nodes) { const h = host[nd.name]; if (!h) continue; nd.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (MM[o.material.name]) o.material = MM[o.material.name] } }); h.add(nd); n++; if (nd.name === 'BASE') widenMast(nd); if (nd.name === 'TROLLEY') widenTrolley(nd); if (nd.name === 'HEAD_CAM') { nd.position.z -= CAMD - CAMD_GLB; nd.traverse(o => o.layers.set(1)); K.cam.layers.enable(1) }
+    if (nd.name === 'HEAD_ROLL') {   // Blender 모델의 가는 L자 카메라 막대·옛 받침(헤드 하우징 뒤쪽)은 접어서 숨김 → 카메라는 아래 상자형 브래킷이 받침
+      editVerts(nd, v => { if (v.z > -0.42) return false; v.set(0, 0, -0.3); return true }) } }   // pod on layer 1: drawn by the main view only, not by the head-camera inset
   if (n >= 11) PROC.forEach(o => o.visible = false); K.req() } catch (e) { console.warn('robot.glb', e) } })();
 // work arm = SO-101 (so101_new_calib.urdf) × 10
 const J = [[[0.0388353, 0, 0.0624], [PI, 0, -PI], -1.91986, 1.91986], [[-0.0303992, -0.0182778, -0.0542], [-1.5708, -1.5708, 0], -1.74533, 1.74533],
@@ -173,6 +179,16 @@ const JN = ['어깨 회전', '어깨 들기', '팔꿈치', '손목 굽힘', '손
 const armRoot = new THREE.Group(); armRoot.position.set(...ARM_B); armRoot.scale.setScalar(ARMK);
 armRoot.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3(0, -1, 0), new V3(-1, 0, 0), new V3(0, 0, -1))); headRoll.add(armRoot);
 // head camera anchor for the viewer's inset: pod centre (2.2 m off the tile along its normal), looks along local +z (toward the hull), up = local +y; rolls with the head
+// 카메라 브래킷: 헤드 몸체(롤 하우징)에서 내려온 상자형 지지대에 카메라를 단단히 고정 (가는 막대 대신). 카메라 뒤쪽(선체 반대편)이라 팔 작업 공간과 겹치지 않음, 헤드 카메라 화면에는 안 그림(layer 1)
+const camBracket = new THREE.Group(); headRoll.add(camBracket);
+{ const zb = camLocal.z - 0.42, yTop = -0.05, yBot = camLocal.y + 0.05;
+  RB(0.32, 0.32, -zb + 0.1, 0.06, mat.white, camBracket, 0, yTop, zb / 2 - 0.05);                        // 헤드 하우징에서 뒤로 나온 수평 보
+  RB(0.3, yTop - yBot + 0.3, 0.3, 0.06, mat.white, camBracket, 0, (yTop + yBot) / 2, zb);              // 수직 보
+  RB(0.36, 0.06, 0.36, 0.02, mat.acc, camBracket, 0, yTop - 0.19, zb);
+  { const a = new V3(0, yTop - 0.15, zb * 0.45), b = new V3(0, yTop - 1.4, zb + 0.15), d = b.clone().sub(a), L = d.length();
+    const br = RB(0.16, L, 0.16, 0.04, mat.white, camBracket); br.position.copy(a).lerp(b, 0.5); br.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.normalize()) }   // 사선 보강재
+  RB(0.5, 0.42, 0.26, 0.06, mat.dark, camBracket, 0, camLocal.y, zb + 0.13);                           // 카메라 마운트 플레이트
+  camBracket.traverse(o => o.layers.set(1)) }
 const camAnchor = new THREE.Object3D(); camAnchor.position.copy(camLocal); headRoll.add(camAnchor); K.headCam = camAnchor;
 const link = { base: new THREE.Group() }, rot = []; armRoot.add(link.base);
 { let p = link.base; J.forEach(([xyz, rpy]) => { const f = new THREE.Group(); f.position.set(...xyz); f.rotation.set(rpy[0], rpy[1], rpy[2], 'ZYX'); p.add(f); const r = new THREE.Group(); f.add(r); rot.push(r); p = r }) }
@@ -473,7 +489,7 @@ const CARRIAGE_RACK = true;
 const rackGrp = new THREE.Group(); rackGrp.visible = CARRIAGE_RACK; trolley.add(rackGrp);   // 승강 대차에 달려 붐 높이를 따라 오르내림
 const rackCopies = {}, rackEmpty = {};
 const RACK_ORDER = ['01_needle_scaler', '02_disc_grinder', '03_power_wire_brush', '04_blasting_nozzle', '05_vacuum_air_nozzle', '06_pressure_fed_stripe_brush', '07_airless_spray_gun', '08_multi_inspector'];
-const RACK_DECK = -1.45, RACK_SIDE = 1.26, RACK_ZC = 0.1, RACK_GAP = 0.16;   // 선반 윗면(대차 기준), 대차 몸체 옆면 x, 줄 가운데 z
+const RACK_DECK = -1.45, RACK_SIDE = 1.26 + (MASTW - 1.6) / 2, RACK_ZC = 0.1, RACK_GAP = 0.16;   // 선반 윗면(대차 기준), 대차 몸체 옆면 x, 줄 가운데 z
 function buildRackCopies() {
   if (Object.keys(rackCopies).length) return;
   const yel = M(0xf2c318, .38, .25), blk = M(0x141619, .85, 0), r = 0.028, R = 0.09, V = new V3();
