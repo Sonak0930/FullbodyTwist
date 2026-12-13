@@ -36,6 +36,8 @@ export interface ShipMicroSync {
   jointsRad: number[];
   atcState?: string;
   toolYaw?: number;
+  mountedToolId?: string;
+  atcBoom?: "go" | "at" | "back";
 }
 
 interface RenderedTileEntry {
@@ -348,6 +350,8 @@ export function ShipContextPane({
       contact: microSync.contact,
       colorHex: toolAccentHex(activeToolId, microSync.atcState),
       toolYaw: microSync.toolYaw ?? 0,
+      mountedToolId: microSync.mountedToolId,
+      atcBoom: microSync.atcBoom ?? null,
     });
   }, [activeToolId, microSync]);
 
@@ -468,7 +472,7 @@ export function ShipContextPane({
               <ChevronRight size={11} />
             </button>
           </div>
-          <span className="mc-meta-dim">
+          <span className="mc-meta-dim" data-ent-hide="">
             AP {tile.x[0].toFixed(0)}m · Z {tile.z.toFixed(1)}m
           </span>
         </div>
@@ -550,7 +554,7 @@ export function ShipContextPane({
       </div>
 
       <div className="mc-patch-bar">
-        <span className="mc-patch-title">한 화면 4분할 (2× 확대 · 카메라 고정)</span>
+        <span className="mc-patch-title" data-ent-hide="">한 화면 4분할 (2× 확대 · 카메라 고정)</span>
         <div className="mc-patch-faces">
           {QUAD_BTNS.map((qBtn) => {
             const isAct = quadrant === qBtn.id;
@@ -580,7 +584,7 @@ export function ShipContextPane({
       </div>
 
       <div className="mc-pane-foot">
-        <div className="mc-foot-left">
+        <div className="mc-foot-left" data-ent-hide="">
           <span
             className={`status-dot ${
               microSync.atcState ? "dot-warn" : microSync.contact ? "dot-ok" : "dot-muted"

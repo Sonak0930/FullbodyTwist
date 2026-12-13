@@ -91,6 +91,7 @@ export interface PipelineStatus {
     node?: string;
     phase?: string;
     toolId: string;
+    inspector?: string;
     done: boolean;
     active: boolean;
   }>;

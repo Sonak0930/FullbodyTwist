@@ -743,6 +743,7 @@ function initSamsungShipyard() {
   const strapMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.6, metalness: 0.1 });
   const G0 = 10.5; // 야드 바닥 높이
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const addTransporter = (bx, bz, ry, withBlock, blockMatList, bh) => {
     const L = 28, W = 6.8, deckY = G0 + 1.55;
     const rot = (dx, dz) => [bx + dx * Math.cos(ry) + dz * Math.sin(ry), bz - dx * Math.sin(ry) + dz * Math.cos(ry)];
@@ -831,8 +832,9 @@ function initSamsungShipyard() {
     const bz = side * (78 + (i % 3) * 6);
     const ry = (i % 2) * 0.08 - 0.04;
     const kind = i % 7;
-    if (kind === 0) addTransporter(bx, bz, ry, true, rustBlocks, 6.0);
-    else if (kind === 3) addTransporter(bx, bz, ry + 0.02, true, steelBlocks, 5.0);
+    // 블록 트랜스포터는 실제 도면이 없어 빼고, 그 자리에는 강판 더미를 둔다 (사용자 결정 2026-12-11)
+    if (kind === 0) addPlateStack(bx, bz, ry, 11);
+    else if (kind === 3) addPlateStack(bx, bz, ry + 0.02, 7);
     else if (kind === 1) addPlateStack(bx, bz, ry, 14);
     else if (kind === 4) addPlateStack(bx, bz, ry, 9);
     else if (kind === 2) addBeamRack(bx, bz, ry, 'H');
@@ -907,15 +909,24 @@ function initSamsungShipyard() {
   const mtnDusk = new THREE.Color(0xc8a391);
   const mtnNight = new THREE.Color(0x2a394d);
 
+  const nightSky = new THREE.Color(0x7d93c4);
+  const nightGnd = new THREE.Color(0x1a2333);
+  const nightRig = { hemi: null, base: null,
+    flood: new THREE.DirectionalLight(0xe8f0ff, 0), flood2: new THREE.DirectionalLight(0xdbe6ff, 0) };
+  // 투광등: 골리앗 크레인 위 높은 곳에서 도크 바닥·양 현측을 비추는 백색광 (그림자 없음)
+  nightRig.flood.position.set(-30, 160, 90); nightRig.flood.target.position.set(0, 0, 0);
+  nightRig.flood2.position.set(40, 140, -90); nightRig.flood2.target.position.set(0, 0, 0);
+  K.scene.add(nightRig.flood, nightRig.flood.target, nightRig.flood2, nightRig.flood2.target);
+
   function updateAtmosphere(day, low, el, az) {
     skyUniforms.uSunDir.value
       .set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el))
       .normalize();
-    skyUniforms.uSunGlow.value = 0.25 + 0.75 * day;
-    skyUniforms.uSunColor.value.setRGB(1.0, 0.95 - 0.35 * low, 0.85 - 0.55 * low);
-
     const nightFrac = Math.max(0, Math.min(1, 1 - day * 1.4));
-    const duskFrac = Math.max(0, Math.min(1, low * (1 - nightFrac * 0.7)));
+    // 밤: 노을(갈색) 기운을 완전히 빼고 차가운 남색 하늘 + 도크 투광등으로 (사용자: "밤일때 갈색이 너무 별로야")
+    const duskFrac = Math.max(0, Math.min(1, low * (1 - nightFrac)));
+    skyUniforms.uSunGlow.value = (0.25 + 0.75 * day) * (1 - nightFrac);
+    skyUniforms.uSunColor.value.setRGB(1.0, 0.95 - 0.35 * low, 0.85 - 0.55 * low);
 
     skyUniforms.uTopColor.value.copy(nightTop).lerp(dayTop, day).lerp(duskTop, duskFrac * 0.6);
     skyUniforms.uMidColor.value.copy(nightMid).lerp(dayMid, day).lerp(duskMid, duskFrac * 0.7);
@@ -931,6 +942,15 @@ function initSamsungShipyard() {
 
     const lampOn = Math.max(0, Math.min(1, 1.0 - day * 1.15));
     floodLampMat.emissiveIntensity = 0.2 + 2.4 * lampOn;
+    // 밤 조명: 하늘빛은 차가운 남색, 바닥 반사는 어두운 청회색, 도크 투광등(백색 LED)으로 선체·작업 구역은 읽히게
+    if (!nightRig.hemi) K.scene.traverse((o) => { if (o.isHemisphereLight && !nightRig.hemi) nightRig.hemi = o; });
+    if (nightRig.hemi) {
+      if (!nightRig.base) nightRig.base = { sky: nightRig.hemi.color.clone(), gnd: nightRig.hemi.groundColor.clone() };
+      nightRig.hemi.color.copy(nightRig.base.sky).lerp(nightSky, nightFrac);
+      nightRig.hemi.groundColor.copy(nightRig.base.gnd).lerp(nightGnd, nightFrac);
+    }
+    nightRig.flood.intensity = 1.35 * lampOn;
+    nightRig.flood2.intensity = 0.55 * lampOn;
     beaconMat.emissiveIntensity = 0.7 + 1.8 * lampOn;
     K.req();
   }

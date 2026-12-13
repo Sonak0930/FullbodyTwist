@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { nextWorkCells } from "../lib/workPath";
 import * as THREE from "three";
 
 /**
@@ -13,6 +14,7 @@ interface TileRec {
   col: number;
   corners: [number, number, number][];
   block?: string;
+  reach?: string;
 }
 
 let tilesCache: Promise<TileRec[]> | null = null;
@@ -20,7 +22,7 @@ function loadTiles(): Promise<TileRec[]> {
   if (!tilesCache) {
     tilesCache = fetch("/kcs_sim/kcs_tiles.json")
       .then((r) => (r.ok ? r.json() : []))
-      .then((all: TileRec[]) => all.map(({ id, side, row, col, corners, block }) => ({ id, side, row, col, corners, block })))
+      .then((all: TileRec[]) => all.map(({ id, side, row, col, corners, block, reach }) => ({ id, side, row, col, corners, block, reach })))
       .catch(() => []);
   }
   return tilesCache;
@@ -28,12 +30,23 @@ function loadTiles(): Promise<TileRec[]> {
 
 const CYAN = 0x22d3ee;
 const ORANGE = 0xff8a1f;
+/** 배 전체를 작업 현측에서 보는 3/4 시점 (false면 작업 칸 둘레 90 m 확대 시점으로 롤백) */
+const WHOLE_SHIP = true;
+/** 다음 작업 경로 표시 (롤백: false) */
+const NEXT_PATH = true;
+/** [반폭 m, x, y, z 비율, 바라보는 점 x, y, z] */
+const HOLO_CAM = [17, -0.35, 0.38, 0.9, 0, -1, 0];
 
 export function HoloShipMap({ tileId }: { tileId: string }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const tileRef = useRef(tileId);
   const setActiveRef = useRef<((id: string) => void) | null>(null);
   const labelRef = useRef<HTMLDivElement>(null);
+  const bowRef = useRef<HTMLDivElement>(null);
+  const sternRef = useRef<HTMLDivElement>(null);
+  const sideRef = useRef<HTMLDivElement>(null);
+  const [nextList, setNextList] = useState<TileRec[]>([]);
+  const nextPinsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     tileRef.current = tileId;
@@ -73,6 +86,25 @@ export function HoloShipMap({ tileId }: { tileId: string }) {
     const glowMat = new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
     const disposables: Array<{ dispose(): void }> = [lineMat, edgeMat, fillMat, bandMat, beaconMat, deckMat, glowTex, glowMat];
 
+    // 작업 중인 현측 외판 면 전체를 옅게 칠해 "어느 면"인지 바로 보이게 한다
+    const faceMat = new THREE.MeshBasicMaterial({ color: CYAN, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+    const face = new THREE.Mesh(new THREE.BufferGeometry(), faceMat);
+    ship.add(face);
+    disposables.push(faceMat);
+    const bowPos = new THREE.Vector3(118, 21, 0), sternPos = new THREE.Vector3(-121, 21, 0);
+    // 다음 작업 경로: 지금 칸 → 다음 칸들을 잇는 밝은 선 + 끝 화살촉
+    const pathMat = new THREE.LineBasicMaterial({ color: 0x7cf7ff, transparent: true, opacity: 1, depthTest: false });
+    const pathLine = new THREE.Line(new THREE.BufferGeometry(), pathMat);
+    const headMat = new THREE.MeshBasicMaterial({ color: 0x7cf7ff, depthTest: false });
+    const pathHead = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.8, 14), headMat);
+    pathLine.renderOrder = 11; pathHead.renderOrder = 11;
+    ship.add(pathLine, pathHead);
+    disposables.push(pathMat, headMat, pathHead.geometry);
+    // 다음 작업 칸: 순서대로 옅어지는 주황 칸 + 번호표
+    const nextMats = [0.62, 0.5, 0.4, 0.32, 0.26].map((o) => new THREE.MeshBasicMaterial({ color: ORANGE, transparent: true, opacity: o, side: THREE.DoubleSide, depthTest: false, depthWrite: false }));
+    const nextFills = nextMats.map((m) => { const me = new THREE.Mesh(new THREE.BufferGeometry(), m); me.renderOrder = 9; me.visible = false; ship.add(me); return me; });
+    disposables.push(...nextMats);
+    const nextPos: THREE.Vector3[] = [];
     const active = new THREE.Mesh(new THREE.BufferGeometry(), fillMat);
     const band = new THREE.Mesh(new THREE.BufferGeometry(), bandMat);
     const beacon = new THREE.Line(new THREE.BufferGeometry(), beaconMat);
@@ -98,7 +130,7 @@ export function HoloShipMap({ tileId }: { tileId: string }) {
       const cx = (c[0][0] + c[2][0]) / 2, cy = (c[0][1] + c[2][1]) / 2, cz = (c[0][2] + c[2][2]) / 2;
       // 한 칸(3×2 m)은 카드에서 점 하나라 3배로 키워 표시
       const g = new THREE.BufferGeometry();
-      g.setAttribute("position", new THREE.Float32BufferAttribute(quad(c, 1.6, cx, cy, cz), 3));
+      g.setAttribute("position", new THREE.Float32BufferAttribute(quad(c, WHOLE_SHIP ? 1.0 : 1.6, cx, cy, cz), 3));
       active.geometry.dispose();
       active.geometry = g;
       // 같은 늑골 열(용골~갑판)과 같은 높이 줄을 옅게 칠해 십자로 위치를 잡는다
@@ -108,12 +140,59 @@ export function HoloShipMap({ tileId }: { tileId: string }) {
       bg.setAttribute("position", new THREE.Float32BufferAttribute(bp, 3));
       band.geometry.dispose();
       band.geometry = bg;
-      const top = cy + 12;
+      if (WHOLE_SHIP) {
+        const fp: number[] = [];
+        for (const o of tiles) if (o.side === t.side) fp.push(...quad(o.corners, 1, 0, 0, 0));
+        const fg = new THREE.BufferGeometry();
+        fg.setAttribute("position", new THREE.Float32BufferAttribute(fp, 3));
+        face.geometry.dispose();
+        face.geometry = fg;
+        if (sideRef.current) sideRef.current.textContent = t.side === "S" ? "우현 (STBD) 외판" : "좌현 (PORT) 외판";
+      }
+      if (NEXT_PATH) {
+        const nx = nextWorkCells(tiles, t.id, 5);
+        setNextList(nx);
+        const out = t.side === "S" ? 0.4 : -0.4;
+        const pts = [t, ...nx].map((o) => {
+          const k = o.corners;
+          return new THREE.Vector3((k[0][0] + k[2][0]) / 2, (k[0][1] + k[2][1]) / 2, (k[0][2] + k[2][2]) / 2 + out);
+        });
+        nextPos.length = 0;
+        nextFills.forEach((me, i) => {
+          const o = nx[i];
+          me.visible = !!o;
+          if (!o) return;
+          const k = o.corners;
+          const ccx = (k[0][0] + k[2][0]) / 2, ccy = (k[0][1] + k[2][1]) / 2, ccz = (k[0][2] + k[2][2]) / 2;
+          const g2 = new THREE.BufferGeometry();
+          g2.setAttribute("position", new THREE.Float32BufferAttribute(quad(k, 0.92, ccx, ccy, ccz), 3));
+          me.geometry.dispose();
+          me.geometry = g2;
+          nextPos.push(new THREE.Vector3(ccx, ccy, ccz + out));
+        });
+        pathLine.geometry.dispose();
+        pathLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+        pathLine.visible = pts.length > 1;
+        pathHead.visible = pts.length > 1;
+        if (pts.length > 1) {
+          const a = pts[pts.length - 2], b = pts[pts.length - 1];
+          // 칸이 작아 화살촉을 경로 진행 방향(레일 방향 위주)으로 조금 앞에 세운다
+          const dir = b.clone().sub(pts[0]).normalize();
+          if (dir.lengthSq() < 1e-6) dir.copy(b.clone().sub(a).normalize());
+          pathHead.position.copy(b).addScaledVector(dir, 2.4);
+          pts.push(b.clone().addScaledVector(dir, 1.6));
+          pathLine.geometry.dispose();
+          pathLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+          pathHead.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+        }
+      }
+      const top = cy + (WHOLE_SHIP ? 12 : 12);
       beacon.geometry.dispose();
       beacon.geometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(cx, cy, cz), new THREE.Vector3(cx, top, cz)]);
       ring.position.set(cx, cy, cz + (t.side === "S" ? 0.4 : -0.4));
       glow.position.set(cx, cy, cz);
-      glow.scale.setScalar(16);
+      glow.scale.setScalar(WHOLE_SHIP ? 9 : 16);
+      ring.scale.setScalar(WHOLE_SHIP ? 0.75 : 1);
       topPos.set(cx, top, cz);
       focus.set(cx, cy, cz);
       if (labelRef.current) {
@@ -196,17 +275,49 @@ export function HoloShipMap({ tileId }: { tileId: string }) {
       // 고정 시점: 작업 칸이 있는 현측을 비스듬히 위에서
       const cur = byId.get(tileRef.current);
       const sideSign = cur?.side === "S" ? 1 : -1;
-      // 작업 칸 둘레 약 90 m(블록 3~4개)가 카드 폭에 차도록 확대
       const hf = 2 * Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
-      const d = 45 / Math.tan(hf / 2);
-      camera.position.set(focus.x - 0.08 * d, Math.max(focus.y, 8) + 0.26 * d, focus.z + d * sideSign);
-      camera.lookAt(focus.x, Math.max(focus.y, 8) + 2, focus.z * 0.6);
+      if (WHOLE_SHIP) {
+        // 배 전체(길이 약 240 m)를 작업 현측에서 3/4 시점으로: 선수·선미·갑판·작업 면이 한 번에 보이게
+        // 작업 칸 둘레(배 길이의 약 1/3)를 작업 현측에서 3/4 시점으로 확대
+        const k = (window as unknown as { __holoCam?: number[] }).__holoCam ?? HOLO_CAM;
+        const d = k[0] / Math.tan(hf / 2);
+        const fy = Math.max(focus.y, 6);
+        camera.position.set(focus.x + k[1] * d, fy + k[2] * d, focus.z + sideSign * k[3] * d);
+        camera.lookAt(focus.x + k[4], fy + k[5], focus.z * 0.4 + sideSign * k[6]);
+      } else {
+        // 작업 칸 둘레 약 90 m(블록 3~4개)가 카드 폭에 차도록 확대
+        const d = 45 / Math.tan(hf / 2);
+        camera.position.set(focus.x - 0.08 * d, Math.max(focus.y, 8) + 0.26 * d, focus.z + d * sideSign);
+        camera.lookAt(focus.x, Math.max(focus.y, 8) + 2, focus.z * 0.6);
+      }
       const pulse = 0.5 + 0.5 * Math.sin(t * 3);
       ring.rotation.set(0, 0, 0);
       ring.lookAt(camera.position);
-      ring.scale.setScalar(1 + 1.6 * (1 - pulse));
+      ring.scale.setScalar((WHOLE_SHIP ? 0.75 : 1) * (1 + 1.0 * (1 - pulse)));
       glowMat.opacity = 0.55 + 0.45 * pulse;
       renderer.render(scene, camera);
+      const pin = (el: HTMLDivElement | null, p: THREE.Vector3) => {
+        if (!el) return;
+        const v = p.clone().project(camera);
+        el.style.left = `${Math.min(92, Math.max(8, ((v.x + 1) / 2) * 100))}%`;
+        el.style.top = `${Math.min(80, Math.max(30, ((1 - v.y) / 2) * 100))}%`;
+      };
+      if (WHOLE_SHIP) {
+        pin(bowRef.current, bowPos);
+        pin(sternRef.current, sternPos);
+        const bx = bowPos.clone().project(camera).x, sx = sternPos.clone().project(camera).x;
+        if (bowRef.current) bowRef.current.textContent = bx < sx ? "◀ 선수" : "선수 ▶";
+        if (sternRef.current) sternRef.current.textContent = bx < sx ? "선미 ▶" : "◀ 선미";
+      }
+      const pins = nextPinsRef.current?.children;
+      if (pins) for (let i = 0; i < pins.length; i++) {
+        const el = pins[i] as HTMLElement, p = nextPos[i];
+        if (!p) { el.style.display = "none"; continue; }
+        const v = p.clone().project(camera);
+        el.style.display = "";
+        el.style.left = `${((v.x + 1) / 2) * 100}%`;
+        el.style.top = `${((1 - v.y) / 2) * 100}%`;
+      }
       const lab = labelRef.current;
       if (lab && beacon.visible) {
         const v = topPos.clone().project(camera);
@@ -233,6 +344,31 @@ export function HoloShipMap({ tileId }: { tileId: string }) {
     <div className="holo-ship">
       <div ref={hostRef} className="holo-ship-canvas" />
       <div ref={labelRef} className="holo-ship-tag" />
+      {NEXT_PATH && (
+        <div ref={nextPinsRef} className="holo-next-pins">
+          {[1, 2, 3, 4, 5].map((k) => (
+            <span key={k} className="holo-next-pin" style={{ display: "none" }}>{k}</span>
+          ))}
+        </div>
+      )}
+      {NEXT_PATH && nextList.length > 0 && (
+        <div className="holo-next">
+          <span className="holo-next-k">다음</span>
+          {nextList.map((o, i) => (
+            <span key={o.id} className="holo-next-c">
+              <b>{i + 1}</b>
+              {o.block !== nextList[i - 1]?.block && o.block ? `${o.block} ` : ""}c{o.col}·r{String(o.row).padStart(2, "0")}
+            </span>
+          ))}
+        </div>
+      )}
+      {WHOLE_SHIP && (
+        <>
+          <div ref={bowRef} className="holo-ship-end">선수</div>
+          <div ref={sternRef} className="holo-ship-end">선미</div>
+          <div ref={sideRef} className="holo-ship-side" />
+        </>
+      )}
     </div>
   );
 }
