@@ -425,3 +425,12 @@ body,
   pointer-events: none;
   box-shadow: 0 4px 16px rgba(239, 68, 68, 0.45);
 }
+
+/* UI/UX 검수 7·8번: 공구 이름이 글자 단위로 쪼개지지 않게, 좁은 임베드에서는 T번호만 */
+.slot-name { word-break: keep-all; }
+.tablet-stage.embed .slot-num { font-size: clamp(11px, 2.4vw, 14px); }
+.tablet-stage.embed .slot-name { font-size: clamp(9px, 1.7vw, 12px); }
+@media (max-width: 560px) {
+  .tablet-stage.embed .slot-name { display: none; }
+  .tablet-stage.embed .slot-num { font-size: 13px; }
+}

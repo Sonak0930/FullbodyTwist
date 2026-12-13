@@ -15,6 +15,19 @@ const ENTERPRISE_LAYOUT = true;
 /** 왼쪽 사이드바 내비 (사용자 요청으로 끔: 메뉴는 상단 가로 바) */
 const ENTERPRISE_SIDEBAR = false;
 
+/** 헤더 FSM 상태를 한국어로 (UI/UX 검수 14번) */
+const FSM_KO: Record<string, string> = {
+  Idle: "대기",
+  Inspection: "검사",
+  Execution: "실행",
+  Verification: "확인",
+  Hold: "정지 유지",
+  Error: "오류",
+  Done: "완료",
+  Complete: "완료",
+};
+const fsmKo = (s?: string | null) => (s ? FSM_KO[s] ?? s : "대기");
+
 export function App() {
   const [tab, setTab] = useState<ActiveTab>("sim");
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -35,6 +48,11 @@ export function App() {
   const [emergencyStop, setEmergencyStop] = useState(false);
   const [estopAt, setEstopAt] = useState("");
   const [estopBackendMsg, setEstopBackendMsg] = useState("");
+  /** 비상정지 해제 2단계: RESET → 안전 확인 체크 → 해제 */
+  const [resetArmed, setResetArmed] = useState(false);
+  const [resetChecked, setResetChecked] = useState(false);
+  /** 3D 관제가 알려주는 현재 위치 경로 (좌현 › 블록 › 칸 › 사분면 › 공정) */
+  const [locPath, setLocPath] = useState<string[]>([]);
 
   const triggerEmergencyStop = useCallback(() => {
     setEmergencyStop(true);
@@ -50,6 +68,8 @@ export function App() {
   }, [settings.dataSource, settings.fastapiUrl]);
 
   const resetEmergencyStop = useCallback(() => {
+    setResetArmed(false);
+    setResetChecked(false);
     setEmergencyStop(false);
     setEstopBackendMsg("");
     if (settings.dataSource === "fastapi") {
@@ -213,7 +233,7 @@ export function App() {
           </button>
           <span className={`status-pill ${emergencyStop ? "pill-danger" : "pill-fsm"}`}>
             <span className="status-dot" />
-            {emergencyStop ? "E-STOP · Hold" : `FSM · ${progress?.fsm_state ?? "Idle"}`}
+            {emergencyStop ? "비상정지 · 정지 유지" : `상태 · ${fsmKo(progress?.fsm_state)}`}
           </span>
           <span className={`status-pill ${gatePass ? "pill-ok" : "pill-danger"}`}>
             <span className="status-dot" />
@@ -241,25 +261,68 @@ export function App() {
         </div>
       </header>
 
-      {emergencyStop && (
-        <div className="estop-banner" role="alert">
-          <div className="estop-banner-info">
-            <ShieldAlert size={15} />
-            <strong>비상정지 작동 중 (E-STOP)</strong>
-            <span>{estopAt}</span>
-            <span>· 모든 로봇 구동·공구 출력·원격 명령 차단됨</span>
-            {estopBackendMsg && <span className="estop-banner-note">({estopBackendMsg})</span>}
-          </div>
-          <button
-            type="button"
-            className="estop-reset-btn"
-            onClick={resetEmergencyStop}
-            title="현장 안전 확인 후 비상정지 인터록 해제"
-          >
-            <RotateCcw size={13} /> 안전 확인 후 해제 (RESET)
-          </button>
-        </div>
-      )}
+      {/* 상태 줄: 항상 같은 높이라 비상정지가 떠도 화면이 밀리지 않는다 (검수 3·11번) */}
+      <div className={`sys-strip ${emergencyStop ? "estop" : ""}`} role={emergencyStop ? "alert" : undefined}>
+        {emergencyStop ? (
+          <>
+            <div className="sys-strip-info">
+              <ShieldAlert size={15} />
+              <strong>비상정지 작동 중</strong>
+              <span>{estopAt}</span>
+              <span>· 모든 로봇 구동·공구 출력·원격 명령 차단됨</span>
+              {estopBackendMsg && <span className="estop-banner-note">({estopBackendMsg})</span>}
+            </div>
+            {!resetArmed ? (
+              <button
+                type="button"
+                className="estop-reset-btn"
+                onClick={() => setResetArmed(true)}
+                title="현장 안전 확인 후 비상정지 인터록 해제"
+              >
+                <RotateCcw size={13} /> 해제 (RESET)
+              </button>
+            ) : (
+              <div className="estop-reset-confirm">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={resetChecked}
+                    onChange={(e) => setResetChecked(e.target.checked)}
+                  />
+                  작업 반경 안에 사람이 없고 장비 상태를 확인했어요
+                </label>
+                <button type="button" className="estop-reset-cancel" onClick={() => { setResetArmed(false); setResetChecked(false); }}>
+                  취소
+                </button>
+                <button
+                  type="button"
+                  className="estop-reset-btn"
+                  disabled={!resetChecked}
+                  onClick={resetEmergencyStop}
+                >
+                  <RotateCcw size={13} /> 인터록 해제
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <nav className="sys-path" aria-label="현재 작업 위치">
+              {locPath.length ? (
+                locPath.map((seg, i) => (
+                  <span key={i} className={i === locPath.length - 1 ? "cur" : ""}>
+                    {i > 0 && <i>›</i>}
+                    {seg}
+                  </span>
+                ))
+              ) : (
+                <span>작업 위치 불러오는 중…</span>
+              )}
+            </nav>
+            <span className="sys-ok">인터록 정상 · 비상정지 ESC</span>
+          </>
+        )}
+      </div>
 
       <main className={`main-content ${tab === "sim" ? "main-flush" : ""}`}>
         <div style={{ display: tab === "sim" ? "block" : "none", height: "100%" }}>
@@ -269,7 +332,8 @@ export function App() {
             wsUrl={settings.wsUrl}
             activeFsm={emergencyStop ? "Hold" : (progress?.fsm_state ?? "Execution")}
             emergencyStop={emergencyStop}
-            estopSlot={tab === "sim" ? estopPod("in-cell") : null}
+            estopSlot={null}
+            onLocation={setLocPath}
             showKpi={ENTERPRISE_LAYOUT}
             env={{ gateOk: env?.gate_ok ?? undefined, rh: env?.humidity_rh ?? undefined, tempC: env?.temperature_c ?? undefined }}
           />
@@ -306,8 +370,8 @@ export function App() {
         onClose={() => setSettingsOpen(false)}
       />
 
-      {/* 비상정지: 3D 관제 탭에서는 시뮬레이터(EXECUTION CELL) 오른쪽 아래, 다른 탭에서는 화면 오른쪽 아래 */}
-      {tab !== "sim" && estopPod("")}
+      {/* 비상정지: 모든 탭에서 화면 오른쪽 아래 같은 자리 (검수 3번) */}
+      {estopPod("")}
     </div>
   );
 }

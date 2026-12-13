@@ -52,6 +52,12 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .tag.pub{border-color:#2f7d5a;color:#2f7d5a}.tag.est{border-color:#b07a12;color:#b07a12}
 @media(max-width:900px){.app{grid-template-columns:1fr;height:auto}.view{height:62vh;min-height:360px}.side{border-left:0;border-top:1px solid var(--line)}}
 .app.compact{height:100vh;height:100dvh}.app.compact .view{height:100%;min-height:0}
+/* UI/UX 검수 9번: 대시보드 안(compact)에서 안내 문구·버튼을 남색 칩으로 (밝은 배경 위에서도 읽힘) */
+.app.compact .load{left:10px;bottom:10px;max-width:calc(100% - 230px);padding:3px 10px;border-radius:6px;background:rgba(10,16,32,.82);border:1px solid #2a3b5c;color:#e6eaee;font-size:12px;text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app.compact .fit{right:10px;bottom:10px;display:flex;gap:4px}
+.app.compact .fit .btn{min-height:30px;padding:3px 10px;font-size:13px;background:rgba(10,16,32,.82);border-color:#2a3b5c;color:#e6eaee}
+.app.compact .fit .btn:hover{border-color:#2dd4bf}
+@media(max-width:560px){.app.compact .load{display:none}}
 </style></head><body>
 <div class="app">
  <div class="view" id="view">
