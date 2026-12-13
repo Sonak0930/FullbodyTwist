@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Camera,
   ChevronLeft,
@@ -7,6 +8,7 @@ import {
   Maximize2,
   Minimize2,
   Ship,
+  SlidersHorizontal,
   Sun,
 } from "lucide-react";
 import type { WorkQuadrant } from "../utils/tabletSync";
@@ -77,6 +79,10 @@ interface ShipContextPaneProps {
   timeHour: number;
   onTimeHourChange: (hour: number) => void;
   emergencyStop?: boolean;
+  /** 버튼·정보를 그려 넣을 오른쪽 대시보드 자리 */
+  controlsHost?: HTMLElement | null;
+  /** 선박 화면 설정 카드를 그려 넣을 자리 */
+  settingsHost?: HTMLElement | null;
   expanded?: boolean;
   onToggleExpand?: () => void;
   onTileChange?: (tile: KcsTileSummary) => void;
@@ -108,8 +114,6 @@ function toolAccentHex(toolId: string, atcState?: string): number {
 
 export function ShipContextPane({
   activeToolId,
-  activeToolName,
-  activeProcess,
   microSync,
   autoSyncSurface = true,
   workDecal,
@@ -120,6 +124,8 @@ export function ShipContextPane({
   timeHour,
   onTimeHourChange,
   emergencyStop = false,
+  controlsHost,
+  settingsHost,
   expanded = false,
   onToggleExpand,
   onTileChange,
@@ -199,6 +205,7 @@ export function ShipContextPane({
         postToSim({ type: "parent:setTime", hour: timeHourRef.current });
         postToSim({ type: "parent:setQuadrant", quadrant: quadrantRef.current });
         postToSim({ type: "parent:setEstop", active: emergencyStopRef.current });
+        postToSim({ type: "parent:setProjection", mode: projRef.current.mode, fov: projRef.current.fov });
       } else if (d.type === "kcs:time" && typeof d.hour === "number") {
         onTimeHourChangeRef.current?.(d.hour);
       } else if (d.type === "kcs:atlas" && typeof d.count === "number") {
@@ -390,6 +397,23 @@ export function ShipContextPane({
     postToSim({ type: "parent:setCamera", preset });
   }
 
+  // 투시 모드·화각 (선박 화면 카메라)
+  const [projMode, setProjMode] = useState<"3pt" | "2pt">(
+    () => (localStorage.getItem("kcs-proj-mode") === "2pt" ? "2pt" : "3pt")
+  );
+  const [projFov, setProjFov] = useState<number>(() => Number(localStorage.getItem("kcs-proj-fov")) || 32);
+  function handleProjection(mode: "3pt" | "2pt", fov: number) {
+    setProjMode(mode);
+    setProjFov(fov);
+    localStorage.setItem("kcs-proj-mode", mode);
+    localStorage.setItem("kcs-proj-fov", String(fov));
+    postToSim({ type: "parent:setProjection", mode, fov });
+  }
+  const [moreOpen, setMoreOpen] = useState(() => localStorage.getItem("kcs-ship-more") === "1");
+  const [aoOn, setAoOn] = useState(() => localStorage.getItem("kcs-ao") !== "0");
+  const projRef = useRef({ mode: projMode, fov: projFov });
+  projRef.current = { mode: projMode, fov: projFov };
+
   function handleSelectRenderedTile(tileId: string) {
     postToSim({ type: "parent:selectTile", tileId });
   }
@@ -423,57 +447,85 @@ export function ShipContextPane({
   const isRenderedActive = Boolean(renderedMap[tile.id]);
   const currentInList = renderedList.includes(tile.id) ? tile.id : renderedList[0] ?? "";
 
-  return (
-    <div className="mc-pane">
-      <div className="mc-pane-head">
-        <div className="mc-head-left">
-          <span className="mc-eyebrow">
-            <Ship size={12} /> VESSEL LOCATOR
-          </span>
-          <strong className="mc-loc-strong">
-            {tile.side === "S" ? "우현" : "좌현"} · {tile.block}
-          </strong>
-          <code className="mc-mono-tag">{tile.id}</code>
-          <div className="mc-seg">
-            <button
-              type="button"
-              className="mc-seg-btn"
-              onClick={() => handleStepRenderedTile(-1)}
-              title="이전 최종 렌더 칸"
-            >
-              <ChevronLeft size={11} />
-            </button>
-            <select
-              className="mc-tile-select"
-              value={currentInList}
-              onChange={(e) => handleSelectRenderedTile(e.target.value)}
-              title="최종 렌더링 작업 칸 선택 (P-c25 등 좌현 용접부)"
-            >
-              {renderedList.map((tid) => {
-                const ent = renderedMap[tid];
-                const tag = ent?.reachable ? "●" : "○";
-                return (
-                  <option key={tid} value={tid}>
-                    {tag} {tid} {ent ? `(${ent.weld_m}m)` : ""}
-                  </option>
-                );
-              })}
-            </select>
-            <button
-              type="button"
-              className="mc-seg-btn"
-              onClick={() => handleStepRenderedTile(1)}
-              title="다음 최종 렌더 칸"
-            >
-              <ChevronRight size={11} />
-            </button>
-          </div>
-          <span className="mc-meta-dim">
-            AP {tile.x[0].toFixed(0)}m · Z {tile.z.toFixed(1)}m
-          </span>
+  // 칸 고르기·시점·보기·구역·시각 같은 버튼과 정보는 오른쪽 대시보드(controlsHost)로 보낸다
+  const controls = (
+    <div className="mc-ship-ctl">
+      <div className="mc-ship-row">
+        <div className="mc-seg mc-ship-tile">
+          <button type="button" className="mc-seg-btn" onClick={() => handleStepRenderedTile(-1)} title="이전 칸">
+            <ChevronLeft size={11} />
+          </button>
+          <select
+            className="mc-tile-select"
+            value={currentInList}
+            onChange={(e) => handleSelectRenderedTile(e.target.value)}
+            title="작업 칸 선택 (● 로봇 팔이 닿는 칸)"
+          >
+            {renderedList.map((tid) => {
+              const ent = renderedMap[tid];
+              const tag = ent?.reachable ? "●" : "○";
+              return (
+                <option key={tid} value={tid}>
+                  {tag} {tid} {ent ? `(${ent.weld_m}m)` : ""}
+                </option>
+              );
+            })}
+          </select>
+          <button type="button" className="mc-seg-btn" onClick={() => handleStepRenderedTile(1)} title="다음 칸">
+            <ChevronRight size={11} />
+          </button>
         </div>
+        <span className="mc-meta-dim" title={tile.railX != null ? `레일 ${tile.railX}m · 붐 ${tile.boomY}m` : undefined}>
+          {tile.side === "S" ? "우현" : "좌현"} {tile.block} · AP {tile.x[0].toFixed(0)}m · Z {tile.z.toFixed(1)}m
+        </span>
+      </div>
+      <div className="mc-ship-row">
+        <span className="mc-ship-key">구역</span>
+        <div className="mc-seg">
+          {QUAD_BTNS.map((qBtn) => (
+            <button
+              key={qBtn.id}
+              type="button"
+              className={`mc-seg-btn ${quadrant === qBtn.id ? "active" : ""}`}
+              onClick={() => onQuadrantChange(qBtn.id)}
+              title={workedQuadrants[qBtn.id] ? "작업한 구역" : "한 칸을 4등분해 2배로 본다"}
+            >
+              {workedQuadrants[qBtn.id] ? "✓" : ""}
+              {qBtn.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="mc-btn"
+          onClick={handleProjectToTablet}
+          disabled={!hasInset}
+          title="선택한 칸의 사진을 태블릿 작업판에 올리기"
+        >
+          <Camera size={11} /> 투영
+        </button>
+      </div>
+    </div>
+  );
 
-        <div className="mc-head-right">
+  // 선박 화면 설정 (카메라·보기·투시·화각·실사·AO·시각): 작업 위치와 따로, 접을 수 있는 카드로
+  const settings = (
+    <section className="mc-ship-set">
+      <button
+        type="button"
+        className="mc-ship-set-head"
+        onClick={() => {
+          setMoreOpen((v) => !v);
+          localStorage.setItem("kcs-ship-more", moreOpen ? "0" : "1");
+        }}
+      >
+        <SlidersHorizontal size={11} /> 선박 화면 설정
+        <span className="mc-ship-set-chev">{moreOpen ? "▾" : "▸"}</span>
+      </button>
+      {moreOpen && (
+        <div className="mc-ship-more">
+        <div className="mc-ship-row">
+          <span className="mc-ship-key">선박</span>
           <div className="mc-seg">
             {(
               [
@@ -487,12 +539,12 @@ export function ShipContextPane({
                 type="button"
                 className={`mc-seg-btn ${camPreset === id ? "active" : ""}`}
                 onClick={() => handleCamera(id)}
+                title="선박 화면 카메라"
               >
                 {label}
               </button>
             ))}
           </div>
-
           <div className="mc-seg">
             {(
               [
@@ -507,12 +559,48 @@ export function ShipContextPane({
                 type="button"
                 className={`mc-seg-btn ${hullMode === id ? "active" : ""}`}
                 onClick={() => handleMode(id)}
+                title="선체 표시 방식"
               >
                 {label}
               </button>
             ))}
           </div>
-
+        </div>
+        <div className="mc-ship-row">
+          <span className="mc-ship-key">투시</span>
+          <div className="mc-seg">
+            {(
+              [
+                ["3pt", "3점"],
+                ["2pt", "2점"],
+              ] as Array<["3pt" | "2pt", string]>
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                className={`mc-seg-btn ${projMode === id ? "active" : ""}`}
+                onClick={() => handleProjection(id, projFov)}
+                title={id === "2pt" ? "2점 투시: 세로선을 곧게 세운다 (건축 사진처럼)" : "3점 투시: 보통 원근, 내려다보면 세로선이 아래로 모인다"}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="mc-time-ctrl" title="화각: 넓을수록 원근감이 세다 (보이는 크기는 그대로 두고 카메라 거리를 같이 바꿈)">
+            <span className="mc-ship-key">화각</span>
+            <input
+              type="range"
+              className="mc-time-slider"
+              min={15}
+              max={80}
+              step={1}
+              value={projFov}
+              onChange={(e) => handleProjection(projMode, Number(e.target.value))}
+            />
+            <code className="mc-mono-dim">{projFov}°</code>
+          </div>
+        </div>
+        <div className="mc-ship-row">
           {atlasCount > 0 && (
             <button
               type="button"
@@ -522,20 +610,55 @@ export function ShipContextPane({
                 setAtlasVisible(next);
                 postToSim({ type: "parent:setAtlasVisible", visible: next });
               }}
-              title="렌더링 완료된 전체 칸 4K 아틀라스 표시/숨김 (단일 드로우콜)"
+              title="렌더링 끝난 칸들의 실사 사진 표시/숨김"
             >
-              <Layers size={12} /> 실사 {atlasCount}칸
+              <Layers size={11} /> 실사 {atlasCount}칸
             </button>
           )}
           <button
             type="button"
-            className="mc-btn"
-            onClick={handleProjectToTablet}
-            disabled={!hasInset}
-            title="선택한 KCS 칸의 영상을 우측 태블릿 작업판에 투영"
+            className={`mc-btn ${aoOn ? "active" : ""}`}
+            onClick={() => {
+              const next = !aoOn;
+              setAoOn(next);
+              localStorage.setItem("kcs-ao", next ? "1" : "0");
+              postToSim({ type: "parent:setAO", on: next });
+            }}
+            title="주변광 차폐(AO): 구석·틈·맞닿은 곳을 어둡게. 화면이 버벅이면 끄세요"
           >
-            <Camera size={12} /> 투영
+            AO
           </button>
+          <div className="mc-time-ctrl" title="도크 햇빛 시각 (06:00 ~ 19:00)">
+            <Sun size={11} className="text-warn" />
+            <code className="mc-mono-dim">{formatHourLabel(timeHour)}</code>
+            <input
+              type="range"
+              className="mc-time-slider"
+              min={6}
+              max={19}
+              step={0.25}
+              value={timeHour}
+              onChange={(e) => onTimeHourChange(Number(e.target.value))}
+            />
+          </div>
+        </div>
+        </div>
+      )}
+    </section>
+  );
+
+  return (
+    <div className="mc-pane">
+      {controlsHost && createPortal(controls, controlsHost)}
+      {settingsHost && createPortal(settings, settingsHost)}
+      <div className="mc-pane-head">
+        <div className="mc-head-left">
+          <span className="mc-eyebrow">
+            <Ship size={12} /> VESSEL LOCATOR
+          </span>
+          {isRenderedActive && <span className="mc-render-tag">최종 렌더</span>}
+        </div>
+        <div className="mc-head-right">
           {onToggleExpand && (
             <button
               type="button"
@@ -549,27 +672,6 @@ export function ShipContextPane({
         </div>
       </div>
 
-      <div className="mc-patch-bar">
-        <span className="mc-patch-title">한 화면 4분할 (2× 확대 · 카메라 고정)</span>
-        <div className="mc-patch-faces">
-          {QUAD_BTNS.map((qBtn) => {
-            const isAct = quadrant === qBtn.id;
-            const isWorked = Boolean(workedQuadrants[qBtn.id]);
-            return (
-              <button
-                key={qBtn.id}
-                type="button"
-                className={`mc-patch-btn ${isAct ? "active" : ""}`}
-                onClick={() => onQuadrantChange(qBtn.id)}
-              >
-                {isWorked && <span className="mc-patch-worked-dot" />}
-                <span>{qBtn.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
       <div className="mc-pane-body">
         <iframe
           ref={iframeRef}
@@ -579,60 +681,6 @@ export function ShipContextPane({
         />
       </div>
 
-      <div className="mc-pane-foot">
-        <div className="mc-foot-left">
-          <span
-            className={`status-dot ${
-              microSync.atcState ? "dot-warn" : microSync.contact ? "dot-ok" : "dot-muted"
-            }`}
-          />
-          <strong>{activeToolName}</strong>
-          <span className="mc-meta-dim">· {activeProcess}</span>
-          <span className={microSync.atcState ? "text-warn" : microSync.contact ? "text-ok" : "text-muted"}>
-            {microSync.atcState ? microSync.atcState : microSync.contact ? "작업 진행 중" : "대기"}
-          </span>
-          {isRenderedActive && <span className="mc-render-tag">최종 렌더</span>}
-        </div>
-        <div className="mc-foot-right">
-          {tile.railX != null && (
-            <code className="mc-mono-dim">
-              레일 {tile.railX}m · 붐 {tile.boomY}m
-            </code>
-          )}
-          <div className="mc-time-ctrl" title="도크 햇빛 시각 조절 (06:00 ~ 19:00)">
-            <Sun size={12} className="text-warn" />
-            <code className="mc-mono-dim">{formatHourLabel(timeHour)}</code>
-            <input
-              type="range"
-              className="mc-time-slider"
-              min={6}
-              max={19}
-              step={0.25}
-              value={timeHour}
-              onChange={(e) => onTimeHourChange(Number(e.target.value))}
-            />
-            <div className="mc-seg">
-              {(
-                [
-                  [9, "오전"],
-                  [13, "정오"],
-                  [17, "노을"],
-                  [19, "야간"],
-                ] as Array<[number, string]>
-              ).map(([hr, label]) => (
-                <button
-                  key={hr}
-                  type="button"
-                  className={`mc-seg-btn ${Math.abs(timeHour - hr) < 0.3 ? "active" : ""}`}
-                  onClick={() => onTimeHourChange(hr)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

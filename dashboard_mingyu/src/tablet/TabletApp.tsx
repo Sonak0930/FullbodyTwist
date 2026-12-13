@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { retouchedTileUrl } from "../utils/retouchTile";
 import {
   ChevronLeft,
   ChevronRight,
@@ -23,9 +24,10 @@ import {
   type BaseSurfaceData,
   resetSurfaceWork,
 } from "../three/SurfaceWorkRenderer";
-import {
+import { TOOL_CONTACT_R_PLATE_MM,
   END_EFFECTOR_CATALOG,
   SHORT_TOOL_NAMES,
+  PAD_LABELS,
   grindRimFor,
   TOOL_TILT_DEG,
   grindLeanDir,
@@ -33,12 +35,19 @@ import {
   PLATE_GRAVITY,
   GRINDER_SPIN,
   TOOL_RACK_SLOTS,
+  REVOLVER_SLOTS,
+  INSP_SHORT_NAMES,
   detectToolSlotInCoords,
 } from "../three/toolCatalog";
+import type { RevolverSlotId } from "../types";
 import {
+  LABEL_CLASS_META,
   QUADRANT_META,
+  workCellId,
   computeSolarLighting,
   createTabletSyncBus,
+  type LabelBox,
+  type PathOverlay,
   tabletToPlateMm,
   plateToTabletMm,
   type TabletSyncBus,
@@ -127,8 +136,8 @@ const NEEDLE_TIPS: Array<[number, number, number]> = [
 const NEEDLE_R_MM = 1.05;
 /** 니들 다발 바깥 반지름(mm) = 바늘이 닿는 범위. 슬래그가 떨어지는 띠 반지름과 같다 */
 const NEEDLE_BUNDLE_R_MM = 7.9;
-/** 커서 크기 배율 (보기 좋게 모델 단면의 2/3로). 슬래그가 떨어지는 띠도 같은 배율 → DefectPipeline.PARTIAL_REMOVAL */
-const NEEDLE_CURSOR_SCALE = 2 / 3;
+/** 커서 크기 배율: 바깥 원이 실제로 쪼아지는 범위(판 mm, 실제 바늘 다발 지름 ≈ 40 mm)와 같도록 줄여 그린다 */
+const NEEDLE_CURSOR_SCALE = TOOL_CONTACT_R_PLATE_MM["01_needle_scaler"] / NEEDLE_BUNDLE_R_MM;
 
 /** 니들 커서: 바늘 다발 단면을 그대로 보여 주고, 판에 닿아 있으면 바늘들이 엇갈려 두드리듯 깜빡인다 */
 function NeedleCursor({ at, scale: viewScale, contact }: { at: [number, number]; scale: number; contact: boolean }) {
@@ -182,10 +191,10 @@ function NeedleCursor({ at, scale: viewScale, contact }: { at: [number, number];
  * 와이어 컵 브러시 단면 (3D 모델 wire_steel 끝단에서 뽑은 값, mm).
  * 아래를 보는 컵 모양이라 판에는 고리(안 반지름 약 12, 바깥 20)로 닿는다.
  * 안쪽 고리 12다발(반지름 13.2, 30° 간격) + 바깥 고리 24다발(반지름 18.6, 15° 간격), 다발 반지름 약 1.1.
- * 커서는 실제로 문질러지는 범위(반지름 15.5mm, SurfaceWorkRenderer)와 바깥 원이 같도록 줄여 그린다.
+ * 커서는 실제로 문질러지는 범위(판 mm, 실제 컵 브러시 지름 ≈ 90 mm)와 바깥 원이 같도록 줄여 그린다.
  */
 const WIRE_OUTER_R_MM = 20;
-const WIRE_EFFECT_R_MM = 15.5;
+const WIRE_EFFECT_R_MM = TOOL_CONTACT_R_PLATE_MM["03_power_wire_brush"];
 const WIRE_TUFTS: Array<[number, number]> = [
   ...Array.from({ length: 12 }, (_, i) => [13.2, i * 30 + 15] as [number, number]),
   ...Array.from({ length: 24 }, (_, i) => [18.6, i * 15] as [number, number]),
@@ -193,7 +202,8 @@ const WIRE_TUFTS: Array<[number, number]> = [
 
 /** 와이어 브러시 커서: 컵 브러시 고리 단면. 늘 천천히 돌고, 판에 닿으면 빠르게 돌며 철사 다발에 잔상이 생긴다 */
 function WireBrushCursor({ at, scale: viewScale, contact }: { at: [number, number]; scale: number; contact: boolean }) {
-  const scale = viewScale * (WIRE_EFFECT_R_MM / WIRE_OUTER_R_MM);
+  // 문질러지는 범위는 판 mm 기준이라 2배 보기에서는 화면에서 두 배로 보인다
+  const scale = (WIRE_EFFECT_R_MM * viewScale) / WIRE_OUTER_R_MM;
   const box = (WIRE_OUTER_R_MM + 1.5) * scale;
   const color = contact ? "#f59e0b" : "#38bdf8";
   const tuftR = 1.1 * scale;
@@ -260,6 +270,7 @@ interface RenderedTileManifest {
   tiles: Record<string, RenderedTileEntry>;
 }
 
+const INSPECTOR_TOOL_ID = "08_multi_inspector";
 interface StageGeometry {
   scrW: number;
   scrH: number;
@@ -281,7 +292,7 @@ export function TabletApp() {
   const params = new URLSearchParams(window.location.search);
   const isEmbed = params.get("embed") === "1";
   const stageGeo: StageGeometry = isEmbed
-    ? { scrW: 392, scrH: 206, ox: 3, oy: 3 }
+    ? { scrW: 478, scrH: 206, ox: 89, oy: 3 } // 왼쪽 검사 장비 버튼(−86..−2 mm) 자리만큼 작업판을 오른쪽으로
     : { scrW: 476.64, scrH: 268.11, ox: (476.64 - KV_WORK_W) / 2, oy: (268.11 - KV_WORK_H) / 2 };
 
   const initialTool = normalizeToolId(params.get("tool")) ?? "06_pressure_fed_stripe_brush";
@@ -315,6 +326,9 @@ export function TabletApp() {
   const [cursorMm, setCursorMm] = useState<[number, number] | null>(null);
   const [cursorContact, setCursorContact] = useState<boolean>(false);
   const [estopActive, setEstopActive] = useState<boolean>(false);
+  /** 라벨 표시: 대시보드가 보내는 바운딩 박스 (판 mm). null이면 끔 */
+  const [labelBoxes, setLabelBoxes] = useState<LabelBox[] | null>(null);
+  const [pathOverlay, setPathOverlay] = useState<PathOverlay | null>(null);
   const estopRef = useRef<boolean>(false);
   estopRef.current = estopActive;
 
@@ -325,6 +339,9 @@ export function TabletApp() {
   const baseSurfaceRef = useRef<BaseSurfaceData | null>(null);
   const syncBusRef = useRef<TabletSyncBus | null>(null);
   const drawingRef = useRef<boolean>(false);
+  /** #8(검사)에서 고른 검사 장비 */
+  const [activeInsp, setActiveInsp] = useState<RevolverSlotId>("CAM-2");
+  const [retouched, setRetouched] = useState<{ from: string; url: string } | null>(null);
   const lastPenPtRef = useRef<[number, number] | null>(null);
   const penPressureRef = useRef<number | undefined>(undefined);
   /** 그라인더를 기울이는 방향(태블릿 좌표 단위벡터) = 마지막 진행 방향 */
@@ -691,6 +708,7 @@ export function TabletApp() {
         snapImg.src = msg.dataUrl;
       } else if (msg.type === "tool_change") {
         setActiveToolId(msg.toolId);
+        if (msg.insp) setActiveInsp(msg.insp);
         lastRemotePtRef.current = null;
       } else if (msg.type === "clear_work") {
         clearWorkCanvas(false);
@@ -700,6 +718,10 @@ export function TabletApp() {
           const [tx, ty] = plateToTabletMm(c.xMm, c.yMm, quadrantRef.current);
           if (c.count > 0 && tx >= 0 && tx <= KV_WORK_W && ty >= 0 && ty <= KV_WORK_H) emitChips(tx, ty, c.cls, c.count);
         }
+      } else if (msg.type === "label_overlay") {
+        setLabelBoxes(msg.boxes);
+      } else if (msg.type === "path_overlay") {
+        setPathOverlay(msg.path);
       } else if (msg.type === "estop") {
         setEstopActive(msg.active);
         if (msg.active) {
@@ -710,6 +732,7 @@ export function TabletApp() {
         }
       } else if (msg.type === "work_stroke") {
         if (estopRef.current) return;
+        if (msg.contact === false) return; // 펜을 뗐다는 알림: 칠할 것 없음
         paintStrokeLocal(
           msg.toolId,
           msg.x0,
@@ -905,6 +928,14 @@ export function TabletApp() {
     stopDwell();
     if (!drawingRef.current) return;
     drawingRef.current = false;
+    // 펜을 뗐다고 알려야 관제 쪽 로봇이 공구를 판에서 든다 (안 알리면 마지막 자리에서 계속 접촉 상태로 남음)
+    const upPt = lastPenPtRef.current;
+    if (upPt) {
+      syncBusRef.current?.post({
+        type: "work_stroke", source: "tablet", toolId: activeToolRef.current,
+        x0: upPt[0], y0: upPt[1], x1: upPt[0], y1: upPt[1], contact: false, quadrant: quadrantRef.current,
+      });
+    }
     lastPenPtRef.current = null;
     setCursorContact(false);
     try {
@@ -923,6 +954,15 @@ export function TabletApp() {
       source: "tablet",
       toolId,
     });
+  }
+
+  /** 왼쪽 검사 장비 버튼: #8 검사 공구를 그 장비로 단다 */
+  function handleSelectInsp(insp: RevolverSlotId) {
+    if (estopRef.current) return;
+    setActiveToolId(INSPECTOR_TOOL_ID);
+    setActiveInsp(insp);
+    lastPenPtRef.current = null;
+    syncBusRef.current?.post({ type: "tool_change", source: "tablet", toolId: INSPECTOR_TOOL_ID, insp });
   }
 
   function handleChangeTile(nextTileId: string) {
@@ -952,10 +992,60 @@ export function TabletApp() {
     }
   }
 
-  const resolvedBg =
+  // 둘레 셀 목록과 자리(무대 % 단위). 사용자 판 사진을 쓸 때는 둘레를 모르니 그리지 않는다
+  const neighborTiles = useMemo(() => {
+    const m = /^([PS])-c(\d+)-r(\d+)$/.exec(tileId);
+    // 대시보드가 같은 셀의 판 사진 주소를 함께 보낼 때가 있다: 다른 사진일 때만 둘레를 그리지 않는다
+    if (!m || (customSurfaceUrl && !customSurfaceUrl.includes(tileId))) return [];
+    const [, side, cs, rs] = m;
+    const c0 = Number(cs);
+    const r0 = Number(rs);
+    const qm = QUADRANT_META[quadrant];
+    const zoneL = (stageGeo.ox / stageGeo.scrW) * 100;
+    const zoneT = (stageGeo.oy / stageGeo.scrH) * 100;
+    const zoneW = (KV_WORK_W / stageGeo.scrW) * 100;
+    const zoneH = (KV_WORK_H / stageGeo.scrH) * 100;
+    const tileW = zoneW * (KV_WORK_W / qm.w);
+    const tileH = zoneH * (KV_WORK_H / qm.h);
+    const originL = zoneL - (qm.ox / qm.w) * zoneW;
+    const originT = zoneT - (qm.oy / qm.h) * zoneH;
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const out: { id: string; url: string; left: number; top: number; width: number; height: number }[] = [];
+    const R = quadrant === "full" ? 2 : 1;
+    for (let dr = -R; dr <= R; dr++) {
+      for (let dc = -R; dc <= R; dc++) {
+        const c = c0 + dc;
+        const r = r0 + dr;
+        if (c < 0 || r < 0) continue;
+        const id = `${side}-c${pad(c)}-r${pad(r)}`;
+        out.push({
+          id,
+          url: tileMap[id]?.imgUrl || `/assets/rendered_tiles/${side}/${id}_tab.jpg`,
+          left: originL + dc * tileW,
+          top: originT + dr * tileH,
+          width: tileW,
+          height: tileH,
+        });
+      }
+    }
+    return out;
+  }, [tileId, customSurfaceUrl, quadrant, stageGeo, tileMap]);
+
+  const rawBg =
     customSurfaceUrl ||
     tileMap[tileId]?.imgUrl ||
     `/assets/rendered_tiles/P/${tileId}_tab.jpg`;
+  // 판 이미지의 또렷한 원형 연삭 자국을 손본 주소 (준비되기 전에는 원본을 그대로 보여 준다)
+  const resolvedBg = retouched?.from === rawBg ? retouched.url : rawBg;
+  useEffect(() => {
+    let alive = true;
+    void retouchedTileUrl(rawBg).then((url) => {
+      if (alive && url !== rawBg) setRetouched({ from: rawBg, url });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [rawBg]);
   const activeToolMeta =
     END_EFFECTOR_CATALOG.find((t) => t.id === activeToolId) ?? END_EFFECTOR_CATALOG[0];
   const solar = computeSolarLighting(timeHour, shipSide);
@@ -1098,6 +1188,31 @@ export function TabletApp() {
           </div>
         )}
 
+        {/* 둘레 셀: 지금 셀(예: P-c25-r03) 주변 판을 같은 축척으로 흐릿하게 이어 붙인다.
+            c+1 = 오른쪽, r+1 = 아래 (판 사진 가장자리가 이어지는 방향으로 확인함).
+            2× 구역 보기에서는 같은 셀의 나머지 부분도 둘레에 보인다 */}
+        {neighborTiles.length > 0 && (
+          <div className="tablet-neighbor-layer" aria-hidden>
+            {neighborTiles.map((t) => (
+              <img
+                key={t.id}
+                src={t.url}
+                alt=""
+                draggable={false}
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                }}
+                style={{
+                  left: `${t.left}%`,
+                  top: `${t.top}%`,
+                  width: `${t.width}%`,
+                  height: `${t.height}%`,
+                }}
+              />
+            ))}
+          </div>
+        )}
+
         {/* 300 x 200 mm Rendered Hull Plate + Interactive Physical Surface Work Canvas */}
         <div
           ref={workZoneRef}
@@ -1146,14 +1261,69 @@ export function TabletApp() {
             />
           </div>
           <div className="tablet-sun-tint" style={{ background: solar.tintColor }} />
-          {quadrant !== "full" && (
-            <span className="tablet-quad-badge">{QUADRANT_META[quadrant].label}</span>
+          {/* 대시보드에 끼운 화면에서는 오른쪽 "현재 선박 작업 위치" 카드에 같은 표시가 있다 */}
+          {quadrant !== "full" && !isEmbed && (
+            <span className="tablet-quad-badge">{workCellId(tileId, quadrant)} (2×)</span>
           )}
           {estopActive && (
             <div className="tablet-estop-badge">
               E-STOP 비상정지 작동 중
             </div>
           )}
+          {/* 작업 경로: 지나간 구간은 흐리게, 지금 구간은 진하게, 남은 구간은 점선 (지금 보는 구역 기준) */}
+          {pathOverlay && (() => {
+            const qm = QUADRANT_META[quadrant];
+            const X = (x: number) => ((x - qm.ox) / qm.w) * 100;
+            const Y = (y: number) => ((y - qm.oy) / qm.h) * 100;
+            return (
+              <>
+                <svg className="tablet-path-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                  {pathOverlay.segs.map((sg, i) => {
+                    const cls = sg.current ? "cur" : sg.done ? "done" : "todo";
+                    if (sg.kind === "point" || sg.pts.length < 2) {
+                      return sg.pts.map(([x, y], j) => (
+                        <ellipse key={`p${i}-${j}`} className={`pt ${cls}`} cx={X(x)} cy={Y(y)} rx={0.9 * qm.scale / 2 + 0.45} ry={(0.9 * qm.scale / 2 + 0.45) * 1.5} />
+                      ));
+                    }
+                    return (
+                      <polyline
+                        key={`l${i}`}
+                        className={cls}
+                        points={sg.pts.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")}
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    );
+                  })}
+                </svg>
+                <span className="tablet-path-tag">경로 · {pathOverlay.label}</span>
+              </>
+            );
+          })()}
+          {/* 라벨 표시: 결함 바운딩 박스 (지금 보는 구역에 걸치는 것만) */}
+          {labelBoxes?.map((b, i) => {
+            const qm = QUADRANT_META[quadrant];
+            const l = ((b.box[0] - qm.ox) / qm.w) * 100, t = ((b.box[1] - qm.oy) / qm.h) * 100;
+            const r = ((b.box[2] - qm.ox) / qm.w) * 100, bt = ((b.box[3] - qm.oy) / qm.h) * 100;
+            if (r < 0 || l > 100 || bt < 0 || t > 100 || r <= l || bt <= t) return null;
+            const meta = LABEL_CLASS_META[b.cls];
+            const col = meta?.color ?? "#fbbf24";
+            const cl = Math.max(0, l), ct = Math.max(0, t);
+            return (
+              <div
+                key={`lbl-${i}`}
+                className={`tablet-label-box ${b.removed ? "removed" : ""}`}
+                style={{ left: `${cl}%`, top: `${ct}%`, width: `${Math.min(100, r) - cl}%`, height: `${Math.min(100, bt) - ct}%`, borderColor: col, background: `${col}1f` }}
+              >
+                {b.cls !== "spatter" && (
+                  <span className="tablet-label-tag" style={{ color: col }}>
+                    {meta?.ko ?? b.cls}
+                    {b.source ? ` · ${b.source}` : ""}
+                    {b.removed ? " ✓" : ""}
+                  </span>
+                )}
+              </div>
+            );
+          })}
           <canvas ref={sparkCanvasRef} className="tablet-spark-canvas" />
           {cursorMm && TOOL_TILT_DEG[activeToolId] ? (
             <GrinderCursor
@@ -1178,10 +1348,58 @@ export function TabletApp() {
 
         </div>
 
-        {/* 8 Tool + Multi-Inspector Buttons on right rack (bx = 302..386, by = 2..188 mm) */}
+        {/* 좌우 수납 패널: 칸 자리는 실물 좌표(세로 2~150 mm)라 작업면보다 짧다.
+            패널 틀을 작업면 높이(0~200 mm)에 맞춰 위아래 선이 나란히 보이게 한다 */}
+        <div className="tablet-rack-panel" style={slotStyle([-78, 0, -2, 200], stageGeo)}>
+          <span>INSPECTION</span>
+        </div>
+        <div className="tablet-rack-panel" style={slotStyle([302, 0, 378, 200], stageGeo)}>
+          <span>TOOL RACK</span>
+        </div>
+        {/* 공구 8칸(오른쪽, bx 302..378, by 2..150 mm) + 검사 장비·펜(왼쪽, 뒤집은 자리) */}
+        {TOOL_RACK_SLOTS.map((slot) => {
+          if (slot.toolId === INSPECTOR_TOOL_ID) return null; // 실제 칸이 없는 자리표시
+          // 왼쪽: 같은 자리를 작업판 가운데 기준으로 뒤집은 칸. 검사 장비 6종 + 빈 칸 2개
+          const [x0, y0, x1, y1] = slot.range;
+          const mirrored: [number, number, number, number] = [KV_WORK_W - x1, y0, KV_WORK_W - x0, y1];
+          const insp = REVOLVER_SLOTS[slot.slotNo - 1];
+          const inspActive = insp && activeToolId === INSPECTOR_TOOL_ID && activeInsp === insp.id;
+          return insp ? (
+            <button
+              key={`insp-${insp.id}`}
+              type="button"
+              className={`tablet-slot-btn ${inspActive ? "active" : ""}`}
+              style={slotStyle(mirrored, stageGeo)}
+              disabled={estopActive}
+              onClick={() => handleSelectInsp(insp.id)}
+              title={`${insp.id} · ${insp.name_ko} (${insp.contact ? "접촉" : "비접촉"})`}
+            >
+              <span className="slot-num">{insp.id}</span>
+              <span className="slot-name">{PAD_LABELS[insp.id] ?? INSP_SHORT_NAMES[insp.id]}</span>
+              <span className="slot-led" />
+            </button>
+          ) : slot.slotNo === 7 ? (
+            // 빈 칸 하나는 펜 모사(공구를 물지 않은 상태) 버튼으로 쓴다
+            <button
+              key="pen-slot"
+              type="button"
+              className={`tablet-slot-btn ${activeToolId === "pen_v41" ? "active" : ""}`}
+              style={slotStyle(mirrored, stageGeo)}
+              disabled={estopActive}
+              onClick={() => handleSelectTool("pen_v41")}
+              title="공구 없이 태블릿 펜 모사로 전환"
+            >
+              <span className="slot-num">PEN</span>
+              <span className="slot-name">{PAD_LABELS.pen_v41}</span>
+            </button>
+          ) : (
+            <div key={`insp-empty-${slot.slotNo}`} className="tablet-slot-btn empty-slot" style={slotStyle(mirrored, stageGeo)} />
+          );
+        })}
         {TOOL_RACK_SLOTS.map((slot) => {
           const meta = END_EFFECTOR_CATALOG.find((t) => t.id === slot.toolId);
           const active = activeToolId === slot.toolId;
+          if (slot.toolId === INSPECTOR_TOOL_ID) return null; // 실제 칸이 없는 자리표시 (검사 장비는 왼쪽 버튼)
           return (
             <button
               key={slot.toolId}
@@ -1193,8 +1411,8 @@ export function TabletApp() {
               title={meta ? `${meta.name_ko} (${meta.process})` : slot.toolId}
             >
               <span className="slot-num">T{slot.slotNo}</span>
-              <span className="slot-name">{SHORT_TOOL_NAMES[slot.toolId] ?? slot.toolId}</span>
-              <span className="slot-tier">{meta?.tier ?? ""}</span>
+              <span className="slot-name">{PAD_LABELS[slot.toolId] ?? SHORT_TOOL_NAMES[slot.toolId] ?? slot.toolId}</span>
+              <span className="slot-led" />
             </button>
           );
         })}

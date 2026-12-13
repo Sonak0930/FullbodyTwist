@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { RevolverLiveState, RevolverSlotId } from "../types";
 import { REVOLVER_SLOTS } from "./toolCatalog";
+import { MOUNT_FOOT_GAP, MOUNT_PLATE_T } from "./MountFixtureBuilder";
 import {
   REAL_DIMS,
   buildBresleApplicator,
@@ -14,17 +15,14 @@ import {
   buildScanControl,
   cylZ,
   makeDeviceMaterials,
-  profile20,
   rbox,
-  tubeZ,
+
 } from "./RealDeviceModels";
 
 const PI = Math.PI;
 
 /** 리볼버만 SO-101 셀에 맞춰 축소 (대형 팔 헤드에서는 1.0 = 실제 크기) */
 export const REVOLVER_SCALE = 0.5;
-/** 회전축 기울기: 작업 칸 하나만 정확히 아래를 보고, 나머지는 옆으로 비켜 선다 */
-const REVOLVER_TILT = PI / 4;
 const HUB_R_MM = 26;
 
 export interface OverheadSensorHandles {
@@ -36,8 +34,13 @@ export interface OverheadSensorHandles {
 }
 
 export interface MultiInspectorHandles {
+  /** 손목에 다는 빈 그릇: 지금 쓰는 장비 하나만 여기에 들어온다 */
   group: THREE.Group;
   drum: THREE.Group;
+  /** 장비별 개별 공구 (플랜지 포함). 안 쓰는 것은 각자 수납 칸에 있다 */
+  instruments: Record<RevolverSlotId, THREE.Group>;
+  /** 장비를 바꿔 끼우는 중 (장면이 설정) */
+  switching: boolean;
   activeIdx: number;
   targetIdx: number;
   ringSectorMats: THREE.MeshStandardMaterial[];
@@ -87,106 +90,83 @@ function makeSensorBadgeSprite(
   return sprite;
 }
 
-function frustumLines(apex: THREE.Vector3, hfovDeg: number, vfovDeg: number, planeZ: number, color: number, opacity: number) {
-  const dz = apex.z - planeZ;
-  const hx = Math.tan((hfovDeg * PI) / 360) * dz;
-  const hy = Math.tan((vfovDeg * PI) / 360) * dz;
-  const c = [
-    new THREE.Vector3(apex.x - hy, apex.y - hx, planeZ),
-    new THREE.Vector3(apex.x - hy, apex.y + hx, planeZ),
-    new THREE.Vector3(apex.x + hy, apex.y + hx, planeZ),
-    new THREE.Vector3(apex.x + hy, apex.y - hx, planeZ),
-  ];
-  const pts: THREE.Vector3[] = [];
-  for (let i = 0; i < 4; i++) pts.push(apex, c[i], c[i], c[(i + 1) % 4]);
-  const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity });
-  return { lines: new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), mat), mat };
-}
-
 /* =========================================================================
  * 상부 고정 센서 (원거리, 실제 치수 1:1)
- *   CAM-1 OAK-D Pro W + CAM-4 FLIR A50: 한 브래킷에 나란히, 같은 칸을 동시에 본다
+ *   CAM-1 OAK-D Pro W(화면 가운데 위) + CAM-4 FLIR A50(그 뒤, 살짝 기울임): 둘 다 화면의 작업영역(작업판)을 본다
  *   INS-1 Vaisala HMP110: 프레임 오른쪽
  * ========================================================================= */
-export function buildOverheadSensorGantry(scx: number, bodyH: number, _workW: number, _workH: number): OverheadSensorHandles {
+export function buildOverheadSensorGantry(scx: number, bodyH: number, workW: number, workH: number): OverheadSensorHandles {
   const group = new THREE.Group();
   const textures: THREE.Texture[] = [];
   const M = makeDeviceMaterials();
   const mm = (v: number) => v / 1000;
 
   const camZ = bodyH + 0.335;
-  const halfSpan = 0.258;
-  const colH = camZ - bodyH;
 
-  // 20x20 알루미늄 프로파일 문형 프레임 + 바닥 브래킷
-  for (const sy of [-1, 1]) {
-    const col = profile20(colH, "z", M);
-    col.position.set(scx, sy * halfSpan, bodyH + colH / 2);
-    const foot = rbox(0.044, 0.03, 0.005, 0.0015, M.anodBlack);
-    foot.position.set(scx, sy * halfSpan, bodyH + 0.0025);
-    const corner = rbox(0.02, 0.006, 0.02, 0.001, M.anodBlack);
-    corner.position.set(scx, sy * (halfSpan - 0.013), camZ - 0.01);
-    group.add(col, foot, corner);
-  }
-  const bar = profile20(halfSpan * 2 + 0.02, "y", M);
-  bar.position.set(scx, 0, camZ + 0.01);
-  group.add(bar);
-
-  // 공용 센서 브래킷 판 (가로바 아래)
-  const plateY0 = -0.075;
-  const plateY1 = 0.11;
-  const plate = rbox(0.072, plateY1 - plateY0, 0.004, 0.002, M.alu);
-  plate.position.set(scx, (plateY0 + plateY1) / 2, camZ - 0.002);
-  group.add(plate);
+  // (지지대는 그리지 않는다: 문형 프레임·가로바·브래킷 판 없이 센서 본체만 제 위치에 띄운다)
   const under = camZ - 0.004;
 
-  // CAM-1 OAK-D Pro W (앞면이 아래)
+  // 두 카메라가 비추는 곳: 태블릿 전체가 아니라 화면에 표시된 작업영역 (300 × 200 mm 작업판, 가운데 = (scx, 0))
+  const scrHalfX = workH / 2000, scrHalfY = workW / 2000;
+  const plateTop = bodyH + 0.004; // 작업판은 화면 위로 4 mm 올라와 있다
+  const screenFov = (apex: THREE.Vector3, inset: number, planeZ: number, color: number, opacity: number) => {
+    const hx = scrHalfX - inset, hy = scrHalfY - inset;
+    const c = [
+      new THREE.Vector3(scx - hx, -hy, planeZ),
+      new THREE.Vector3(scx - hx, hy, planeZ),
+      new THREE.Vector3(scx + hx, hy, planeZ),
+      new THREE.Vector3(scx + hx, -hy, planeZ),
+    ];
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i < 4; i++) pts.push(apex, c[i], c[i], c[(i + 1) % 4]);
+    const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity });
+    return { lines: new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), mat), mat };
+  };
+
+  // CAM-1 OAK-D Pro W: 화면 한가운데 위, 앞면이 똑바로 아래
   const oak = buildOakDProW(mm, M);
-  const cam1Y = -0.022;
-  oak.position.set(scx, cam1Y, under - mm(REAL_DIMS.oakD.d) / 2);
+  const lensZ = under - mm(REAL_DIMS.oakD.d); // 두 카메라의 렌즈면 높이
+  oak.position.set(scx, 0, under - mm(REAL_DIMS.oakD.d) / 2);
   group.add(oak);
-  const fov1 = frustumLines(
-    new THREE.Vector3(scx, cam1Y, under - mm(REAL_DIMS.oakD.d)),
-    REAL_DIMS.oakD.colorHfovDeg,
-    REAL_DIMS.oakD.colorVfovDeg,
-    bodyH + 0.0004,
-    0x38bdf8,
-    0.22
-  );
+  const fov1 = screenFov(new THREE.Vector3(scx, 0, lensZ), 0, plateTop + 0.0004, 0x38bdf8, 0.22);
   group.add(fov1.lines);
 
-  // CAM-4 FLIR A50 (길이 107 mm를 세로로, 렌즈가 아래)
+  // CAM-4 FLIR A50: OAK-D 바로 뒤(화면 세로 방향, 로봇 반대쪽)에 세로로 나란히.
+  // 렌즈가 화면 가운데를 보도록 살짝 기울인다 (렌즈면 높이는 OAK-D와 같음)
   const flir = buildFlirA50(mm, M);
-  const cam4Y = 0.064;
-  flir.position.set(scx, cam4Y, under - mm(REAL_DIMS.flirA50.l) / 2 - mm(6));
+  const cam4X = scx + 0.075;
+  const flirTilt = Math.atan2(cam4X - scx, lensZ - plateTop);
+  const lensToCenter = mm(REAL_DIMS.flirA50.l) / 2 + mm(4);
+  flir.rotation.y = flirTilt;
+  flir.position.set(cam4X + Math.sin(flirTilt) * lensToCenter, 0, lensZ + Math.cos(flirTilt) * lensToCenter);
   group.add(flir);
-  const fov4 = frustumLines(
-    new THREE.Vector3(scx, cam4Y, under - mm(REAL_DIMS.flirA50.l) - mm(10)),
-    REAL_DIMS.flirA50.hfovDeg,
-    REAL_DIMS.flirA50.vfovDeg,
-    bodyH + 0.0008,
-    0xf59e0b,
-    0.16
-  );
+  const fov4 = screenFov(new THREE.Vector3(cam4X, 0, lensZ), 0.003, plateTop + 0.0008, 0xf59e0b, 0.16);
   group.add(fov4.lines);
 
   // INS-1 HMP110 (M12 브래킷)
   const hmp = buildHmp110(mm, M);
-  hmp.position.set(scx, 0.17, under - mm(2));
-  const hmpBracket = rbox(0.03, 0.02, 0.003, 0.001, M.anodBlack);
-  hmpBracket.position.set(scx, 0.17, under - 0.008);
-  group.add(hmp, hmpBracket);
+  // 온습도 센서는 공중에 매달지 않고 로봇팔 받침 옆에 세워 둔다 (감지 끝이 위, 커넥터가 아래)
+  // 자리: 초록 받침판 바로 옆 책상 위 (판 가장자리 y = 95 mm에서 20 mm 바깥). 책상면은 판 윗면보다 아래(deskZ)
+  const deskZ = -(MOUNT_PLATE_T + MOUNT_FOOT_GAP);
+  const hmpX = -0.02, hmpY = 0.115, standH = 0.005;
+  const hmpBaseZ = deskZ + standH + 0.016; // 커넥터(약 14 mm)가 받침 위에 서도록
+  hmp.rotation.x = PI;
+  hmp.position.set(hmpX, hmpY, hmpBaseZ);
+  const hmpStand = cylZ(0.011, 0.013, deskZ, deskZ + standH, M.anodBlack, 24); // 책상면 위 0 ~ 5 mm
+  hmpStand.position.x = hmpX;
+  hmpStand.position.y = hmpY;
+  group.add(hmp, hmpStand);
   const ins1LedMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
   const led = new THREE.Mesh(new THREE.SphereGeometry(0.0016, 10, 10), ins1LedMat);
-  led.position.set(scx + 0.012, 0.17, under - 0.008);
+  led.position.set(hmpX + 0.014, hmpY, deskZ + standH + 0.001);
   group.add(led);
 
   const b1 = makeSensorBadgeSprite("CAM-1", "#38bdf8", "#bae6fd", textures);
-  b1.position.set(scx - 0.035, cam1Y, camZ + 0.03);
+  b1.position.set(scx - 0.035, 0, camZ + 0.03);
   const b4 = makeSensorBadgeSprite("CAM-4", "#f59e0b", "#fde68a", textures);
-  b4.position.set(scx - 0.035, cam4Y, camZ + 0.03);
+  b4.position.set(cam4X + 0.05, 0, lensZ + mm(REAL_DIMS.flirA50.l) + 0.03);
   const bi = makeSensorBadgeSprite("INS-1", "#10b981", "#a7f3d0", textures);
-  bi.position.set(scx - 0.03, 0.17, camZ + 0.03);
+  bi.position.set(hmpX, hmpY, hmpBaseZ + mm(REAL_DIMS.hmp110.len) + 0.03);
   group.add(b1, b4, bi);
 
   return { group, cam1FovMat: fov1.mat, cam4FovMat: fov4.mat, ins1LedMat, textures };
@@ -216,60 +196,37 @@ export function buildMultiInspectorTool(): MultiInspectorHandles {
     "INS-5": D.el456Probe.len,
   };
   const R = Math.max(...Object.values(reach)) + HUB_R_MM + 4;
-  const hubZ = -0.048;
+  // 어댑터 윗면(-HUB_R_MM*0.55)이 플랜지 목 아래(-26 mm)에 닿는 높이
+  const hubZ = -0.026 + mm(HUB_R_MM * 0.55);
   const tcpZmm = hubZ * 1000 - R * REVOLVER_SCALE;
 
-  // ---- ATC 툴 체인저 플랜지 (기존 규격 크기 유지) ----
-  group.add(cylZ(0.0185, 0.0185, -0.010, 0, M.alu, 48));
-  const oring = new THREE.Mesh(new THREE.TorusGeometry(0.0172, 0.0012, 10, 48), M.rubber);
-  oring.position.z = 0.0002;
-  group.add(oring);
-  const tier = new THREE.Mesh(new THREE.TorusGeometry(0.0186, 0.0016, 10, 48), new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.35, metalness: 0.4 }));
-  tier.position.z = -0.0085;
-  group.add(tier);
-  for (let i = 0; i < 3; i++) {
-    const a = (i * 2 * PI) / 3;
-    const pin = cylZ(0.0012, 0.0012, 0, 0.0018, M.brass, 12);
-    pin.position.set(Math.cos(a) * 0.0118, Math.sin(a) * 0.0118, 0);
-    group.add(pin);
-  }
-  group.add(cylZ(0.0165, 0.0145, -0.026, -0.010, M.anodBlack, 40));
+  // 장비마다 따로 쓰는 공구: ATC 플랜지 + 목 + 곧은 어댑터 + 장비 하나 (아래를 봄).
+  // 어댑터 길이를 장비마다 달리해 작업점(TCP)이 모두 같은 깊이에 오게 한다.
   const statusLedMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
-  const status = new THREE.Mesh(new THREE.TorusGeometry(0.0157, 0.0011, 8, 40), statusLedMat);
-  status.position.z = -0.018;
-  group.add(status);
-
-  // ---- 목 → 기울어진 축 하우징 연결 브래킷 ----
-  const link = rbox(0.014, 0.024, Math.abs(hubZ) - 0.022, 0.003, M.anodBlack);
-  link.position.set(0, 0, (hubZ - 0.026) / 2 + 0.003);
-  group.add(link);
-
-  // ---- 기울어진 회전축 ----
-  const pivot = new THREE.Group();
-  pivot.position.set(0, 0, hubZ);
-  pivot.rotation.y = REVOLVER_TILT;
-  group.add(pivot);
-  // 고정 베어링 하우징 + 인덱싱 모터(방열 핀) + 위치 센서
-  pivot.add(tubeZ(mm(HUB_R_MM * 1.18), mm(10), mm(9), mm(28), M.anodBlack, 48));
-  pivot.add(cylZ(mm(HUB_R_MM * 1.18), mm(HUB_R_MM * 1.18), mm(27.5), mm(28.5), M.alu, 48));
-  const motor = new THREE.Group();
-  motor.position.set(-mm(16), 0, 0);
-  motor.add(cylZ(mm(12), mm(12), mm(28), mm(64), M.anodGrey, 32));
-  for (let k = 0; k < 6; k++) motor.add(cylZ(mm(13.2), mm(13.2), mm(34 + k * 5), mm(35.5 + k * 5), M.anodBlack, 32));
-  motor.add(cylZ(mm(6), mm(6), mm(64), mm(72), M.rubber, 16));
-  pivot.add(motor);
-  const enc = rbox(mm(10), mm(14), mm(10), mm(1.5), M.polyBlack);
-  enc.position.set(mm(HUB_R_MM * 0.9), 0, mm(20));
-  pivot.add(enc);
-
-  // ---- 회전 드럼 (가공 알루미늄 6각 허브) ----
-  const drum = new THREE.Group();
-  pivot.add(drum);
-  drum.add(cylZ(mm(HUB_R_MM), mm(HUB_R_MM), -mm(8), mm(9), M.alu, 6));
-  drum.add(cylZ(mm(9), mm(9), -mm(10), -mm(8), M.steel, 24)); // 센터 볼트
-  const mark = rbox(mm(3), mm(3), mm(17), mm(0.5), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 }));
-  mark.position.set(mm(HUB_R_MM), 0, 0);
-  drum.add(mark);
+  const tierMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.35, metalness: 0.4 });
+  const makeFlange = (): THREE.Group => {
+    const g = new THREE.Group();
+    g.add(cylZ(0.0185, 0.0185, -0.010, 0, M.alu, 48));
+    const oring = new THREE.Mesh(new THREE.TorusGeometry(0.0172, 0.0012, 10, 48), M.rubber);
+    oring.position.z = 0.0002;
+    g.add(oring);
+    const tier = new THREE.Mesh(new THREE.TorusGeometry(0.0186, 0.0016, 10, 48), tierMat);
+    tier.position.z = -0.0085;
+    g.add(tier);
+    for (let i = 0; i < 3; i++) {
+      const a = (i * 2 * PI) / 3;
+      const pin = cylZ(0.0012, 0.0012, 0, 0.0018, M.brass, 12);
+      pin.position.set(Math.cos(a) * 0.0118, Math.sin(a) * 0.0118, 0);
+      g.add(pin);
+    }
+    g.add(cylZ(0.0165, 0.0145, -0.026, -0.010, M.anodBlack, 40));
+    const status = new THREE.Mesh(new THREE.TorusGeometry(0.0157, 0.0011, 8, 40), statusLedMat);
+    status.position.z = -0.018;
+    g.add(status);
+    return g;
+  };
+  const drum = new THREE.Group(); // (예전 회전 드럼 자리. 지금은 비어 있음)
+  const instruments = {} as Record<RevolverSlotId, THREE.Group>;
 
   let ringSectorMats: THREE.MeshStandardMaterial[] = [];
   const sleeves: Partial<Record<RevolverSlotId, THREE.Object3D>> = {};
@@ -277,12 +234,11 @@ export function buildMultiInspectorTool(): MultiInspectorHandles {
   let laserFanMat = new THREE.MeshBasicMaterial();
 
   for (const slot of REVOLVER_SLOTS) {
-    const yaw = new THREE.Group();
-    yaw.rotation.z = (slot.angleDeg * PI) / 180;
-    const tilt = new THREE.Group();
-    tilt.rotation.y = -REVOLVER_TILT;
-    yaw.add(tilt);
-    drum.add(yaw);
+    const inst = makeFlange();
+    instruments[slot.id] = inst;
+    const tilt = new THREE.Group(); // 장비 좌표계 (아래 = -Z). 작업점이 tcpZ에 오도록 내린다
+    tilt.position.z = hubZ;
+    inst.add(tilt);
     // tilt 좌표계: -Z = 칸 방향, 작업점 z = -R(mm), Y = 둘레 방향(장비의 얇은 쪽)
     const tip = -R;
     const root = tip + reach[slot.id];
@@ -347,6 +303,8 @@ export function buildMultiInspectorTool(): MultiInspectorHandles {
   return {
     group,
     drum,
+    instruments,
+    switching: false,
     activeIdx: 0,
     targetIdx: 0,
     ringSectorMats,
@@ -379,29 +337,19 @@ export function selectRevolverSlot(h: MultiInspectorHandles, id: RevolverSlotId,
   h.live.decisionReason = reason ?? REVOLVER_SLOTS[idx].decisionHint;
 }
 
-/**
- * 매 프레임 갱신. 드럼은 ±180° 안에서 가까운 쪽으로만 돈다(케이블 되감기).
- * 한 칸(60°) 전환 시간은 REVOLVER_SLOTS[].switchCostSec 를 따른다.
- */
+/** 매 프레임 갱신 (조명·레이저·눌림 표시와 실시간 상태) */
 export function updateRevolver(h: MultiInspectorHandles, dt: number, now: number, active: boolean, touching: boolean): void {
-  const slot = REVOLVER_SLOTS[h.targetIdx];
-  let target = -(slot.angleDeg * PI) / 180;
-  target = Math.atan2(Math.sin(target), Math.cos(target));
-  const cur = h.drum.rotation.z;
-  const speed = PI / 3 / Math.max(0.2, slot.switchCostSec); // rad/s
-  const diff = target - cur;
-  h.drum.rotation.z = cur + Math.sign(diff) * Math.min(Math.abs(diff), speed * dt);
-  const rotating = Math.abs(target - h.drum.rotation.z) > 0.005;
+  // 장비는 따로따로라 돌리지 않는다. 바꿔 끼우는 동안(switching)을 예전 '회전 중'처럼 다룬다
+  const rotating = h.switching;
   if (rotating) {
     h.live.lastSwitchSec += dt;
-  } else if (h.activeIdx !== h.targetIdx) {
+  } else if (h.live.lastSwitchSec > 0) {
     h.live.totalSwitchSec += h.live.lastSwitchSec;
-    h.activeIdx = h.targetIdx;
-    h.live.activeSlot = REVOLVER_SLOTS[h.activeIdx].id;
     h.live.lastSwitchSec = 0;
   }
+  h.live.activeSlot = REVOLVER_SLOTS[h.activeIdx].id;
   h.live.rotating = rotating;
-  h.live.angleDeg = (-h.drum.rotation.z * 180) / PI;
+  h.live.angleDeg = 0;
 
   const st = REVOLVER_SLOTS[h.activeIdx];
   h.statusLedMat.color.setHex(!active ? 0x10b981 : rotating ? 0xf59e0b : touching ? 0x22d3ee : 0x38bdf8);

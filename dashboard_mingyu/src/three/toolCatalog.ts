@@ -217,6 +217,7 @@ export const INSPECTOR_SPECS: InspectorSpec[] = [
 
 export const END_EFFECTOR_CATALOG: EndEffectorMeta[] = [
   { id: "pen_v41", name_ko: "펜 v4.1 (태블릿 모사)", tier: "모사", process: "Kamvas 펜 접촉 모사", tcpMm: [37, 0, -44.5], trailColor: "rgba(16, 185, 129, 0.82)", trailWidth: 9, anim: "none", cone: "none", spinPart: "" },
+  { id: "09_solvent_wiper", name_ko: "롤식 용제 와이퍼 (국부 탈지)", tier: "2·접촉", process: "유분 · 그리스 국부 탈지 (펠트 리본 공급식)", tcpMm: [0, 0, -104], trailColor: "rgba(125, 211, 252, 0.5)", trailWidth: 18, anim: "none", cone: "none", spinPart: "" },
   { id: "01_needle_scaler", name_ko: "니들 스케일러", tier: "2·접촉", process: "슬래그 치핑 및 박리", tcpMm: [0, 0, -110], trailColor: "rgba(148, 163, 184, 0.82)", trailWidth: 10, anim: "vibrate", cone: "none", spinPart: "" },
   { id: "02_disc_grinder", name_ko: "디스크 그라인더", tier: "2·접촉", process: "비드 · 모서리 R≥2 · 스패터 · 재연마", tcpMm: [0, 0, -92], trailColor: "rgba(203, 213, 225, 0.86)", trailWidth: 16, anim: "spin_z", cone: "none", spinPart: "abrasive_disc" },
   { id: "03_power_wire_brush", name_ko: "파워 와이어 브러시", tier: "2·접촉", process: "열영향부 탄화 · 고착 녹 제거", tcpMm: [0, 0, -96], trailColor: "rgba(180, 192, 206, 0.82)", trailWidth: 14, anim: "spin_z", cone: "none", spinPart: "wire_steel" },
@@ -227,15 +228,17 @@ export const END_EFFECTOR_CATALOG: EndEffectorMeta[] = [
   { id: "08_multi_inspector", name_ko: "만능 검사기 (6구 리볼버)", tier: "검사·계측", process: "6구 리볼버 (CAM-2/3 근접 · INS-2~5 밀어내기 접촉)", tcpMm: [13.5, 0, -98], trailColor: "rgba(34, 211, 238, 0.72)", trailWidth: 8, anim: "none", cone: "none", spinPart: "" },
 ];
 
+/** 표시 번호 = 오른쪽 수납 칸 번호 (T1 탈지 와이퍼 ~ T8 스프레이). 내부 id의 숫자와는 다르다 */
 export const SHORT_TOOL_NAMES: Record<string, string> = {
-  "01_needle_scaler": "#1 니들",
-  "02_disc_grinder": "#2 그라인더",
-  "03_power_wire_brush": "#3 와이어붓",
-  "04_blasting_nozzle": "#4 블라스트",
-  "05_vacuum_air_nozzle": "#5 진공·에어",
-  "06_pressure_fed_stripe_brush": "#6 스트라이프붓",
-  "07_airless_spray_gun": "#7 스프레이",
-  "08_multi_inspector": "#8 만능검사",
+  "09_solvent_wiper": "#1 탈지 와이퍼",
+  "01_needle_scaler": "#2 니들",
+  "02_disc_grinder": "#3 그라인더",
+  "03_power_wire_brush": "#4 와이어붓",
+  "04_blasting_nozzle": "#5 블라스트",
+  "05_vacuum_air_nozzle": "#6 진공·에어",
+  "06_pressure_fed_stripe_brush": "#7 스트라이프붓",
+  "07_airless_spray_gun": "#8 스프레이",
+  "08_multi_inspector": "만능검사",
   pen_v41: "펜 모사",
 };
 
@@ -251,15 +254,22 @@ export interface ToolRackSlot {
 
 const PI = Math.PI;
 
+/**
+ * 오른쪽 수납 칸 8개. 칸 자리(번호·좌표)는 고정이고, 공정 순서대로 공구를 넣는다: 탈지가 표면처리의 첫 작업이라 1번.
+ * 맨 아래 #8 검사기 항목은 실제 칸이 없는 자리표시다 (검사 장비는 왼쪽 칸에 하나씩 수납).
+ */
+// 실물 배치(Sim-to-Real/sim_local/tool_buttons.json)와 같은 자리: 칸 36 × 34 mm, 칸 사이 4 mm, 세로 2~150 mm.
+// 예전 40 × 42 칸은 실물에서 8번째 자리(오른쪽 아래)에 팔이 닿지 않아 줄이고 로봇 쪽으로 당긴 것이다.
 export const TOOL_RACK_SLOTS: ToolRackSlot[] = [
-  { slotNo: 1, toolId: "01_needle_scaler", key: "needle_scaler", bxMm: 322, byMm: 23, range: [302, 2, 342, 44], dockYaw: PI },
-  { slotNo: 2, toolId: "02_disc_grinder", key: "scraper", bxMm: 366, byMm: 23, range: [346, 2, 386, 44], dockYaw: PI },
-  { slotNo: 3, toolId: "03_power_wire_brush", key: "disc_grinder", bxMm: 322, byMm: 71, range: [302, 50, 342, 92], dockYaw: -PI / 2 },
-  { slotNo: 4, toolId: "04_blasting_nozzle", key: "tool4", bxMm: 366, byMm: 71, range: [346, 50, 386, 92], dockYaw: -PI / 2 },
-  { slotNo: 5, toolId: "05_vacuum_air_nozzle", key: "tool5", bxMm: 322, byMm: 119, range: [302, 98, 342, 140], dockYaw: -PI / 2 },
-  { slotNo: 6, toolId: "06_pressure_fed_stripe_brush", key: "tool6", bxMm: 366, byMm: 119, range: [346, 98, 386, 140], dockYaw: PI / 2 },
-  { slotNo: 7, toolId: "07_airless_spray_gun", key: "tool7", bxMm: 322, byMm: 167, range: [302, 146, 342, 188], dockYaw: 0 },
-  { slotNo: 8, toolId: "08_multi_inspector", key: "multi_inspector", bxMm: 366, byMm: 167, range: [346, 146, 386, 188], dockYaw: 0 },
+  { slotNo: 1, toolId: "09_solvent_wiper", key: "solvent_wiper", bxMm: 320, byMm: 19, range: [302, 2, 338, 36], dockYaw: 0 },
+  { slotNo: 2, toolId: "01_needle_scaler", key: "needle_scaler", bxMm: 360, byMm: 19, range: [342, 2, 378, 36], dockYaw: PI },
+  { slotNo: 3, toolId: "02_disc_grinder", key: "scraper", bxMm: 320, byMm: 57, range: [302, 40, 338, 74], dockYaw: PI },
+  { slotNo: 4, toolId: "03_power_wire_brush", key: "disc_grinder", bxMm: 360, byMm: 57, range: [342, 40, 378, 74], dockYaw: -PI / 2 },
+  { slotNo: 5, toolId: "04_blasting_nozzle", key: "tool4", bxMm: 320, byMm: 95, range: [302, 78, 338, 112], dockYaw: -PI / 2 },
+  { slotNo: 6, toolId: "05_vacuum_air_nozzle", key: "tool5", bxMm: 360, byMm: 95, range: [342, 78, 378, 112], dockYaw: -PI / 2 },
+  { slotNo: 7, toolId: "06_pressure_fed_stripe_brush", key: "tool6", bxMm: 320, byMm: 133, range: [302, 116, 338, 150], dockYaw: PI / 2 },
+  { slotNo: 8, toolId: "07_airless_spray_gun", key: "tool7", bxMm: 360, byMm: 133, range: [342, 116, 378, 150], dockYaw: 0 },
+  { slotNo: 8, toolId: "08_multi_inspector", key: "multi_inspector", bxMm: 360, byMm: 133, range: [342, 116, 378, 150], dockYaw: 0 },
 ];
 
 export function detectToolSlotInCoords(bxMm: number, byMm: number): string | null {
@@ -274,6 +284,21 @@ export function detectToolSlotInCoords(bxMm: number, byMm: number): string | nul
 
 
 /** 면에 기울여 쓰는 공구: 기울기(°)와 원판 반지름(모델 mm, end_effectors.json의 abrasive_disc 반지름 31 mm) */
+/**
+ * 공구가 면에 닿는 반지름 (판 mm). 판 1 mm = 실제 외판 9.9 mm (한 칸 2.97 m → 판 300 mm).
+ * 실제 공구 크기를 기준으로 정해서 1배·2배 보기와 상관없이 판 위에서 늘 같은 크기로 작업한다.
+ *  니들: 바늘 다발 지름 ≈ 40 mm / 와이어 컵 브러시 ≈ 90 mm / 블라스트 분사 자국 ≈ 120 mm /
+ *  진공 노즐 입구 ≈ 150 mm / 스트라이프 붓 폭 ≈ 100 mm / 에어리스 스프레이 분사 폭 ≈ 500 mm
+ */
+export const TOOL_CONTACT_R_PLATE_MM: Record<string, number> = {
+  "01_needle_scaler": 2.0,
+  "03_power_wire_brush": 4.5,
+  "04_blasting_nozzle": 6.0,
+  "05_vacuum_air_nozzle": 7.5,
+  "06_pressure_fed_stripe_brush": 5.0,
+  "07_airless_spray_gun": 25,
+};
+
 export const TOOL_TILT_DEG: Record<string, { deg: number; radiusMm: number }> = {
   "02_disc_grinder": { deg: 20, radiusMm: 31 },
 };
@@ -335,3 +360,32 @@ export function grindSparkDir(lean: [number, number]): [number, number] {
 
 /** 판(선체 외판)에서 중력 방향: 이미지 아래쪽(+y)이 배 아래쪽 */
 export const PLATE_GRAVITY: [number, number] = [0, 1];
+
+/** 수납 칸 덮개(원판)에 쓰는 이름. 3D 화면과 평면 태블릿 화면이 같은 이름을 쓴다 */
+export const PAD_LABELS: Record<string, string> = {
+  "09_solvent_wiper": "DEGREASE",
+  "01_needle_scaler": "NEEDLE",
+  "02_disc_grinder": "GRINDER",
+  "03_power_wire_brush": "WIRE BRUSH",
+  "04_blasting_nozzle": "BLAST",
+  "05_vacuum_air_nozzle": "VACUUM",
+  "06_pressure_fed_stripe_brush": "STRIPE",
+  "07_airless_spray_gun": "SPRAY",
+  "CAM-2": "RGB CAM",
+  "CAM-3": "LASER 3D",
+  "INS-2": "ROUGHNESS",
+  "INS-3": "DUST",
+  "INS-4": "SALT",
+  "INS-5": "DFT",
+  pen_v41: "STYLUS",
+};
+
+/** 검사 장비 짧은 이름 (태블릿 칸·사용 중 공구 카드) */
+export const INSP_SHORT_NAMES: Record<RevolverSlotId, string> = {
+  "CAM-2": "근접 카메라",
+  "CAM-3": "3D 레이저",
+  "INS-2": "조도",
+  "INS-3": "분진",
+  "INS-4": "염분",
+  "INS-5": "도막 두께",
+};

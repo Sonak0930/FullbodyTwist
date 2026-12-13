@@ -227,6 +227,12 @@ const TOOL_ID_ALIASES: Record<string, string> = {
   "8": "08_multi_inspector",
   multi_inspector: "08_multi_inspector",
   inspector: "08_multi_inspector",
+  "09_solvent_wiper": "09_solvent_wiper",
+  tool9: "09_solvent_wiper",
+  t9: "09_solvent_wiper",
+  "9": "09_solvent_wiper",
+  solvent_wiper: "09_solvent_wiper",
+  wiper: "09_solvent_wiper",
   pen_v41: "pen_v41",
   pen: "pen_v41",
 };

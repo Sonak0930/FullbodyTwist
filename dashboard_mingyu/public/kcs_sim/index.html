@@ -51,7 +51,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .tag{font-size:12px;padding:0 6px;border-radius:4px;border:1px solid var(--line);margin-right:4px}
 .tag.pub{border-color:#2f7d5a;color:#2f7d5a}.tag.est{border-color:#b07a12;color:#b07a12}
 @media(max-width:900px){.app{grid-template-columns:1fr;height:auto}.view{height:62vh;min-height:360px}.side{border-left:0;border-top:1px solid var(--line)}}
-.app.compact{height:100vh;height:100dvh}.app.compact .view{height:100%;min-height:0}
+.app.compact .fit{display:none}.app.compact{height:100vh;height:100dvh}.app.compact .view{height:100%;min-height:0}
 </style></head><body>
 <div class="app">
  <div class="view" id="view">
@@ -128,6 +128,10 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 {
 const $=id=>document.getElementById(id);
 const BLK={"A01": "선미부(트랜섬·타)", "A02": "기관실 후부", "A03": "기관실 전부", "C01": "6번 창", "C02": "5번 창", "C03": "4번 창", "C04": "3번 창", "C05": "2번 창", "C06": "1번 창", "F01": "선수 어깨부", "F02": "선수부·구상선수"};
@@ -142,15 +146,22 @@ const REACH={side:['수직 외판','#3f7fbf'],'flare-up':['위로 벌어진 면(
 const LIFT=1.6,MID=115;
 const view=$('view');
 const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));
-R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.ACESFilmicToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;view.prepend(R.domElement);
+R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.AgXToneMapping;R.toneMappingExposure=1.3;/* AgX: ACES보다 대비·채도가 덜 과해서 밝은 곳이 부드럽게 눌리고 원색이 덜 쨍하다 */R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;view.prepend(R.domElement);
 const scene=new THREE.Scene();const SKY=new THREE.Color(0x0e1a26);scene.background=SKY.clone();
 {const pm=new THREE.PMREMGenerator(R);scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;}
-function setEnv(v){scene.traverse(o=>{if(o.isMesh&&o.material&&'envMapIntensity'in o.material)o.material.envMapIntensity=v})}
-const hemi=new THREE.HemisphereLight(0xeef4fa,0x5a6876,1.3);scene.add(hemi);
+/* 주변 반사광 세기: 장면 전체에 한 번에 건다 (나중에 불러온 선체·로봇 재질도 같이 따라오게) */function setEnv(v){scene.environmentIntensity=v}
+/* 하늘(푸른빛) + 바닥 반사(콘크리트 회갈색) */const hemi=new THREE.HemisphereLight(0xcfe0f2,0x6b6358,1.0);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-140,right:140,top:60,bottom:-60,near:1,far:600});sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.04;
 const fillSun=new THREE.DirectionalLight(0xe0ecff,0.85);fillSun.position.set(-40,120,-240);
-scene.add(sun,sun.target,fillSun);
+// 하늘빛 그림자: 해가 선체 반대편에 있어 로봇 쪽이 선체 그늘에 들 때도, 머리 위 하늘빛이 만드는 옅은 발밑 그림자로 물체가 바닥에 붙어 보이게 한다.
+// 로봇 주변 ±32 m만 그려서 촘촘하게 (6 cm/텍셀)
+fillSun.castShadow=true;fillSun.shadow.mapSize.set(1024,1024);
+Object.assign(fillSun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:1,far:260});fillSun.shadow.bias=-0.0008;fillSun.shadow.normalBias=0.05;
+let skyFocus=null;const _sf=new THREE.Vector3();
+function placeSkyShadow(){if(!skyFocus)skyFocus=scene.getObjectByName('BASE_1');if(skyFocus)skyFocus.getWorldPosition(_sf);else _sf.set(-45,0,-24);
+ _sf.y=0;fillSun.target.position.copy(_sf);fillSun.position.copy(_sf).add(new THREE.Vector3(-30,80,-62));fillSun.target.updateMatrixWorld()}
+scene.add(sun,sun.target,fillSun,fillSun.target);
 const cam=new THREE.PerspectiveCamera(32,1,0.1,3000);const HOME=[new THREE.Vector3(-210,70,200),new THREE.Vector3(-10,10,0)];
 cam.position.copy(HOME[0]);
 const ctl=new OrbitControls(cam,R.domElement);ctl.target.copy(HOME[1]);ctl.enableDamping=true;ctl.dampingFactor=.12;ctl.minDistance=4;ctl.maxDistance=800;ctl.enableZoom=false;ctl.rotateSpeed=0.6;
@@ -543,7 +554,7 @@ function setTime(h){const lat=34.9*Math.PI/180,dec=-22.6*Math.PI/180,H=(h-12)*15
  const d=new THREE.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el));
  sun.position.copy(d.clone().multiplyScalar(300));sun.target.position.set(0,0,0);
  const day=THREE.MathUtils.clamp(Math.sin(el)*3,0,1),low=THREE.MathUtils.clamp(1-Math.sin(el)*4,0,1);
- sun.intensity=3.0*day;sun.color.setRGB(1,1-.32*low,1-.55*low);fillSun.intensity=0.22+0.85*day;hemi.intensity=.52+.95*day;setEnv(.16+.36*day);
+ /* 실제 맑은 날 햇빛:하늘빛 ≈ 4:1 이상. 해 드는 곳은 확실히 밝고 그늘은 확실히 어둡게 (AgX가 밝은 쪽을 부드럽게 눌러 줌) */sun.intensity=5.6*day;sun.color.setRGB(1,1-.32*low,1-.55*low);fillSun.intensity=0.1+0.42*day;fillSun.color.setRGB(.84-.1*low,.9-.06*low,1);hemi.intensity=.12+.2*day;setEnv(.05+.11*day);
  scene.background.copy(SKY).lerp(new THREE.Color(0x6f8aa3),day*.55);
  window.KCS?.onTimeChange?.(day,low,el,az);
  const hh=Math.floor(h),mm=Math.round((h-hh)*60);$('tLbl').textContent=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
@@ -623,14 +634,39 @@ async function loadGLB(){const t=new TextDecoder().decode(await getBytes('kcs_hu
  const sm=JSON.parse(new TextDecoder().decode(await getBytes('kcs_seams.json','이음선')));
  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sm,3));
  seamObj=new THREE.LineSegments(sg,new THREE.LineBasicMaterial({color:0xf2e6c8,transparent:true,opacity:.8}));ship.add(seamObj);
- $('load').textContent=`블록 ${hullMeshes.length}개(좌우) · 칸 ${tiles.length}개 · 드래그로 돌리고 휠로 확대·축소`;
+ $('load').textContent=`블록 ${hullMeshes.length}개(좌우) · 칸 ${tiles.length}개 · 드래그로 돌리고 휠로 확대·축소`;if(document.querySelector('.app.compact'))$('load').style.display='none';
  setMode(location.hash==='#tiles'?'tile':'build');
  const start=tiles.findIndex(t=>t.id==='S-c40-r03');if(start>=0){const go=()=>select(start);go()}
 }catch(e){$('load').textContent='불러오기 실패: '+e.message}})();
-function size(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();IR.setSize(icv.clientWidth||297,icv.clientHeight||210,false);req()}
+function size(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;R.setSize(w,h,false);if(typeof composer!=='undefined'&&composer)composer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();IR.setSize(icv.clientWidth||297,icv.clientHeight||210,false);req()}
 new ResizeObserver(size).observe(view);new ResizeObserver(size).observe(icv);size();
 ctl.addEventListener('change',()=>need=true);
-R.setAnimationLoop(()=>{if(ctl.update())need=true;if(need){need=false;R.render(scene,cam)}if(needInset&&sel>=0&&fillMesh){needInset=false;renderInset()}});
+/* 투시 모드: '3pt' = 보통 원근(내려다보면 세로선이 아래로 모임), '2pt' = 건축 사진처럼 세로선을 곧게 세움.
+   2점 투시는 카메라를 수평으로 두고 렌즈만 위아래로 옮겨(시프트 렌즈) 같은 곳을 화면 가운데에 둔다.
+   화각을 바꾸면 보이는 크기가 그대로이도록 카메라 거리를 같이 바꾼다(돌리 줌). */
+let projMode='3pt',projShifted=false;const _pq=new THREE.Quaternion(),_pd=new THREE.Vector3();
+function unshiftCam(){if(!projShifted)return;cam.quaternion.copy(_pq);cam.updateProjectionMatrix();cam.updateMatrixWorld();projShifted=false}
+function shiftCam(){if(projMode!=='2pt')return;_pd.copy(ctl.target).sub(cam.position);const hl=Math.hypot(_pd.x,_pd.z);if(hl<1e-3)return;
+ const pitch=THREE.MathUtils.clamp(Math.atan2(_pd.y,hl),-1.15,1.15);_pq.copy(cam.quaternion);
+ cam.lookAt(cam.position.x+_pd.x,cam.position.y,cam.position.z+_pd.z);cam.updateMatrixWorld();
+ cam.projectionMatrix.elements[9]=Math.tan(pitch)/Math.tan(THREE.MathUtils.degToRad(cam.fov)/2);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();projShifted=true}
+function setProjection(o){if(o.mode==='2pt'||o.mode==='3pt')projMode=o.mode;
+ if(typeof o.fov==='number'&&isFinite(o.fov)){unshiftCam();const nf=THREE.MathUtils.clamp(o.fov,15,90);
+  const k=Math.tan(THREE.MathUtils.degToRad(cam.fov)/2)/Math.tan(THREE.MathUtils.degToRad(nf)/2);
+  const off=cam.position.clone().sub(ctl.target);cam.position.copy(ctl.target).add(off.multiplyScalar(k));
+  ctl.maxDistance=800*Math.max(1,k);cam.fov=nf;cam.updateProjectionMatrix()}need=true}
+window.KCS.setProjection=setProjection;
+/* 주변광 차폐(AO): 구석·틈·물체가 맞닿는 곳이 어두워지게 (GTAO). 무거우면 끌 수 있다.
+   반지름 5 m 안의 가림을 보므로 건물 밑동·크레인 다리·블록 사이가 바닥에 붙어 보인다. */
+var aoOn=localStorage.getItem('kcs-ao')!=='0',composer=null,gtao=null;/* var: 위쪽 size()가 먼저 불려도 되게 */
+function buildComposer(){const w=view.clientWidth||800,h=view.clientHeight||600;composer=new EffectComposer(R);composer.setPixelRatio(R.getPixelRatio());composer.setSize(w,h);
+ composer.addPass(new RenderPass(scene,cam));gtao=new GTAOPass(scene,cam,w,h);{const f=gtao.setSize.bind(gtao);gtao.setSize=(a,b)=>f(Math.max(1,a>>1),Math.max(1,b>>1));gtao.setSize(w*R.getPixelRatio(),h*R.getPixelRatio())}/* AO는 절반 해상도로 계산 (부드러운 음영이라 티가 안 나고 훨씬 가볍다) */gtao.output=GTAOPass.OUTPUT.Default;gtao.blendIntensity=1.0;
+ gtao.updateGtaoMaterial({radius:5,distanceExponent:1,thickness:10,scale:1.6,samples:12,distanceFallOff:1.0,screenSpaceRadius:false});
+ gtao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:6,rings:2,samples:12});composer.addPass(gtao);composer.addPass(new OutputPass())}
+function setAO(on){aoOn=Boolean(on);localStorage.setItem('kcs-ao',aoOn?'1':'0');if(aoOn&&!composer)buildComposer();need=true}
+window.KCS.setAO=setAO;window.KCS.aoPass=()=>gtao;window.KCS.bench=(n=20)=>{const gl=R.getContext();gl.finish();const t=performance.now();for(let i=0;i<n;i++)draw();gl.finish();return +((performance.now()-t)/n).toFixed(1)};if(aoOn)buildComposer();
+function draw(){if(aoOn&&composer)composer.render();else R.render(scene,cam)}
+R.setAnimationLoop(()=>{unshiftCam();if(ctl.update())need=true;if(need){need=false;placeSkyShadow();shiftCam();draw()}else shiftCam();if(needInset&&sel>=0&&fillMesh){needInset=false;renderInset()}});
 legend();setTime(10);
 }
 </script>

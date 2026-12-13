@@ -19,14 +19,17 @@ import {
   type BaseSurfaceData,
 } from "./SurfaceWorkRenderer";
 import {
+  LABEL_CLASS_META,
   QUADRANT_META,
   computeSolarLighting,
   plateToTabletMm,
   tabletToPlateMm,
+  type LabelBox,
   type WorkQuadrant,
 } from "../utils/tabletSync";
 import {
   P_C25_R03_Q3_ZONE,
+  canToolRemove,
   buildFullProcessStages,
   buildP_c25_r03_Q3YoloStages,
   eraseDefectsAlongStroke,
@@ -44,6 +47,9 @@ import {
   type RawTileDefect,
   type RectMm,
 } from "./DefectPipeline";
+import { WIPER_TOOL_ID, getWiperState } from "./wiperState";
+import { buildSolventWiperTool, type WiperToolHandles } from "./WiperToolBuilder";
+import { retouchedTileUrl } from "../utils/retouchTile";
 import {
   REVOLVER_SLOTS,
   END_EFFECTOR_CATALOG,
@@ -52,6 +58,7 @@ import {
   grindLeanDir,
   grindSparkDir,
   TOOL_RACK_SLOTS,
+  PAD_LABELS,
   detectToolSlotInCoords,
   type EndEffectorMeta,
   type ToolRackSlot,
@@ -246,7 +253,7 @@ const IK_SEEDS: number[][] = [
   [0, -0.4, 0.5, 0, 0],
 ];
 
-export type CameraPreset = "orbit" | "top" | "side" | "closeup" | "toolcloseup";
+export type CameraPreset = "orbit" | "top" | "side" | "closeup" | "toolcloseup" | "work";
 export type DebugPattern = "auto" | "stroke_lr" | "circle" | "hover_press";
 export type ContactOverride = "auto" | "force_on" | "lift";
 
@@ -292,14 +299,39 @@ interface EndEffectorAssetPack {
 }
 
 const RACK_DECK_Z = KV.bodyH + 0.118;
+const T8 = "08_multi_inspector";
+const WIPER = WIPER_TOOL_ID;
 /**
- * #8 리볼버 검사 헤드 전용 도크.
- * 리볼버(반지름 약 100 mm, 아래로 약 130 mm)는 40 mm 간격의 공구 거치대 칸에 들어가지 않아
- * 옆 공구·거치대 프레임·태블릿을 뚫었다. 그래서 태블릿 오른쪽 바깥, 로봇 쪽 앞에 높은 단독 도크를 둔다.
- * 위치는 SO-101 역기구학으로 커플러 도킹 자세가 나오는 범위에서 골랐고,
- * collisionReport()로 다른 공구·거치대·태블릿과 겹치지 않음을 확인한다.
+ * #8 검사 장비 6종은 각각 따로 된 공구로, 태블릿 화면 왼쪽(공구 거치대 반대편) 아래에 한 칸씩 수납한다.
+ * 칸 위치(태블릿 mm)는 오른쪽 공구 칸(bx 320·360)을 작업판 가운데 기준으로 뒤집은 자리다.
  */
-const INSPECTOR_DOCK = { bxMm: 445, byMm: -40, deckZ: 0.19, yaw: -Math.PI / 2 };
+const INSP_SLOT_POS: Record<RevolverSlotId, [number, number]> = {
+  "CAM-2": [-20, 19],
+  "CAM-3": [-60, 19],
+  "INS-2": [-20, 57],
+  "INS-3": [-60, 57],
+  "INS-4": [-20, 95],
+  "INS-5": [-60, 95],
+};
+const inspKey = (id: RevolverSlotId) => `insp:${id}`;
+/** 흐름도 노드 → 그 단계에서 쓰는 검사 장비 */
+const NODE_INSP: Record<string, RevolverSlotId> = {
+  b3_bead: "CAM-3",
+  b4_edge: "CAM-3",
+  b6_q1_blast: "INS-2",
+  c1_vacuum: "INS-3",
+  c2_oil_salt: "INS-4",
+  e1_surface: "CAM-2",
+  e2_dft: "INS-5",
+  e3_defect: "CAM-2",
+  e4_e5_qa: "INS-5",
+};
+/**
+ * 공구 수납: 안 쓰는 공구는 태블릿 화면 아래(수납 공간)에 내려가 있고, 교체할 때만 그 칸에서 솟아오른다.
+ * 화면 높이의 절단면(stowClip) 아래는 그리지 않아 화면에서 꺼내는 것처럼 보인다.
+ */
+const STOW_DROP = RACK_DECK_Z - KV.bodyH + 0.03; // 거치대 칸이 내려가는 깊이 (m)
+const STOW_LIFT_SEC = 0.3; // 올라오는·내려가는 시간
 
 export interface SceneCallbacks {
   onStatusChange?: (status: { meshesLoaded: boolean; kitLoaded: boolean; message: string }) => void;
@@ -349,6 +381,15 @@ export class So101Scene {
   private readonly toolRackGroup = new THREE.Group();
   private rackSlots: Record<string, THREE.Group> = {};
   private rackLedMats: Record<string, THREE.MeshBasicMaterial> = {};
+  /** 칸별 올라온 정도 (0 = 화면 아래 수납, 1 = 도킹 높이) */
+  private slotLift: Record<string, number> = {};
+  private slotBaseZ: Record<string, number> = {};
+  /** 지금 손목에 달린 검사 장비 (없으면 null) */
+  private mountedInsp: RevolverSlotId | null = null;
+  /** 다음에 #8을 달 때 집을 검사 장비 */
+  private nextInsp: RevolverSlotId = "CAM-2";
+  /** 화면 높이 절단면 (월드 좌표). 공구·도크 재질에 걸어 화면 아래 부분을 숨긴다 */
+  private readonly stowClip = new THREE.Plane(new V3(0, 1, 0), 0);
   private toolGroups: Record<string, THREE.Group> = {};
   private spinMeshes: Record<string, THREE.Mesh[]> = {};
   private coneMeshes: Record<string, THREE.Mesh> = {};
@@ -374,6 +415,9 @@ export class So101Scene {
   private atcExchange: {
     fromToolId: string;
     toToolId: string;
+    /** #8일 때: 반납할·집을 검사 장비 */
+    fromInsp?: RevolverSlotId;
+    toInsp?: RevolverSlotId;
     phase:
       | "retract"
       | "move_to_drop"
@@ -411,6 +455,7 @@ export class So101Scene {
 
   private readonly screenCanvas: HTMLCanvasElement;
   private readonly screenTex: THREE.CanvasTexture;
+  private rackCollarMats: Record<string, THREE.MeshStandardMaterial> = {};
   private readonly fullWorkCanvas: HTMLCanvasElement;
   private readonly fullDustCanvas: HTMLCanvasElement;
   private readonly exportWorkCanvas: HTMLCanvasElement;
@@ -463,6 +508,14 @@ export class So101Scene {
   private demoAutoplay = true;
   private demoPhase = 0;
   private lastTrailPt: [number, number] | null = null;
+  /** 실제 공구 끝 위치 (태블릿 mm). 전공정이 팔이 따라올 때까지 기다리는 데 쓴다 */
+  private tipWorkMm: [number, number] = [0, 0];
+  private wiperTool: WiperToolHandles | null = null;
+  private wiperShownFed = -1;
+  private degreaseRetries = 0;
+  /** 라벨 표시: 보여 줄 결함 종류 (null = 끔) */
+  private labelClasses: Set<string> | null = null;
+  private plWaitSec = 0;
   private maskZones: ZoneRect[] = DEMO_MASKING_ZONES;
   private targetZones: ZoneRect[] = DEMO_TARGET_ZONES;
   private plannedPath: [number, number][] = DEMO_WAYPOINTS;
@@ -505,7 +558,7 @@ export class So101Scene {
     this.pmremGen = new THREE.PMREMGenerator(this.renderer);
     this.envRT = this.pmremGen.fromScene(new RoomEnvironment(), 0.04);
     this.scene.environment = this.envRT.texture;
-    this.scene.environmentIntensity = 0.75;
+    this.scene.environmentIntensity = 0.55;
 
     const w = Math.max(320, container.clientWidth);
     const h = Math.max(240, container.clientHeight);
@@ -525,13 +578,16 @@ export class So101Scene {
     this.controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
     this.renderer.domElement.addEventListener("contextmenu", (e) => e.preventDefault());
 
-    // Studio / solar lighting
-    this.hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 0.85);
+    // 스튜디오 조명 (햇빛 시각과 무관하게 고정): 비스듬한 위쪽 주광 하나로 로봇팔 입체감과 그림자를 살리고,
+    // 하늘빛·반사광은 그늘이 새까맣지 않을 만큼만
+    this.hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 0.55);
     this.scene.add(this.hemiLight);
-    this.sunLight = new THREE.DirectionalLight(0xffffff, 1.05);
-    this.sunLight.position.set(0.65, 1.25, 0.55);
+    this.sunLight = new THREE.DirectionalLight(0xffffff, 1.7);
+    this.sunLight.position.set(0.75, 1.15, 0.85);
     this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(1024, 1024);
+    this.sunLight.shadow.mapSize.set(2048, 2048);
+    this.sunLight.shadow.bias = -0.0004;
+    this.sunLight.shadow.normalBias = 0.002;
     Object.assign(this.sunLight.shadow.camera, { left: -0.65, right: 0.65, top: 0.65, bottom: -0.65, near: 0.1, far: 3 });
     this.scene.add(this.sunLight);
 
@@ -541,7 +597,7 @@ export class So101Scene {
 
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(3, 3),
-      new THREE.ShadowMaterial({ opacity: 0.35 })
+      new THREE.ShadowMaterial({ opacity: 0.45 })
     );
     floor.rotation.x = -PI / 2;
     floor.receiveShadow = true;
@@ -554,6 +610,13 @@ export class So101Scene {
     this.root = new THREE.Group();
     this.root.rotation.x = -PI / 2;
     this.scene.add(this.root);
+    // 공구 수납 절단면: 태블릿 화면 바로 위 높이 (루트 z = KV.bodyH), 위쪽만 보임
+    this.root.updateMatrixWorld(true);
+    this.stowClip.setFromNormalAndCoplanarPoint(
+      new V3(0, 1, 0),
+      this.root.localToWorld(new V3(0, 0, KV.bodyH + 0.0004))
+    );
+    this.renderer.localClippingEnabled = true;
     this.toolEffects = new ToolEffectsManager(this.root, KV.bodyH + RELIEF_LIFT_MM / 1000);
 
     this.gC = new THREE.Group();
@@ -833,7 +896,8 @@ export class So101Scene {
     bodyGeo.translate(0, 0, -(KV.bodyH - 2 * bv) / 2);
     const body = new THREE.Mesh(
       bodyGeo,
-      new THREE.MeshStandardMaterial({ color: 0x16181b, roughness: 0.45, metalness: 0.2 })
+      // 본체: 무광 플라스틱 (반사 거의 없음)
+      new THREE.MeshStandardMaterial({ color: 0x16181b, roughness: 0.82, metalness: 0, envMapIntensity: 0.4 })
     );
     body.position.set(SCX, 0, KV.bodyH / 2);
     body.castShadow = true;
@@ -842,7 +906,8 @@ export class So101Scene {
 
     const glass = new THREE.Mesh(
       new THREE.ShapeGeometry(rr(KV.bodyD - 0.007, KV.bodyW - 0.007, 0.0085), 8),
-      new THREE.MeshStandardMaterial({ color: 0x07080a, roughness: 0.2, metalness: 0.1 })
+      // 화면 유리: Kamvas 22 Plus는 눈부심 방지(에칭) 유리라 번들거리지 않는다
+      new THREE.MeshStandardMaterial({ color: 0x07080a, roughness: 0.78, metalness: 0, envMapIntensity: 0.35 })
     );
     glass.position.set(SCX, 0, KV.bodyH + 0.00005);
     board.add(glass);
@@ -1008,12 +1073,14 @@ export class So101Scene {
           });
         }
 
+        for (const m of Object.values(matMap)) m.clippingPlanes = [this.stowClip];
+
         for (const [toolId, toolData] of Object.entries(pack.tools ?? {})) {
           const grp = new THREE.Group();
           const spins: THREE.Mesh[] = [];
           for (const [matKey, b64] of Object.entries(toolData.parts ?? {})) {
             const geo = parseBinarySTL(decodeBase64Bytes(b64).buffer);
-            const mat = matMap[matKey] ?? new THREE.MeshStandardMaterial({ color: 0x94a3b8 });
+            const mat = matMap[matKey] ?? new THREE.MeshStandardMaterial({ color: 0x94a3b8, clippingPlanes: [this.stowClip] });
             const mesh = new THREE.Mesh(geo, mat);
             mesh.castShadow = true;
             grp.add(mesh);
@@ -1063,6 +1130,8 @@ export class So101Scene {
         }
         this.toolsPackLoaded = true;
         this.syncToolMountingImmediate(this.activeToolId);
+        // 처음 서 있는 자세도 공구 끝을 화면에서 띄운 쉬는 자세로
+        if (!this.pipeline?.running) this.targetQ = this.safeHomeQ();
       }
     } catch {
       // Optional 7-tool end-effector pack unavailable
@@ -1213,137 +1282,278 @@ export class So101Scene {
       ctx.restore();
     }
 
-    // Draw real tool_buttons.json right-margin tool slots (bx = 302..386 mm, by = 2..188 mm)
+    // 좌우 수납 패널 (둥근 덮개·고리·이름표는 buildToolRack에서 3D로 얹는다).
+    // 칸 자리는 실물 좌표(세로 2~150 mm)라 작업면보다 짧다. 틀은 작업면 높이(0~200 mm)에 맞춘 패널 하나로 그린다
     ctx.save();
-    ctx.font = "bold 18px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    for (const slot of TOOL_RACK_SLOTS) {
-      const [rx0, ry0] = this.workToCanvasPx(slot.range[0], slot.range[1]);
-      const [rx1, ry1] = this.workToCanvasPx(slot.range[2], slot.range[3]);
-      const isInsp = slot.toolId === "08_multi_inspector";
-      ctx.fillStyle = isInsp ? "rgba(8, 28, 38, 0.78)" : "rgba(15, 23, 42, 0.72)";
+    const drawPanel = (x0: number, x1: number, caption: string) => {
+      const [rx0, ry0] = this.workToCanvasPx(x0, 0);
+      const [rx1, ry1] = this.workToCanvasPx(x1, KV.workH);
+      ctx.fillStyle = "#0f172a"; // 불투명: 바깥 빗금이 패널 안으로 비치지 않게
       ctx.fillRect(rx0, ry0, rx1 - rx0, ry1 - ry0);
-      ctx.strokeStyle = isInsp ? "rgba(34, 211, 238, 0.72)" : "rgba(245, 158, 11, 0.55)";
+      ctx.strokeStyle = "rgba(100, 116, 139, 0.75)";
       ctx.lineWidth = 2;
       ctx.strokeRect(rx0, ry0, rx1 - rx0, ry1 - ry0);
-      ctx.fillStyle = isInsp ? "#a5f3fc" : "rgba(226, 232, 240, 0.85)";
-      ctx.fillText(`T${slot.slotNo}`, (rx0 + rx1) / 2, (ry0 + ry1) / 2);
-    }
+      ctx.fillStyle = "rgba(148, 163, 184, 0.8)";
+      ctx.font = "bold 13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const [, cy] = this.workToCanvasPx(0, 178);
+      ctx.fillText(caption.split("").join(" "), (rx0 + rx1) / 2, cy);
+    };
+    drawPanel(302, 378, "TOOL RACK");
+    drawPanel(KV.workW - 378, KV.workW - 302, "INSPECTION");
     ctx.restore();
 
     this.screenTex.needsUpdate = true;
     this.refreshReliefTexture();
   }
 
+  /** 수납 칸 덮개 위 이름표 (위: 칸 번호·장비 번호, 아래: 이름) */
+  private addPadLabel(x: number, y: number, top: string, name: string): void {
+    const cv = document.createElement("canvas");
+    cv.width = 256;
+    cv.height = 256;
+    const ctx = cv.getContext("2d");
+    if (!ctx) return;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#f59e0b";
+    ctx.font = "bold 44px sans-serif";
+    ctx.fillText(top, 128, 92);
+    ctx.fillStyle = "#e2e8f0";
+    let size = 40;
+    do {
+      ctx.font = `bold ${size}px sans-serif`;
+      size -= 2;
+    } while (ctx.measureText(name).width > 196 && size > 16);
+    ctx.fillText(name, 128, 150);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    this.extraTextures.push(tex);
+    const label = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.0255, 0.0255),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
+    );
+    label.rotation.z = PI / 2;
+    label.position.set(x, y, KV.bodyH + 0.0017);
+    this.toolRackGroup.add(label);
+  }
+
   private buildToolRack(): void {
     this.root.add(this.toolRackGroup);
 
     const anodizedMat = new THREE.MeshStandardMaterial({ color: 0x26303d, roughness: 0.48, metalness: 0.62 });
-    const steelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.28, metalness: 0.84 });
     const padMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.88, metalness: 0.05 });
-
-    // Base tray plate across bx=299..389, by=0..192
-    const trayCenter = this.workToRoot(344, 96, 1.8);
-    const tray = new THREE.Mesh(new THREE.BoxGeometry(0.194, 0.092, 0.0036), anodizedMat);
-    tray.position.copy(trayCenter);
-    tray.receiveShadow = true;
-    tray.castShadow = true;
-    this.toolRackGroup.add(tray);
-
-    // 4 machined steel corner pillars rising to RACK_DECK_Z - 0.005
-    const pillarH = RACK_DECK_Z - KV.bodyH - 0.006;
-    const pillarZ = KV.bodyH + 0.003 + pillarH / 2;
-    const pillarCoords: Array<[number, number]> = [
-      [300, 2],
-      [388, 2],
-      [388, 190],
-      [300, 190],
-    ];
-    const pillarGeo = new THREE.CylinderGeometry(0.0032, 0.0032, pillarH, 16);
-    for (const [bx, by] of pillarCoords) {
-      const pt = this.workToRoot(bx, by, 0);
-      const pillar = new THREE.Mesh(pillarGeo, steelMat);
-      pillar.rotation.x = PI / 2;
-      pillar.position.set(pt.x, pt.y, pillarZ);
-      pillar.castShadow = true;
-      this.toolRackGroup.add(pillar);
-    }
-
-    // Upper CNC docking rails along both tool columns (bx=322 and bx=366) + cross bridges
-    const railZ = RACK_DECK_Z - 0.006;
-    const col1 = this.workToRoot(322, 95, 0);
-    const col1Bar = new THREE.Mesh(new THREE.BoxGeometry(0.188, 0.008, 0.005), anodizedMat);
-    col1Bar.position.set(col1.x, col1.y + 0.022, railZ);
-    col1Bar.castShadow = true;
-
-    const col2 = this.workToRoot(366, 95, 0);
-    const col2Bar = new THREE.Mesh(new THREE.BoxGeometry(0.188, 0.008, 0.005), anodizedMat);
-    col2Bar.position.set(col2.x, col2.y + 0.022, railZ);
-    col2Bar.castShadow = true;
-
-    const bridgeRear = this.workToRoot(344, 2, 0);
-    const bridgeBar = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.092, 0.005), steelMat);
-    bridgeBar.position.set(bridgeRear.x, bridgeRear.y, railZ);
-
-    const bridgeFront = this.workToRoot(344, 190, 0);
-    const bridgeFrontBar = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.092, 0.005), steelMat);
-    bridgeFrontBar.position.set(bridgeFront.x, bridgeFront.y, railZ);
-    this.toolRackGroup.add(col1Bar, col2Bar, bridgeBar, bridgeFrontBar);
-
-    const collarGeo = new THREE.TorusGeometry(0.0182, 0.0022, 10, 28);
-    const inspCollarMat = new THREE.MeshStandardMaterial({ color: 0x0891b2, roughness: 0.35, metalness: 0.55 });
-    const padGeo = new THREE.CylinderGeometry(0.0155, 0.0155, 0.0014, 20);
+    // (수납식: 받침판·기둥·레일 같은 거치대 프레임은 두지 않는다. 화면 위에는 칸 덮개·고리와 상태등만 남는다)
+    const railZ = KV.bodyH + 0.0012;
+    // 칸이 36 × 34 mm라, 고리 바깥지름을 칸 짧은 변의 94%(32 mm)에 맞춘다
+    const collarGeo = new THREE.TorusGeometry(0.01428, 0.00172, 10, 28);
+    const padGeo = new THREE.CylinderGeometry(0.0132, 0.0132, 0.0014, 20);
     const ledGeo = new THREE.SphereGeometry(0.0025, 12, 12);
 
     for (const slot of TOOL_RACK_SLOTS) {
+      if (slot.toolId === T8) continue; // 실제 칸이 없는 자리표시 (장비별 칸은 아래에서 따로 만든다)
       const slotRoot = this.workToRoot(slot.bxMm, slot.byMm, 0);
 
-      const ownDock = slot.toolId === "08_multi_inspector";
       const pad = new THREE.Mesh(padGeo, padMat);
-      pad.visible = !ownDock;
       pad.rotation.x = PI / 2;
-      pad.position.set(slotRoot.x, slotRoot.y, KV.bodyH + 0.0042);
+      pad.position.set(slotRoot.x, slotRoot.y, KV.bodyH + 0.0008);
       this.toolRackGroup.add(pad);
 
-      const collar = new THREE.Mesh(
-        collarGeo,
-        slot.toolId === "08_multi_inspector" ? inspCollarMat : anodizedMat
-      );
+      // 고리는 칸마다 재질을 따로 둔다: 로봇이 물고 있는 칸은 주황으로 바꿔 보여 준다 (평면 화면과 같은 표시)
+      const collarMat = anodizedMat.clone();
+      this.rackCollarMats[slot.toolId] = collarMat;
+      const collar = new THREE.Mesh(collarGeo, collarMat);
       collar.position.set(slotRoot.x, slotRoot.y, railZ);
-      collar.visible = !ownDock;
-      collar.castShadow = true;
       this.toolRackGroup.add(collar);
+      // 좌우 8칸씩 대칭: 왼쪽(검사 장비 쪽)에도 같은 자리에 덮개와 고리를 둔다
+      const mirror = this.workToRoot(KV.workW - slot.bxMm, slot.byMm, 0);
+      const mPad = pad.clone();
+      mPad.position.set(mirror.x, mirror.y, KV.bodyH + 0.0008);
+      const mCollarMat = anodizedMat.clone();
+      const mirrorInsp = REVOLVER_SLOTS[slot.slotNo - 1];
+      const mirrorKey = mirrorInsp ? inspKey(mirrorInsp.id) : slot.slotNo === 7 ? "pen_v41" : "";
+      if (mirrorKey) this.rackCollarMats[mirrorKey] = mCollarMat;
+      const mCollar = new THREE.Mesh(collarGeo, mCollarMat);
+      mCollar.position.set(mirror.x, mirror.y, railZ);
+      this.toolRackGroup.add(mPad, mCollar);
+      this.addPadLabel(slotRoot.x, slotRoot.y, `T${slot.slotNo}`, PAD_LABELS[slot.toolId] ?? "");
+      // 왼쪽 7번 자리는 펜 모사 버튼 (평면 태블릿 화면과 같은 자리)
+      if (slot.slotNo === 7) this.addPadLabel(mirror.x, mirror.y, "PEN", PAD_LABELS.pen_v41);
 
       const ledMat = new THREE.MeshBasicMaterial({ color: 0x334155 });
       const led = new THREE.Mesh(ledGeo, ledMat);
-      led.position.set(slotRoot.x - 0.016, slotRoot.y - 0.016, RACK_DECK_Z - 0.0025);
+      led.position.set(slotRoot.x - 0.0135, slotRoot.y - 0.0145, KV.bodyH + 0.002);
       this.toolRackGroup.add(led);
       this.rackLedMats[slot.toolId] = ledMat;
 
       const slotGrp = new THREE.Group();
-      if (slot.toolId === "08_multi_inspector") {
-        const d = this.workToRoot(INSPECTOR_DOCK.bxMm, INSPECTOR_DOCK.byMm, 0);
-        slotGrp.position.set(d.x, d.y, INSPECTOR_DOCK.deckZ);
-        this.buildInspectorDock(d.x, d.y);
-      } else {
-        slotGrp.position.set(slotRoot.x, slotRoot.y, RACK_DECK_Z);
-      }
+      slotGrp.position.set(slotRoot.x, slotRoot.y, RACK_DECK_Z);
       this.toolRackGroup.add(slotGrp);
       this.rackSlots[slot.toolId] = slotGrp;
+      this.slotBaseZ[slot.toolId] = slotGrp.position.z;
+      this.slotLift[slot.toolId] = 0;
     }
+
+    // 롤식 용제 와이퍼 (국부 탈지): 코드로 만든 모델을 제 칸(T1)에 수납
+    const wiper = buildSolventWiperTool();
+    const wMeta = END_EFFECTOR_CATALOG.find((t) => t.id === WIPER);
+    if (wMeta) wMeta.tcpMm = [0, 0, wiper.tcpZmm];
+    this.wiperTool = wiper;
+    this.applyStowClip(wiper.group);
+    wiper.update(getWiperState(), false);
+    this.toolGroups[WIPER] = wiper.group;
+    this.rackSlots[WIPER]?.add(wiper.group);
 
     // Build procedural #8 Multi-Purpose Inspector and park it immediately in Slot T8
     const multi = buildMultiInspectorTool();
     const t8Meta = END_EFFECTOR_CATALOG.find((t) => t.id === "08_multi_inspector");
     if (t8Meta) t8Meta.tcpMm = [0, 0, multi.tcpZmm];
     this.multiInspector = multi;
-    this.toolGroups["08_multi_inspector"] = multi.group;
+    this.toolGroups[T8] = multi.group;
     this.extraTextures.push(...multi.textures);
-    this.parkToolInRack("08_multi_inspector");
+    // 검사 장비 6종: 장비마다 수납 칸 하나 (덮개·고리는 위에서 만든 것과 같은 검은색, 상태등만 추가)
+    for (const rs of REVOLVER_SLOTS) {
+      const inst = multi.instruments[rs.id];
+      this.applyStowClip(inst);
+      const [bx, by] = INSP_SLOT_POS[rs.id];
+      const pos = this.workToRoot(bx, by, 0);
+      this.addPadLabel(pos.x, pos.y, rs.id, PAD_LABELS[rs.id] ?? "");
+      const ledMat = new THREE.MeshBasicMaterial({ color: 0x334155 });
+      const led = new THREE.Mesh(ledGeo, ledMat);
+      led.position.set(pos.x - 0.0135, pos.y - 0.0145, KV.bodyH + 0.002); // 오른쪽 공구 칸과 같은 모서리
+      this.rackLedMats[inspKey(rs.id)] = ledMat;
+      const slotGrp = new THREE.Group();
+      slotGrp.position.set(pos.x, pos.y, RACK_DECK_Z);
+      slotGrp.add(inst);
+      this.toolRackGroup.add(led, slotGrp);
+      this.rackSlots[inspKey(rs.id)] = slotGrp;
+      this.slotBaseZ[inspKey(rs.id)] = RACK_DECK_Z;
+      this.slotLift[inspKey(rs.id)] = 0;
+    }
+    this.applySlotLifts();
+  }
+
+  /** 검사 장비를 손목 그릇(#8 공구 그룹)에 옮겨 단다 */
+  private mountInsp(id: RevolverSlotId): void {
+    const mi = this.multiInspector;
+    if (!mi) return;
+    if (this.mountedInsp && this.mountedInsp !== id) this.parkInsp();
+    const inst = mi.instruments[id];
+    inst.position.set(0, 0, 0);
+    inst.rotation.set(0, 0, 0);
+    mi.group.add(inst);
+    this.mountedInsp = id;
+    mi.activeIdx = Math.max(0, REVOLVER_SLOTS.findIndex((r) => r.id === id));
+  }
+
+  /** 손목의 검사 장비를 제 수납 칸에 돌려놓는다 */
+  private parkInsp(): void {
+    const mi = this.multiInspector;
+    const id = this.mountedInsp;
+    if (!mi || !id) return;
+    const inst = mi.instruments[id];
+    inst.position.set(0, 0, 0);
+    inst.rotation.set(0, 0, 0);
+    this.rackSlots[inspKey(id)]?.add(inst);
+    this.mountedInsp = null;
+  }
+
+  /** 지금 단계에서 써야 할 검사 장비 (전공정 단계가 정하지 않으면 쓰던 것 그대로) */
+  private desiredInsp(): RevolverSlotId {
+    const stKey = this.pipeline?.running ? this.pipeline.stages[this.pipeline.stageIdx]?.key ?? "" : "";
+    return NODE_INSP[stKey] ?? this.mountedInsp ?? this.nextInsp;
+  }
+
+  /** #8을 단 채로 검사 장비만 바꿔 끼운다 (쓰던 것 반납 → 새 것 집기) */
+  private startInspSwap(to: RevolverSlotId): void {
+    if (this.atcExchange || !this.mountedInsp || this.mountedInsp === to) return;
+    this.toolEffects.resetTransientState();
+    this.lastTrailPt = null;
+    this.atcExchange = {
+      fromToolId: T8,
+      toToolId: T8,
+      fromInsp: this.mountedInsp,
+      toInsp: to,
+      phase: "retract",
+      elapsed: 0,
+      fast: true,
+      phaseDur: 0.22 * 0.68,
+      label: "ATC: 작업 상승 (Retract)",
+    };
+    const retractTp = this.workToRoot(this.lastWorkPos[0], this.lastWorkPos[1], 36);
+    const res = this.solveIK(this.targetQ, retractTp, new V3(0, 0, -1));
+    this.targetQ = res.q;
+    this.ikErrMm = res.errMm;
+    this.contactActive = false;
+    this.targetMarker.visible = false;
+    this.updateRackLeds();
+  }
+
+  /** 이 물체의 재질에 화면 높이 절단면을 건다 (화면 아래로 내려간 부분은 안 보임) */
+  private applyStowClip(obj: THREE.Object3D): void {
+    obj.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+      if (!m) return;
+      for (const mat of Array.isArray(m) ? m : [m]) mat.clippingPlanes = [this.stowClip];
+    });
+  }
+
+  /** 칸 높이를 slotLift에 맞춘다. 완전히 내려간 칸은 아예 그리지 않는다 */
+  private applySlotLifts(): void {
+    for (const [key, grp] of Object.entries(this.rackSlots)) {
+      const lift = this.slotLift[key] ?? 0;
+      const e = lift * lift * (3 - 2 * lift);
+      grp.position.z = (this.slotBaseZ[key] ?? grp.position.z) - (1 - e) * STOW_DROP;
+      grp.visible = lift > 0.001;
+    }
+  }
+
+  /** 교체에 쓰이는 칸만 올리고 나머지는 내린다. 반환: 필요한 칸이 다 올라왔는지 */
+  private stepSlotLifts(dt: number): boolean {
+    const ex = this.atcExchange;
+    let ready = true;
+    let moved = false;
+    const wanted = new Set<string>();
+    if (ex) {
+      for (const [tool, insp] of [[ex.fromToolId, ex.fromInsp], [ex.toToolId, ex.toInsp]] as const) {
+        if (tool === T8) {
+          if (insp) wanted.add(inspKey(insp));
+        } else wanted.add(tool);
+      }
+    }
+    for (const key of Object.keys(this.rackSlots)) {
+      const want = wanted.has(key) ? 1 : 0;
+      const cur = this.slotLift[key] ?? 0;
+      if (cur !== want) {
+        const step = dt / STOW_LIFT_SEC;
+        this.slotLift[key] = want > cur ? Math.min(1, cur + step) : Math.max(0, cur - step);
+        moved = true;
+      }
+      if (want === 1 && this.slotLift[key] < 1) ready = false;
+    }
+    if (moved) this.applySlotLifts();
+    return ready;
   }
 
   private updateRackLeds(): void {
+    const ex0 = this.atcExchange;
+    // 고리 강조: 지금 고른 공구(검사기는 고른 장비, 공구 없음은 펜) 칸만 주황
+    const pickedKey =
+      this.activeToolId === T8 && this.mountedInsp ? inspKey(this.mountedInsp) : this.activeToolId;
+    for (const [key, mat] of Object.entries(this.rackCollarMats)) {
+      const on = key === pickedKey;
+      mat.color.setHex(on ? 0xf59e0b : 0x26303d);
+      mat.emissive.setHex(on ? 0x7a4a05 : 0x000000);
+    }
+    for (const rs of REVOLVER_SLOTS) {
+      const mat = this.rackLedMats[inspKey(rs.id)];
+      if (!mat) continue;
+      if (ex0 && (rs.id === ex0.fromInsp || rs.id === ex0.toInsp)) mat.color.setHex(0xf59e0b);
+      else if (rs.id === this.mountedInsp) mat.color.setHex(0x334155);
+      else mat.color.setHex(0x10b981);
+    }
     for (const slot of TOOL_RACK_SLOTS) {
       const mat = this.rackLedMats[slot.toolId];
       if (!mat) continue;
@@ -1367,6 +1577,7 @@ export class So101Scene {
     this.atcGroup.visible = !isPen;
     this.atcWristAdapter.visible = !isPen;
 
+    if (toolId === T8) this.mountInsp(this.nextInsp);
     const grp = this.toolGroups[toolId];
     if (grp) {
       grp.position.set(0, 0, 0);
@@ -1383,77 +1594,24 @@ export class So101Scene {
   }
 
   /** 커플러 도킹 목표점 (lift: 도크 위로 띄우는 높이, m) */
-  private dockPoint(slot: { toolId: string; bxMm: number; byMm: number }, lift: number): THREE.Vector3 {
-    if (slot.toolId === "08_multi_inspector") {
-      const p = this.workToRoot(INSPECTOR_DOCK.bxMm, INSPECTOR_DOCK.byMm, 0);
-      p.z = INSPECTOR_DOCK.deckZ + lift;
-      return p;
-    }
-    const p = this.workToRoot(slot.bxMm, slot.byMm, 0);
+  private dockPoint(slot: { toolId: string; bxMm: number; byMm: number }, lift: number, insp?: RevolverSlotId): THREE.Vector3 {
+    const [bx, by] = slot.toolId === T8 ? INSP_SLOT_POS[insp ?? this.nextInsp] : [slot.bxMm, slot.byMm];
+    const p = this.workToRoot(bx, by, 0);
     p.z = RACK_DECK_Z + lift;
     return p;
   }
 
-  /** #8 리볼버 전용 도크: 바닥 받침판 + 기둥 + 수평 암 + 도킹 포크 (알루미늄 프로파일 20x20 기준) */
-  private buildInspectorDock(cx: number, cy: number): void {
-    const grp = new THREE.Group();
-    grp.userData.ownDock = "08_multi_inspector";
-    const alu = new THREE.MeshStandardMaterial({ color: 0xb8c0c8, roughness: 0.38, metalness: 0.8 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x26303d, roughness: 0.48, metalness: 0.62 });
-    const cyan = new THREE.MeshStandardMaterial({ color: 0x0891b2, roughness: 0.35, metalness: 0.55 });
-    const rubber = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9, metalness: 0.0 });
-    // 리볼버(yaw -90°)는 도크 중심 기준 x -75..+68 mm, y -22..+100 mm, 아래로 129 mm를 차지한다.
-    // 기둥은 그 범위 밖(+X, 태블릿 바깥 +Y 쪽)에 세우고 수평 암으로 포크를 받친다.
-    const postX = cx + 0.092, postY = cy + 0.045;
-    const deck = INSPECTOR_DOCK.deckZ;
-    // 도크는 받침판 밖 책상 위에 선다 (루트는 받침판 윗면 기준이라 바닥은 아래로 floorZ)
-    const floorZ = -(MOUNT_PLATE_T + MOUNT_FOOT_GAP);
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 0.006), dark);
-    base.position.set(postX, postY, floorZ + 0.003);
-    const feet: THREE.Mesh[] = [];
-    for (const [dx, dy] of [[-0.028, -0.038], [0.028, -0.038], [0.028, 0.038], [-0.028, 0.038]]) {
-      const f = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.002, 12), rubber);
-      f.rotation.x = Math.PI / 2;
-      f.position.set(postX + dx, postY + dy, floorZ + 0.001);
-      feet.push(f);
-    }
-    const postH = deck + 0.012 - (floorZ + 0.006);
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, postH), alu);
-    post.position.set(postX, postY, floorZ + 0.006 + postH / 2);
-    // 암: 기둥 → 포크 뒤판 (도크 위쪽 판면 높이에 얹힘)
-    const ax0 = cx + 0.03, ax1 = postX;
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(ax1 - ax0, 0.02, 0.012), alu);
-    arm.position.set((ax0 + ax1) / 2, postY, deck + 0.012);
-    const armDiag = new THREE.Mesh(new THREE.BoxGeometry(0.02, postY - cy, 0.012), alu);
-    armDiag.position.set(ax0 + 0.01, (cy + postY) / 2, deck + 0.012);
-    // 도킹 포크: 플랜지(Ø37)를 양쪽에서 받치는 U자, 리볼버 목이 지나가도록 가운데를 비움
-    const forkL = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.008, 0.006), cyan);
-    forkL.position.set(cx + 0.006, cy - 0.024, deck + 0.003);
-    forkL.name = "fork";
-    const forkR = forkL.clone();
-    forkR.position.y = cy + 0.024;
-    const forkBack = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.056, 0.006), cyan);
-    forkBack.position.set(cx + 0.024, cy, deck + 0.003);
-    forkBack.name = "fork";
-    post.name = "dock_post";
-    arm.name = "dock_arm";
-    armDiag.name = "dock_arm";
-    base.name = "dock_base";
-    for (const m of [base, post, arm, armDiag, forkL, forkR, forkBack, ...feet]) {
-      m.castShadow = true;
-      m.receiveShadow = true;
-      grp.add(m);
-    }
-    this.toolRackGroup.add(grp);
-  }
-
   private parkToolInRack(toolId: string): void {
+    if (toolId === T8) {
+      this.parkInsp(); // 그릇(#8 그룹)은 비워 두고 장비만 제 칸으로
+      return;
+    }
     const grp = this.toolGroups[toolId];
     const slotGrp = this.rackSlots[toolId];
     const slotMeta = TOOL_RACK_SLOTS.find((s) => s.toolId === toolId);
     if (grp && slotGrp && slotMeta) {
       grp.position.set(0, 0, 0);
-      grp.rotation.set(0, 0, toolId === "08_multi_inspector" ? INSPECTOR_DOCK.yaw : slotMeta.dockYaw);
+      grp.rotation.set(0, 0, slotMeta.dockYaw);
       grp.visible = true;
       slotGrp.add(grp);
     }
@@ -1482,6 +1640,72 @@ export class So101Scene {
     this.effBack.position.copy(keepBack);
   }
 
+  /** 라벨 표시 켜기/끄기 (classes = 보여 줄 결함 종류, null이면 끔) */
+  setLabelOverlay(classes: string[] | null): void {
+    this.labelClasses = classes ? new Set(classes) : null;
+    this.redrawMarksOverlay();
+  }
+
+  /** 작업 경로 보기: 전공정이 돌고 있을 때 지금 단계의 공구 경로 (판 mm). 작업 중이 아니면 null */
+  getPathPreview(): { label: string; segs: { kind: "point" | "line" | "area"; pts: [number, number][]; done: boolean; current: boolean }[] } | null {
+    if (!this.pipeline || !this.pipeline.running) return null;
+    const stage = this.pipeline.stages[this.pipeline.stageIdx];
+    if (!stage) return null;
+    const segIdx = this.pipeline.segIdx;
+    return {
+      label: stage.shortLabel,
+      segs: stage.segments.map((sg, i) => ({
+        kind: sg.kind,
+        pts: sg.points.map(([x, y]) => [x, y] as [number, number]),
+        done: i < segIdx,
+        current: i === segIdx,
+      })),
+    };
+  }
+
+  /**
+   * 지금 단계가 처리하는 결함 종류 (라벨 표시용). 전공정이 돌고 있지 않으면 null.
+   * 같은 공구라도 단계마다 대상이 다르다 (그라인더: B2는 스패터만, B3는 비드·러그·마킹만).
+   */
+  getWorkingTargetClasses(): string[] | null {
+    if (!this.pipeline || !this.pipeline.running) return null;
+    const st = this.pipeline.stages[this.pipeline.stageIdx];
+    if (!st) return [];
+    switch (st.key) {
+      case "b0_degrease":
+        return ["oil"];
+      case "b1_slag":
+        return ["slag"];
+      case "b2_spatter":
+        return ["spatter"];
+      case "b3_bead":
+        return ["excess_weld", "lug_mark", "marking"];
+      case "b5_rust":
+        return ["white_rust"];
+      case "b6_q1_blast":
+        // 블라스트: 앞 단계에서 남은 결함 중 블라스트로 떨어지는 것
+        return ["slag", "spatter", "excess_weld", "lug_mark", "marking", "white_rust", "oil"].filter((c) => canToolRemove(c, st.toolId));
+      default:
+        return [];
+    }
+  }
+
+  /** 지금 작업 중인 공구: 전공정이 돌고 있으면 그 단계 공구, 아니면 null */
+  getWorkingToolId(): string | null {
+    if (!this.pipeline || !this.pipeline.running) return null;
+    return this.pipeline.stages[this.pipeline.stageIdx]?.toolId ?? null;
+  }
+
+  /** 지금 판의 라벨 상자 전부 (판 mm) */
+  getLabelBoxes(): LabelBox[] {
+    return this.activeDefects.map((d) => ({
+      cls: d.cls,
+      box: d.boxMm,
+      removed: d.removed,
+      source: (d as { source?: string }).source,
+    }));
+  }
+
   private redrawMarksOverlay(): void {
     const ctx = this.marksCanvas.getContext("2d");
     if (!ctx) return;
@@ -1497,6 +1721,40 @@ export class So101Scene {
     ctx.beginPath();
     ctx.rect(wx0, wy0, wx1 - wx0, wy1 - wy0);
     ctx.clip();
+
+    // 라벨 표시: 고른 종류의 바운딩 박스 (YOLO 시연과 따로 켠다)
+    if (this.labelClasses) {
+      for (const d of this.activeDefects) {
+        if (!this.labelClasses.has(d.cls)) continue;
+        const meta = LABEL_CLASS_META[d.cls];
+        const col = meta?.color ?? "#fbbf24";
+        const [x0, y0] = toVis(d.boxMm[0], d.boxMm[1]);
+        const [x1, y1] = toVis(d.boxMm[2], d.boxMm[3]);
+        const rw = Math.max(4, x1 - x0), rh = Math.max(4, y1 - y0);
+        ctx.save();
+        ctx.globalAlpha = d.removed ? 0.35 : 1;
+        if (d.removed) ctx.setLineDash([4, 4]);
+        ctx.fillStyle = col;
+        ctx.globalAlpha *= 0.12;
+        ctx.fillRect(x0, y0, rw, rh);
+        ctx.globalAlpha = d.removed ? 0.35 : 1;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = d.cls === "spatter" ? 1.5 : 2.5;
+        ctx.strokeRect(x0, y0, rw, rh);
+        if (d.cls !== "spatter") {
+          ctx.setLineDash([]);
+          ctx.font = "bold 10px sans-serif";
+          const txt = (meta?.ko ?? d.cls) + (d.removed ? " ✓" : "");
+          const tw = ctx.measureText(txt).width;
+          const ly = Math.max(wy0 + 14, y0 - 2);
+          ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+          ctx.fillRect(x0, ly - 12, tw + 6, 13);
+          ctx.fillStyle = col;
+          ctx.fillText(txt, x0 + 3, ly - 2);
+        }
+        ctx.restore();
+      }
+    }
 
     if (this.yoloOverlayActive && this.activeZoneSpec) {
       // 1. Protected intact blue/red hull paint zones (never blasted/primed)
@@ -1871,7 +2129,7 @@ export class So101Scene {
     if (erased > 0) {
       this.snapshotDirty = true;
       this.workDirty = true;
-      if (this.yoloOverlayActive) {
+      if (this.yoloOverlayActive || this.labelClasses) {
         this.redrawMarksOverlay();
       }
     }
@@ -2106,6 +2364,13 @@ export class So101Scene {
 
   startFullPipeline(speed = 2): void {
     if (this.emergencyStopped) return;
+    // 경로는 판 사진 분석(맨 강판 구역·용접선)으로만 만든다. 분석이 아직이면 끝난 뒤 시작 (대충 만든 경로로 돌리지 않음)
+    this.ensureBaseSurface();
+    if (!this.baseSurface?.bareGrid) {
+      this.pendingStartSpeed = speed;
+      return;
+    }
+    this.pendingStartSpeed = null;
     this.yoloOverlayActive = false;
     this.activeZoneSpec = null;
     this.setQuadrant("full");
@@ -2116,7 +2381,8 @@ export class So101Scene {
     this.activeDefects = prepareActiveDefects(this.rawDefects, this.surfaceImg);
     this.rebuildDefectLayers();
 
-    const stages = buildFullProcessStages(this.activeDefects);
+    this.ensureBaseSurface();
+    const stages = buildFullProcessStages(this.activeDefects, this.baseSurface?.beadLines, this.baseSurface?.bareGrid);
     this.pipeline = {
       mode: "full",
       quadrant: "full",
@@ -2184,6 +2450,7 @@ export class So101Scene {
   }
 
   stopFullPipeline(): void {
+    this.pendingStartSpeed = null;
     if (!this.pipeline) return;
     this.pipeline.running = false;
     this.lastTrailPt = null;
@@ -2220,9 +2487,10 @@ export class So101Scene {
     );
     this.rebuildDefectLayers();
 
+    this.ensureBaseSurface();
     const stages = isQ3
       ? buildP_c25_r03_Q3YoloStages(this.activeDefects)
-      : buildFullProcessStages(this.activeDefects);
+      : buildFullProcessStages(this.activeDefects, this.baseSurface?.beadLines, this.baseSurface?.bareGrid);
     const fctx = this.fullWorkCanvas.getContext("2d");
     const dctx = this.fullDustCanvas.getContext("2d");
     if (fctx) {
@@ -2319,7 +2587,7 @@ export class So101Scene {
       lastEmitMs: 0,
     };
 
-    if (this.yoloOverlayActive) {
+    if (this.yoloOverlayActive || this.labelClasses) {
       this.redrawMarksOverlay();
     }
     const comp = this.captureWorkCompositeDataUrl();
@@ -2332,6 +2600,23 @@ export class So101Scene {
   private advancePipelineStage(): void {
     const pl = this.pipeline;
     if (!pl) return;
+
+    // B0 사전 탈지 뒤 재검사: 기름이 남아 있고 천이 아직 있으면 같은 자리를 다시 닦는다 (최대 2번 더)
+    if (pl.stages[pl.stageIdx]?.key === "b0_degrease") {
+      const left = this.activeDefects.some((d) => d.inScope && d.cls === "oil" && !d.removed);
+      if (left && this.degreaseRetries < 2 && getWiperState().clothMm > 0) {
+        this.degreaseRetries++;
+        pl.segIdx = 0;
+        pl.ptIdx = 0;
+        pl.segFrac = 0;
+        pl.lifting = true;
+        pl.dwellLeft = 0.08;
+        this.lastTrailPt = null;
+        this.emitPipelineStatus(true);
+        return;
+      }
+      this.degreaseRetries = 0;
+    }
 
     const comp = this.captureWorkCompositeDataUrl();
     if (comp) this.callbacks.onWorkComposite?.(comp, this.activeTileId);
@@ -2348,7 +2633,7 @@ export class So101Scene {
       pl.running = false;
       pl.completed = true;
       this.resetHome();
-      if (this.yoloOverlayActive) {
+      if (this.yoloOverlayActive || this.labelClasses) {
         this.redrawMarksOverlay();
       }
       this.emitPipelineStatus(true);
@@ -2367,7 +2652,7 @@ export class So101Scene {
     if (next.key === "yolo_detect") {
       this.resetHome();
       pl.dwellLeft = next.dwellSec ?? 1.4;
-      if (this.yoloOverlayActive) this.redrawMarksOverlay();
+      if (this.yoloOverlayActive || this.labelClasses) this.redrawMarksOverlay();
       this.emitPipelineStatus(true);
       return;
     }
@@ -2378,15 +2663,7 @@ export class So101Scene {
     }
 
     if (next.key === "c2_oil_salt") {
-      const fctx = this.fullWorkCanvas.getContext("2d");
-      if (fctx) {
-        eraseOilDefectsInstant(fctx, this.activeDefects, 4);
-      if (this.defectLayers) syncDefectLayers(this.defectLayers, this.activeDefects);
-        this.refreshVisibleWorkCanvas();
-        this.workDirty = true;
-        this.snapshotDirty = true;
-        if (this.yoloOverlayActive) this.redrawMarksOverlay();
-      }
+      // 유분은 맨 앞 B0 사전 탈지에서 와이퍼로 닦는다. 여기서는 염분 측정(INS-4)만 한다
       pl.dwellLeft = next.dwellSec ?? 0.75;
       this.emitPipelineStatus(true);
       return;
@@ -2401,7 +2678,7 @@ export class So101Scene {
         this.callbacks.onToolAutoChange?.(next.toolId);
       }
       pl.dwellLeft = next.dwellSec ?? 0.7;
-      if (this.yoloOverlayActive) this.redrawMarksOverlay();
+      if (this.yoloOverlayActive || this.labelClasses) this.redrawMarksOverlay();
       this.emitPipelineStatus(true);
       return;
     }
@@ -2418,6 +2695,21 @@ export class So101Scene {
     this.emitPipelineStatus(true);
   }
 
+  /**
+   * 전공정: 실제 공구 끝이 목표점(태블릿 mm)에 tolMm 안으로 왔는가.
+   * 자국은 실제 공구 끝 자리에 찍히므로, 팔이 덜 왔는데 다음으로 넘어가면 줄 끝이 비거나 모서리가 잘린다.
+   * 닿지 못하는 자리에서 멈춰 서지 않게 1.2초 넘게 기다리면 그냥 넘어간다.
+   */
+  private pipelineTipArrived(tbx: number, tby: number, tolMm: number, dt: number): boolean {
+    const cx = Math.max(0, Math.min(KV.workW, tbx)), cy = Math.max(0, Math.min(KV.workH, tby));
+    if (Math.hypot(this.tipWorkMm[0] - cx, this.tipWorkMm[1] - cy) <= tolMm || this.plWaitSec > 1.2) {
+      this.plWaitSec = 0;
+      return true;
+    }
+    this.plWaitSec += dt;
+    return false;
+  }
+
   private stepPipeline(dt: number): void {
     const pl = this.pipeline;
     if (!pl || !pl.running) return;
@@ -2431,7 +2723,7 @@ export class So101Scene {
       const dur = stage.dwellSec ?? 1.4;
       pl.dwellLeft -= dt * pl.speed;
       this.yoloScanFrac = Math.max(0, Math.min(1, 1 - pl.dwellLeft / dur));
-      if (this.yoloOverlayActive) this.redrawMarksOverlay();
+      if (this.yoloOverlayActive || this.labelClasses) this.redrawMarksOverlay();
       if (pl.dwellLeft <= 0) {
         this.yoloScanFrac = 1;
         this.advancePipelineStage();
@@ -2465,7 +2757,8 @@ export class So101Scene {
         this.moveToTabletPoint(tbx, tby, false);
       }
       pl.dwellLeft -= dt * pl.speed;
-      if (pl.dwellLeft <= 0) {
+      const [sbx, sby] = startPt ? plateToTabletMm(startPt[0], startPt[1], pl.quadrant) : this.tipWorkMm;
+      if (pl.dwellLeft <= 0 && this.pipelineTipArrived(sbx, sby, seg.kind === "point" ? 5 : 2.5, dt)) {
         pl.lifting = false;
         pl.ptIdx = 0;
         pl.segFrac = 0;
@@ -2502,7 +2795,9 @@ export class So101Scene {
 
     const qm = QUADRANT_META[pl.quadrant];
     const len = Math.max(1, Math.hypot(pB[0] - pA[0], pB[1] - pA[1]));
-    pl.segFrac += (dt * 145 * pl.speed) / (len * qm.scale);
+    // 목표점이 실제 공구 끝보다 너무 앞서가지 않게 한다 (앞서가면 꺾이는 곳을 잘라 먹는다)
+    const leadMm = Math.hypot(this.tipWorkMm[0] - this.lastWorkPos[0], this.tipWorkMm[1] - this.lastWorkPos[1]);
+    if (leadMm < 20) pl.segFrac += (dt * 145 * pl.speed) / (len * qm.scale);
     const t = Math.min(1, pl.segFrac);
     const px = pA[0] + (pB[0] - pA[0]) * t;
     const py = pA[1] + (pB[1] - pA[1]) * t;
@@ -2510,6 +2805,12 @@ export class So101Scene {
     this.moveToTabletPoint(tbx, tby, true);
 
     if (pl.segFrac >= 1) {
+      pl.segFrac = 1;
+      // 꺾이는 점·줄 끝까지 실제로 다 간 뒤에 다음으로 넘어간다
+      if (!this.pipelineTipArrived(tbx, tby, 2.0, dt)) {
+        this.emitPipelineStatus(false);
+        return;
+      }
       pl.segFrac = 0;
       pl.ptIdx++;
       if (pl.ptIdx >= seg.points.length - 1) {
@@ -2605,6 +2906,15 @@ export class So101Scene {
     this.workDirty = false;
   }
 
+  /** 판 사진 분석을 기다리는 작업 시작 (속도). 없으면 null */
+  private pendingStartSpeed: number | null = null;
+
+  /** 판 사진은 받았는데 분석(맨 강판 지도·용접선)이 아직 없으면 지금 바로 만든다 (경로가 판 전체로 새지 않게) */
+  private ensureBaseSurface(): void {
+    if (this.baseSurface || !this.surfaceImg) return;
+    this.baseSurface = extractBaseSurfaceData(this.surfaceImg, this.fullWorkCanvas.width, this.fullWorkCanvas.height);
+  }
+
   setSurfaceTexture(url: string, tileId?: string): void {
     const seq = ++this.surfaceLoadSeq;
     const targetTileId = tileId ?? this.activeTileId;
@@ -2633,8 +2943,18 @@ export class So101Scene {
       }
       this.rebuildDefectLayers();
       this.redrawBaseScreen();
+      // 판 사진 분석을 기다리던 작업 시작이 있으면 이제 시작한다
+      if (this.pendingStartSpeed !== null && this.baseSurface?.bareGrid) {
+        const sp = this.pendingStartSpeed;
+        this.pendingStartSpeed = null;
+        this.startFullPipeline(sp);
+      }
     };
-    img.src = url;
+    // 판 이미지의 또렷한 원형 연삭 자국을 손본 주소로 바꿔서 읽는다 (손볼 게 없으면 원래 주소)
+    void retouchedTileUrl(url).then((u) => {
+      if (this.disposed || seq !== this.surfaceLoadSeq) return;
+      img.src = u;
+    });
   }
 
   setSyncedSurface(dataUrl: string, targetZones: ZoneRect[], clearPreviousTrail = true, tileId?: string): void {
@@ -2705,6 +3025,7 @@ export class So101Scene {
   setEmergencyStop(active: boolean): void {
     this.emergencyStopped = active;
     if (active) {
+      this.pendingStartSpeed = null;
       this.demoAutoplay = false;
       this.contactActive = false;
       this.atcExchange = null;
@@ -2740,6 +3061,13 @@ export class So101Scene {
     this.toolEffects.setEffectScale(scale);
   }
 
+  /** 검사 장비를 손으로 고른다. #8을 달고 있으면 바로 바꿔 끼우고, 아니면 다음에 #8을 달 때 이 장비를 집는다 */
+  selectInspInstrument(id: RevolverSlotId): void {
+    if (this.emergencyStopped || this.atcExchange || this.pipeline?.running) return;
+    this.nextInsp = id;
+    if (this.mountedToolId === T8) this.startInspSwap(id);
+  }
+
   setFollowTip(on: boolean): void {
     this.followTip = on;
   }
@@ -2759,28 +3087,7 @@ export class So101Scene {
   }
 
   setTimeOfDay(hour: number, side: "P" | "S" = "P"): void {
-    const lat = (34.9 * PI) / 180;
-    const dec = (-22.6 * PI) / 180;
-    const H = ((hour - 12) * 15 * PI) / 180;
-    const el = Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(H));
-    const azS = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(lat) - Math.tan(dec) * Math.cos(lat));
-    const az = azS + PI;
-
-    const elevClamped = Math.max(0.32, el);
-    const radius = 1.4;
-    this.sunLight.position.set(
-      0.2 + Math.sin(az) * Math.cos(elevClamped) * radius,
-      Math.sin(elevClamped) * radius,
-      -Math.cos(az) * Math.cos(elevClamped) * radius
-    );
-
-    const day = Math.max(0, Math.min(1, Math.sin(el) * 3));
-    const low = Math.max(0, Math.min(1, 1 - Math.sin(el) * 4));
-    this.sunLight.intensity = 0.22 + 1.05 * day;
-    this.sunLight.color.setRGB(1, 1 - 0.28 * low, 1 - 0.5 * low);
-    this.hemiLight.intensity = 0.38 + 0.55 * day;
-    this.scene.environmentIntensity = 0.35 + 0.45 * day;
-
+    // 실험 셀 조명은 햇빛 시각을 따르지 않는다 (고정 스튜디오 조명). 화면에 띄운 외판 사진 색만 2D 태블릿과 맞춘다
     // Tint the 3D Kamvas plate & work layer to match 2D solar brightness/temperature
     const solar = computeSolarLighting(hour, side);
     const [pr, pg, pb] = solar.plateRgb;
@@ -2857,6 +3164,8 @@ export class So101Scene {
     this.atcExchange = {
       fromToolId,
       toToolId: toolId,
+      fromInsp: fromToolId === T8 ? this.mountedInsp ?? undefined : undefined,
+      toInsp: toolId === T8 ? this.desiredInsp() : undefined,
       phase: "retract",
       elapsed: 0,
       fast,
@@ -2893,17 +3202,17 @@ export class So101Scene {
     if (phase === "move_to_drop" && fromSlot) {
       ex.phaseDur = 0.36 * scale;
       ex.label = `ATC: #${fromSlot.slotNo} 거치대 이동`;
-      const p0 = this.dockPoint(fromSlot, 0.026);
+      const p0 = this.dockPoint(fromSlot, 0.026, ex.fromInsp);
       this.solveAtcCouplerPose(p0);
     } else if (phase === "dock_drop" && fromSlot) {
       ex.phaseDur = 0.26 * scale;
       ex.label = `ATC: #${fromSlot.slotNo} 공구 반납·해제`;
-      const p0 = this.dockPoint(fromSlot, 0);
+      const p0 = this.dockPoint(fromSlot, 0, ex.fromInsp);
       this.solveAtcCouplerPose(p0);
     } else if (phase === "lift_empty" && fromSlot) {
       ex.phaseDur = 0.20 * scale;
       ex.label = "ATC: 빈 커플러 상승";
-      const p0 = this.dockPoint(fromSlot, 0.026);
+      const p0 = this.dockPoint(fromSlot, 0.026, ex.fromInsp);
       this.solveAtcCouplerPose(p0);
     } else if (phase === "move_to_pick") {
       if (ex.toToolId === "pen_v41" || !toSlot) {
@@ -2918,17 +3227,17 @@ export class So101Scene {
       this.atcWristAdapter.visible = true;
       ex.phaseDur = 0.36 * scale;
       ex.label = `ATC: #${toSlot.slotNo} 새 공구 이동`;
-      const p0 = this.dockPoint(toSlot, 0.026);
+      const p0 = this.dockPoint(toSlot, 0.026, ex.toInsp);
       this.solveAtcCouplerPose(p0);
     } else if (phase === "dock_pick" && toSlot) {
       ex.phaseDur = 0.26 * scale;
       ex.label = `ATC: #${toSlot.slotNo} 정렬·잠금 체결`;
-      const p0 = this.dockPoint(toSlot, 0);
+      const p0 = this.dockPoint(toSlot, 0, ex.toInsp);
       this.solveAtcCouplerPose(p0);
     } else if (phase === "lift_picked" && toSlot) {
       ex.phaseDur = 0.22 * scale;
       ex.label = `ATC: #${toSlot.slotNo} 작업 복귀 상승`;
-      const p0 = this.dockPoint(toSlot, 0.026);
+      const p0 = this.dockPoint(toSlot, 0.026, ex.toInsp);
       this.solveAtcCouplerPose(p0);
     }
     this.updateRackLeds();
@@ -2936,9 +3245,12 @@ export class So101Scene {
 
   private stepAtcExchange(dt: number): void {
     const ex = this.atcExchange;
+    const slotsReady = this.stepSlotLifts(dt);
     if (!ex) return;
     ex.elapsed += dt;
     if (ex.elapsed < ex.phaseDur) return;
+    // 쓸 칸이 화면 위로 다 올라올 때까지 거치대로 가지 않고 기다린다
+    if (ex.phase === "retract" && !slotsReady) return;
 
     if (ex.phase === "retract") {
       if (ex.fromToolId === "pen_v41" || !this.toolGroups[ex.fromToolId]) {
@@ -2957,6 +3269,7 @@ export class So101Scene {
     } else if (ex.phase === "move_to_pick") {
       this.enterAtcPhase("dock_pick");
     } else if (ex.phase === "dock_pick") {
+      if (ex.toInsp) this.nextInsp = ex.toInsp;
       this.attachToolToWrist(ex.toToolId);
       this.enterAtcPhase("lift_picked");
     } else if (ex.phase === "lift_picked") {
@@ -3017,6 +3330,17 @@ export class So101Scene {
     const f = this.fk(HOME_JOINTS);
     const tp = f.p.clone();
     tp.z += (RELIEF_LIFT_MM + 6) / 1000;
+    // 쉬는 동안에는 공구 끝을 화면에서 넉넉히 띄운다 (공구를 단 채 화면·작업판 가장자리에 닿아 있지 않게).
+    // 높이 띄운 자세가 안 풀리면 조금씩 낮춰 본다.
+    for (const clearMm of [70, 50, 30]) {
+      const hi = tp.clone();
+      hi.z = Math.max(tp.z, KV.bodyH + clearMm / 1000);
+      const r = this.solveIK(HOME_JOINTS, hi, f.d);
+      if (r.errMm < 2) {
+        this.setQ(keep);
+        return r.q;
+      }
+    }
     const res = this.solveIK(HOME_JOINTS, tp, f.d);
     this.setQ(keep);
     return res.errMm < 2 ? res.q : HOME_JOINTS.slice();
@@ -3102,6 +3426,11 @@ export class So101Scene {
     } else if (preset === "closeup") {
       this.camera.position.set(0.42, 0.22, 0.25);
       this.controls.target.set(0.22, 0.04, 0);
+    } else if (preset === "work") {
+      // 태블릿에서 작업 중: 공구 끝과 작업판 일부가 한 화면에 보이는 거리 (이후 followTip이 따라감)
+      this.effTip.getWorldPosition(this.tmpTipWorld);
+      this.controls.target.copy(this.tmpTipWorld);
+      this.camera.position.copy(this.tmpTipWorld).add(new V3(0.2, 0.15, 0.2));
     } else if (preset === "toolcloseup") {
       this.effTip.getWorldPosition(this.tmpTipWorld);
       this.controls.target.copy(this.tmpTipWorld);
@@ -3271,13 +3600,20 @@ export class So101Scene {
     if (!this.emergencyStopped && !this.workPaused) {
       if (this.atcExchange) {
         this.stepAtcExchange(dt);
+      } else {
+        this.stepSlotLifts(dt); // 교체가 끝난 칸은 다시 화면 아래로
+      }
+      if (this.atcExchange) {
+        // (공구 교체 중)
       } else if (this.pipeline?.running) {
         this.stepPipeline(dt);
       } else if (this.demoAutoplay) {
         this.stepDemo(dt);
       }
 
-      const alpha = Math.min(1, dt * (this.atcExchange ? 13.0 : 8.5));
+      // 전공정 배속을 올리면 팔도 그만큼 빨리 따라간다 (배속만 올리고 팔이 느리면 기다리는 시간만 늘어난다)
+      const plSpeed = this.pipeline?.running ? Math.max(1, this.pipeline.speed) : 1;
+      const alpha = Math.min(1, dt * (this.atcExchange ? 13.0 : 8.5) * plSpeed);
       for (let i = 0; i < 6; i++) {
         this.currentQ[i] += (this.targetQ[i] - this.currentQ[i]) * alpha;
       }
@@ -3286,6 +3622,7 @@ export class So101Scene {
     const fkNow = this.fk(this.currentQ);
     const p = this.contactFromTip(fkNow.p, fkNow.d);
     const [bx, by, bzRaw] = this.rootToWork(p);
+    this.tipWorkMm = [bx, by];
     const bz = bzRaw - this.surfaceZMm(bx, by);
     const touching =
       this.emergencyStopped || this.atcExchange
@@ -3314,7 +3651,16 @@ export class So101Scene {
     const useBroadYaw =
       !this.atcExchange &&
       (mountedId === "06_pressure_fed_stripe_brush" || mountedId === "07_airless_spray_gun");
-    if (useBroadYaw) {
+    if (mountedId === WIPER && !this.atcExchange) {
+      // 와이퍼: 새 천 롤(+X)이 닦는 방향 앞쪽에 오도록 돌린다 (한 방향으로만 밀어 닦는다)
+      this.atcGroup.getWorldQuaternion(this.tmpAtcQuat).invert();
+      this.tmpAtcDir.copy(this.tmpVelWorld).applyQuaternion(this.tmpAtcQuat);
+      if (touching && Math.hypot(this.tmpAtcDir.x, this.tmpAtcDir.y) > 0.008) {
+        const targetYaw = Math.atan2(this.tmpAtcDir.y, this.tmpAtcDir.x);
+        const diff = Math.atan2(Math.sin(targetYaw - this.toolYaw), Math.cos(targetYaw - this.toolYaw));
+        this.toolYaw += diff * Math.min(1, dt * 11.0);
+      }
+    } else if (useBroadYaw) {
       this.atcGroup.getWorldQuaternion(this.tmpAtcQuat).invert();
       this.tmpAtcDir.copy(this.tmpVelWorld).applyQuaternion(this.tmpAtcQuat);
       if (Math.hypot(this.tmpAtcDir.x, this.tmpAtcDir.y) > 0.008) {
@@ -3336,6 +3682,10 @@ export class So101Scene {
       this.tmpVelLocal.copy(this.tmpVelWorld).applyQuaternion(this.tmpQuat);
     }
 
+    if (this.wiperTool && (mountedId === WIPER || this.wiperShownFed !== getWiperState().fedMm)) {
+      this.wiperShownFed = getWiperState().fedMm;
+      this.wiperTool.update(getWiperState(), touching && mountedId === WIPER);
+    }
     if (touching && !this.emergencyStopped && bx >= 0 && bx <= KV.workW && by >= 0 && by <= KV.workH) {
       this.stampTrail(bx, by);
     }
@@ -3400,27 +3750,12 @@ export class So101Scene {
 
     if (this.multiInspector) {
       const inspActive = !this.emergencyStopped && !this.atcExchange && mountedId === "08_multi_inspector";
-      // 흐름도 노드 → 리볼버 칸
-      const nodeSlot: Record<string, RevolverSlotId> = {
-        b3_bead: "CAM-3",
-        b4_edge: "CAM-3",
-        b6_q1_blast: "INS-2",
-        c1_vacuum: "INS-3",
-        c2_oil_salt: "INS-4",
-        e1_surface: "CAM-2",
-        e2_dft: "INS-5",
-        e3_defect: "CAM-2",
-        e4_e5_qa: "INS-5",
-      };
-      if (inspActive && stKey && nodeSlot[stKey]) {
-        selectRevolverSlot(this.multiInspector, nodeSlot[stKey]);
-      } else if (inspActive && !touching && !this.pipeline?.running) {
-        // 수동 장착 시연: 접촉하지 않을 때 6칸을 차례로 사용
-        const idx = Math.floor(now / 2600) % REVOLVER_SLOTS.length;
-        selectRevolverSlot(this.multiInspector, REVOLVER_SLOTS[idx].id);
-      } else if (!inspActive) {
-        selectRevolverSlot(this.multiInspector, REVOLVER_SLOTS[0].id);
-      }
+      // 단계가 요구하는 검사 장비가 지금 것과 다르면 바꿔 끼운다 (반납 → 새 장비 집기)
+      const want = this.desiredInsp();
+      selectRevolverSlot(this.multiInspector, want);
+      if (inspActive && this.mountedInsp && want !== this.mountedInsp) this.startInspSwap(want);
+      const ex1 = this.atcExchange;
+      this.multiInspector.switching = Boolean(ex1 && (ex1.fromInsp || ex1.toInsp));
       updateRevolver(this.multiInspector, dt, now, inspActive, touching);
     }
 
@@ -3468,12 +3803,11 @@ export class So101Scene {
         tipMm: [Math.round(bx * 10) / 10, Math.round(by * 10) / 10, Math.round(bz * 10) / 10],
         ikErrMm: Math.round(this.ikErrMm * 10) / 10,
         contact: touching,
-        atcState: this.emergencyStopped
-          ? "E-STOP 비상정지"
-          : this.atcExchange
-            ? this.atcExchange.label
-            : undefined,
+        // 비상정지는 여기 넣지 않는다: 화면 위 빨간 띠·비상정지 버튼·태블릿 작업면에서만 알린다
+        atcState: this.atcExchange && !this.emergencyStopped ? this.atcExchange.label : undefined,
         toolYaw: this.toolYaw,
+        revolver: this.mountedToolId === T8 && this.multiInspector ? { ...this.multiInspector.live } : undefined,
+        wiper: this.mountedToolId === WIPER ? { ...getWiperState() } : undefined,
         debug: {
           press: m.press,
           bendXMm: m.bendXMm,

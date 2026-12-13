@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { BarChart3, Bot, MessageSquare, OctagonAlert, RotateCcw, Settings, ShieldAlert, Tablet } from "lucide-react";
+import { BarChart3, Bot, MessageSquare, OctagonAlert, RotateCcw, Settings, ShieldAlert, Ship, Tablet } from "lucide-react";
 import type { AppSettings, ProgressData, ResultsData } from "./types";
 import { DEFAULT_FASTAPI_URL, DEFAULT_OLLAMA_URL, FastAPIClient, deriveWsUrl } from "./api/client";
 import { getDemoProgress, getDemoResults } from "./api/mockData";
@@ -8,7 +8,8 @@ import { MonitoringView } from "./components/MonitoringView";
 import { QaReportView } from "./components/QaReportView";
 import { SettingsDrawer } from "./components/SettingsDrawer";
 
-type ActiveTab = "sim" | "monitoring" | "qa";
+// control = 선박 전체를 보는 3D 관제, sim = 태블릿 위 로봇팔 모사 실험. 둘은 같은 화면(RobotSimView)의 두 보기다
+type ActiveTab = "control" | "sim" | "monitoring" | "qa";
 
 export function App() {
   const [tab, setTab] = useState<ActiveTab>("sim");
@@ -117,25 +118,78 @@ export function App() {
   </div>
   );
 
+  const simLike = tab === "control" || tab === "sim";
+  const [logoOk, setLogoOk] = useState(true);
+
+  // 상태 표시 (DEMO/LIVE, FSM, 환경): 3D 관제·모사 실험은 오른쪽 패널, 나머지 탭은 왼쪽 사이드바
+  const statusPills = (
+    <>
+          <button
+            type="button"
+            className={`status-pill ${settings.dataSource === "demo" ? "pill-demo" : "pill-live"}`}
+            onClick={() =>
+              setSettings((s) => ({
+                ...s,
+                dataSource: s.dataSource === "demo" ? "fastapi" : "demo",
+              }))
+            }
+            title="클릭하여 DEMO / LIVE FastAPI 모드 전환"
+          >
+            <span className="status-dot" />
+            {settings.dataSource === "demo" ? "DEMO" : "LIVE"}
+          </button>
+          {/* 3D 관제 화면에서는 오른쪽 패널(SUPERVISOR FSM)에 같은 값이 있어서 여기엔 띄우지 않는다 */}
+          {!simLike && (
+            <span className={`status-pill ${emergencyStop ? "pill-danger" : "pill-fsm"}`}>
+              <span className="status-dot" />
+              FSM · {emergencyStop ? "Hold" : (progress?.fsm_state ?? "Idle")}
+            </span>
+          )}
+          <span className={`status-pill ${gatePass ? "pill-ok" : "pill-danger"}`}>
+            <span className="status-dot" />
+            환경 {gatePass ? "PASS" : gatePass === false ? "HOLD" : "N/A"}
+            {env?.humidity_rh != null && ` · ${env.humidity_rh}% · ${env.temperature_c ?? "-"}℃`}
+          </span>
+    </>
+  );
+
   return (
     <div className="app-shell">
-      <header className="top-bar">
+      <aside className="side-bar">
+        {/* 로고: public/assets/onbi_logo.png 가 있으면 로고 그림, 없으면 글자로 */}
         <div className="brand-area">
-          <div className="brand-mark">
-            <span className="brand-dot" />
-            <span className="brand-code">HULL·AI</span>
-          </div>
-          <span className="brand-sep" />
-          <h1>선박 외판 자율도장 관제</h1>
+          {logoOk ? (
+            <img
+              className="brand-logo"
+              src="/assets/onbi_logo.png"
+              alt="ONBI 선박 표면처리·도장 AI 오케스트레이션 시스템"
+              onError={() => setLogoOk(false)}
+            />
+          ) : (
+            <>
+              <div className="brand-mark">
+                <span className="brand-dot" />
+                <span className="brand-code">ONBI</span>
+              </div>
+              <h1>선박 표면처리·도장 AI 오케스트레이션 시스템</h1>
+            </>
+          )}
         </div>
 
         <nav className="tab-nav">
           <button
             type="button"
+            className={`tab-btn ${tab === "control" ? "active" : ""}`}
+            onClick={() => setTab("control")}
+          >
+            <Ship size={14} /> 3D 관제
+          </button>
+          <button
+            type="button"
             className={`tab-btn ${tab === "sim" ? "active" : ""}`}
             onClick={() => setTab("sim")}
           >
-            <Bot size={14} /> 3D 관제
+            <Bot size={14} /> 모사 실험
           </button>
           <button
             type="button"
@@ -153,30 +207,14 @@ export function App() {
           </button>
         </nav>
 
-        <div className="header-telemetry">
-          <button
-            type="button"
-            className={`status-pill ${settings.dataSource === "demo" ? "pill-demo" : "pill-live"}`}
-            onClick={() =>
-              setSettings((s) => ({
-                ...s,
-                dataSource: s.dataSource === "demo" ? "fastapi" : "demo",
-              }))
-            }
-            title="클릭하여 DEMO / LIVE FastAPI 모드 전환"
-          >
-            <span className="status-dot" />
-            {settings.dataSource === "demo" ? "DEMO" : "LIVE"}
-          </button>
-          <span className={`status-pill ${emergencyStop ? "pill-danger" : "pill-fsm"}`}>
-            <span className="status-dot" />
-            {emergencyStop ? "E-STOP · Hold" : `FSM · ${progress?.fsm_state ?? "Idle"}`}
-          </span>
-          <span className={`status-pill ${gatePass ? "pill-ok" : "pill-danger"}`}>
-            <span className="status-dot" />
-            환경 {gatePass ? "PASS" : gatePass === false ? "HOLD" : "N/A"}
-            {env?.humidity_rh != null && ` · ${env.humidity_rh}% · ${env.temperature_c ?? "-"}℃`}
-          </span>
+        {/* 3D 관제·모사 실험에서는 오른쪽 패널 맨 위에 놓는다 */}
+        {!simLike && (
+          <>
+            <div className="side-section-title">상태</div>
+            <div className="header-telemetry">{statusPills}</div>
+          </>
+        )}
+        <div className="side-foot">
           <a
             href="/tablet.html"
             target="_blank"
@@ -189,14 +227,16 @@ export function App() {
           </a>
           <button
             type="button"
-            className="mc-btn mc-btn-icon"
+            className="mc-btn"
             onClick={() => setSettingsOpen(true)}
             title="연결 및 Qwen LLM 설정"
           >
-            <Settings size={14} />
+            <Settings size={14} /> 설정
           </button>
         </div>
-      </header>
+      </aside>
+
+      <div className="app-body">
 
       {emergencyStop && (
         <div className="estop-banner" role="alert">
@@ -218,15 +258,17 @@ export function App() {
         </div>
       )}
 
-      <main className={`main-content ${tab === "sim" ? "main-flush" : ""}`}>
-        <div style={{ display: tab === "sim" ? "block" : "none", height: "100%" }}>
+      <main className={`main-content ${simLike ? "main-flush" : ""}`}>
+        <div style={{ display: simLike ? "block" : "none", height: "100%" }}>
           <RobotSimView
             dataSource={settings.dataSource}
             fastapiUrl={settings.fastapiUrl}
             wsUrl={settings.wsUrl}
             activeFsm={emergencyStop ? "Hold" : (progress?.fsm_state ?? "Execution")}
             emergencyStop={emergencyStop}
-            estopSlot={tab === "sim" ? estopPod("in-cell") : null}
+            view={tab === "control" ? "ship" : "rig"}
+            estopSlot={simLike ? estopPod("in-panel") : null}
+            statusSlot={statusPills}
           />
         </div>
         {tab === "monitoring" && (
@@ -251,6 +293,7 @@ export function App() {
           />
         )}
       </main>
+      </div>
 
       <SettingsDrawer
         open={settingsOpen}
@@ -260,7 +303,7 @@ export function App() {
       />
 
       {/* 비상정지: 3D 관제 탭에서는 시뮬레이터(EXECUTION CELL) 오른쪽 아래, 다른 탭에서는 화면 오른쪽 아래 */}
-      {tab !== "sim" && estopPod("")}
+      {!simLike && estopPod("")}
     </div>
   );
 }

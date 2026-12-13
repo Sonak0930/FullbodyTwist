@@ -291,6 +291,10 @@ async function initBridge() {
       if (d.preset === "robot") K.robot.focusRobot();
       else if (d.preset === "head") K.robot.focusHead();
       else if (d.preset === "fit") document.getElementById("b-fit")?.click();
+    } else if (d.type === "parent:setAO") {
+      K.setAO?.(Boolean(d.on));
+    } else if (d.type === "parent:setProjection") {
+      K.setProjection?.({ mode: d.mode, fov: d.fov });
     } else if (d.type === "parent:selectTile" && typeof d.tileId === "string") {
       K.selectById?.(d.tileId);
       if (!d.keepCamera) {

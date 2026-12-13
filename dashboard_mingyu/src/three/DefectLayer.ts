@@ -52,8 +52,12 @@ const WHOLE_BOX = new Set(["slag"]);
 function thresholdFor(cls: string): number {
   if (cls === "slag") return 26; // 바탕과 색이 비슷한 회청색 덩어리
   if (cls === "spatter") return 30;
+  if (cls === "oil") return 9; // 옅은 기름막
   return 40;
 }
+
+/** 기름으로 볼 수 있는 색 차이 상한 (이보다 크게 다르면 도막·홈·녹 같은 다른 것) */
+const OIL_MAX_DIFF = 75;
 
 function makeCanvas(w: number, h: number): HTMLCanvasElement {
   const c = document.createElement("canvas");
@@ -73,7 +77,10 @@ export function buildDefectLayers(base: BaseSurfaceData, defects: DefectLike[], 
   const total = new Map<number, number>();
   const pad = 0.3;
 
-  for (const d of defects) {
+  // 기름은 맨 나중에 잡는다: 기름 상자는 넓어서 그 안의 스패터·러그 자국·백청이 먼저 제 픽셀을 가져가야
+  // 와이퍼로 닦을 때 그것들까지 같이 지워지지 않는다.
+  const ordered = [...defects.filter((d) => d.cls !== "oil"), ...defects.filter((d) => d.cls === "oil")];
+  for (const d of ordered) {
     if (d.requiredTool === "mask") continue;
     let x0 = Math.max(0, Math.floor((d.boxMm[0] - pad) * pxPerMm));
     let y0 = Math.max(0, Math.floor((d.boxMm[1] - pad) * pxPerMm));
@@ -97,6 +104,9 @@ export function buildDefectLayers(base: BaseSurfaceData, defects: DefectLike[], 
         // 다른 픽셀(슬래그 덩어리·슬래그에 덮인 어두운 줄)은 떨어지면 깨끗한 비드로 바뀐다 → 띠 안에 찌꺼기가 남지 않는다
         const whole = WHOLE_BOX.has(d.cls);
         if (!whole && diff < thr) continue;
+        // 기름막: 바탕보다 조금 어둡게 비치는 얼룩만 기름이다. 색이 크게 다른 픽셀(도막·용접 홈·녹)은
+        // 상자 안에 있어도 기름이 아니므로 잡지 않는다 (와이퍼는 기름만 닦는다)
+        if (d.cls === "oil" && (diff > OIL_MAX_DIFF || lum > cl - 2)) continue;
         const keep = whole && diff < thr; // 바탕과 같은 픽셀: clean = 원본
         owner[i] = d.id;
         n++;

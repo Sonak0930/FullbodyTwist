@@ -1,5 +1,8 @@
 import type { WorkQuadrant } from "../utils/tabletSync";
 import { lowerDefect, defectRemainingRatio, type DefectLayers } from "./DefectLayer";
+import { WIPER_TOOL_ID, consumeWipe, wipeEfficacy } from "./wiperState";
+import type { BareGrid, BeadLine } from "./SurfaceWorkRenderer";
+import { TOOL_CONTACT_R_PLATE_MM } from "./toolCatalog";
 
 export type RectMm = [number, number, number, number];
 
@@ -104,7 +107,7 @@ export interface PipelineStatus {
  * - 덧살·러그 자국: 그라인더로만 평탄화
  * - 마킹: 그라인더 또는 블라스트
  * - 백청: 와이어브러시 또는 블라스트
- * - 기름: 용제 탈지(공구 아님)
+ * - 기름: 용제 탈지 (#9 롤식 용제 와이퍼로 국부 처리)
  */
 export const TOOLS_FOR_DEFECT: Record<string, string[]> = {
   spatter: ["01_needle_scaler", "02_disc_grinder"],
@@ -113,7 +116,7 @@ export const TOOLS_FOR_DEFECT: Record<string, string[]> = {
   lug_mark: ["02_disc_grinder"],
   marking: ["02_disc_grinder", "04_blasting_nozzle"],
   white_rust: ["03_power_wire_brush", "04_blasting_nozzle"],
-  oil: [],
+  oil: ["09_solvent_wiper"],
   no_work: [],
 };
 
@@ -134,7 +137,7 @@ export const PHYSICAL_REMOVAL: Record<string, Record<string, number>> = {
   lug_mark:    { "01_needle_scaler": 0,    "02_disc_grinder": 1, "03_power_wire_brush": 0,    "04_blasting_nozzle": 0 },
   marking:     { "01_needle_scaler": 0,    "02_disc_grinder": 1, "03_power_wire_brush": 0.35, "04_blasting_nozzle": 1 },
   white_rust:  { "01_needle_scaler": 0,    "02_disc_grinder": 1, "03_power_wire_brush": 1,    "04_blasting_nozzle": 1 },
-  oil:         { "01_needle_scaler": 0,    "02_disc_grinder": 0, "03_power_wire_brush": 0,    "04_blasting_nozzle": 0 },    // 용제 탈지만
+  oil:         { "01_needle_scaler": 0,    "02_disc_grinder": 0, "03_power_wire_brush": 0,    "04_blasting_nozzle": 0, "09_solvent_wiper": 1 }, // 용제 탈지만 (와이퍼는 새 천 비율만큼)
 };
 
 /**
@@ -149,7 +152,7 @@ export const PASSES_TO_REMOVE: Record<string, Record<string, number>> = {};
  */
 export const PARTIAL_REMOVAL: Record<string, Record<string, number>> = {
   // 레이어가 없을 때(판 이미지 못 받음)만 쓰는 예전 방식: 슬래그 × 니들
-  slag: { "01_needle_scaler": 7.9 * (2 / 3) },
+  slag: { "01_needle_scaler": TOOL_CONTACT_R_PLATE_MM["01_needle_scaler"] },
 };
 
 /**
@@ -157,10 +160,12 @@ export const PARTIAL_REMOVAL: Record<string, Record<string, number>> = {
  * 값 = 띠 반지름(mm, 판 기준). 한 번 지나갈 때 띠 안 픽셀 알파는 (1 − 제거 배율)만큼 남는다.
  */
 export const TOOL_BAND_R_MM: Record<string, number> = {
-  "01_needle_scaler": 7.9 * (2 / 3), // 니들 다발 × 커서 배율 (태블릿 커서와 같음)
+  // 실제 공구 크기 기준 (toolCatalog TOOL_CONTACT_R_PLATE_MM, 판 1 mm = 실제 9.9 mm)
+  "01_needle_scaler": TOOL_CONTACT_R_PLATE_MM["01_needle_scaler"], // 바늘 다발 지름 ≈ 40 mm
   "02_disc_grinder": 6, // 기운 원판이 닿는 잘린 호
-  "03_power_wire_brush": 15.5 * 0.5, // 문질러지는 범위(태블릿 mm 15.5) → 판 mm (2배 보기 기준)
-  "04_blasting_nozzle": 9,
+  "03_power_wire_brush": TOOL_CONTACT_R_PLATE_MM["03_power_wire_brush"], // 컵 브러시 지름 ≈ 90 mm
+  "04_blasting_nozzle": TOOL_CONTACT_R_PLATE_MM["04_blasting_nozzle"], // 분사 자국 지름 ≈ 120 mm
+  "09_solvent_wiper": 9, // 펠트 리본 폭 18 mm
 };
 /** 상자 칸(1mm) 중 이 비율 이상 지나가면 그 결함은 '제거됨' */
 const PARTIAL_DONE_RATIO = 0.95;
@@ -196,6 +201,8 @@ export function removalFactor(cls: string, toolId: string): number {
   if (MASK_CLASSES.has(cls)) return 0;
   const row = PHYSICAL_REMOVAL[cls];
   if (!row) return toolId === "02_disc_grinder" || toolId === "04_blasting_nozzle" ? 1 : 0;
+  // 와이퍼: 새 천·용제 상태만큼만 닦인다 (천이 떨어지면 0)
+  if (toolId === WIPER_TOOL_ID) return (row[toolId] ?? 0) * wipeEfficacy();
   return row[toolId] ?? 0;
 }
 
@@ -241,7 +248,7 @@ export function stampRemovalMarks(
 export function mapDefectToTool(cls: string): string {
   switch (cls) {
     case "oil":
-      return "manual_degrease";
+      return "09_solvent_wiper";
     case "slag":
       return "01_needle_scaler";
     case "spatter":
@@ -457,6 +464,8 @@ function toolReachMm(toolId: string): number {
       return 9.5;
     case "04_blasting_nozzle":
       return 14.5;
+    case "09_solvent_wiper":
+      return 9;
     default:
       return 6.0;
   }
@@ -482,16 +491,19 @@ export function eraseDefectsAlongStroke(
     toolId !== "01_needle_scaler" &&
     toolId !== "02_disc_grinder" &&
     toolId !== "03_power_wire_brush" &&
-    toolId !== "04_blasting_nozzle"
+    toolId !== "04_blasting_nozzle" &&
+    toolId !== WIPER_TOOL_ID
   ) {
     return 0;
   }
+  // 와이퍼: 닦은 거리만큼 천이 풀리고 용제가 준다 (기름이 없는 곳을 닦아도 쓴다)
+  if (toolId === WIPER_TOOL_ID) consumeWipe(Math.hypot(px1 - px0, py1 - py0));
 
   const reach = toolReachMm(toolId);
   let touched = 0;
 
   for (const d of defects) {
-    if (!d.inScope || d.removed || d.requiredTool === "mask" || d.requiredTool === "manual_degrease") continue;
+    if (!d.inScope || d.removed || d.requiredTool === "mask") continue;
     const factor = removalFactor(d.cls, toolId);
     if (factor <= 0) continue;
 
@@ -687,6 +699,240 @@ function buildRasterSegments(
   return segs;
 }
 
+/** 맨 강판 지도의 칸이 구역 안인지. grow < 0: 둘레 |grow|칸이 전부 맨 강판이어야 함, grow > 0: 둘레 grow칸 안에 맨 강판이 있으면 됨 */
+function zoneCell(grid: BareGrid, gx: number, gy: number, grow: number): boolean {
+  const { cols, rows, bare } = grid;
+  const n = Math.abs(grow);
+  for (let dy = -n; dy <= n; dy++) {
+    for (let dx = -n; dx <= n; dx++) {
+      const x = gx + dx, y = gy + dy;
+      const out = x < 0 || y < 0 || x >= cols || y >= rows;
+      // 판 밖: 줄일 때는 맨 강판으로 쳐서 가장자리가 깎이지 않게, 넓힐 때는 없는 것으로 친다
+      const v = out ? grow < 0 : bare[y * cols + x] === 1;
+      if (grow <= 0 && !v) return false;
+      if (grow > 0 && v) return true;
+    }
+  }
+  return grow <= 0;
+}
+
+/**
+ * 도장 범위 상자들 (판 mm): 맨 강판 구역 + 기존 도막과 겹치는 폭(grow칸).
+ * 스트라이프·스프레이가 이 밖(멀쩡한 기존 도막)에는 칠해지지 않게 막는 데 쓴다.
+ */
+function buildCoatZoneRects(grid: BareGrid, grow: number): RectMm[] {
+  const { cellMm, cols, rows } = grid;
+  const open = new Map<string, RectMm>();
+  const out: RectMm[] = [];
+  for (let gy = 0; gy <= rows; gy++) {
+    const seen = new Set<string>();
+    let start = -1;
+    for (let gx = 0; gx <= cols; gx++) {
+      const on = gy < rows && gx < cols && zoneCell(grid, gx, gy, grow);
+      if (on && start < 0) start = gx;
+      if (!on && start >= 0) {
+        const key = `${start}:${gx}`;
+        seen.add(key);
+        const r = open.get(key);
+        // 판 끝 칸은 판 가장자리까지 늘린다 (칸 나눗셈에서 남는 자투리)
+        const x1 = gx >= cols ? 300 : gx * cellMm;
+        const y1 = gy + 1 >= rows ? 200 : (gy + 1) * cellMm;
+        if (r) r[3] = y1;
+        else open.set(key, [start * cellMm, gy * cellMm, x1, y1]);
+        start = -1;
+      }
+    }
+    for (const [key, r] of open) {
+      if (!seen.has(key)) {
+        out.push(r);
+        open.delete(key);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * 맨 강판 구역만 훑는 경로 (블라스팅·분진 제거용).
+ * 탑재 이음부 2차 표면처리는 도막이 없는 이음부·손상부에만 하고, 멀쩡한 도막은 벗기지 않는다.
+ * 줄 중심은 맨 강판 가장자리에서 한 칸(3 mm) 안쪽까지만 가므로, 노즐 자국이 도막 쪽으로 넘어가는 폭이
+ * 경계 겹침(페더링)이 된다.
+ */
+function buildBareAreaSegments(
+  grid: BareGrid,
+  pitchMm: number,
+  masks: ActiveDefect[],
+  opt: { grow?: number; yStart?: number; minLenMm?: number } = {}
+): MotionSegment[] {
+  const { cellMm, cols, rows } = grid;
+  const grow = opt.grow ?? -1; // 음수: 맨 강판 안쪽으로 줄임, 양수: 도막 쪽으로 넓힘 (칸 수)
+  const minLen = opt.minLenMm ?? 0;
+  const core = (gx: number, gy: number) => zoneCell(grid, gx, gy, grow);
+  const cx = (v: number) => Math.max(4, Math.min(296, v));
+  const segs: MotionSegment[] = [];
+  let flip = false;
+  for (let y = opt.yStart ?? 4; y <= 196; y += pitchMm) {
+    const gy = Math.min(rows - 1, Math.floor(y / cellMm));
+    // 이 줄에서 맨 강판이 이어지는 구간들 (9 mm 이하로 끊긴 곳은 잇는다)
+    const runs: Array<[number, number]> = [];
+    let start = -1;
+    for (let gx = 0; gx <= cols; gx++) {
+      const on = gx < cols && core(gx, gy);
+      if (on && start < 0) start = gx;
+      if (!on && start >= 0) {
+        const a = start * cellMm, b = gx * cellMm;
+        const last = runs[runs.length - 1];
+        if (last && a - last[1] <= 9) last[1] = b;
+        else runs.push([a, b]);
+        start = -1;
+      }
+    }
+    const rowSegs: MotionSegment[] = [];
+    for (const run of runs) {
+      let [a, b] = run;
+      if (b - a < minLen) {
+        // 너무 짧은 구간은 최소 길이까지 늘린다 (스프레이는 움직여야 뿌려진다)
+        const mid = Math.max(minLen / 2, Math.min(300 - minLen / 2, (a + b) / 2));
+        a = mid - minLen / 2;
+        b = mid + minLen / 2;
+      }
+      if (masks.length && insideAnyMask((a + b) * 0.5, y, masks)) continue;
+      rowSegs.push(
+        b - a < 6
+          ? { kind: "point", points: [[cx((a + b) * 0.5), y]], contact: true }
+          : { kind: "line", points: flip ? [[cx(b), y], [cx(a), y]] : [[cx(a), y], [cx(b), y]], contact: true }
+      );
+    }
+    if (!rowSegs.length) continue;
+    if (flip) rowSegs.reverse();
+    segs.push(...rowSegs);
+    flip = !flip;
+  }
+  return segs;
+}
+
+/**
+ * 와이어브러시(흰 녹) 경로.
+ * 녹 라벨 상자들은 이음부 띠를 따라 서로 크게 겹쳐 있어서, 상자마다 따로 훑으면 같은 곳을 여러 번 문지르고
+ * 라벨 순서대로 판 끝과 끝을 오간다. 그래서
+ *  1) 녹 상자들(+2 mm)을 3 mm 칸 지도 하나로 합치고, 맨 강판 구역(+1칸 겹침) 밖은 지운다 (멀쩡한 도막은 안 건드림)
+ *  2) 서로 붙은 칸끼리 덩어리로 묶어 (6 mm 이하 틈은 이음)
+ *  3) 덩어리마다 브러시 지름(판 9 mm)의 2/3 간격으로 한 번씩 지그재그로 훑고
+ *  4) 앞 덩어리가 끝난 곳에서 가장 가까운 덩어리로 옮겨 간다.
+ */
+function buildRustBrushSegments(
+  rusts: ActiveDefect[],
+  bareGrid: BareGrid | undefined,
+  masks: ActiveDefect[],
+  pitchMm = 6 // 컵 브러시 반지름 4.5 mm(판)로 줄 사이가 빠지지 않게
+): MotionSegment[] {
+  const cellMm = bareGrid?.cellMm ?? 3;
+  const cols = bareGrid?.cols ?? Math.ceil(300 / cellMm);
+  const rows = bareGrid?.rows ?? Math.ceil(200 / cellMm);
+  const on = new Uint8Array(cols * rows);
+  const pad = 2;
+  for (const r of rusts) {
+    const [x0, y0, x1, y1] = r.boxMm;
+    const gx0 = Math.max(0, Math.floor((x0 - pad) / cellMm)), gx1 = Math.min(cols - 1, Math.floor((x1 + pad) / cellMm));
+    const gy0 = Math.max(0, Math.floor((y0 - pad) / cellMm)), gy1 = Math.min(rows - 1, Math.floor((y1 + pad) / cellMm));
+    for (let gy = gy0; gy <= gy1; gy++) {
+      for (let gx = gx0; gx <= gx1; gx++) {
+        if (bareGrid && !zoneCell(bareGrid, gx, gy, 1)) continue;
+        on[gy * cols + gx] = 1;
+      }
+    }
+  }
+  // 덩어리 묶기 (2칸 = 6 mm 이하 틈은 같은 덩어리)
+  const label = new Int32Array(cols * rows).fill(-1);
+  const clusters: { cells: number[]; x0: number; y0: number; x1: number; y1: number }[] = [];
+  const bridge = 2;
+  for (let i = 0; i < on.length; i++) {
+    if (!on[i] || label[i] >= 0) continue;
+    const id = clusters.length;
+    const c = { cells: [] as number[], x0: 1e9, y0: 1e9, x1: -1, y1: -1 };
+    const stack = [i];
+    label[i] = id;
+    while (stack.length) {
+      const k = stack.pop()!;
+      c.cells.push(k);
+      const kx = k % cols, ky = Math.floor(k / cols);
+      c.x0 = Math.min(c.x0, kx); c.x1 = Math.max(c.x1, kx);
+      c.y0 = Math.min(c.y0, ky); c.y1 = Math.max(c.y1, ky);
+      for (let dy = -bridge; dy <= bridge; dy++) {
+        for (let dx = -bridge; dx <= bridge; dx++) {
+          const nx = kx + dx, ny = ky + dy;
+          if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+          const n = ny * cols + nx;
+          if (on[n] && label[n] < 0) {
+            label[n] = id;
+            stack.push(n);
+          }
+        }
+      }
+    }
+    clusters.push(c);
+  }
+  // 덩어리별 지그재그
+  const perCluster = clusters.map((c) => {
+    const bare = new Uint8Array(cols * rows);
+    for (const k of c.cells) bare[k] = 1;
+    const sub: BareGrid = { cellMm, cols, rows, bare };
+    const top = c.y0 * cellMm, h = (c.y1 + 1 - c.y0) * cellMm;
+    return buildBareAreaSegments(sub, pitchMm, masks, { grow: 0, yStart: top + Math.min(pitchMm / 2, h / 2) });
+  }).filter((sg) => sg.length > 0);
+  // 가까운 덩어리 순서로 잇기 (판 왼쪽 위에서 출발)
+  const ends = (sg: MotionSegment[]) => {
+    const a = sg[0].points[0];
+    const lastSeg = sg[sg.length - 1];
+    const b = lastSeg.points[lastSeg.points.length - 1];
+    return [a, b] as const;
+  };
+  const out: MotionSegment[] = [];
+  let at: [number, number] = [0, 0];
+  const left = perCluster.slice();
+  while (left.length) {
+    let best = 0, bestD = Infinity;
+    left.forEach((sg, i) => {
+      const [a] = ends(sg);
+      const d = Math.hypot(a[0] - at[0], a[1] - at[1]);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    const sg = left.splice(best, 1)[0];
+    out.push(...sg);
+    at = ends(sg)[1] as [number, number];
+  }
+  return out;
+}
+
+/**
+ * 결함 상자를 반지름 r 공구로 빠짐없이 덮는 경로: 상자가 공구 안에 들어가면 한 점,
+ * 아니면 긴 쪽 방향 줄을 1.5r 간격으로 그어 짧은 쪽 폭을 다 덮는다 (줄 끝은 상자 끝에서 r/2 안쪽).
+ */
+function boxCoverSegments(d: ActiveDefect, r: number): MotionSegment[] {
+  const [x0, y0, x1, y1] = d.boxMm;
+  const w = Math.max(0.5, x1 - x0), h = Math.max(0.5, y1 - y0);
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  if (Math.hypot(w, h) <= 2 * r) return [{ kind: "point", points: [[cx, cy]], contact: true }];
+  const horiz = w >= h;
+  const across = horiz ? h : w;
+  const n = Math.max(1, Math.ceil((across - r) / (1.5 * r)) + 1);
+  const step = n > 1 ? (across - r) / (n - 1) : 0;
+  const a0 = (horiz ? y0 : x0) + (n > 1 ? r / 2 : across / 2);
+  const s0 = (horiz ? x0 : y0) + Math.min(r / 2, (horiz ? w : h) / 2);
+  const s1 = (horiz ? x1 : y1) - Math.min(r / 2, (horiz ? w : h) / 2);
+  const out: MotionSegment[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = a0 + i * step;
+    const [p, q] = i % 2 === 0 ? [s0, s1] : [s1, s0];
+    out.push({
+      kind: "line",
+      points: horiz ? [[p, a], [q, a]] : [[a, p], [a, q]],
+      contact: true,
+    });
+  }
+  return out;
+}
+
 function boxToLineOrPoint(d: ActiveDefect): MotionSegment {
   const [x0, y0, x1, y1] = d.boxMm;
   const w = Math.max(0.5, x1 - x0);
@@ -759,7 +1005,25 @@ function clusterPoints(pts: Array<[number, number]>, radiusMm: number): Array<[n
   return ordered;
 }
 
-function detectWeldSeamLines(defects: ActiveDefect[]): MotionSegment[] {
+/**
+ * 용접선 경로. 사진에서 찾은 용접 비드(beadLines)가 있으면 그것을 그대로 따라간다:
+ * 실제로 비드가 보이는 자리·구간만 간다. 판 이미지를 못 받았을 때만 결함 위치로 추정한다.
+ */
+function detectWeldSeamLines(defects: ActiveDefect[], beadLines?: BeadLine[]): MotionSegment[] {
+  if (beadLines) {
+    const cx = (v: number) => Math.max(4, Math.min(296, v));
+    const cy = (v: number) => Math.max(4, Math.min(196, v));
+    return beadLines
+      .filter((l) => l.toMm - l.fromMm >= 30) // 짧은 조각은 용접선으로 보지 않는다
+      .map((l) => ({
+        kind: "line" as const,
+        points:
+          l.dir === "h"
+            ? ([[cx(l.fromMm), cy(l.posMm)], [cx(l.toMm), cy(l.posMm)]] as [number, number][])
+            : ([[cx(l.posMm), cy(l.fromMm)], [cx(l.posMm), cy(l.toMm)]] as [number, number][]),
+        contact: true,
+      }));
+  }
   const weldBoxes = defects.filter(
     (d) =>
       d.cls === "slag" ||
@@ -802,23 +1066,31 @@ function detectWeldSeamLines(defects: ActiveDefect[]): MotionSegment[] {
     }
   }
 
-  if (bestXCnt >= 2) {
+  // 용접선이라면 그 선을 따라 결함이 길게 늘어서 있어야 한다. 가로 용접선에 붙은 결함 몇 개가
+  // 우연히 같은 x 칸에 모였다고 세로 용접선으로 보면, 용접선이 없는 도장면을 위에서 아래까지 갈아 버린다.
+  const spanAlong = (axis: 0 | 1, bin: number): number => {
+    let lo = Infinity, hi = -Infinity;
+    for (const d of weldBoxes) {
+      const c = axis === 0 ? (d.boxMm[0] + d.boxMm[2]) * 0.5 : (d.boxMm[1] + d.boxMm[3]) * 0.5;
+      if (Math.round(c / 18) * 18 !== bin) continue;
+      // 선 방향(다른 축)으로 결함이 퍼진 범위
+      lo = Math.min(lo, axis === 0 ? d.boxMm[1] : d.boxMm[0]);
+      hi = Math.max(hi, axis === 0 ? d.boxMm[3] : d.boxMm[2]);
+    }
+    return hi - lo;
+  };
+  if (bestXCnt >= 2 && spanAlong(0, bestX) >= 90) {
     segs.push({ kind: "line", points: [[bestX, 18], [bestX, 184]], contact: true });
   }
-  if (bestYCnt >= 2) {
+  if (bestYCnt >= 2 && spanAlong(1, bestY) >= 120) {
     segs.push({ kind: "line", points: [[18, bestY], [282, bestY]], contact: true });
   }
-  if (!segs.length) {
-    segs.push({ kind: "line", points: [[152, 22], [152, 178]], contact: true });
-    segs.push({ kind: "line", points: [[28, 100], [272, 100]], contact: true });
-  }
+  // 용접선을 못 찾으면 지어내지 않는다 (예전에는 판 가운데 십자를 기본값으로 갈았다)
   return segs;
 }
 
 function buildEdgeRoundingSegments(weldSegs: MotionSegment[], passes = 3): MotionSegment[] {
-  const baseSegs = weldSegs.length
-    ? weldSegs
-    : [{ kind: "line" as const, points: [[152, 22], [152, 178]] as [number, number][], contact: true }];
+  const baseSegs = weldSegs; // 용접선이 없으면 다듬을 모서리도 없다 (지어낸 선을 갈지 않는다)
   const out: MotionSegment[] = [];
   for (let p = 0; p < passes; p++) {
     const offset = (p - 1) * 1.6;
@@ -847,7 +1119,75 @@ function buildDftGridSegments(rect: RectMm, cols = 3, rows = 2): MotionSegment[]
   return segs;
 }
 
-export function buildFullProcessStages(defects: ActiveDefect[]): PipelineStage[] {
+/**
+ * B0 사전 탈지: 기름 자국마다 그 자리만 한 방향으로 밀어 닦는다 (돌아올 때는 띄워서 온다).
+ * 줄 간격 12 mm (리본 폭 18 mm가 겹치게), 자국 양끝 밖 8 mm까지.
+ */
+function buildDegreaseSegments(oils: ActiveDefect[]): MotionSegment[] {
+  const segs: MotionSegment[] = [];
+  const cl = (v: number, hi: number) => Math.max(2, Math.min(hi - 2, v));
+  for (const d of oils) {
+    const [x0, y0, x1, y1] = d.boxMm;
+    const w = x1 - x0, h = y1 - y0;
+    if (w >= h) {
+      const rows = Math.max(1, Math.ceil(h / 12));
+      for (let r = 0; r < rows; r++) {
+        const y = cl(y0 + ((r + 0.5) * h) / rows, 200);
+        segs.push({ kind: "line", points: [[cl(x0 - 8, 300), y], [cl(x1 + 8, 300), y]], contact: true });
+      }
+    } else {
+      const cols = Math.max(1, Math.ceil(w / 12));
+      for (let c = 0; c < cols; c++) {
+        const x = cl(x0 + ((c + 0.5) * w) / cols, 300);
+        segs.push({ kind: "line", points: [[x, cl(y0 - 8, 200)], [x, cl(y1 + 8, 200)]], contact: true });
+      }
+    }
+  }
+  return segs;
+}
+
+/** 표면처리 맨 앞에 B0 사전 탈지 단계를 끼우고 단계 번호를 다시 매긴다 (기름 자국이 없으면 넣지 않는다) */
+function withDegreaseStage(stages: PipelineStage[], defects: ActiveDefect[]): PipelineStage[] {
+  const oils = defects.filter((d) => d.inScope && d.cls === "oil" && !d.removed);
+  const out = stages.slice();
+  if (oils.length) {
+    const at = Math.max(0, out.findIndex((st) => st.key !== "yolo_detect"));
+    out.splice(at, 0, {
+      idx: 0,
+      key: "b0_degrease",
+      phase: "① 표면처리",
+      node: "B0",
+      shortLabel: "B0·탈지",
+      label: "B0 사전 탈지 · T1 롤식 용제 와이퍼 (국부)",
+      toolId: WIPER_TOOL_ID,
+      motionLabel: "한 방향 밀어 닦기",
+      criteria: "유분 없음 (남으면 다시 닦기)",
+      inspector: "CAM-2(UV)",
+      fsmState: "Execution",
+      clipRects: out[at]?.clipRects,
+      segments: buildDegreaseSegments(oils),
+    });
+  }
+  return out.map((st, i) => ({ ...st, idx: i }));
+}
+
+export function buildFullProcessStages(
+  defects: ActiveDefect[],
+  beadLines?: BeadLine[],
+  bareGrid?: BareGrid
+): PipelineStage[] {
+  return withDegreaseStage(buildFullProcessStagesCore(defects, beadLines, bareGrid), defects);
+}
+
+export function buildP_c25_r03_Q3YoloStages(defects: ActiveDefect[]): PipelineStage[] {
+  return withDegreaseStage(buildQ3YoloStagesCore(defects), defects);
+}
+
+function buildFullProcessStagesCore(
+  defects: ActiveDefect[],
+  beadLines?: BeadLine[],
+  bareGrid?: BareGrid
+): PipelineStage[] {
   const masks = defects.filter((d) => d.requiredTool === "mask");
   const slags = defects.filter((d) => d.requiredTool === "01_needle_scaler");
   const spatters = defects.filter((d) => d.cls === "spatter");
@@ -855,66 +1195,74 @@ export function buildFullProcessStages(defects: ActiveDefect[]): PipelineStage[]
     (d) => d.requiredTool === "02_disc_grinder" && d.cls !== "spatter"
   );
   const rusts = defects.filter((d) => d.requiredTool === "03_power_wire_brush");
-  const weldSegs = detectWeldSeamLines(defects);
+  const weldSegs = detectWeldSeamLines(defects, beadLines);
 
   // B1: Needle scaler (slag area/line repeated passes)
-  const b1Segs: MotionSegment[] = slags.map(boxToLineOrPoint);
-  if (!b1Segs.length) {
-    b1Segs.push({ kind: "line", points: [[150, 40], [150, 160], [150, 40]], contact: true });
-  }
+  const b1Segs: MotionSegment[] = slags.flatMap((d) => boxCoverSegments(d, TOOL_CONTACT_R_PLATE_MM["01_needle_scaler"]));
 
   // B2: Disc grinder (spatter point clusters)
   const spatterPts = spatterClusterCenters(spatters);
   const b2Segs: MotionSegment[] = spatterPts.map(
     (pt): MotionSegment => ({ kind: "point", points: [pt], contact: true })
   );
-  if (!b2Segs.length) {
-    b2Segs.push(
-      { kind: "point", points: [[138, 72]], contact: true },
-      { kind: "point", points: [[166, 128]], contact: true }
-    );
-  }
 
   // B3: Disc grinder (linear weld bead & lug follow)
   const b3Segs: MotionSegment[] = linearGrind.map(boxToLineOrPoint);
-  if (!b3Segs.length) {
-    b3Segs.push(...weldSegs);
-  }
 
   // B4: Disc grinder (edge rounding — 3 passes or R >= 2 mm)
   const b4Segs = buildEdgeRoundingSegments(weldSegs, 3);
 
   // B5: Power brush (primer damage / local rust)
-  const b5Segs: MotionSegment[] = [];
-  for (const r of rusts) {
-    const [x0, y0, x1, y1] = r.boxMm;
-    const pad = 2;
-    const sx0 = Math.max(6, x0 + pad);
-    const sx1 = Math.min(294, Math.max(sx0 + 4, x1 - pad));
-    const sy0 = Math.max(6, y0 + pad);
-    const sy1 = Math.min(194, Math.max(sy0 + 4, y1 - pad));
-    b5Segs.push(...buildRasterSegments(sx0, sy0, sx1, sy1, 8, masks));
-  }
-  if (!b5Segs.length) {
-    b5Segs.push(...buildRasterSegments(120, 45, 184, 155, 11, masks));
-  }
+  // 녹 상자를 합쳐 덩어리마다 한 번씩 훑는다. 녹이 없으면 이 단계는 건너뛴다 (예전처럼 판 한가운데를 지어내 훑지 않음)
+  const b5Segs: MotionSegment[] = buildRustBrushSegments(rusts, bareGrid, masks);
+  // 브러시가 맨 강판 구역(+경계 겹침 1칸) 밖의 멀쩡한 도막을 문지르지 않게
+  const brushClip = bareGrid ? buildCoatZoneRects(bareGrid, 1) : undefined;
 
   // B6·Q1: Blasting raster
-  const b6Segs = buildRasterSegments(14, 16, 286, 184, 21, masks);
+  // 맨 강판(이음부) 구역만. 판 이미지를 못 받았을 때만 예전처럼 판 전체를 훑는다
+  const bareBlast = bareGrid ? buildBareAreaSegments(bareGrid, 6, masks) : [];
+  const b6Segs = bareBlast; // 맨 강판 구역이 없으면 블라스트할 곳도 없다 (판 전체를 훑지 않음)
   // C1: Top-to-bottom vacuum & air sweep (y increases from top to bottom)
-  const c1Segs = buildRasterSegments(16, 18, 284, 182, 24, masks);
+  const bareVac = bareGrid ? buildBareAreaSegments(bareGrid, 12, masks) : [];
+  const c1Segs = bareVac; // 블라스트한 곳만 진공
   // D1: Multi-layer coating (Stripe x2 -> Spray x2)
+  // 스트라이프 코트는 취약부 보강: 용접 비드, 취부 피스(러그) 자국만 붓으로 미리 칠한다. 처리한 면 전체가 아니다.
+  const lugMarks = defects.filter((d) => d.cls === "lug_mark");
   const d1StripeSegs: MotionSegment[] = [
     ...weldSegs,
     ...weldSegs.map((s) => ({
       ...s,
       points: s.points.slice().reverse() as [number, number][],
     })),
+    ...lugMarks.map(boxToLineOrPoint),
   ];
-  const d1SpraySegs: MotionSegment[] = [
-    ...buildRasterSegments(14, 14, 286, 186, 26, masks),
-    ...buildRasterSegments(14, 18, 286, 182, 28, masks),
+  // 붓(폭 35.6 mm)은 실제 크기인데 판 사진은 약 1/10 축척이라, 붓 폭대로 칠하면 이음부 전체가 덮인다.
+  // 칠이 묻는 범위를 비드(폭 11 mm) 양옆 2.5 mm, 러그 자국 둘레 2 mm로 막는다.
+  const STRIPE_HALF_MM = 8;
+  const stripeClip: RectMm[] = [
+    ...weldSegs.map((s): RectMm => {
+      const [[ax, ay], [bx, by]] = s.points as [[number, number], [number, number]];
+      return [
+        Math.min(ax, bx) - STRIPE_HALF_MM,
+        Math.min(ay, by) - STRIPE_HALF_MM,
+        Math.max(ax, bx) + STRIPE_HALF_MM,
+        Math.max(ay, by) + STRIPE_HALF_MM,
+      ];
+    }),
+    ...lugMarks.map((d): RectMm => [d.boxMm[0] - 2, d.boxMm[1] - 2, d.boxMm[2] + 2, d.boxMm[3] + 2]),
   ];
+  // 보수 도장: 처리한 이음부(맨 강판)와 기존 도막에 겹치는 폭(6 mm)까지만 칠한다. 멀쩡한 기존 도막은 덮지 않는다
+  const COAT_OVERLAP_CELLS = 2;
+  const coatZone = bareGrid ? buildCoatZoneRects(bareGrid, COAT_OVERLAP_CELLS) : [];
+  const zoneSpray = bareGrid
+    ? [
+        ...buildBareAreaSegments(bareGrid, 19.4, masks, { grow: COAT_OVERLAP_CELLS, yStart: 5, minLenMm: 24 }),
+        ...buildBareAreaSegments(bareGrid, 19.4, masks, { grow: COAT_OVERLAP_CELLS, yStart: 14.7, minLenMm: 24 }),
+      ]
+    : [];
+  // 보수 도장은 이음부(맨 강판 구역)에만. 구역을 모르면 판 전체를 칠하지 않는다
+  const d1SpraySegs: MotionSegment[] = zoneSpray;
+  const coatClip = zoneSpray.length && coatZone.length ? coatZone : undefined;
   // E2: DFT measurement grid (6 points)
   const e2DftSegs = buildDftGridSegments([28, 28, 272, 172], 3, 2);
 
@@ -925,7 +1273,7 @@ export function buildFullProcessStages(defects: ActiveDefect[]): PipelineStage[]
       phase: "① 표면처리",
       node: "B1",
       shortLabel: "B1·슬래그",
-      label: "B1 슬래그 치핑·박리 · T1 니들 스케일러",
+      label: "B1 슬래그 치핑·박리 · T2 니들 스케일러",
       toolId: "01_needle_scaler",
       motionLabel: "면형 반복",
       criteria: "재인식 시 미검출",
@@ -939,7 +1287,7 @@ export function buildFullProcessStages(defects: ActiveDefect[]): PipelineStage[]
       phase: "① 표면처리",
       node: "B2",
       shortLabel: "B2·스패터",
-      label: "B2 스패터 긁기·국소 연삭 · T2 그라인더",
+      label: "B2 스패터 긁기·국소 연삭 · T3 그라인더",
       toolId: "02_disc_grinder",
       motionLabel: "점형 국소",
       criteria: "재인식 시 미검출",
@@ -953,7 +1301,7 @@ export function buildFullProcessStages(defects: ActiveDefect[]): PipelineStage[]
       phase: "① 표면처리",
       node: "B3",
       shortLabel: "B3·비드",
-      label: "B3 비드 덧살 연삭 · T2 그라인더",
+      label: "B3 비드 덧살 연삭 · T3 그라인더",
       toolId: "02_disc_grinder",
       motionLabel: "선형 추종",
       criteria: "재인식 시 미검출, 덧살 높이",
@@ -967,7 +1315,7 @@ export function buildFullProcessStages(defects: ActiveDefect[]): PipelineStage[]
       phase: "① 표면처리",
       node: "B4",
       shortLabel: "B4·모서리",
-      label: "B4 모서리 라운딩 · T2 그라인더 (3회 연삭)",
+      label: "B4 모서리 라운딩 · T3 그라인더 (3회 연삭)",
       toolId: "02_disc_grinder",
       motionLabel: "선형 추종 (3회)",
       criteria: "R ≥ 2 mm 또는 3회 연삭",
@@ -981,12 +1329,13 @@ export function buildFullProcessStages(defects: ActiveDefect[]): PipelineStage[]
       phase: "① 표면처리",
       node: "B5",
       shortLabel: "B5·녹전처리",
-      label: "B5 프라이머 손상·녹 국부 전처리 · T3 파워 브러시",
+      label: "B5 프라이머 손상·녹 국부 전처리 · T4 파워 브러시",
       toolId: "03_power_wire_brush",
       motionLabel: "선형 / 면형",
       criteria: "재인식 시 미검출",
       inspector: "CAM-2",
       fsmState: "Execution",
+      clipRects: brushClip,
       segments: b5Segs,
     },
     {
@@ -1010,7 +1359,7 @@ export function buildFullProcessStages(defects: ActiveDefect[]): PipelineStage[]
       phase: "① 표면처리",
       node: "B6·Q1",
       shortLabel: "B6·블라스트",
-      label: "B6·Q1 블라스팅 → 청정도·조도 검사 · T4 노즐",
+      label: "B6·Q1 블라스팅 → 청정도·조도 검사 · T5 노즐",
       toolId: "04_blasting_nozzle",
       motionLabel: "면형 래스터",
       criteria: "Sa 2.5, 조도 30–75 μm",
@@ -1024,7 +1373,7 @@ export function buildFullProcessStages(defects: ActiveDefect[]): PipelineStage[]
       phase: "② 청소",
       node: "C1",
       shortLabel: "C1·분진청소",
-      label: "C1 연마재·분진 제거 · T5 진공·에어 노즐",
+      label: "C1 연마재·분진 제거 · T6 진공·에어 노즐",
       toolId: "05_vacuum_air_nozzle",
       motionLabel: "상부→하부 면형",
       criteria: "분진량 등급 ≤ 1",
@@ -1037,12 +1386,12 @@ export function buildFullProcessStages(defects: ActiveDefect[]): PipelineStage[]
       key: "c2_oil_salt",
       phase: "② 청소",
       node: "C2",
-      shortLabel: "C2·유분염분",
-      label: "C2 유분·염분 제거 · 오염 영역 국소 세정",
+      shortLabel: "C2·염분",
+      label: "C2 염분 측정 (유분은 B0에서 제거)",
       toolId: "05_vacuum_air_nozzle",
       motionLabel: "오염 영역 국소",
-      criteria: "NaCl ≤ 50 mg/m², 유분 없음",
-      inspector: "CAM-2(UV), INS-4",
+      criteria: "NaCl ≤ 50 mg/m²",
+      inspector: "INS-4",
       fsmState: "Execution",
       dwellSec: 0.75,
       segments: [],
@@ -1068,13 +1417,14 @@ export function buildFullProcessStages(defects: ActiveDefect[]): PipelineStage[]
       phase: "③ 도장",
       node: "D1",
       shortLabel: "D1·스트라이프",
-      label: "D1 층별 도장(1/2) · T6 스트라이프 붓 (2회 이상)",
+      label: "D1 층별 도장(1/2) · T7 스트라이프 붓 (2회 이상)",
       toolId: "06_pressure_fed_stripe_brush",
       motionLabel: "선형 2회 (층별)",
       criteria: "스트라이프·스프레이 각 2회 이상",
       inspector: "층수 로그, CAM-2(누락)",
       fsmState: "Execution",
       segments: d1StripeSegs,
+      clipRects: stripeClip.length ? stripeClip : coatClip,
     },
     {
       idx: 11,
@@ -1082,13 +1432,14 @@ export function buildFullProcessStages(defects: ActiveDefect[]): PipelineStage[]
       phase: "③ 도장",
       node: "D1",
       shortLabel: "D1·스프레이",
-      label: "D1 층별 도장(2/2) · T7 에어리스 스프레이 (2회 이상)",
+      label: "D1 층별 도장(2/2) · T8 에어리스 스프레이 (2회 이상)",
       toolId: "07_airless_spray_gun",
       motionLabel: "면형 래스터 2회",
       criteria: "스트라이프·스프레이 각 2회 이상",
       inspector: "층수 로그, CAM-2(누락)",
       fsmState: "Execution",
       segments: d1SpraySegs,
+      clipRects: coatClip,
     },
     {
       idx: 12,
@@ -1111,7 +1462,7 @@ export function buildFullProcessStages(defects: ActiveDefect[]): PipelineStage[]
       phase: "④ 검사·후속",
       node: "E2",
       shortLabel: "E2·도막두께",
-      label: "E2 도막 두께 측정 · T8 만능 검사기 (INS-5)",
+      label: "E2 도막 두께 측정 · 만능 검사기 (INS-5)",
       toolId: "08_multi_inspector",
       motionLabel: "측정점 격자",
       criteria: "90/10 규칙, NDFT 320 μm",
@@ -1140,7 +1491,7 @@ export function buildFullProcessStages(defects: ActiveDefect[]): PipelineStage[]
       phase: "④ 검사·후속",
       node: "E4·E5",
       shortLabel: "E4·품질판정",
-      label: "E4·E5 최종 품질 판정 PASS (불합격 시 T2→T6/T7 재작업)",
+      label: "E4·E5 최종 품질 판정 PASS (불합격 시 T3→T7/T8 재작업)",
       toolId: "08_multi_inspector",
       motionLabel: "재검사 합격",
       criteria: "재검사 합격",
@@ -1166,7 +1517,7 @@ function clampSegmentToRect(seg: MotionSegment, rect: RectMm): MotionSegment {
   };
 }
 
-export function buildP_c25_r03_Q3YoloStages(defects: ActiveDefect[]): PipelineStage[] {
+function buildQ3YoloStagesCore(defects: ActiveDefect[]): PipelineStage[] {
   const safeRect: RectMm = [2.5, 102.5, 147.5, 197.5];
   const scoped = defects.filter((d) => d.inScope);
   const masks = scoped.filter((d) => d.requiredTool === "mask");
@@ -1181,10 +1532,10 @@ export function buildP_c25_r03_Q3YoloStages(defects: ActiveDefect[]): PipelineSt
   const b1Segs: MotionSegment[] = [
     { kind: "line", points: [[3, 164.2], [147, 164.2], [3, 164.2]], contact: true },
   ];
+  // 니들 다발(지름 ≈ 40 mm)은 좁아서, 슬래그 상자마다 폭 전체를 몇 줄로 덮는다
   for (const s of slags) {
-    const cy = (s.boxMm[1] + s.boxMm[3]) * 0.5;
-    if (Math.abs(cy - 164.2) > 6) {
-      b1Segs.push(clampSegmentToRect(boxToLineOrPoint(s), safeRect));
+    for (const sg of boxCoverSegments(s, TOOL_CONTACT_R_PLATE_MM["01_needle_scaler"])) {
+      b1Segs.push(clampSegmentToRect(sg, safeRect));
     }
   }
 
@@ -1193,20 +1544,11 @@ export function buildP_c25_r03_Q3YoloStages(defects: ActiveDefect[]): PipelineSt
   const b2Segs: MotionSegment[] = spatterPts.map(
     (pt): MotionSegment => ({ kind: "point", points: [pt], contact: true })
   );
-  if (!b2Segs.length) {
-    b2Segs.push(
-      { kind: "point", points: [[42, 162]], contact: true },
-      { kind: "point", points: [[110, 166]], contact: true }
-    );
-  }
 
   // B3: Disc grinder — excess_weld, lug_mark, marking linear grind
   const b3Segs: MotionSegment[] = linearGrind.map((d) =>
     clampSegmentToRect(boxToLineOrPoint(d), safeRect)
   );
-  if (!b3Segs.length) {
-    b3Segs.push({ kind: "line", points: [[4, 163.5], [147, 163.5]], contact: true });
-  }
 
   // B4: Disc grinder — T-weld edge rounding (3 passes)
   const b4Segs = buildEdgeRoundingSegments(
@@ -1225,10 +1567,7 @@ export function buildP_c25_r03_Q3YoloStages(defects: ActiveDefect[]): PipelineSt
     const sx1 = Math.min(safeRect[2], Math.max(sx0 + 3, x1 - 1.5));
     const sy0 = Math.max(safeRect[1], y0 + 1.5);
     const sy1 = Math.min(safeRect[3], Math.max(sy0 + 3, y1 - 1.5));
-    b5Segs.push(...buildRasterSegments(sx0, sy0, sx1, sy1, 6.5, masks));
-  }
-  if (!b5Segs.length) {
-    b5Segs.push(...buildRasterSegments(4, 168, 146, 184, 6.5, masks));
+    b5Segs.push(...buildRasterSegments(sx0, sy0, sx1, sy1, 6, masks));
   }
 
   // B6·Q1: Blasting (#4) — strictly T-shaped grey bare-steel weld zone only
@@ -1304,7 +1643,7 @@ export function buildP_c25_r03_Q3YoloStages(defects: ActiveDefect[]): PipelineSt
       phase: "① 표면처리",
       node: "B1",
       shortLabel: "B1·슬래그",
-      label: "B1 슬래그 치핑·박리 · T1 니들 스케일러",
+      label: "B1 슬래그 치핑·박리 · T2 니들 스케일러",
       toolId: "01_needle_scaler",
       motionLabel: "면형 반복",
       criteria: "재인식 시 미검출",
@@ -1318,7 +1657,7 @@ export function buildP_c25_r03_Q3YoloStages(defects: ActiveDefect[]): PipelineSt
       phase: "① 표면처리",
       node: "B2",
       shortLabel: "B2·스패터",
-      label: "B2 스패터 긁기·국소 연삭 · T2 그라인더",
+      label: "B2 스패터 긁기·국소 연삭 · T3 그라인더",
       toolId: "02_disc_grinder",
       motionLabel: "점형 국소",
       criteria: "재인식 시 미검출",
@@ -1332,7 +1671,7 @@ export function buildP_c25_r03_Q3YoloStages(defects: ActiveDefect[]): PipelineSt
       phase: "① 표면처리",
       node: "B3",
       shortLabel: "B3·비드",
-      label: "B3 비드 덧살 연삭 · T2 그라인더",
+      label: "B3 비드 덧살 연삭 · T3 그라인더",
       toolId: "02_disc_grinder",
       motionLabel: "선형 추종",
       criteria: "재인식 시 미검출, 덧살 높이",
@@ -1346,7 +1685,7 @@ export function buildP_c25_r03_Q3YoloStages(defects: ActiveDefect[]): PipelineSt
       phase: "① 표면처리",
       node: "B4",
       shortLabel: "B4·모서리",
-      label: "B4 모서리 라운딩 · T2 그라인더 (3회 연삭)",
+      label: "B4 모서리 라운딩 · T3 그라인더 (3회 연삭)",
       toolId: "02_disc_grinder",
       motionLabel: "선형 추종 (3회)",
       criteria: "R ≥ 2 mm 또는 3회 연삭",
@@ -1360,7 +1699,7 @@ export function buildP_c25_r03_Q3YoloStages(defects: ActiveDefect[]): PipelineSt
       phase: "① 표면처리",
       node: "B5",
       shortLabel: "B5·녹전처리",
-      label: "B5 프라이머 손상·녹 국부 전처리 · T3 파워 브러시",
+      label: "B5 프라이머 손상·녹 국부 전처리 · T4 파워 브러시",
       toolId: "03_power_wire_brush",
       motionLabel: "선형 / 면형",
       criteria: "재인식 시 미검출",
@@ -1404,7 +1743,7 @@ export function buildP_c25_r03_Q3YoloStages(defects: ActiveDefect[]): PipelineSt
       phase: "② 청소",
       node: "C1",
       shortLabel: "C1·분진청소",
-      label: "C1 연마재·분진 제거 · T5 진공·에어 노즐",
+      label: "C1 연마재·분진 제거 · T6 진공·에어 노즐",
       toolId: "05_vacuum_air_nozzle",
       motionLabel: "상부→하부 면형",
       criteria: "분진량 등급 ≤ 1",
@@ -1418,12 +1757,12 @@ export function buildP_c25_r03_Q3YoloStages(defects: ActiveDefect[]): PipelineSt
       key: "c2_oil_salt",
       phase: "② 청소",
       node: "C2",
-      shortLabel: "C2·유분염분",
-      label: "C2 유분·염분 제거 · 오염 영역 국소 세정",
+      shortLabel: "C2·염분",
+      label: "C2 염분 측정 (유분은 B0에서 제거)",
       toolId: "05_vacuum_air_nozzle",
       motionLabel: "오염 영역 국소",
-      criteria: "NaCl ≤ 50 mg/m², 유분 없음",
-      inspector: "CAM-2(UV), INS-4",
+      criteria: "NaCl ≤ 50 mg/m²",
+      inspector: "INS-4",
       fsmState: "Execution",
       dwellSec: 0.75,
       segments: [],
@@ -1449,7 +1788,7 @@ export function buildP_c25_r03_Q3YoloStages(defects: ActiveDefect[]): PipelineSt
       phase: "③ 도장",
       node: "D1",
       shortLabel: "D1·스트라이프",
-      label: "D1 층별 도장(1/2) · T6 T자 용접선 스트라이프 (2회)",
+      label: "D1 층별 도장(1/2) · T7 T자 용접선 스트라이프 (2회)",
       toolId: "06_pressure_fed_stripe_brush",
       motionLabel: "선형 2회 (T용접선)",
       criteria: "스트라이프·스프레이 각 2회 이상",
@@ -1464,7 +1803,7 @@ export function buildP_c25_r03_Q3YoloStages(defects: ActiveDefect[]): PipelineSt
       phase: "③ 도장",
       node: "D1",
       shortLabel: "D1·스프레이",
-      label: "D1 층별 도장(2/2) · T7 회색 프라이머 스프레이 (2회)",
+      label: "D1 층별 도장(2/2) · T8 회색 프라이머 스프레이 (2회)",
       toolId: "07_airless_spray_gun",
       motionLabel: "면형 래스터 2회",
       criteria: "스트라이프·스프레이 각 2회 이상",
@@ -1494,7 +1833,7 @@ export function buildP_c25_r03_Q3YoloStages(defects: ActiveDefect[]): PipelineSt
       phase: "④ 검사·후속",
       node: "E2",
       shortLabel: "E2·도막두께",
-      label: "E2 도막 두께 측정 · T8 만능 검사기 (INS-5)",
+      label: "E2 도막 두께 측정 · 만능 검사기 (INS-5)",
       toolId: "08_multi_inspector",
       motionLabel: "측정점 격자",
       criteria: "90/10 규칙, NDFT 320 μm",

@@ -1,47 +1,45 @@
 import { HoloShipMap } from "./HoloShipMap";
 import { JointLabels3D } from "./JointLabels3D";
+import { refillWiper, setWiperParams } from "../three/wiperState";
 
 /** 관절 표시: true = 3D 라벨(관절 옆 숫자, 눌러서 개별 슬라이더), false = 예전 아래 페이더 띠 */
 const JOINT_LABELS_3D = true;
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Crosshair,
+  ChevronDown,
   Eraser,
-  ExternalLink,
   FastForward,
-  FlaskConical,
   Maximize2,
   Minimize2,
-  PanelRightClose,
-  PanelRightOpen,
   Pause,
   Play,
   Radio,
   RotateCcw,
-  RotateCw,
-  Sliders,
+  Route,
+  Tags,
   Square,
   Tablet,
 } from "lucide-react";
 import type { DataSourceMode, RobotTelemetry, SceneLiveSample } from "../types";
 import { FastAPIClient, createRobotWebSocket } from "../api/client";
-import { FSM_STATES } from "../api/mockData";
 import {
+  LABEL_CLASS_META,
   QUADRANT_META,
+  workCellId,
   createTabletSyncBus,
   type TabletSyncBus,
   type WorkQuadrant,
 } from "../utils/tabletSync";
 import type { PipelineStatus, RawTileDefect } from "../three/DefectPipeline";
-import { SHORT_TOOL_NAMES, TOOL_RACK_SLOTS } from "../three/toolCatalog";
+import { mapDefectToTool } from "../three/DefectPipeline";
+import { INSP_SHORT_NAMES, SHORT_TOOL_NAMES, TOOL_RACK_SLOTS } from "../three/toolCatalog";
 import {
   END_EFFECTOR_CATALOG,
   HOME_JOINTS,
   JOINT_META,
   So101Scene,
   type CameraPreset,
-  type ContactOverride,
-  type DebugPattern,
 } from "../three/So101Scene";
 import { ShipContextPane, type KcsInsetRegion, type KcsTileSummary } from "./ShipContextPane";
 import { ToolDebugPanel } from "./ToolDebugPanel";
@@ -54,26 +52,20 @@ interface RobotSimViewProps {
   emergencyStop: boolean;
   /** 비상정지 버튼: 시뮬레이터 오른쪽 아래에 놓는다 */
   estopSlot?: React.ReactNode;
+  /** 오른쪽 패널 맨 위에 놓는 상태 표시 (DEMO/LIVE, 환경) */
+  statusSlot?: React.ReactNode;
+  /** ship = 3D 관제 탭(선박 화면만 크게), rig = 모사 실험 탭(태블릿 작업면 + 로봇팔) */
+  view?: "ship" | "rig";
 }
-
-const FSM_COLORS: Record<string, string> = {
-  Idle: "#64748b",
-  Perception: "#0ea5e9",
-  Planning: "#6366f1",
-  Execution: "#10b981",
-  Inspection: "#f59e0b",
-  Rework: "#f97316",
-  Completed: "#22c55e",
-  Hold: "#ef4444",
-};
 
 export function RobotSimView({
   dataSource,
   fastapiUrl,
   wsUrl,
-  activeFsm,
   emergencyStop,
   estopSlot,
+  statusSlot,
+  view = "rig",
 }: RobotSimViewProps) {
   const emergencyStopRef = useRef(emergencyStop);
   emergencyStopRef.current = emergencyStop;
@@ -92,24 +84,24 @@ export function RobotSimView({
   // 테스트 중: 시연 재생은 자동으로 시작하지 않음 ('시연 재생' 버튼으로 켬)
   const [autoplay, setAutoplay] = useState(false);
   const [manualMode, setManualMode] = useState(false);
-  const [workPaused, setWorkPaused] = useState(false);
   const [surfaceKey, setSurfaceKey] = useState<"headcam" | "hull" | "weld">("headcam");
   const lastSyncedTileIdRef = useRef("");
   const [camPreset, setCamPreset] = useState<CameraPreset>("orbit");
+  const [demoMenuOpen, setDemoMenuOpen] = useState(false);
+  const [demoMenuPos, setDemoMenuPos] = useState({ left: 0, top: 0 });
   const [activeToolId, setActiveToolId] = useState("06_pressure_fed_stripe_brush");
   const activeToolIdRef = useRef(activeToolId);
-  const [viewportLayout, setViewportLayout] = useState<"dual" | "ship" | "micro">("dual");
-  const [inspectorOpen, setInspectorOpen] = useState(true);
+  // 모사 실험 탭 안에서의 배치 (dual = 태블릿 + 로봇팔, micro = 로봇팔만 크게). 3D 관제 탭은 항상 선박 화면
+  const [rigLayout, setViewportLayout] = useState<"dual" | "ship" | "micro">("dual");
+  const viewportLayout = view === "ship" ? "ship" : rigLayout === "ship" ? "dual" : rigLayout;
+  // 오른쪽 패널은 늘 열어 둔다 (작업 시작·비상정지·설정이 모두 거기 있어서 접기 버튼을 뺐다)
+  const inspectorOpen = true;
   const [activeShipTile, setActiveShipTile] = useState<KcsTileSummary | null>(null);
-  const [atcAnim, setAtcAnim] = useState(true);
-  const [sideTab, setSideTab] = useState<"fsm" | "debug">("fsm");
-  const [autoCycle, setAutoCycle] = useState(false);
-  const [autoClear, setAutoClear] = useState(true);
+  // 공구를 바꿀 때 거치대까지 가서 내려놓고 집어 오는 동작은 늘 켜 둔다 (예전 "ATC 교환" 켬/끔 버튼은 뺐다)
+  const atcAnim = true;
+  // 공구를 바꾸면 작업 자국을 지운다 (예전에는 끄고 켜는 체크가 있었다)
+  const autoClear = true;
   const [followTip, setFollowTip] = useState(false);
-  const [debugPattern, setDebugPattern] = useState<DebugPattern>("auto");
-  const [contactOverride, setContactOverride] = useState<ContactOverride>("auto");
-  const [speedScale, setSpeedScale] = useState(1.0);
-  const [effectScale, setEffectScale] = useState(1.0);
 
   const [wsConnected, setWsConnected] = useState(false);
   const [wsError, setWsError] = useState("");
@@ -117,7 +109,48 @@ export function RobotSimView({
   const [telemetry, setTelemetry] = useState<RobotTelemetry | null>(null);
   const [workDecal, setWorkDecal] = useState<{ tileId: string; dataUrl: string } | null>(null);
   const [externalTileId, setExternalTileId] = useState<string | null>(null);
-  const [embedRot180, setEmbedRot180] = useState(false);
+  // 작업 경로 보기: 작업 중일 때 지금 단계에서 공구가 지나갈 길을 태블릿 화면에 그린다
+  const [pathOn, setPathOn] = useState(true); // 기본: 켜 둠
+  const [shipCtlHost, setShipCtlHost] = useState<HTMLDivElement | null>(null);
+  const [shipSetHost, setShipSetHost] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!pathOn) {
+      syncBusRef.current?.post({ type: "path_overlay", source: "dashboard", path: null });
+      return;
+    }
+    const push = () => {
+      const p = sceneRef.current?.getPathPreview() ?? null;
+      syncBusRef.current?.post({ type: "path_overlay", source: "dashboard", path: p });
+    };
+    push();
+    const id = window.setInterval(push, 500);
+    return () => window.clearInterval(id);
+  }, [pathOn]);
+  // 라벨 표시: 켬/끔만. 종류는 고르지 않고, 지금 작업 중인 공구가 떼어 내는 결함만 보여 준다
+  const [labelOn, setLabelOn] = useState(true); // 기본: 켜 둠
+  useEffect(() => {
+    if (!labelOn) {
+      sceneRef.current?.setLabelOverlay(null);
+      syncBusRef.current?.post({ type: "label_overlay", source: "dashboard", boxes: null });
+      return;
+    }
+    const push = () => {
+      const s = sceneRef.current;
+      if (!s) return;
+      const all = s.getLabelBoxes();
+      // 작업 중: 지금 단계가 처리하는 결함만. 작업 전: 고른 공구가 맡는(주 공구인) 결함만
+      const tool = activeToolIdRef.current;
+      const shown =
+        s.getWorkingTargetClasses() ??
+        Object.keys(LABEL_CLASS_META).filter((c) => mapDefectToTool(c) === tool);
+      s.setLabelOverlay(shown);
+      syncBusRef.current?.post({ type: "label_overlay", source: "dashboard", boxes: all.filter((b) => shown.includes(b.cls)) });
+    };
+    push();
+    // 작업으로 지워진 라벨(✓)·판 바뀜·단계(공구) 바뀜을 따라가도록 주기적으로 다시 보낸다
+    const id = window.setInterval(push, 800);
+    return () => window.clearInterval(id);
+  }, [labelOn]);
   const [timeHour, setTimeHour] = useState(10);
   const timeHourRef = useRef(timeHour);
   timeHourRef.current = timeHour;
@@ -128,6 +161,10 @@ export function RobotSimView({
   quadrantRef.current = quadrant;
   const [workedQuadrants, setWorkedQuadrants] = useState<Record<string, boolean>>({});
   const [pipelineStatus, setPipelineStatus] = useState<PipelineStatus | null>(null);
+  // 자동 시연: 켜져 있는 동안 7초마다 공구를 차례로 바꿔 끼운다 (예전 "공구 순회 시연"을 합쳤다).
+  // 수동·홈·전공정·비상정지로 자동 시연이 꺼지면 공구 바꾸기도 같이 멈춘다
+  const demoRunning = autoplay && !manualMode && !emergencyStop && !pipelineStatus?.running;
+  const autoCycle = demoRunning;
   const pipelineRunningRef = useRef(false);
   pipelineRunningRef.current = Boolean(pipelineStatus?.running);
   const rawDefectsByTileRef = useRef<Record<string, RawTileDefect[]>>({});
@@ -136,6 +173,7 @@ export function RobotSimView({
   const wsCloseRef = useRef<(() => void) | null>(null);
   const syncBusRef = useRef<TabletSyncBus | null>(null);
   const currentTileRef = useRef<{ tileId: string; surfaceUrl?: string }>({ tileId: "P-c25-r03" });
+  const lastStrokeAtRef = useRef(0);
   const manualModeRef = useRef(manualMode);
   manualModeRef.current = manualMode;
   const dataSourceRef = useRef(dataSource);
@@ -164,6 +202,11 @@ export function RobotSimView({
         });
       } else if (msg.type === "tool_change") {
         if (emergencyStopRef.current) return;
+        if (msg.insp) {
+          // 검사 장비 지정: 이미 #8을 달고 있으면 장비만 바꿔 끼우고, 아니면 #8을 달 때 그 장비를 집는다
+          s?.selectInspInstrument(msg.insp);
+          if (activeToolIdRef.current === msg.toolId) return;
+        }
         activeToolIdRef.current = msg.toolId;
         setActiveToolId(msg.toolId);
         s?.setActiveTool(msg.toolId, { fast: true });
@@ -186,6 +229,19 @@ export function RobotSimView({
           setActiveToolId(msg.toolId);
           s?.setActiveTool(msg.toolId, { immediate: true });
         }
+        if (!msg.contact) {
+          // 펜을 뗌: 깎지 않고 공구만 판에서 든다
+          s?.moveToTabletPoint(msg.x1, msg.y1, false);
+          return;
+        }
+        // 태블릿에서 새로 작업을 시작하면 EXECUTION CELL 시점을 공구 끝 근처로 맞추고 따라가게 한다
+        const nowMs = performance.now();
+        if (nowMs - lastStrokeAtRef.current > 6000) {
+          setCamPreset("work");
+          s?.setView("work");
+          setFollowTip(true);
+        }
+        lastStrokeAtRef.current = nowMs;
         const strokeQ = msg.quadrant ?? quadrantRef.current;
         if (strokeQ !== "full") {
           setWorkedQuadrants((prev) => (prev[strokeQ] ? prev : { ...prev, [strokeQ]: true }));
@@ -266,29 +322,11 @@ export function RobotSimView({
     syncBusRef.current?.post({ type: "estop", source: "dashboard", active: emergencyStop });
     if (emergencyStop) {
       setAutoplay(false);
-      setAutoCycle(false);
       setManualMode(false);
-      setClickNote("비상정지(E-STOP) 작동 — 모든 로봇 구동 차단됨");
     } else {
       setClickNote("비상정지 해제됨 · 작업판 클릭 또는 재실행 대기");
     }
   }, [emergencyStop]);
-
-  useEffect(() => {
-    sceneRef.current?.setDebugPattern(debugPattern);
-  }, [debugPattern]);
-
-  useEffect(() => {
-    sceneRef.current?.setContactOverride(contactOverride);
-  }, [contactOverride]);
-
-  useEffect(() => {
-    sceneRef.current?.setDebugSpeed(speedScale);
-  }, [speedScale]);
-
-  useEffect(() => {
-    sceneRef.current?.setDebugEffectScale(effectScale);
-  }, [effectScale]);
 
   useEffect(() => {
     sceneRef.current?.setFollowTip(followTip);
@@ -629,7 +667,6 @@ export function RobotSimView({
 
   useEffect(() => {
     if (!pipelineStatus?.running || emergencyStop) {
-      setWorkPaused(false);
       sceneRef.current?.setWorkPaused(false);
     }
   }, [pipelineStatus?.running, emergencyStop]);
@@ -662,292 +699,52 @@ export function RobotSimView({
     sceneRef.current?.setTargetJoints(next, true);
   }
 
-  const displayedFsm = emergencyStop
-    ? "Hold"
-    : pipelineStatus && (pipelineStatus.running || pipelineStatus.completed)
-      ? pipelineStatus.fsmState
-      : telemetry?.fsm_state || activeFsm || "Execution";
   const activeToolMeta =
     END_EFFECTOR_CATALOG.find((t) => t.id === activeToolId) ?? END_EFFECTOR_CATALOG[0];
 
-  return (
-    <div
-      className={`mc-workspace layout-${viewportLayout} ${
-        inspectorOpen ? "with-inspector" : "no-inspector"
-      }`}
-    >
-      {/* Zone 1: Top-Left 3rd-Person Ship Context + Bottom-Left Live Tablet Surface */}
-      <div className="ship-pane-wrap">
-        <div className="left-stack-ship">
-          <ShipContextPane
-            activeToolId={activeToolId}
-            activeToolName={activeToolMeta.name_ko}
-            activeProcess={telemetry?.process ?? activeToolMeta.process}
-            autoSyncSurface={surfaceKey === "headcam"}
-            workDecal={workDecal}
-            externalTileId={externalTileId}
-            quadrant={quadrant}
-            workedQuadrants={workedQuadrants}
-            onQuadrantChange={handleQuadrantChange}
-            timeHour={timeHour}
-            onTimeHourChange={setTimeHour}
-            emergencyStop={emergencyStop}
-            microSync={{
-              tipMm: sample.tipMm,
-              contact: sample.contact,
-              jointsRad: sample.jointsRad,
-              atcState: sample.atcState,
-              toolYaw: sample.toolYaw,
-            }}
-            expanded={viewportLayout === "ship"}
-            onToggleExpand={() =>
-              setViewportLayout((v) => (v === "ship" ? "dual" : "ship"))
-            }
-            onTileChange={setActiveShipTile}
-            onApplyHeadCam={handleApplyHeadCam}
-          />
-        </div>
-
-        <div className="mc-pane left-stack-tablet">
-          <div className="mc-pane-head">
-            <div className="mc-head-left">
-              <span className="mc-eyebrow">
-                <Tablet size={12} /> TABLET SURFACE
-              </span>
-              <code className="mc-mono-tag">{activeShipTile?.id ?? "P-c25-r03"}</code>
-              {quadrant !== "full" && (
-                <span className="mc-mono-tag" style={{ borderColor: "rgba(245,158,11,0.45)", color: "#fde68a" }}>
-                  {QUADRANT_META[quadrant].label}
-                </span>
-              )}
-              <span className="mc-meta-dim">
-                {SHORT_TOOL_NAMES[activeToolId] ?? activeToolMeta.name_ko}
-              </span>
-            </div>
-            <div className="mc-head-right">
+  // 작업 시작·정지 + 비상정지: 오른쪽 패널 맨 위
+  const runControls = (
+    <>
+            {/* 버튼 하나로 작업 시작 ↔ 정지. 일시정지·재개는 뺐다 (멈추면 처음부터 다시 시작) */}
+            <div className="mc-run-ctl in-panel">
               <button
                 type="button"
-                className="mc-btn"
+                className={`mc-run-btn ${pipelineStatus?.running ? "running" : ""}`}
+                disabled={emergencyStop}
+                title={pipelineStatus?.running ? "작업 정지 (칠한 자국은 남김, 다시 시작하면 처음부터)" : "전공정 작업 시작"}
                 onClick={() => {
-                  sceneRef.current?.stopFullPipeline();
-                  sceneRef.current?.clearTrail();
-                  setWorkedQuadrants({});
-                  setPipelineStatus(null);
-                  syncBusRef.current?.post({ type: "clear_work", source: "dashboard" });
+                  sceneRef.current?.setWorkPaused(false);
+                  if (pipelineStatus?.running) handleStopFullPipeline();
+                  else handleStartFullPipeline();
                 }}
-                title="작업 궤적 지우기"
               >
-                <Eraser size={11} /> 초기화
-              </button>
-              <button
-                type="button"
-                className={`mc-btn ${embedRot180 ? "active" : ""}`}
-                onClick={() => {
-                  setEmbedRot180((r) => !r);
-                  tabletEmbedRef.current?.contentWindow?.postMessage({ type: "tablet:toggleRot" }, "*");
-                }}
-                title="태블릿 화면 180도 회전"
-              >
-                <RotateCw size={11} /> 180°
-              </button>
-              <a
-                href="/tablet.html"
-                target="_blank"
-                rel="noreferrer"
-                className="mc-btn"
-                style={{ textDecoration: "none" }}
-                title="Kamvas 전체화면 새 창으로 열기"
-              >
-                <ExternalLink size={11} /> 새 창
-              </a>
-            </div>
-          </div>
-          <div className="mc-pane-body">
-            <iframe
-              ref={tabletEmbedRef}
-              src="/tablet.html?embed=1"
-              className="tablet-embed-iframe"
-              title="실시간 작업 태블릿 화면"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Zone 2: Primary Close-Up SO-101 + ATC Execution Cell */}
-      <div className="micro-pane-wrap">
-        <div className="mc-pane">
-          <div className="mc-pane-head mc-pane-head-nowrap">
-            <div className="mc-head-left">
-              <span className="mc-eyebrow">
-                <Crosshair size={12} /> EXECUTION CELL
-              </span>
-              {dataSource === "demo" ? (
-                <>
-                  <button
-                    type="button"
-                    className={`mc-btn ${autoplay && !manualMode && !pipelineStatus?.running ? "active" : ""}`}
-                    disabled={emergencyStop}
-                    onClick={() => {
-                      if (pipelineStatus?.running) handleStopFullPipeline();
-                      setManualMode(false);
-                      setAutoplay((a) => !a);
-                    }}
-                  >
-                    {autoplay && !manualMode && !pipelineStatus?.running ? (
-                      <Pause size={12} />
-                    ) : (
-                      <Play size={12} />
-                    )}
-                    {autoplay && !manualMode && !pipelineStatus?.running ? "일시정지" : "시연 재생"}
-                  </button>
-                  <button
-                    type="button"
-                    className={`mc-btn ${pipelineStatus?.running ? "mc-btn-danger" : "mc-btn-pipe"}`}
-                    disabled={emergencyStop}
-                    onClick={
-                      pipelineStatus?.running ? handleStopFullPipeline : handleStartFullPipeline
-                    }
-                    title="① 표면처리(B1~B6·Q1) → ② 청소(C1~C2) → ③ 도장(D0~D1) → ④ 검사·후속(E1~E4·E5) 15단계 전공정 실행"
-                  >
-                    {pipelineStatus?.running ? <Square size={11} /> : <Play size={11} />}
-                    {pipelineStatus?.running ? "전공정 정지" : "전공정 실행"}
-                  </button>
-                  <button
-                    type="button"
-                    className="mc-btn mc-btn-yolo"
-                    disabled={emergencyStop}
-                    onClick={() => void handleStartQ3YoloScenario()}
-                    title="P-c25-r03 좌하판(Q3) YOLO 완벽 인지 → 회색 나철영역 전용 전공정 시연"
-                  >
-                    <Crosshair size={11} /> 좌하 YOLO 시연
-                  </button>
-                  <button
-                    type="button"
-                    className="mc-btn"
-                    disabled={emergencyStop}
-                    onClick={() => {
-                      setManualMode(false);
-                      setAutoplay(false);
-                      if (quadrantRef.current === "q3" || pipelineStatus?.quadrant === "q3") {
-                        handleQuadrantChange("q3");
-                        setWorkedQuadrants({ q3: true });
-                      } else {
-                        handleQuadrantChange("full");
-                      }
-                      sceneRef.current?.fastForwardPipelineToEnd();
-                    }}
-                    title="전공정 완료 후 최종 작업 결과물 즉시 확인"
-                  >
-                    <FastForward size={11} /> 최종 결과
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  className={`mc-btn ${wsConnected ? "mc-btn-danger" : "active"}`}
-                  onClick={wsConnected ? disconnectWs : connectWs}
-                >
-                  <Radio size={12} />
-                  {wsConnected ? `WS 해제 (${wsFrames})` : "WS 연결"}
-                </button>
-              )}
-              {wsError && <span className="mc-err-tag">{wsError}</span>}
-            </div>
-
-            <div className="mc-head-right">
-              <div className="mc-seg">
-                <button
-                  type="button"
-                  className={`mc-seg-btn ${surfaceKey === "headcam" ? "active" : ""}`}
-                  onClick={() => setSurfaceKey("headcam")}
-                  title="좌측 3인칭 KCS 시뮬레이터의 현재 작업 칸 화면을 1:1 자동 동기화"
-                >
-                  선박동기
-                </button>
-                <button
-                  type="button"
-                  className={`mc-seg-btn ${surfaceKey === "hull" ? "active" : ""}`}
-                  onClick={() => handleSurfaceSwitch("hull")}
-                >
-                  외판
-                </button>
-                <button
-                  type="button"
-                  className={`mc-seg-btn ${surfaceKey === "weld" ? "active" : ""}`}
-                  onClick={() => handleSurfaceSwitch("weld")}
-                >
-                  시편
-                </button>
-              </div>
-
-              <button
-                type="button"
-                className="mc-btn"
-                onClick={() => {
-                  sceneRef.current?.stopFullPipeline();
-                  sceneRef.current?.clearTrail();
-                  setWorkedQuadrants({});
-                  setPipelineStatus(null);
-                  syncBusRef.current?.post({ type: "clear_work", source: "dashboard" });
-                }}
-                title="작업 궤적 지우기"
-              >
-                <Eraser size={12} /> 초기화
-              </button>
-
-              <div className="mc-seg">
-                {(
-                  [
-                    ["orbit", "관찰"],
-                    ["closeup", "근접"],
-                    ["toolcloseup", "초근접"],
-                  ] as Array<[CameraPreset, string]>
-                ).map(([preset, label]) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    className={`mc-seg-btn ${camPreset === preset ? "active" : ""}`}
-                    onClick={() => handleCameraPreset(preset)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                className="mc-btn mc-btn-icon"
-                onClick={() =>
-                  setViewportLayout((v) => (v === "micro" ? "dual" : "micro"))
-                }
-                title={viewportLayout === "micro" ? "듀얼 뷰로 복원" : "실행 셀 전체 확대"}
-              >
-                {viewportLayout === "micro" ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
-              </button>
-
-              <button
-                type="button"
-                className={`mc-btn mc-btn-icon ${inspectorOpen ? "active" : ""}`}
-                onClick={() => setInspectorOpen((o) => !o)}
-                title="우측 관제 인스펙터 열기/닫기"
-              >
-                {inspectorOpen ? <PanelRightClose size={13} /> : <PanelRightOpen size={13} />}
+                {pipelineStatus?.running ? <Square size={14} /> : <Play size={16} />}
+                {pipelineStatus?.running ? "정지" : "작업 시작"}
               </button>
             </div>
-          </div>
+      {estopSlot}
+    </>
+  );
 
-          {pipelineStatus && pipelineStatus.stages.length > 0 && (
+  // 전공정 진행: 단계 칩(B0 탈지 … E4) + 지금 단계·기준·결함 수 + 배속. 오른쪽 패널 작업 제어 아래
+  const pipelineBar = (
+    pipelineStatus && pipelineStatus.stages.length > 0 && (
             <div className="mc-pipeline-bar">
-              <div className="mc-pipe-stages">
+              {/* 단계 막대: 칸 하나가 한 단계 (초록 = 끝남, 주황 = 지금). 마우스를 올리면 단계 이름 */}
+              <div className="mc-pipe-strip">
                 {pipelineStatus.stages.map((st) => (
                   <span
                     key={st.idx}
-                    className={`mc-pipe-chip ${st.done ? "done" : st.active ? "active" : ""}`}
-                    title={st.phase ? `${st.phase} · ${st.node ?? ""}` : st.shortLabel}
-                  >
-                    {st.shortLabel}
-                  </span>
+                    className={`mc-pipe-seg ${st.done ? "done" : st.active ? "active" : ""}`}
+                    title={st.phase ? `${st.shortLabel} · ${st.phase} · ${st.node ?? ""}` : st.shortLabel}
+                  />
                 ))}
+              </div>
+              <div className="mc-pipe-now">
+                <strong>{pipelineStatus.stages.find((st) => st.active)?.shortLabel ?? (pipelineStatus.completed ? "완료" : "대기")}</strong>
+                <span className="mc-mono-dim">
+                  {pipelineStatus.stages.filter((st) => st.done).length}/{pipelineStatus.stages.length} 단계
+                </span>
               </div>
               <div className="mc-pipe-meta">
                 {pipelineStatus.scenarioLabel && (
@@ -993,10 +790,11 @@ export function RobotSimView({
                 </div>
               </div>
             </div>
-          )}
+          )
+  );
 
-          <div className="mc-pane-body">
-            <div ref={mountRef} className="three-canvas-host" />
+  // 로봇 상태 줄: 이동/접촉/교체 + 공구 끝 위치(mm) + IK 오차
+  const robotStatusLine = (
             <div className="mc-micro-telemetry">
               <span className="mc-status-inline">
                 <span
@@ -1004,83 +802,67 @@ export function RobotSimView({
                     sample.atcState ? "dot-warn" : sample.contact ? "dot-ok" : "dot-muted"
                   }`}
                 />
-                {sample.atcState ? sample.atcState : sample.contact ? "접촉" : "이동"}
+                {emergencyStop ? "정지" : sample.atcState ? sample.atcState : sample.contact ? "접촉" : "이동"}
               </span>
               <code className="mc-mono-dim">
                 {sample.tipMm[0].toFixed(1)} · {sample.tipMm[1].toFixed(1)} ·{" "}
                 {sample.tipMm[2].toFixed(1)} mm (IK {sample.ikErrMm.toFixed(1)})
               </code>
             </div>
-            {(() => {
+  );
+
+  // 사용 중 공구 카드
+  const activeToolCard = (() => {
               const tool = END_EFFECTOR_CATALOG.find((t) => t.id === activeToolId);
               const slot = TOOL_RACK_SLOTS.find((t) => t.toolId === activeToolId);
               const rev = activeToolId === "08_multi_inspector" ? sample.revolver : undefined;
+              const wip = activeToolId === "09_solvent_wiper" ? sample.wiper : undefined;
               return (
                 <div className="mc-active-tool" title={tool ? `${tool.name_ko} — ${tool.process}` : undefined}>
                   <span className="mc-active-tool-k">사용 중 공구</span>
+                  {/* 검사 장비는 태블릿 왼쪽 칸(CAM-2·3, INS-2~5)에 하나씩 따로 꽂혀 있다: T 번호 없이 장비 이름만 */}
                   <strong>
-                    {slot ? `T${slot.slotNo} ` : ""}
-                    {tool ? (SHORT_TOOL_NAMES[tool.id] ?? tool.name_ko) : "펜"}
+                    {rev
+                      ? `${rev.activeSlot} ${INSP_SHORT_NAMES[rev.activeSlot]}`
+                      : `${slot ? `T${slot.slotNo} ` : ""}${tool ? (SHORT_TOOL_NAMES[tool.id] ?? tool.name_ko) : "펜"}`}
                   </strong>
                   {rev ? (
                     <span className="mc-active-tool-sub">
-                      리볼버 칸 {rev.activeSlot}
-                      {rev.rotating ? ` → ${rev.targetSlot} 회전 중` : ""}
+                      검사 장비
+                      {rev.rotating ? ` · ${rev.targetSlot}(으)로 교체 중` : ""}
                     </span>
+                  ) : wip ? (
+                    <>
+                      {/* 탈지 와이퍼: 천·용제 잔량, 새 천이 닿는 비율, 누르는 힘 상한 */}
+                      <span className="mc-active-tool-sub">
+                        천 {(wip.clothMm / 1000).toFixed(2)} / {(wip.clothTotalMm / 1000).toFixed(1)} m · 용제 {wip.solventMl.toFixed(0)} mL
+                      </span>
+                      <span className="mc-active-tool-sub">
+                        새 천 {Math.round(wip.fresh * 100)} % · 힘 상한 {wip.forceLimitN} N
+                      </span>
+                      {wip.clothMm <= 0 ? <span className="mc-active-tool-sub warn">천 소진: 닦이지 않고 번짐</span> : null}
+                      {wip.clothMm > 0 && wip.solventMl <= 0 ? <span className="mc-active-tool-sub warn">용제 소진: 마른 천</span> : null}
+                      <div className="mc-insp-pick">
+                        <button type="button" className="mc-insp-btn" title="누르는 힘 상한 1 N 낮춤" onClick={() => setWiperParams({ forceLimitN: wip.forceLimitN - 1 })}>
+                          힘 −
+                        </button>
+                        <button type="button" className="mc-insp-btn" title="누르는 힘 상한 1 N 높임" onClick={() => setWiperParams({ forceLimitN: wip.forceLimitN + 1 })}>
+                          힘 +
+                        </button>
+                        <button type="button" className="mc-insp-btn" title="새 천 롤·용제로 교체" onClick={() => refillWiper()}>
+                          보충
+                        </button>
+                      </div>
+                    </>
                   ) : tool ? (
                     <span className="mc-active-tool-sub">{tool.tier}</span>
                   ) : null}
-                  {sample.atcState ? <span className="mc-active-tool-sub warn">{sample.atcState}</span> : null}
                 </div>
               );
-            })()}
-            {estopSlot}
-            {/* 작업 시작 / 일시정지 / 재개: 비상정지 바로 위 */}
-            <div className="mc-run-ctl">
-              {pipelineStatus?.running && (
-                <button
-                  type="button"
-                  className="mc-run-stop"
-                  disabled={emergencyStop}
-                  title="작업 정지 (처음부터 다시 시작)"
-                  onClick={() => {
-                    setWorkPaused(false);
-                    sceneRef.current?.setWorkPaused(false);
-                    handleStopFullPipeline();
-                  }}
-                >
-                  <Square size={13} />
-                </button>
-              )}
-              <button
-                type="button"
-                className={`mc-run-btn ${pipelineStatus?.running ? (workPaused ? "paused" : "running") : ""}`}
-                disabled={emergencyStop}
-                onClick={() => {
-                  if (!pipelineStatus?.running) {
-                    setWorkPaused(false);
-                    sceneRef.current?.setWorkPaused(false);
-                    handleStartFullPipeline();
-                  } else {
-                    const next = !workPaused;
-                    setWorkPaused(next);
-                    sceneRef.current?.setWorkPaused(next);
-                  }
-                }}
-              >
-                {pipelineStatus?.running && !workPaused ? <Pause size={16} /> : <Play size={16} />}
-                {!pipelineStatus?.running ? "작업 시작" : workPaused ? "재개" : "일시정지"}
-              </button>
-            </div>
-            {JOINT_LABELS_3D && (
-              <>
-                <JointLabels3D
-                  getPoints={getJointPoints}
-                  jointsRad={sample.jointsRad}
-                  jointsDeg={sample.jointsDeg}
-                  disabled={emergencyStop}
-                  onJoint={handleJointSlider}
-                />
+            })();
+
+  // 수동 조작(관절 숫자 눌러 슬라이더) / 홈 자세
+  const jointButtons = JOINT_LABELS_3D ? (
                 <div className="mc-joint-ctl">
                   <button
                     type="button"
@@ -1104,13 +886,262 @@ export function RobotSimView({
                     <RotateCcw size={11} /> 홈
                   </button>
                 </div>
-              </>
-            )}
+  ) : null;
+
+  // 모델 불러오기·클릭 안내 한 줄
+  const captionLine = (
             <div className="mc-quiet-caption">
               <span>{cadStatus}</span>
               <span>·</span>
               <span>{clickNote}</span>
             </div>
+  );
+
+  // 화면·시연 설정: 오른쪽 패널 "보기" 칸
+  const viewControls = (
+    <>
+              {dataSource === "demo" ? (
+                <div className="mc-menu" onMouseLeave={() => setDemoMenuOpen(false)}>
+                  <button
+                    type="button"
+                    className={`mc-btn ${demoRunning ? "active" : ""}`}
+                    disabled={emergencyStop}
+                    onClick={(e) => {
+                      // 머리줄이 넘치는 내용을 잘라 내므로, 메뉴는 화면 기준 위치로 띄운다
+                      const r = e.currentTarget.getBoundingClientRect();
+                      setDemoMenuPos({ left: r.left, top: r.bottom });
+                      setDemoMenuOpen((o) => !o);
+                    }}
+                    title="시연 메뉴 (전공정은 오른쪽 아래 '작업 시작')"
+                  >
+                    <Play size={12} /> 시연 <ChevronDown size={11} />
+                  </button>
+                  {demoMenuOpen && (
+                    <div className="mc-menu-list" style={{ left: demoMenuPos.left, top: demoMenuPos.top }}>
+                      <button
+                        type="button"
+                        className="mc-menu-item"
+                        onClick={() => {
+                          setDemoMenuOpen(false);
+                          if (pipelineStatus?.running) handleStopFullPipeline();
+                          setManualMode(false);
+                          setAutoplay(!demoRunning);
+                        }}
+                        title="공구를 7초마다 차례로 바꿔 끼우며 시연"
+                      >
+                        {demoRunning ? <Pause size={12} /> : <Play size={12} />}
+                        {demoRunning ? "자동 시연 멈춤" : "자동 시연 (공구 순회)"}
+                      </button>
+                      <button
+                        type="button"
+                        className="mc-menu-item"
+                        onClick={() => {
+                          setDemoMenuOpen(false);
+                          void handleStartQ3YoloScenario();
+                        }}
+                        title="P-c25-r03 좌하판(Q3) YOLO 완벽 인지 → 회색 나철영역 전용 전공정 시연"
+                      >
+                        <Crosshair size={12} /> 좌하 YOLO 시연
+                      </button>
+                      <button
+                        type="button"
+                        className="mc-menu-item"
+                        onClick={() => {
+                          setDemoMenuOpen(false);
+                          setManualMode(false);
+                          setAutoplay(false);
+                          if (quadrantRef.current === "q3" || pipelineStatus?.quadrant === "q3") {
+                            handleQuadrantChange("q3");
+                            setWorkedQuadrants({ q3: true });
+                          } else {
+                            handleQuadrantChange("full");
+                          }
+                          sceneRef.current?.fastForwardPipelineToEnd();
+                        }}
+                        title="전공정 완료 후 최종 작업 결과물 즉시 확인"
+                      >
+                        <FastForward size={12} /> 최종 결과 바로 보기
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className={`mc-btn ${wsConnected ? "mc-btn-danger" : "active"}`}
+                  onClick={wsConnected ? disconnectWs : connectWs}
+                >
+                  <Radio size={12} />
+                  {wsConnected ? `WS 해제 (${wsFrames})` : "WS 연결"}
+                </button>
+              )}
+              <select
+                className="mc-select"
+                value={surfaceKey}
+                onChange={(e) => {
+                  const v = e.target.value as "headcam" | "hull" | "weld";
+                  if (v === "headcam") setSurfaceKey("headcam");
+                  else handleSurfaceSwitch(v);
+                }}
+                title="작업판에 띄울 표면 (선박동기: 선박 위치에서 고른 칸을 그대로 따라감)"
+              >
+                <option value="headcam">표면: 선박동기</option>
+                <option value="hull">표면: 외판</option>
+                <option value="weld">표면: 시편</option>
+              </select>
+
+              <button
+                type="button"
+                className="mc-btn"
+                onClick={() => {
+                  sceneRef.current?.clearTrail();
+                  setWorkedQuadrants({});
+                  setPipelineStatus(null);
+                  syncBusRef.current?.post({ type: "clear_work", source: "dashboard" });
+                }}
+                disabled={Boolean(pipelineStatus?.running)}
+                title={pipelineStatus?.running ? "작업 중에는 지울 수 없음 (먼저 ■ 정지)" : "칠한 자국·작업 기록 지우기"}
+              >
+                <Eraser size={12} /> 초기화
+              </button>
+
+              <select
+                className="mc-select"
+                value={followTip ? "follow" : camPreset}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (v === "follow") {
+                    setFollowTip(true);
+                    return;
+                  }
+                  setFollowTip(false);
+                  handleCameraPreset(v as CameraPreset);
+                }}
+                title="3D 카메라 시점"
+              >
+                <option value="orbit">시점: 관찰</option>
+                <option value="closeup">시점: 근접</option>
+                <option value="toolcloseup">시점: 초근접</option>
+                <option value="follow">시점: 공구 추적</option>
+              </select>
+              <button
+                type="button"
+                className={`mc-btn ${labelOn ? "active" : ""}`}
+                onClick={() => setLabelOn((v) => !v)}
+                title="결함 라벨(바운딩 박스) 표시 켜기/끄기"
+              >
+                <Tags size={11} /> 라벨
+              </button>
+              <button
+                type="button"
+                className={`mc-btn ${pathOn ? "active" : ""}`}
+                onClick={() => setPathOn((v) => !v)}
+                title="작업 경로 보기: 작업 중일 때 지금 단계에서 공구가 지나갈 길"
+              >
+                <Route size={11} /> 경로
+              </button>
+    </>
+  );
+
+  return (
+    <div
+      className={`mc-workspace layout-${viewportLayout} ${
+        inspectorOpen ? "with-inspector" : "no-inspector"
+      }`}
+    >
+      {/* Zone 1: Top-Left 3rd-Person Ship Context + Bottom-Left Live Tablet Surface */}
+      <div className="ship-pane-wrap">
+        <div className="left-stack-ship">
+          <ShipContextPane
+            activeToolId={activeToolId}
+            activeToolName={activeToolMeta.name_ko}
+            activeProcess={telemetry?.process ?? activeToolMeta.process}
+            autoSyncSurface={surfaceKey === "headcam"}
+            workDecal={workDecal}
+            externalTileId={externalTileId}
+            quadrant={quadrant}
+            workedQuadrants={workedQuadrants}
+            onQuadrantChange={handleQuadrantChange}
+            timeHour={timeHour}
+            onTimeHourChange={setTimeHour}
+            emergencyStop={emergencyStop}
+            microSync={{
+              tipMm: sample.tipMm,
+              contact: sample.contact,
+              jointsRad: sample.jointsRad,
+              atcState: sample.atcState,
+              toolYaw: sample.toolYaw,
+            }}
+            expanded={viewportLayout === "ship"}
+            controlsHost={shipCtlHost}
+            settingsHost={shipSetHost}
+            onTileChange={setActiveShipTile}
+            onApplyHeadCam={handleApplyHeadCam}
+          />
+        </div>
+
+        <div className="mc-pane left-stack-tablet">
+          <div className="mc-pane-head">
+            <div className="mc-head-left">
+              <span className="mc-eyebrow">
+                <Tablet size={12} /> TABLET SURFACE
+              </span>
+            </div>
+            <div className="mc-head-right">
+            </div>
+          </div>
+          <div className="mc-pane-body">
+            <iframe
+              ref={tabletEmbedRef}
+              src="/tablet.html?embed=1"
+              className="tablet-embed-iframe"
+              title="실시간 작업 태블릿 화면"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Zone 2: Primary Close-Up SO-101 + ATC Execution Cell */}
+      <div className="micro-pane-wrap">
+        <div className="mc-pane">
+          <div className="mc-pane-head mc-pane-head-nowrap">
+            <div className="mc-head-left">
+              <span className="mc-eyebrow">
+                <Crosshair size={12} /> EXECUTION CELL
+              </span>
+              {wsError && <span className="mc-err-tag">{wsError}</span>}
+            </div>
+
+            <div className="mc-head-right">
+
+              <button
+                type="button"
+                className="mc-btn mc-btn-icon"
+                onClick={() =>
+                  setViewportLayout((v) => (v === "micro" ? "dual" : "micro"))
+                }
+                title={viewportLayout === "micro" ? "듀얼 뷰로 복원" : "실행 셀 전체 확대"}
+              >
+                {viewportLayout === "micro" ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
+              </button>
+
+            </div>
+          </div>
+
+
+          <div className="mc-pane-body">
+            <div ref={mountRef} className="three-canvas-host" />
+            {JOINT_LABELS_3D && (
+              <>
+                <JointLabels3D
+                  getPoints={getJointPoints}
+                  jointsRad={sample.jointsRad}
+                  jointsDeg={sample.jointsDeg}
+                  disabled={emergencyStop}
+                  onJoint={handleJointSlider}
+                />
+              </>
+            )}
           </div>
 
           {/* SO-101 6축 관절: 믹서 페이더처럼 세로 슬라이더 6개를 한 줄로 */}
@@ -1164,10 +1195,13 @@ export function RobotSimView({
           </div>
 
           )}
+          {/* 공구 고르기는 태블릿 옆 T1~T8 칸에서 한다. 실행 셀만 크게 볼 때는 그 칸이 안 보이므로 이 줄을 띄운다 */}
+          {viewportLayout === "micro" && (
           <div className="mc-tool-dock" title="ATC 퀵체인지 공구 전환 (오른쪽 거치대에서 자동 교체)">
             <span className="mc-dock-label">ATC</span>
             <div className="mc-dock-items">
-              {END_EFFECTOR_CATALOG.map((tool) => {
+              {/* #8 검사는 태블릿 왼쪽 장비 버튼(또는 '사용 중 공구' 카드)에서 고르므로 여기엔 두지 않는다 */}
+              {END_EFFECTOR_CATALOG.filter((tool) => tool.id !== "08_multi_inspector").map((tool) => {
                 const active = tool.id === activeToolId;
                 const tierCls =
                   tool.tier === "1·비접촉"
@@ -1193,129 +1227,50 @@ export function RobotSimView({
               })}
             </div>
           </div>
+          )}
         </div>
       </div>
 
       {/* Zone 3: Collapsible Right Inspector Rail */}
       {inspectorOpen && (
         <aside className="mc-inspector">
-          <div className="mc-inspector-tabs">
-            <button
-              type="button"
-              className={`mc-tab-btn ${sideTab === "fsm" ? "active" : ""}`}
-              onClick={() => setSideTab("fsm")}
-            >
-              <Sliders size={13} /> 관제 · 관절
-            </button>
-            <button
-              type="button"
-              className={`mc-tab-btn ${sideTab === "debug" ? "active" : ""}`}
-              onClick={() => setSideTab("debug")}
-            >
-              <FlaskConical size={13} /> 공구 디버그
-            </button>
-          </div>
-
           <div className="mc-inspector-body">
-            {sideTab === "debug" ? (
-              <ToolDebugPanel
-                activeToolId={activeToolId}
-                sample={sample}
-                autoCycle={autoCycle}
-                onToggleAutoCycle={() => {
-                  setAutoCycle((c) => {
-                    const next = !c;
-                    if (next) {
-                      setManualMode(false);
-                      setAutoplay(true);
-                    }
-                    return next;
-                  });
-                }}
-                atcAnim={atcAnim}
-                onToggleAtcAnim={() => setAtcAnim((v) => !v)}
-                onSelectTool={(id) => {
-                  setManualMode(false);
-                  setAutoplay(true);
-                  handleToolSelect(id);
-                }}
-                onToolCloseup={() => handleCameraPreset("toolcloseup")}
-                followTip={followTip}
-                onToggleFollowTip={() => setFollowTip((f) => !f)}
-                contactOverride={contactOverride}
-                onContactOverride={setContactOverride}
-                debugPattern={debugPattern}
-                onDebugPattern={(pat) => {
-                  setManualMode(false);
-                  setAutoplay(true);
-                  setDebugPattern(pat);
-                }}
-                speedScale={speedScale}
-                onSpeedScale={setSpeedScale}
-                effectScale={effectScale}
-                onEffectScale={setEffectScale}
-                autoClear={autoClear}
-                onToggleAutoClear={() => setAutoClear((v) => !v)}
-              />
-            ) : (
               <div className="mc-inspector-stack">
-                {/* Active Vessel Location Card */}
-                <section className="mc-loc-card">
+                {/* 첫 줄: DEMO/LIVE · 환경. 관제 상태(대기/실행…)는 작업 버튼·공정 막대와 겹쳐 뺐다 */}
+                {statusSlot && <div className="mc-status-row">{statusSlot}</div>}
+                {/* 현재 선박 작업 위치: 셀 번호 + 구역 (tl/tr/bl/br) */}
+                <section className="mc-loc-card compact">
                   <div className="mc-section-head">
-                    <span>현재 선박 작업 위치</span>
-                    <code>{activeShipTile?.id ?? "P-c25-r03"}</code>
+                    <span>작업 위치</span>
+                    <code title={QUADRANT_META[quadrant].label}>
+                      {workCellId(activeShipTile?.id ?? "P-c25-r03", quadrant)}
+                    </code>
                   </div>
                   <HoloShipMap tileId={activeShipTile?.id ?? "P-c25-r03"} />
+                  {/* 선박 위치 화면의 칸 고르기·구역·시점·보기·시각 (ShipContextPane이 여기에 그린다) */}
+                  <div ref={setShipCtlHost} />
                 </section>
-
-                {/* FSM State Strip */}
-                <section className="mc-section">
-                  <div className="mc-section-head">
-                    <span>Supervisor FSM</span>
-                    <strong style={{ color: FSM_COLORS[displayedFsm] ?? "#e2e8f0" }}>
-                      {displayedFsm}
-                    </strong>
-                  </div>
-                  <div className="fsm-grid">
-                    {FSM_STATES.map((st) => {
-                      const active = st.toLowerCase() === displayedFsm.toLowerCase();
-                      const color = FSM_COLORS[st] ?? "#64748b";
-                      return (
-                        <span
-                          key={st}
-                          className={`fsm-pill ${active ? "active" : ""}`}
-                          style={
-                            active
-                              ? { backgroundColor: color, borderColor: color, color: "#fff" }
-                              : undefined
-                          }
-                        >
-                          {st}
-                        </span>
-                      );
-                    })}
-                  </div>
-                  <div className="kv-row">
-                    <span>활성 공정</span>
-                    <strong>{telemetry?.process ?? activeToolMeta.process}</strong>
-                  </div>
-                  <div className="kv-row">
-                    <span>장착 공구</span>
-                    <strong>
-                      {activeToolMeta.name_ko} ({activeToolMeta.tier})
-                    </strong>
-                  </div>
-                  <div className="kv-row">
-                    <span>접촉력 / 이송속도</span>
-                    <strong className="mono">
-                      {(telemetry?.pressure ?? (sample.contact ? 0.68 : 0.0)).toFixed(2)} N ·{" "}
-                      {(telemetry?.velocity ?? (autoplay ? 42.5 : 0.0)).toFixed(1)} mm/s
-                    </strong>
-                  </div>
+                <section className="mc-ctl-card">
+                  <div className="mc-ctl-run">{runControls}</div>
+                  <div className="mc-ctl-view">{viewControls}</div>
                 </section>
-
+                {pipelineBar}
+                {/* 로봇: 상태·공구·지금 공정·실시간 수치를 한 카드로 */}
+                <section className="mc-robot-card">
+                  <div className="mc-robot-row">
+                    {robotStatusLine}
+                    {jointButtons}
+                  </div>
+                  {activeToolCard}
+                  <div className="mc-robot-process" title="활성 공정">
+                    {telemetry?.process ?? activeToolMeta.process}
+                  </div>
+                  <ToolDebugPanel sample={sample} />
+                </section>
+                {/* 선박 화면 설정 (ShipContextPane이 여기에 그린다) */}
+                <div ref={setShipSetHost} />
               </div>
-            )}
+              <div className="mc-panel-caption">{captionLine}</div>
           </div>
         </aside>
       )}

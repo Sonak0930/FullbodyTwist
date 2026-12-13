@@ -316,11 +316,18 @@ button.status-pill:hover {
 }
 
 .mc-workspace.layout-dual.with-inspector {
-  grid-template-columns: minmax(340px, 0.85fr) minmax(460px, 1.15fr) 304px;
+  grid-template-columns: minmax(0, 1fr) 304px;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.mc-workspace.layout-dual .mc-inspector {
+  grid-column: 2;
+  grid-row: 1 / span 2;
 }
 
 .mc-workspace.layout-dual.no-inspector {
-  grid-template-columns: minmax(340px, 0.9fr) minmax(460px, 1.1fr);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
 }
 
 .mc-workspace.layout-ship.with-inspector,
@@ -370,6 +377,15 @@ button.status-pill:hover {
 
 .mc-workspace.layout-ship .left-stack-tablet {
   display: none;
+}
+
+/* 기본(dual) 화면: VESSEL LOCATOR는 숨기고 TABLET SURFACE + EXECUTION CELL 두 개만 */
+.mc-workspace.layout-dual .left-stack-ship {
+  display: none;
+}
+
+.mc-workspace.layout-dual .left-stack-tablet {
+  flex: 1;
 }
 
 .mc-workspace.layout-ship .left-stack-ship {
@@ -1897,6 +1913,36 @@ select {
   color: #fbbf24;
 }
 
+/* #8 검사 장비 수동 선택 버튼 (사용 중 공구 카드 안) */
+.mc-insp-pick {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 3px;
+  margin-top: 3px;
+  pointer-events: auto;
+}
+.mc-insp-btn {
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: rgba(15, 23, 42, 0.85);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+}
+.mc-insp-btn:hover:not(:disabled) {
+  background: rgba(34, 211, 238, 0.18);
+}
+.mc-insp-btn.active {
+  background: rgba(34, 211, 238, 0.3);
+  font-weight: 700;
+}
+.mc-insp-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 /* 3D 관제 탭: 비상정지를 시뮬레이터 오른쪽 아래에 */
 .estop-floating-pod.in-cell {
   position: absolute;
@@ -1945,3 +1991,607 @@ select {
   box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.4); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .mc-run-stop:hover { background: #1e293b; }
 .mc-joint-ctl .mc-btn { background: rgba(8, 11, 16, 0.82); }
+
+/* 라벨 표시: 종류 고르는 줄 */
+.mc-label-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 8px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  background: rgba(15, 23, 42, 0.6);
+}
+.mc-label-chip {
+  padding: 2px 7px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 4px;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mc-label-chip:hover {
+  border-color: rgba(148, 163, 184, 0.6);
+  color: #e2e8f0;
+}
+.mc-label-chip.on {
+  background: rgba(148, 163, 184, 0.08);
+}
+
+
+/* ── 왼쪽 사이드바 (예전 상단 48px 줄을 세로 대시보드로) ── */
+.app-shell {
+  flex-direction: row;
+}
+.app-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.side-bar {
+  width: 176px;
+  min-width: 176px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 0.85rem 0.6rem 0.7rem;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+}
+.side-bar .brand-area {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  padding: 0 0.3rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+.side-bar .brand-area h1 {
+  font-size: 11.5px;
+  white-space: normal;
+}
+.side-bar .tab-nav {
+  flex-direction: column;
+  align-items: stretch;
+  height: auto;
+  gap: 0.15rem;
+}
+.side-bar .tab-btn {
+  height: 34px;
+  padding: 0 0.6rem;
+  border-bottom: 0;
+  border-left: 2px solid transparent;
+  border-radius: 0 6px 6px 0;
+  justify-content: flex-start;
+}
+.side-bar .tab-btn.active {
+  border-left-color: var(--accent);
+  background: var(--panel-alt);
+}
+.side-section-title {
+  padding: 0 0.3rem;
+  margin-bottom: -0.5rem;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+}
+.side-bar .header-telemetry {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+.side-bar .status-pill {
+  white-space: normal;
+  line-height: 1.35;
+  padding: 0.35rem 0.55rem;
+}
+.side-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--border);
+}
+.side-foot .mc-btn {
+  justify-content: flex-start;
+}
+
+
+/* ── 시연 메뉴 · 보기 선택 상자 (버튼 줄 정리) ── */
+.mc-menu {
+  position: relative;
+  display: inline-flex;
+}
+.mc-menu-list {
+  position: fixed;
+  z-index: 400;
+  min-width: 168px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.mc-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 28px;
+  padding: 0 0.55rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mc-menu-item:hover {
+  background: var(--panel-alt);
+  color: var(--text);
+}
+select.mc-select {
+  height: 24px;
+  width: auto;
+  padding: 0 0.4rem;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+select.mc-select:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+
+/* 오른쪽 패널: 관제 정보 아래에 공구 시험 도구를 이어 붙임 */
+.mc-inspector-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.9rem 0 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+}
+
+/* 오른쪽 패널 맨 위 상태 줄 (DEMO/LIVE, 환경) */
+.mc-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* 오른쪽 패널 맨 위: 작업 시작·비상정지 + 보기 설정 */
+.mc-ctl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mc-ctl-run {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.mc-ctl-run .mc-run-ctl.in-panel {
+  position: static;
+  flex: 1 1 auto;
+  display: flex;
+}
+.mc-ctl-run .mc-run-ctl.in-panel .mc-run-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.estop-floating-pod.in-panel {
+  position: static;
+  z-index: auto;
+  padding: 4px;
+}
+.estop-floating-pod.in-panel .estop-big-btn {
+  min-width: 0;
+}
+.mc-ctl-view {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.mc-ctl-view .mc-select {
+  flex: 1 1 120px;
+}
+/* 패널을 접었을 때: 작업 시작·비상정지를 화면 오른쪽 아래에 띄움 */
+.mc-float-ctl {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.mc-float-ctl .mc-run-ctl.in-panel,
+.mc-float-ctl .estop-floating-pod.in-panel {
+  position: static;
+}
+
+/* 오른쪽 패널 안: 패널 폭이 좁아도 글자가 두 줄로 꺾이지 않게 */
+.mc-ctl-run .mc-run-btn,
+.mc-ctl-run .estop-label-ko,
+.mc-ctl-run .estop-sub {
+  white-space: nowrap;
+}
+.mc-ctl-run .mc-run-btn {
+  padding: 9px 8px;
+  gap: 4px;
+  font-size: 13px;
+}
+.mc-ctl-run .mc-run-stop {
+  width: 32px;
+  flex: 0 0 32px;
+}
+.mc-ctl-run .estop-floating-pod.in-panel {
+  flex: 0 0 auto;
+}
+.mc-ctl-run .estop-big-btn {
+  padding: 7px 10px;
+}
+.mc-ctl-run .estop-cap {
+  gap: 4px;
+}
+.mc-ctl-run .estop-cap svg {
+  width: 16px;
+  height: 16px;
+}
+.mc-ctl-run .estop-label-ko {
+  font-size: 14px;
+}
+.mc-ctl-run .estop-sub {
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+
+/* 오른쪽 패널 안의 공정 단계 막대: 카드처럼, 줄 바꿈 허용 */
+.mc-inspector .mc-pipeline-bar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.mc-inspector .mc-pipe-meta {
+  gap: 6px;
+}
+.mc-inspector .mc-pipe-meta .mc-seg {
+  margin-left: auto;
+}
+
+/* 오른쪽 패널로 옮긴 3D 화면 겹침 정보: 떠 있던 위치를 풀고 패널 흐름에 넣는다 */
+.mc-inspector .mc-label-bar {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.mc-robot-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.mc-robot-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.mc-inspector .mc-micro-telemetry,
+.mc-inspector .mc-active-tool,
+.mc-inspector .mc-joint-ctl,
+.mc-inspector .mc-quiet-caption {
+  position: static;
+  inset: auto;
+  transform: none;
+  max-width: none;
+  margin: 0;
+}
+.mc-inspector .mc-active-tool {
+  text-align: left;
+  align-items: flex-start;
+  width: 100%;
+  box-sizing: border-box;
+}
+.mc-inspector .mc-quiet-caption {
+  flex-wrap: wrap;
+  white-space: normal;
+  font-size: 10px;
+}
+.mc-panel-caption {
+  margin-top: 8px;
+}
+
+/* 오른쪽 패널 줄이기 */
+.mc-pipe-strip {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+}
+.mc-pipe-seg {
+  flex: 1 1 0;
+  border-radius: 2px;
+  background: rgba(100, 116, 139, 0.35);
+}
+.mc-pipe-seg.done { background: #10b981; }
+.mc-pipe-seg.active { background: #f59e0b; }
+.mc-pipe-now {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+}
+.mc-pipe-now strong { color: #fde68a; }
+.mc-robot-process {
+  font-size: 11px;
+  color: var(--dim);
+}
+.debug-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 10px;
+}
+.debug-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.debug-cell span {
+  font-size: 10px;
+  color: var(--dim);
+}
+.debug-cell strong {
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.debug-cell .debug-meter {
+  margin-top: 2px;
+}
+.mc-loc-card.compact .holo-ship {
+  height: 92px;
+}
+
+/* 오른쪽 패널 안 작업·비상정지 버튼: 평평하게 (줄무늬 틀·광택·그림자 없이) */
+.mc-ctl-run .estop-floating-pod.in-panel {
+  background: none;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+.mc-ctl-run .estop-big-btn {
+  background: #dc2626;
+  border: 1px solid #ef4444;
+  border-radius: 6px;
+  box-shadow: none;
+  transform: none;
+  animation: none;
+}
+.mc-ctl-run .estop-big-btn:hover {
+  background: #b91c1c;
+  filter: none;
+}
+.mc-ctl-run .estop-big-btn.latched {
+  background: #7f1d1d;
+  border-color: #fca5a5;
+  box-shadow: none;
+}
+.mc-ctl-run .estop-label-ko {
+  text-shadow: none;
+}
+.mc-ctl-run .mc-run-btn {
+  border-radius: 6px;
+  box-shadow: none;
+  font-weight: 600;
+}
+.mc-ctl-run .mc-run-btn.running {
+  background: #b45309;
+  box-shadow: none;
+}
+.mc-ctl-run .mc-run-stop {
+  border-radius: 6px;
+  box-shadow: none;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+/* 오른쪽 패널 비상정지: 더 차분하게. 평소엔 빨간 테두리 + 빨간 글자, 눌린 동안만 빨갛게 채움.
+   "E-STOP · ESC" 줄은 빼고 단축키는 마우스를 올리면 보인다 */
+.mc-ctl-run .estop-big-btn {
+  flex-direction: row;
+  padding: 0 12px;
+  background: rgba(220, 38, 38, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.7);
+  color: #fca5a5;
+}
+.mc-ctl-run .estop-big-btn:hover {
+  background: rgba(220, 38, 38, 0.24);
+}
+.mc-ctl-run .estop-big-btn.latched {
+  background: #dc2626;
+  border-color: #fca5a5;
+  color: #fff;
+}
+.mc-ctl-run .estop-sub {
+  display: none;
+}
+.mc-ctl-run .estop-label-ko {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.mc-ctl-run .estop-cap svg {
+  width: 14px;
+  height: 14px;
+}
+.mc-ctl-run .mc-run-btn {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+/* 작업 시작과 비상정지를 같은 크기·높이·글자로 나란히 (반반) */
+.mc-ctl-run {
+  align-items: stretch;
+}
+.mc-ctl-run .mc-run-ctl.in-panel,
+.mc-ctl-run .estop-floating-pod.in-panel {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+}
+.mc-ctl-run .estop-big-btn {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 38px;
+  justify-content: center;
+}
+.mc-ctl-run .mc-run-btn {
+  min-height: 38px;
+  font-size: 13px;
+}
+.mc-ctl-run .estop-label-ko {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* 비상정지: 빨간 단색으로 되돌림 (테두리만 빨간 모양보다 단순하고 잘 보임). 크기는 작업 시작과 같게 유지 */
+.mc-ctl-run .estop-big-btn {
+  background: #dc2626;
+  border: 1px solid #ef4444;
+  color: #fff;
+}
+.mc-ctl-run .estop-big-btn:hover {
+  background: #b91c1c;
+}
+.mc-ctl-run .estop-big-btn.latched {
+  background: #7f1d1d;
+  border-color: #fca5a5;
+  color: #fff;
+}
+
+/* 사이드바 로고 (흰 바탕 로고라 둥근 흰 카드에 얹는다) */
+.brand-logo {
+  display: block;
+  width: 100%;
+  max-width: 150px;
+  margin: 0 auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 10px;
+  padding: 4px;
+  box-sizing: border-box;
+}
+.side-bar .brand-area .brand-code {
+  font-size: 15px;
+  letter-spacing: 0.12em;
+}
+
+/* 선박 위치 화면에서 옮겨 온 버튼들 (작업 위치 카드 안) */
+.mc-ship-ctl {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 6px;
+}
+.mc-ship-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+.mc-ship-row .mc-seg-btn,
+.mc-ship-row .mc-btn {
+  white-space: nowrap;
+  font-size: 11px;
+}
+.mc-ship-key {
+  font-size: 10.5px;
+  color: var(--text-dim, #94a3b8);
+  min-width: 26px;
+}
+.mc-ship-tile {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.mc-ship-tile .mc-tile-select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.mc-ship-row > .mc-meta-dim {
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.mc-ship-row .mc-time-ctrl {
+  flex: 1 1 120px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.mc-ship-row .mc-time-slider {
+  flex: 1 1 auto;
+  min-width: 40px;
+}
+
+.mc-ship-more {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 5px;
+  border-top: 1px dashed var(--border, #334155);
+}
+
+.mc-ship-set {
+  border: 1px solid var(--border, #334155);
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: rgba(15, 23, 42, 0.45);
+}
+.mc-ship-set-head {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--text-dim, #94a3b8);
+}
+.mc-ship-set-head:hover { color: var(--text, #e2e8f0); }
+.mc-ship-set-chev { margin-left: auto; }
+.mc-ship-set .mc-ship-more { margin-top: 6px; }

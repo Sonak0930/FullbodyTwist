@@ -1,4 +1,4 @@
-import type { DataSourceMode } from "../types";
+import type { DataSourceMode, RevolverSlotId } from "../types";
 
 export const TABLET_SYNC_CHANNEL = "hull-ai-tablet-sync";
 
@@ -8,14 +8,23 @@ export type WorkQuadrant = "full" | "q1" | "q2" | "q3" | "q4";
 
 export const QUADRANT_META: Record<
   WorkQuadrant,
-  { ox: number; oy: number; w: number; h: number; scale: number; label: string }
+  { ox: number; oy: number; w: number; h: number; scale: number; label: string; suffix: string }
 > = {
-  full: { ox: 0, oy: 0, w: 300, h: 200, scale: 1, label: "전체 (1×)" },
-  q1: { ox: 0, oy: 0, w: 150, h: 100, scale: 2, label: "1 좌상 (2×)" },
-  q2: { ox: 150, oy: 0, w: 150, h: 100, scale: 2, label: "2 우상 (2×)" },
-  q3: { ox: 0, oy: 100, w: 150, h: 100, scale: 2, label: "3 좌하 (2×)" },
-  q4: { ox: 150, oy: 100, w: 150, h: 100, scale: 2, label: "4 우하 (2×)" },
+  full: { ox: 0, oy: 0, w: 300, h: 200, scale: 1, label: "전체 (1×)", suffix: "" },
+  q1: { ox: 0, oy: 0, w: 150, h: 100, scale: 2, label: "1 좌상 (2×)", suffix: "tl" },
+  q2: { ox: 150, oy: 0, w: 150, h: 100, scale: 2, label: "2 우상 (2×)", suffix: "tr" },
+  q3: { ox: 0, oy: 100, w: 150, h: 100, scale: 2, label: "3 좌하 (2×)", suffix: "bl" },
+  q4: { ox: 150, oy: 100, w: 150, h: 100, scale: 2, label: "4 우하 (2×)", suffix: "br" },
 };
+
+/**
+ * 작업 위치 이름: 셀 번호 + 구역 (예: P-c25-r03-bl).
+ * tl/tr/bl/br = 위왼쪽/위오른쪽/아래왼쪽/아래오른쪽 4분의 1 구역 (2배 확대). 셀 전체를 볼 때는 셀 번호만
+ */
+export function workCellId(tileId: string, q: WorkQuadrant): string {
+  const sfx = QUADRANT_META[q].suffix;
+  return sfx ? `${tileId}-${sfx}` : tileId;
+}
 
 export function tabletToPlateMm(bxMm: number, byMm: number, q: WorkQuadrant): [number, number] {
   const m = QUADRANT_META[q];
@@ -25,6 +34,26 @@ export function tabletToPlateMm(bxMm: number, byMm: number, q: WorkQuadrant): [n
 export function plateToTabletMm(pxMm: number, pyMm: number, q: WorkQuadrant): [number, number] {
   const m = QUADRANT_META[q];
   return [((pxMm - m.ox) / m.w) * 300, ((pyMm - m.oy) / m.h) * 200];
+}
+
+/** 라벨(결함 바운딩 박스) 표시용: 종류별 한글 이름과 색 */
+export const LABEL_CLASS_META: Record<string, { ko: string; color: string }> = {
+  oil: { ko: "기름(탈지)", color: "#e879f9" },
+  slag: { ko: "슬래그", color: "#fb923c" },
+  spatter: { ko: "스패터", color: "#fbbf24" },
+  excess_weld: { ko: "덧살", color: "#f87171" },
+  lug_mark: { ko: "러그 자국", color: "#facc15" },
+  marking: { ko: "마킹", color: "#22d3ee" },
+  white_rust: { ko: "백청", color: "#a3e635" },
+  no_work: { ko: "작업 금지", color: "#94a3b8" },
+};
+
+/** 화면에 그릴 라벨 상자 하나 (판 mm, 전체 판 기준) */
+export interface LabelBox {
+  cls: string;
+  box: [number, number, number, number];
+  removed: boolean;
+  source?: string;
 }
 
 /** 니들에 맞아 떨어져 나가는 조각(판 mm) */
@@ -64,14 +93,25 @@ export type TabletSyncMessage =
       /** 누르는 힘 0~1 (펜 압력). 없으면 기본값 */
       pressure?: number;
     }
-  | { type: "tool_change"; source: SyncPeerSource; toolId: string }
+  /** insp: #8(검사)일 때 고른 검사 장비 (CAM-2, INS-4 등) */
+  | { type: "tool_change"; source: SyncPeerSource; toolId: string; insp?: RevolverSlotId }
   | { type: "quadrant_change"; source: SyncPeerSource; quadrant: WorkQuadrant }
   | { type: "time_change"; source: SyncPeerSource; timeHour: number; shipSide?: "P" | "S" }
   | { type: "work_snapshot"; source: SyncPeerSource; tileId: string; dataUrl: string; dustUrl?: string }
   | { type: "clear_work"; source: SyncPeerSource }
   /** 니들에 맞아 떨어져 나가는 슬래그·스패터 조각 (판 mm) */
   | { type: "defect_chips"; source: SyncPeerSource; chips: DefectChip[] }
-  | { type: "estop"; source: SyncPeerSource; active: boolean };
+  | { type: "estop"; source: SyncPeerSource; active: boolean }
+  /** 라벨 표시: 그릴 상자 목록 (null이면 끔) */
+  | { type: "label_overlay"; source: SyncPeerSource; boxes: LabelBox[] | null }
+  /** 작업 경로 표시: 지금 단계(작업 전이면 첫 단계)에서 공구가 지나갈 길 (null이면 끔) */
+  | { type: "path_overlay"; source: SyncPeerSource; path: PathOverlay | null };
+
+/** 작업 경로 (판 mm). done = 이미 지나간 구간, current = 지금 지나는 구간 */
+export interface PathOverlay {
+  label: string;
+  segs: { kind: "point" | "line" | "area"; pts: [number, number][]; done: boolean; current: boolean }[];
+}
 
 export interface SolarLighting {
   elevationDeg: number;

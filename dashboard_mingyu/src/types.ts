@@ -146,6 +146,8 @@ export interface SceneLiveSample {
   atcState?: string;
   toolYaw?: number;
   revolver?: RevolverLiveState;
+  /** 탈지 와이퍼를 달고 있을 때: 천·용제 잔량 등 */
+  wiper?: import("./three/wiperState").WiperState;
   debug?: {
     press: number;
     bendXMm: number;

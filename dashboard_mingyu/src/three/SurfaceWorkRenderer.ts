@@ -1,4 +1,5 @@
-import { grindSparkDir, PLATE_GRAVITY } from "./toolCatalog";
+import { grindSparkDir, PLATE_GRAVITY, TOOL_CONTACT_R_PLATE_MM, TOOL_TILT_DEG } from "./toolCatalog";
+import { WIPER_TOOL_ID, refillWiper, wipeEfficacy } from "./wiperState";
 
 export interface BaseSurfaceData {
   width: number;
@@ -7,6 +8,50 @@ export interface BaseSurfaceData {
   steelRgb: [number, number, number];
   /** 용접 비드 단면 높이 (0 = 비드 아님, 255 = 비드 꼭대기). 기본 이미지에서 길게 이어진 어두운 띠로 찾는다 */
   beadMask?: Uint8Array;
+  /** 사진에서 찾은 용접선 (판 mm). 공정 계획이 용접선을 따라가는 경로를 만들 때 쓴다 */
+  beadLines?: BeadLine[];
+  /** 도막이 없는 맨 강판 구역 지도 (3 mm 칸, 1 = 맨 강판). 블라스팅 범위를 정할 때 쓴다 */
+  bareGrid?: BareGrid;
+}
+
+export interface BareGrid {
+  cellMm: number;
+  cols: number;
+  rows: number;
+  bare: Uint8Array;
+}
+
+/** 사진을 3 mm 칸으로 나눠, 칸의 60% 이상이 도막 아닌 픽셀이면 맨 강판 칸으로 본다 */
+function detectBareGrid(data: Uint8ClampedArray, w: number, h: number): BareGrid {
+  const cellMm = 3;
+  const pxPerMm = w / 300;
+  const cp = Math.max(1, Math.round(cellMm * pxPerMm));
+  const cols = Math.floor(w / cp), rows = Math.floor(h / cp);
+  const bare = new Uint8Array(cols * rows);
+  for (let gy = 0; gy < rows; gy++) {
+    for (let gx = 0; gx < cols; gx++) {
+      let n = 0, nb = 0;
+      for (let y = gy * cp; y < (gy + 1) * cp; y += 2) {
+        for (let x = gx * cp; x < (gx + 1) * cp; x += 2) {
+          const o = (y * w + x) * 4;
+          const r = data[o], g = data[o + 1], b = data[o + 2];
+          const paint = b - r > 16 || (r - b > 24 && r - g > 12) || (r > 188 && g > 182 && b > 172);
+          n++;
+          if (!paint) nb++;
+        }
+      }
+      bare[gy * cols + gx] = nb > n * 0.6 ? 1 : 0;
+    }
+  }
+  return { cellMm, cols, rows, bare };
+}
+
+/** 용접선 하나: 가로(h)면 posMm = 세로 위치, from/to = 가로 범위. 세로(v)면 반대 */
+export interface BeadLine {
+  dir: "h" | "v";
+  posMm: number;
+  fromMm: number;
+  toMm: number;
 }
 
 export interface SurfaceStrokeParams {
@@ -107,7 +152,7 @@ function makeTileCanvas(
  * 한 줄짜리 경계선(도장 테두리)은 버리고 5줄 이상 이어진 띠만 비드로 본다.
  * 띠 가운데가 비드 꼭대기(255), 가장자리로 갈수록 낮아지는 볼록한 단면을 기록한다.
  */
-function detectWeldBeads(data: Uint8ClampedArray, w: number, h: number): Uint8Array {
+function detectWeldBeads(data: Uint8ClampedArray, w: number, h: number, linesOut?: BeadLine[]): Uint8Array {
   const mask = new Uint8Array(w * h);
   const isPaint = (o: number) => {
     const r = data[o], g = data[o + 1], b = data[o + 2];
@@ -181,8 +226,30 @@ function detectWeldBeads(data: Uint8ClampedArray, w: number, h: number): Uint8Ar
   };
   /** 판 가장자리에 붙은 줄은 사진 테두리 그늘이라 비드로 보지 않는다 */
   const inner = (c0: number, c1: number, across: number) => c0 > across * 0.02 && c1 < across * 0.98;
-  for (const [y0, y1] of bands(w, h, (a, c) => c * w + a)) if (inner(y0, y1, h)) mark(y0, y1, w, h, (a, c) => c * w + a);
-  for (const [x0, x1] of bands(h, w, (a, c) => a * w + c)) if (inner(x0, x1, w)) mark(x0, x1, h, w, (a, c) => a * w + c);
+  /** 띠 안에서 어두운 이음매가 실제로 이어지는 범위 (양 끝 2%는 잡티로 보고 버림) */
+  const extent = (c0: number, c1: number, along: number, idx: (a: number, c: number) => number): [number, number] => {
+    const hits: number[] = [];
+    for (let a = 0; a < along; a++) {
+      for (let c = c0; c <= c1; c++) {
+        const o = idx(a, c) * 4;
+        if (!isPaint(o) && lumAt(o) < darkCut) { hits.push(a); break; }
+      }
+    }
+    if (hits.length < 8) return [0, along - 1];
+    return [hits[Math.floor(hits.length * 0.02)], hits[Math.floor(hits.length * 0.98)]];
+  };
+  for (const [y0, y1] of bands(w, h, (a, c) => c * w + a)) {
+    if (!inner(y0, y1, h)) continue;
+    mark(y0, y1, w, h, (a, c) => c * w + a);
+    const [a0, a1] = extent(y0, y1, w, (a, c) => c * w + a);
+    linesOut?.push({ dir: "h", posMm: (y0 + y1) / 2 / pxPerMm, fromMm: a0 / pxPerMm, toMm: a1 / pxPerMm });
+  }
+  for (const [x0, x1] of bands(h, w, (a, c) => a * w + c)) {
+    if (!inner(x0, x1, w)) continue;
+    mark(x0, x1, h, w, (a, c) => a * w + c);
+    const [a0, a1] = extent(x0, x1, h, (a, c) => a * w + c);
+    linesOut?.push({ dir: "v", posMm: (x0 + x1) / 2 / pxPerMm, fromMm: a0 / pxPerMm, toMm: a1 / pxPerMm });
+  }
   return mask;
 }
 
@@ -231,8 +298,9 @@ export function extractBaseSurfaceData(
       steelRgb = [rs[mid], gs[mid], bs[mid]];
     }
 
-    const beadMask = detectWeldBeads(data, width, height);
-    return { width, height, data, steelRgb, beadMask };
+    const beadLines: BeadLine[] = [];
+    const beadMask = detectWeldBeads(data, width, height, beadLines);
+    return { width, height, data, steelRgb, beadMask, beadLines, bareGrid: detectBareGrid(data, width, height) };
   } catch {
     return null;
   }
@@ -412,11 +480,10 @@ function applySubtractiveAbrasion(
   const maskPx = maskBoxesMm && maskBoxesMm.length
     ? maskBoxesMm.map(([a, b, c, e]) => [a * basePxPerPlateMm, b * basePxPerPlateMm, c * basePxPerPlateMm, e * basePxPerPlateMm])
     : null;
+  // 닿는 반지름: 실제 공구 크기 기준 판 mm (보기 배율과 상관없음). 그라인더는 아래 날 호로 따로 정한다
   let radiusPx = 10 * pxPerMm;
-  if (toolId === "01_needle_scaler") radiusPx = 7.9 * pxPerMm;
-  else if (toolId === "02_disc_grinder") radiusPx = 11.2 * pxPerMm;
-  else if (toolId === "03_power_wire_brush") radiusPx = 15.5 * pxPerMm;
-  else if (toolId === "04_blasting_nozzle") radiusPx = 12.2 * pxPerMm;
+  if (toolId === "02_disc_grinder") radiusPx = 11.2 * pxPerMm;
+  else if (TOOL_CONTACT_R_PLATE_MM[toolId]) radiusPx = TOOL_CONTACT_R_PLATE_MM[toolId] * basePxPerPlateMm;
   // 기울인 그라인더: 닿는 자리는 원판 가장자리의 짧은 호. 원판 중심은 닿는 점에서 dir 반대쪽으로 반지름만큼
   const rim = toolId === "02_disc_grinder" && grindRim ? grindRim : null;
   const rimDx = rim ? rim.dir[0] : 0, rimDy = rim ? rim.dir[1] : 0;
@@ -746,7 +813,8 @@ export function applyDustLayerStroke(
     dustCtx.lineJoin = "round";
     dustCtx.globalAlpha = 0.13;
     dustCtx.strokeStyle = "rgb(154, 141, 126)";
-    dustCtx.lineWidth = 24 * pxPerMm;
+    const blastR = TOOL_CONTACT_R_PLATE_MM["04_blasting_nozzle"] * basePxPerPlateMm;
+    dustCtx.lineWidth = blastR * 2;
     dustCtx.beginPath();
     dustCtx.moveTo(x0, y0);
     dustCtx.lineTo(x1, y1);
@@ -755,7 +823,7 @@ export function applyDustLayerStroke(
     // Deterministic scattered spent garnet/steel grit specks sitting on top of freshly blasted steel
     const segLenMm = Math.hypot(x1Mm - x0Mm, y1Mm - y0Mm);
     const steps = Math.max(1, Math.ceil(segLenMm / 2.5));
-    const halfSpreadPx = 13 * pxPerMm;
+    const halfSpreadPx = blastR * 1.1;
     const gritColors = ["#6e5f50", "#9c8d7d", "#4f463e"];
 
     for (let s = 0; s <= steps; s++) {
@@ -786,7 +854,7 @@ export function applyDustLayerStroke(
   }
 
   // 05_vacuum_air_nozzle: inspect whether loose dust actually exists within 22 mm nozzle skirt radius
-  const radiusPx = 22 * pxPerMm;
+  const radiusPx = TOOL_CONTACT_R_PLATE_MM["05_vacuum_air_nozzle"] * basePxPerPlateMm;
   const pad = Math.ceil(radiusPx + 2);
   const rx0 = Math.max(0, Math.floor(Math.min(x0, x1) - pad));
   const ry0 = Math.max(0, Math.floor(Math.min(y0, y1) - pad));
@@ -846,14 +914,14 @@ export function applyDustLayerStroke(
 
   dustCtx.globalAlpha = 0.55;
   dustCtx.strokeStyle = "#000000";
-  dustCtx.lineWidth = 50 * pxPerMm;
+  dustCtx.lineWidth = radiusPx * 2.3;
   dustCtx.beginPath();
   dustCtx.moveTo(x0, y0);
   dustCtx.lineTo(x1, y1);
   dustCtx.stroke();
 
   dustCtx.globalAlpha = 1.0;
-  dustCtx.lineWidth = 38 * pxPerMm;
+  dustCtx.lineWidth = radiusPx * 1.75;
   dustCtx.beginPath();
   dustCtx.moveTo(x0, y0);
   dustCtx.lineTo(x1, y1);
@@ -888,8 +956,10 @@ function applyCoatingDeposit(
   const segDx = x1 - x0, segDy = y1 - y0;
   const segLen = Math.hypot(segDx, segDy);
   if (!isStripe && segLen < 0.4) return;
-  const halfW = (isStripe ? 17.8 : 25) * pxPerMm;
-  const halfT = 5.3 * pxPerMm;
+  // 붓 폭·분사 폭: 실제 공구 크기 기준 판 mm (보기 배율과 상관없음)
+  const platePx = cw / 300;
+  const halfW = TOOL_CONTACT_R_PLATE_MM[toolId] * platePx;
+  const halfT = 2.6 * platePx;
   // 진행 방향 단위벡터 (멈춘 붓은 붓 폭 방향과 직각)
   const ux = segLen >= 0.4 ? segDx / segLen : -by;
   const uy = segLen >= 0.4 ? segDy / segLen : bx;
@@ -1022,6 +1092,26 @@ export function applyToolSurfaceStroke(
   const x1 = x1Mm * pxPerMm;
   const y1 = y1Mm * pxPerMm;
 
+  // 용제 와이퍼: 판 색은 바꾸지 않는다 (기름은 결함 레이어에서 닦여 나간다).
+  // 새 천이 닿지 않으면(천·용제 부족) 닦이지 않고 쓰던 천의 기름이 얇게 번진 줄이 남는다.
+  if (toolId === WIPER_TOOL_ID) {
+    const eff = wipeEfficacy();
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    if (eff < 0.95 && len > 0.4) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.2, (1 - eff) * 0.07);
+      ctx.strokeStyle = "rgb(58, 46, 30)";
+      ctx.lineWidth = 16 * pxPerMm;
+      ctx.lineCap = "butt";
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+      ctx.restore();
+    }
+    return;
+  }
+
   // 니들 스케일러: 판 색은 바꾸지 않는다. 떼어낼 수 있는 결함(슬래그·스패터 등)만 쳐서 떨어뜨리고,
   // 떨어진 자리는 결함 판정 쪽(DefectPipeline.knockOffDefect)에서 결함 픽셀만 지운다.
   if (toolId === "01_needle_scaler") return;
@@ -1089,8 +1179,8 @@ const GRIND = {
   slagMm: 0.6, // 어두운 슬래그
   beadMaxMm: 2.5, // 비드 꼭대기 높이
   ratePerCallMm: 0.4, // 필압 기본값으로 날 한가운데가 한 번 지날 때 깎이는 깊이 (비드 3 mm ≈ 8번에 평평)
-  /** 한 자리에 대고 있을 때(0.1초마다 한 번)는 지나갈 때보다 덜 깎임: ratePerCallMm × 이 값 (≈ 0.4 mm/초) */
-  dwellFactor: 0.1,
+  /** 한 자리에 대고 있을 때(0.1초마다 한 번)는 지나갈 때보다 덜 깎임: ratePerCallMm × 이 값 (≈ 1 mm/초, 최대 깊이까지 약 3초) */
+  dwellFactor: 0.25,
   basePressure: 0.6, // pressure 기본값 (이 값일 때 rate 그대로)
   gougeShade: 0.9,
   /** 원래 강판 면 아래로 파일 수 있는 최대 깊이(mm) */
@@ -1124,6 +1214,7 @@ function grindStateOf(base: BaseSurfaceData): GrindState {
 
 /** 작업 초기화: 깎인 깊이·열을 비운다 (작업 레이어를 지울 때 같이 부른다) */
 export function resetSurfaceWork(base: BaseSurfaceData | null | undefined): void {
+  refillWiper(); // 작업을 처음부터 다시: 새 천 롤·새 용제
   if (!base) return;
   const st = grindStates.get(base);
   if (st) {
@@ -1170,12 +1261,43 @@ function applyGrinderDepthStroke(
   const [sR, sG, sB] = base.steelRgb;
 
   // 닿는 자리 모양: 기울인 원판이면 가장자리 초승달, 아니면 원
+  const RIM_LIFT_MM = 0.35; // 날 가장자리(반지름 방향)가 가운데보다 떠 있는 높이
   const rim = params.grindRim;
   const rimDx = rim ? rim.dir[0] : 0, rimDy = rim ? rim.dir[1] : 0;
   const rimR = rim ? rim.discRadiusMm * pxPerMm : 0;
-  const halfLen = RIM_HALF_LEN_MM * pxPerMm, halfW = RIM_HALF_WIDTH_MM * pxPerMm;
+  const halfW = RIM_HALF_WIDTH_MM * pxPerMm;
+  // 날 방향 단면: 기울인 원판 가장자리는 닿는 점에서 날 방향으로 t만큼 떨어지면 sinθ·(R − √(R² − t²))만큼 떠 있다 (R = 실제 원판 반지름).
+  // 그래서 닿는 점이 주변보다 d만큼 파여 있으면 날이 닿는 길이가 2·√(2Rd/sinθ − (d/sinθ)²)꼴로 늘어난다.
+  const tiltRad = ((TOOL_TILT_DEG["02_disc_grinder"]?.deg ?? 20) * Math.PI) / 180;
+  const trueR = rimR / Math.cos(tiltRad); // 실제 원판 반지름 (px)
+  const rimRiseMm = (tPx: number) => (Math.sin(tiltRad) * (trueR - Math.sqrt(Math.max(0, trueR * trueR - tPx * tPx)))) / k;
+  const rimSag = (tPx: number) => rimR - Math.sqrt(Math.max(0, rimR * rimR - tPx * tPx)); // 호가 닿는 점에서 원판 중심 쪽으로 휘는 양 (px)
+  const baseHalfLen = RIM_HALF_LEN_MM * pxPerMm;
+  // 날 방향으로 t만큼 떨어진 곳의 날 높이(mm): 기본 접촉 길이 안에서는 예전처럼 부드러운 종 모양, 그 밖은 원판 곡률
+  const tangLiftMm = (tPx: number) => {
+    const n2 = Math.min(1, (tPx * tPx) / (baseHalfLen * baseHalfLen));
+    return Math.max(rimRiseMm(tPx), RIM_LIFT_MM * (1 - (1 - n2) * (1 - n2)));
+  };
+  let halfLen = baseHalfLen;
+  if (rim) {
+    // 닿는 점에서 날을 따라 양쪽으로 나가며, 표면이 원판 가장자리 높이에 닿는 데까지 접촉 길이를 늘린다.
+    // (기준은 닿는 점 높이 → 판 전체가 고르게 깎인 곳이나 비드 꼭대기에서는 늘지 않고, 움푹 파고든 자리에서만 늘어난다)
+    const hAt = (x: number, y: number) => {
+      const i = Math.max(0, Math.min(ch - 1, Math.round(y))) * cw + Math.max(0, Math.min(cw - 1, Math.round(x)));
+      return st.coat[i] + st.bead[i] - st.removed[i];
+    };
+    const hc = hAt(x1, y1);
+    const maxLen = rimR * 0.85;
+    for (let t = halfLen + k / 2; t <= maxLen; t += k / 2) {
+      const sag = rimSag(t);
+      const bx = x1 - rimDx * sag, by = y1 - rimDy * sag;
+      const hSide = Math.max(hAt(bx - rimDy * t, by + rimDx * t), hAt(bx + rimDy * t, by - rimDx * t));
+      if (hSide < hc + tangLiftMm(t) - RIM_LIFT_MM * 0.9) break; // 평평한 면에서는 늘지 않는다 (여유 0.9배)
+      halfLen = t;
+    }
+  }
   const discR = 11.2 * pxPerMm;
-  const reach = rim ? halfLen + halfW : discR;
+  const reach = rim ? Math.hypot(halfLen, rimSag(halfLen)) + halfW : discR;
 
   const pad = Math.ceil(reach + 3);
   const rx0 = Math.max(1, Math.floor(Math.min(x0, x1) - pad));
@@ -1192,6 +1314,7 @@ function applyGrinderDepthStroke(
   // 1) 깊이·열 쌓기
   const touched: number[] = [];
   const weights: number[] = [];
+  const lifts: number[] = []; // 그 픽셀에서 원판 날이 가장 낮은 점보다 떠 있는 높이 (mm)
   for (let py = ry0; py <= ry1; py++) {
     for (let px = rx0; px <= rx1; px++) {
       if (clipPx && !inBoxes(px, py, clipPx)) continue;
@@ -1203,40 +1326,46 @@ function applyGrinderDepthStroke(
       }
       const projX = x0 + segDx * t, projY = y0 + segDy * t;
       let norm: number;
+      let liftMm = -1;
       if (rim) {
         const cx = projX - rimDx * rimR, cy = projY - rimDy * rimR;
         const radial = (Math.hypot(px - cx, py - cy) - rimR) / halfW;
-        const tang = ((px - projX) * -rimDy + (py - projY) * rimDx) / halfLen;
-        norm = Math.hypot(radial, tang);
+        const tangPx = (px - projX) * -rimDy + (py - projY) * rimDx;
+        // 닿을 수 있는 범위는 띠 모양(반폭 × 접촉 길이). 띠 안에서 실제로 어디까지 깎이는지는 아래 날 높이(liftMm)가 정한다
+        // → 끝이 둥근 렌즈 모양은 그대로 나오고, 접촉 길이가 늘 때 덜 깎인 모서리가 새로 끼어들어 원판을 받치는 일이 없다
+        // (가장자리 거칠기는 반지름 방향에만: 날 방향 끝은 날 높이로 자연스럽게 끝난다)
+        norm = Math.max(Math.abs(radial) + (fastHash(px >> 1, py >> 1) - 0.5) * 0.12, Math.abs(tangPx) / halfLen);
+        // 반지름 방향은 날 두께만큼 둥글게, 날 방향은 tangLiftMm (접촉 길이가 늘어도 같은 자리는 같은 높이)
+        const r2 = Math.min(1, radial * radial);
+        liftMm = RIM_LIFT_MM * (1 - (1 - r2) * (1 - r2)) + tangLiftMm(Math.abs(tangPx));
       } else {
-        norm = Math.hypot(px - projX, py - projY) / discR;
+        norm = Math.hypot(px - projX, py - projY) / discR + (fastHash(px >> 1, py >> 1) - 0.5) * 0.12;
       }
-      norm += (fastHash(px >> 1, py >> 1) - 0.5) * 0.12;
       if (norm >= 1) continue;
       const i = py * cw + px;
       // (그라인더는 물리적으로 닿는 것은 다 깎으므로 결함 보호 상자는 무시. no_work 마스크만 지킨다)
       // 날 가운데일수록 세게 닿음 (부드러운 종 모양)
       touched.push(i);
-      weights.push((1 - norm * norm) * (1 - norm * norm));
+      const w = (1 - norm * norm) * (1 - norm * norm);
+      weights.push(w);
+      lifts.push(liftMm >= 0 ? liftMm : RIM_LIFT_MM * (1 - w));
     }
   }
   if (!touched.length) return;
-  // 원판 날 단면: 가운데가 가장 낮고 가장자리로 갈수록 RIM_LIFT_MM만큼 올라간다.
+  // 원판 날 단면: 가운데가 가장 낮고 가장자리로 갈수록 올라간다 (lifts: 반지름 방향 RIM_LIFT_MM + 날 방향 원판 곡률).
   // 원판은 이 단면이 표면 어디에도 파고들지 않는 가장 낮은 높이에 얹히고, 거기서 한 번 절삭량(rate)만큼 더 내려가 깎는다.
   // → 비드 꼭대기처럼 솟은 곳만 깎이며 평평해지고, 다 평평해진 뒤에야 주변·모재까지 같이 깎인다.
-  const RIM_LIFT_MM = 0.35;
   let removedSum = 0; // 깎인 깊이 합(mm·픽셀) → 분진 양
   const rw2 = rx1 - rx0 + 3, rh2 = ry1 - ry0 + 3;
   const changed = new Uint8Array(rw2 * rh2);
   const heightAt = (i: number) => st.coat[i] + st.bead[i] - st.removed[i];
-  const lift = (w: number) => RIM_LIFT_MM * (1 - w);
   let rest = -Infinity;
-  for (let k = 0; k < touched.length; k++) rest = Math.max(rest, heightAt(touched[k]) - lift(weights[k]));
+  for (let k = 0; k < touched.length; k++) rest = Math.max(rest, heightAt(touched[k]) - lifts[k]);
   const level = rest - rate;
   for (let k = 0; k < touched.length; k++) {
     const i = touched[k], w = weights[k];
     // 모재를 GRIND.maxGougeMm보다 깊게 파지는 않는다 (원판 몸통이 판에 걸림)
-    const cut = Math.min(heightAt(i) - (level + lift(w)), heightAt(i) + GRIND.maxGougeMm);
+    const cut = Math.min(heightAt(i) - (level + lifts[k]), heightAt(i) + GRIND.maxGougeMm);
     if (cut <= 0) continue;
     st.removed[i] += cut;
     removedSum += cut;
