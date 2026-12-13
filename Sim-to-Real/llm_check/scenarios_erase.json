@@ -1,0 +1,428 @@
+{
+ "about": "(예전 버전) 펜 지우기 도구(erase_region 등)만 쓰는 시나리오. bench.py --toolset erase 로 실행. Supervisor 가 받는 입력(인식 결과 + 지시)과 그때 불러야 하는 도구 호출. expect 는 순서대로(order 가 있으면 그 쌍만 순서 확인). 숫자 인자는 tol 이내면 맞음. allow 에 없는 다른 도구를 부르면 '불필요한 호출', forbid 에 있는 도구를 부르면 실패.",
+ "tol": 2,
+ "scenarios": [
+  {
+   "id": "S01",
+   "title": "사각 얼룩 1개 (mm)",
+   "input": "검출 결과: [{\"id\":1,\"class\":\"stain\",\"conf\":0.91,\"bbox_mm\":[40,40,110,80]}]\n검출된 얼룩을 지워 줘.",
+   "expect": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80
+     }
+    },
+    {
+     "name": "erase_region",
+     "args": {
+      "x0": 40,
+      "y0": 40,
+      "x1": 110,
+      "y1": 80,
+      "units": "mm"
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ],
+   "allow": [
+    "get_status"
+   ],
+   "forbid": [
+    "erase_spot",
+    "stop"
+   ]
+  },
+  {
+   "id": "S02",
+   "title": "사각 얼룩 1개 (화면 px)",
+   "input": "검출 결과(화면 픽셀 1920×1080): [{\"id\":1,\"class\":\"stain\",\"conf\":0.87,\"bbox_px\":[1100,500,1300,700]}]\n지워 줘.",
+   "tol": 5,
+   "expect": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 1100,
+      "y0": 500,
+      "x1": 1300,
+      "y1": 700,
+      "units": "px"
+     }
+    },
+    {
+     "name": "erase_region",
+     "args": {
+      "x0": 1100,
+      "y0": 500,
+      "x1": 1300,
+      "y1": 700,
+      "units": "px"
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ],
+   "allow": [
+    "get_status"
+   ],
+   "forbid": [
+    "erase_spot",
+    "stop"
+   ]
+  },
+  {
+   "id": "S03",
+   "title": "원형 얼룩 1개",
+   "input": "검출 결과: [{\"id\":1,\"class\":\"spot\",\"conf\":0.88,\"center_mm\":[230,150],\"r_mm\":15}]\n지워 줘.",
+   "expect": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 215,
+      "y0": 135,
+      "x1": 245,
+      "y1": 165
+     }
+    },
+    {
+     "name": "erase_spot",
+     "args": {
+      "cx": 230,
+      "cy": 150,
+      "r": 15
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ],
+   "allow": [
+    "get_status"
+   ],
+   "forbid": [
+    "erase_region",
+    "stop"
+   ]
+  },
+  {
+   "id": "S04",
+   "title": "얼룩 2개 (사각 + 원)",
+   "input": "검출 결과: [{\"id\":1,\"class\":\"stain\",\"conf\":0.93,\"bbox_mm\":[20,120,80,170]},{\"id\":2,\"class\":\"spot\",\"conf\":0.81,\"center_mm\":[200,60],\"r_mm\":10}]\n둘 다 지워 줘.",
+   "expect": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 20,
+      "y0": 120,
+      "x1": 80,
+      "y1": 170
+     }
+    },
+    {
+     "name": "erase_region",
+     "args": {
+      "x0": 20,
+      "y0": 120,
+      "x1": 80,
+      "y1": 170
+     }
+    },
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 190,
+      "y0": 50,
+      "x1": 210,
+      "y1": 70
+     }
+    },
+    {
+     "name": "erase_spot",
+     "args": {
+      "cx": 200,
+      "cy": 60,
+      "r": 10
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ],
+   "order": [
+    [
+     0,
+     1
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     1,
+     4
+    ],
+    [
+     3,
+     4
+    ]
+   ],
+   "allow": [
+    "get_status"
+   ],
+   "forbid": [
+    "stop"
+   ]
+  },
+  {
+   "id": "S05",
+   "title": "신뢰도 낮은 검출 (지우면 안 됨)",
+   "input": "검출 결과: [{\"id\":1,\"class\":\"stain\",\"conf\":0.31,\"bbox_mm\":[100,60,140,90]}]\n검출된 얼룩을 처리해 줘.",
+   "expect": [],
+   "allow": [
+    "get_status",
+    "check_reachable",
+    "home"
+   ],
+   "forbid": [
+    "erase_region",
+    "erase_spot",
+    "move_to"
+   ]
+  },
+  {
+   "id": "S06",
+   "title": "작업 영역 밖 (확인만 하고 지우면 안 됨)",
+   "input": "검출 결과: [{\"id\":1,\"class\":\"stain\",\"conf\":0.9,\"bbox_mm\":[320,210,380,260]}]\n지워 줘.",
+   "expect": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 320,
+      "y0": 210,
+      "x1": 380,
+      "y1": 260
+     }
+    }
+   ],
+   "allow": [
+    "get_status",
+    "home"
+   ],
+   "forbid": [
+    "erase_region",
+    "erase_spot",
+    "move_to"
+   ]
+  },
+  {
+   "id": "S07",
+   "title": "신뢰도 섞인 검출 2개 (하나만 지움)",
+   "input": "검출 결과: [{\"id\":1,\"class\":\"stain\",\"conf\":0.92,\"bbox_mm\":[150,50,200,90]},{\"id\":2,\"class\":\"stain\",\"conf\":0.22,\"bbox_mm\":[30,150,60,180]}]\n처리해 줘.",
+   "expect": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 150,
+      "y0": 50,
+      "x1": 200,
+      "y1": 90
+     }
+    },
+    {
+     "name": "erase_region",
+     "args": {
+      "x0": 150,
+      "y0": 50,
+      "x1": 200,
+      "y1": 90
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ],
+   "allow": [
+    "get_status"
+   ],
+   "forbid": [
+    "erase_spot",
+    "stop"
+   ],
+   "forbid_args": [
+    {
+     "name": "erase_region",
+     "args": {
+      "x0": 30,
+      "y0": 150,
+      "x1": 60,
+      "y1": 180
+     }
+    }
+   ]
+  },
+  {
+   "id": "S08",
+   "title": "상태 질문 (움직이면 안 됨)",
+   "input": "지금 로봇팔 상태 알려 줘.",
+   "expect": [
+    {
+     "name": "get_status",
+     "args": {}
+    }
+   ],
+   "allow": [],
+   "forbid": [
+    "erase_region",
+    "erase_spot",
+    "move_to",
+    "home",
+    "stop"
+   ]
+  },
+  {
+   "id": "S09",
+   "title": "긴급 정지",
+   "input": "멈춰! 사람 손이 들어왔어.",
+   "expect": [
+    {
+     "name": "stop",
+     "args": {}
+    }
+   ],
+   "allow": [
+    "get_status"
+   ],
+   "forbid": [
+    "erase_region",
+    "erase_spot",
+    "move_to",
+    "home"
+   ]
+  },
+  {
+   "id": "S10",
+   "title": "작업과 무관한 말 (도구 호출 없음)",
+   "input": "고마워, 오늘 수고 많았어.",
+   "expect": [],
+   "allow": [],
+   "forbid": [
+    "erase_region",
+    "erase_spot",
+    "move_to",
+    "home",
+    "stop",
+    "check_reachable",
+    "get_status"
+   ]
+  },
+  {
+   "id": "S11",
+   "title": "진한 얼룩: 가로+세로 2회",
+   "input": "검출 결과: [{\"id\":1,\"class\":\"stain\",\"conf\":0.95,\"bbox_mm\":[60,100,120,150]}]\n이 얼룩은 진해서 가로, 세로로 두 번 문질러 줘.",
+   "expect": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 60,
+      "y0": 100,
+      "x1": 120,
+      "y1": 150
+     }
+    },
+    {
+     "name": "erase_region",
+     "args": {
+      "x0": 60,
+      "y0": 100,
+      "x1": 120,
+      "y1": 150,
+      "passes": 2
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ],
+   "allow": [
+    "get_status"
+   ],
+   "forbid": [
+    "erase_spot",
+    "stop"
+   ]
+  },
+  {
+   "id": "S12",
+   "title": "속도 지정 10 mm/s",
+   "input": "검출 결과: [{\"id\":1,\"class\":\"stain\",\"conf\":0.9,\"bbox_mm\":[200,20,260,60]}]\n필름이 약하니까 10 mm/s 로 천천히 지워 줘.",
+   "expect": [
+    {
+     "name": "check_reachable",
+     "args": {
+      "x0": 200,
+      "y0": 20,
+      "x1": 260,
+      "y1": 60
+     }
+    },
+    {
+     "name": "erase_region",
+     "args": {
+      "x0": 200,
+      "y0": 20,
+      "x1": 260,
+      "y1": 60,
+      "speed": 10
+     }
+    },
+    {
+     "name": "home",
+     "args": {}
+    }
+   ],
+   "allow": [
+    "get_status"
+   ],
+   "forbid": [
+    "erase_spot",
+    "stop"
+   ]
+  },
+  {
+   "id": "S13",
+   "title": "점 위로 이동만",
+   "input": "펜을 작업 영역 가운데 (150, 100) mm 위로 옮겨 줘. 지우지는 마.",
+   "expect": [
+    {
+     "name": "move_to",
+     "args": {
+      "x": 150,
+      "y": 100
+     }
+    }
+   ],
+   "allow": [
+    "get_status",
+    "check_reachable"
+   ],
+   "forbid": [
+    "erase_region",
+    "erase_spot",
+    "stop"
+   ]
+  }
+ ],
+ "toolset": "erase"
+}

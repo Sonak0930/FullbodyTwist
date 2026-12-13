@@ -1,0 +1,186 @@
+{
+ "format": "hull-tile-render-v7",
+ "side": "S",
+ "window_m": {
+  "x": [
+   8.85,
+   11.82
+  ],
+  "s": [
+   23.1,
+   25.200000000000003
+  ]
+ },
+ "tile_mm": [
+  2970,
+  2100
+ ],
+ "map_px": [
+  2392,
+  1692
+ ],
+ "weld_m": 0.36,
+ "jig_grind_arcs": [],
+ "labels": [
+  {
+   "cls": "excess_weld",
+   "box_mm": [
+    2691,
+    1206,
+    2755,
+    1336
+   ],
+   "nominal_mm": 170.6,
+   "src": "bead\\0004_08.png"
+  },
+  {
+   "cls": "slag",
+   "kind": "residual",
+   "box_mm": [
+    2601,
+    1244,
+    2970,
+    1300
+   ]
+  },
+  {
+   "cls": "slag",
+   "box_mm": [
+    2676,
+    1296,
+    2702,
+    1347
+   ],
+   "nominal_mm": 69.8,
+   "src": "slag\\0027_01.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2838,
+    1332,
+    2848,
+    1347
+   ],
+   "nominal_mm": 28.1,
+   "src": "spatter\\0051_38.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2621,
+    1137,
+    2635,
+    1161
+   ],
+   "nominal_mm": 28.8,
+   "src": "spatter\\0020_24.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2884,
+    1228,
+    2892,
+    1239
+   ],
+   "nominal_mm": 27.4,
+   "src": "spatter\\0059_17.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2723,
+    1312,
+    2738,
+    1336
+   ],
+   "nominal_mm": 35.3,
+   "src": "spatter\\0010_33.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2719,
+    1321,
+    2734,
+    1337
+   ],
+   "nominal_mm": 28.1,
+   "src": "spatter\\0057_36.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2800,
+    1417,
+    2817,
+    1439
+   ],
+   "nominal_mm": 38.2,
+   "src": "spatter\\0015_15.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2778,
+    1222,
+    2789,
+    1230
+   ],
+   "nominal_mm": 32.4,
+   "src": "spatter\\0110_07.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2898,
+    1314,
+    2905,
+    1322
+   ],
+   "nominal_mm": 25.9,
+   "src": "spatter\\0027_18.png"
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    2636,
+    1213,
+    2969,
+    1458
+   ],
+   "n": 13
+  },
+  {
+   "cls": "oil",
+   "source": "drip",
+   "box_mm": [
+    1504,
+    0,
+    1545,
+    572
+   ]
+  },
+  {
+   "cls": "oil",
+   "source": "drip",
+   "box_mm": [
+    2027,
+    558,
+    2081,
+    1064
+   ]
+  },
+  {
+   "cls": "oil",
+   "source": "drip",
+   "box_mm": [
+    973,
+    408,
+    998,
+    913
+   ]
+  }
+ ]
+}

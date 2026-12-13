@@ -1,0 +1,64 @@
+{
+ "stage": "1_slag",
+ "flow_id": "B1",
+ "round": 1,
+ "passed": false,
+ "initial": 30,
+ "remaining_count": 4,
+ "remaining_pct": 13.3,
+ "pass_pct": 10.0,
+ "remaining": [
+  {
+   "id": 2,
+   "cls": "slag",
+   "conf": 0.524,
+   "box": [
+    0.22437,
+    0.5949,
+    0.01469,
+    0.03423
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 5,
+   "cls": "slag",
+   "conf": 0.309,
+   "box": [
+    0.17398,
+    0.64086,
+    0.03254,
+    0.03419
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 6,
+   "cls": "slag",
+   "conf": 0.302,
+   "box": [
+    0.26114,
+    0.8227,
+    0.01072,
+    0.03183
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 7,
+   "cls": "slag",
+   "conf": 0.278,
+   "box": [
+    0.33216,
+    0.99073,
+    0.0111,
+    0.01854
+   ],
+   "source": "model",
+   "xyz": null
+  }
+ ]
+}

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SO-101 실물 제어 코드</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 팀원용 기술 메모, 담백하게
+   IDEA: 신호 흐름도 한 장 + 원본 코드
+   PICTURE: 시뮬레이터 → 서버 → 서보 4단 흐름
+   COLOUR and TYPE: 보드와 같은 초록 #2b8a3e, IBM Plex Sans KR
+   LAYOUT: 제목, 흐름, 파일 위치, 코드 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111417);--ink:light-dark(#15191d,#e9ecef);--mute:light-dark(#5b646c,#9aa4ad);--line:light-dark(#d9dde1,#2c3238);--acc:#2b8a3e;--panel:light-dark(#f4f6f7,#1a1e22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+main{max-width:980px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px)}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0 0 8px;text-wrap:balance}
+h2{font-size:20px;margin:32px 0 10px}
+.lead{color:var(--mute);margin:0 0 20px;max-width:68ch}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;counter-reset:s}
+.st{border:1px solid var(--line);border-top:4px solid var(--acc);border-radius:10px;padding:12px;background:var(--panel)}
+.st b{display:block;margin-bottom:4px}.st b::before{counter-increment:s;content:counter(s) ". ";color:var(--acc)}
+.st p{margin:0;font-size:14px;color:var(--mute)}
+.formula{font:15px "IBM Plex Mono",monospace;background:var(--panel);border-left:4px solid var(--acc);padding:10px 14px;border-radius:6px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top}td:first-child{white-space:nowrap;font-weight:600}
+code{font-family:"IBM Plex Mono",monospace;overflow-wrap:anywhere}
+.bar{display:flex;align-items:center;gap:10px;margin:32px 0 10px;flex-wrap:wrap}.bar h2{margin:0;flex:1}
+button{font:600 14px "IBM Plex Sans KR",sans-serif;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+pre{overflow:auto;max-height:70vh;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;font:13px/1.5 "IBM Plex Mono",monospace;margin:0}
+@media(max-width:700px){.flow{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<h1>SO-101 실물 팔 제어: robot_link.py</h1>
+<p class="lead">시뮬레이터 관절 슬라이더를 움직이면 실물 SO-101(서보 5개, ID 1~5)이 따라 움직이는 코드예요. 끝 위치를 계산하는 방식(IK)이 아니라 관절 각도를 그대로 옮겨요. 12/7 실물 팔로 확인했어요.</p>
+
+<div class="flow">
+  <div class="st"><b>시뮬레이터</b><p>슬라이더 값(관절 5개, rad)을 1초에 20번 <code>/api/robot/goal</code>로 보내요.</p></div>
+  <div class="st"><b>각도 변환</b><p><code>joint_map.json</code>의 방향(sign)과 0점 보정(offset)으로 실물 각도를 계산해요.</p></div>
+  <div class="st"><b>서보 눈금</b><p>캘리브레이션 범위 한가운데를 0°로 잡고 0~4095로 바꿔요. 끝에서 10칸 안쪽으로 잘라요.</p></div>
+  <div class="st"><b>천천히 보내기</b><p>한 번에 최대 12칸(약 1°, 약 60°/s)씩 서보 5개에 동시에 써요. 위치는 서보 안의 PID가 잡아요.</p></div>
+</div>
+
+<h2>각도 공식</h2>
+<p class="formula">실물 각도(°) = sign × 시뮬 각도(°) + offset<br>서보 눈금 = 실물 각도 × 4095/360 + (range_min + range_max)/2</p>
+<p class="lead">실물과 화면이 어긋나면 거의 항상 offset 문제예요. 시뮬레이터에서 슬라이더를 0으로 두고 실물을 손으로 같은 자세로 맞춘 뒤, 그때 읽힌 각도를 offset에 넣으면 맞아요. 12/7에 손목 굽힘 +26.4°, 손목 회전 −28.5°를 넣었어요.</p>
+
+<h2>파일 위치</h2>
+<table>
+<tr><td>제어 코드</td><td><code>llm_check/robot_link.py</code> · 각도→눈금 <code>_goal_raw</code>, 따라가기 <code>_follow_step</code>, 속도 <code>FOLLOW_STEP</code></td></tr>
+<tr><td>보정 공식</td><td><code>so101_control/backends.py</code>의 <code>JointMap</code></td></tr>
+<tr><td>보정 값</td><td><code>joint_map.json</code> (sign, offset_deg)</td></tr>
+<tr><td>캘리브레이션</td><td><code>~/.cache/huggingface/lerobot/calibration/robots/so101_follower/so101_pen.json</code></td></tr>
+<tr><td>실행</td><td><code>시뮬레이터_실행.bat --robot COM4</code> → 실물 로봇 패널 → "시뮬레이터 관절로 실물 팔 움직이기"</td></tr>
+</table>
+
+<div class="bar"><h2>robot_link.py 원본</h2><button id="cp" type="button">코드 복사</button></div>
+<pre id="code">불러오는 중…</pre>
+</main>
+<script>
+{
+  const pre = document.getElementById('code'), cp = document.getElementById('cp');
+  fetch('robot_link.py').then(r => r.ok ? r.text() : Promise.reject()).then(t => { pre.textContent = t; }).catch(() => { pre.textContent = '코드를 불러오지 못했어요.'; });
+  cp.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(pre.textContent); cp.textContent = '복사했어요'; }
+    catch (e) { const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); cp.textContent = 'Ctrl+C로 복사하세요'; }
+    setTimeout(() => { cp.textContent = '코드 복사'; }, 2500);
+  });
+}
+</script>
+</body>
+</html>

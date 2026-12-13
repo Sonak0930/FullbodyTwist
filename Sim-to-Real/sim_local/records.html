@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>실험 기록</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 14px/1.6 "Malgun Gothic", system-ui, sans-serif; margin: 16px; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; white-space: nowrap; }
+  th, td { border: 1px solid #8886; padding: 4px 10px; text-align: right; }
+  img { display: block; width: 100%; max-width: 1100px; background: #fff; margin: 4px 0 20px; }
+  h2 { font-size: 16px; margin-top: 24px; }
+  summary { cursor: pointer; padding: 4px 0; font-weight: bold; }
+</style>
+<p><a href="index.html">← 시뮬레이터</a></p>
+<div id="out">불러오는 중…</div>
+<script>
+// 학습기록/기록.md 를 그대로 읽어 보여 줌 (따로 관리하는 데이터 없음). 표 → 그림(최신 회차부터) → 메모
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const links = s => esc(s).replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) =>
+  `<a href="${/^https?:/.test(u) ? u : 'records/' + u}" target="_blank" rel="noopener">${t}</a>`);
+
+async function load() {
+  const out = document.getElementById('out');
+  const r = await fetch('records/' + encodeURIComponent('기록.md'));
+  const lines = (r.ok ? await r.text() : '').split(/\r?\n/);
+  const kinds = await fetch('api/experiments').then(x => x.json()).catch(() => []);
+  const grid = (head, body, cell) => '<div class="wrap"><table><tr>' + head.map(c => `<th>${esc(String(c))}</th>`).join('') + '</tr>' +
+    body.map(row => '<tr>' + head.map((_, i) => `<td>${cell(String(row[i] ?? '-'))}</td>`).join('') + '</tr>').join('') + '</table></div>';
+  const others = kinds.map(k => `<details><summary>${esc(String(k.title))} (${k.rows.length}줄)</summary>${grid(k.cols, k.rows, esc)}</details>`).join('');
+  const rows = lines.filter(l => l.startsWith('|') && !/^\|[-| ]+\|$/.test(l)).map(l => l.slice(1, -1).split('|').map(c => c.trim()));
+  const [head = [], ...body] = rows;
+  const table = grid(head, body, c => links(c || '-'));
+  const pics = body.slice().reverse().map(row => {
+    const m = row.join(' ').match(/\(([^)]+\.png)\)/);
+    return m ? `<div>${esc(row[0])}회차 · ${esc(row[1])}</div><a href="records/${esc(m[1])}" target="_blank"><img src="records/${esc(m[1])}" alt="${esc(row[0])}회차 그림" loading="lazy"></a>` : '';
+  }).join('');
+  const notes = lines.filter(l => l && !l.startsWith('|') && !l.startsWith('#')).map(l => `<div>${links(l)}</div>`).join('');
+  out.innerHTML = `<h2>잔차학습 회차 (오차는 RMS mm)</h2>${table}<h2>실험 종류별 기록 (제목을 누르면 펼쳐짐)</h2>${others}<h2>메모</h2>${notes}<h2>그림</h2>${pics}`;
+}
+load();
+addEventListener('focus', load);   // 다시 돌아오면 새 회차 반영
+</script>
+</html>

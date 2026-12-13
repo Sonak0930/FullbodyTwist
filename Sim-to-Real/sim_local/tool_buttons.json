@@ -1,0 +1,13 @@
+{
+ "about": "태블릿 툴 칸 8개 (펜으로 눌러 도구 선택). rect = [x0, y0, x1, y1] 작업 영역 mm (bx 옆, by 로봇에서 멀어지는 쪽). 작업 영역 300×200 오른쪽 바깥 여백, 2열×4행. 12-11 도구 8 추가: 예전 40×42 칸 그대로면 8번째 자리(오른쪽 아래)에 팔이 안 닿아 칸을 36×34 로 줄이고 로봇 쪽으로 당김 (예전 배치 = tool_buttons.json.bak_7slots). 이 파일 하나가 원본: tablet_weld.html · tablet.html · index.html · so101_control/weld_tools.py · process_tools.py 가 읽음. 표는 tool_buttons.md (python llm_check/tool_buttons_doc.py 로 다시 만듦)",
+ "slots": [
+  {"id": 1, "key": "needle_scaler", "label": "도구 1", "color": "#d6336c", "rect": [302, 2, 338, 36]},
+  {"id": 2, "key": "scraper", "label": "도구 2", "color": "#1971c2", "rect": [342, 2, 378, 36]},
+  {"id": 3, "key": "disc_grinder", "label": "도구 3", "color": "#e8590c", "rect": [302, 40, 338, 74]},
+  {"id": 4, "key": "tool4", "label": "도구 4", "color": "#2f9e44", "rect": [342, 40, 378, 74]},
+  {"id": 5, "key": "tool5", "label": "도구 5", "color": "#7048e8", "rect": [302, 78, 338, 112]},
+  {"id": 6, "key": "tool6", "label": "도구 6", "color": "#0c8599", "rect": [342, 78, 378, 112]},
+  {"id": 7, "key": "tool7", "label": "도구 7", "color": "#f08c00", "rect": [302, 116, 338, 150]},
+  {"id": 8, "key": "tool8", "label": "도구 8", "color": "#5c940d", "rect": [342, 116, 378, 150]}
+ ]
+}

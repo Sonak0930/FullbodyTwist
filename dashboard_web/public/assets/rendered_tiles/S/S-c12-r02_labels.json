@@ -1,0 +1,36 @@
+{
+ "format": "hull-tile-render-v7",
+ "side": "S",
+ "window_m": {
+  "x": [
+   29.64,
+   32.61
+  ],
+  "s": [
+   4.2,
+   6.300000000000001
+  ]
+ },
+ "tile_mm": [
+  2970,
+  2100
+ ],
+ "map_px": [
+  2392,
+  1692
+ ],
+ "weld_m": 0,
+ "jig_grind_arcs": [],
+ "labels": [
+  {
+   "cls": "oil",
+   "source": "smear",
+   "box_mm": [
+    2537,
+    1081,
+    2588,
+    1117
+   ]
+  }
+ ]
+}

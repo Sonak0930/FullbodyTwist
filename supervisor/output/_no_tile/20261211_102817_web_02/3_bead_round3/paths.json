@@ -1,0 +1,1 @@
+[{"task": 21, "stage": "3_bead", "flow_id": "B3", "round": 3, "tool": "disc_grinder", "path_type": "line", "length": 0.2071, "waypoints": [[0.54752, 0.09002, false], [0.54752, 0.09002, true], [0.54752, 0.19358, true], [0.54752, 0.09002, false], [0.54752, 0.09002, true], [0.54752, 0.19358, true], [0.54752, 0.19358, false]]}]

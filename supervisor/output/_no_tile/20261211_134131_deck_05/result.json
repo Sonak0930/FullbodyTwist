@@ -1,0 +1,6158 @@
+{
+ "run_id": "20261211_134131_deck_05",
+ "image": "pipeline/data/ref_human/images/deck_05.png",
+ "tile": null,
+ "env": {
+  "temp_c": 22.0,
+  "humidity": 55.0,
+  "dew_point": 12.5,
+  "paint_ok": true,
+  "reasons": [],
+  "source": "stub"
+ },
+ "detections": [
+  {
+   "id": 0,
+   "cls": "slag",
+   "conf": 0.904,
+   "box": [
+    0.7278,
+    0.31766,
+    0.02838,
+    0.05468
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 1,
+   "cls": "slag",
+   "conf": 0.896,
+   "box": [
+    0.10332,
+    0.08387,
+    0.02125,
+    0.04473
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 2,
+   "cls": "slag",
+   "conf": 0.852,
+   "box": [
+    0.4232,
+    0.27949,
+    0.01214,
+    0.0404
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 3,
+   "cls": "slag",
+   "conf": 0.635,
+   "box": [
+    0.30225,
+    0.28213,
+    0.01231,
+    0.02926
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 4,
+   "cls": "slag",
+   "conf": 0.573,
+   "box": [
+    0.33529,
+    0.11481,
+    0.01565,
+    0.03848
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 5,
+   "cls": "slag",
+   "conf": 0.528,
+   "box": [
+    0.22631,
+    0.0917,
+    0.01493,
+    0.03139
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 6,
+   "cls": "slag",
+   "conf": 0.522,
+   "box": [
+    0.32874,
+    0.21225,
+    0.01605,
+    0.03051
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 7,
+   "cls": "excess_weld",
+   "conf": 0.473,
+   "box": [
+    0.61322,
+    0.15107,
+    0.04289,
+    0.06694
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 8,
+   "cls": "slag",
+   "conf": 0.378,
+   "box": [
+    0.66491,
+    0.37815,
+    0.00959,
+    0.02462
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 9,
+   "cls": "slag",
+   "conf": 0.348,
+   "box": [
+    0.14028,
+    0.27983,
+    0.00877,
+    0.02351
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 10,
+   "cls": "spatter",
+   "conf": 0.323,
+   "box": [
+    0.39132,
+    0.4641,
+    0.00594,
+    0.01825
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 11,
+   "cls": "slag",
+   "conf": 0.293,
+   "box": [
+    0.10175,
+    0.35211,
+    0.00916,
+    0.02591
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 12,
+   "cls": "spatter",
+   "conf": 0.284,
+   "box": [
+    0.14282,
+    0.10344,
+    0.00933,
+    0.02778
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 13,
+   "cls": "slag",
+   "conf": 0.283,
+   "box": [
+    0.61322,
+    0.15107,
+    0.04289,
+    0.06694
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 14,
+   "cls": "slag",
+   "conf": 0.277,
+   "box": [
+    0.51598,
+    0.31993,
+    0.0101,
+    0.02424
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 15,
+   "cls": "spatter",
+   "conf": 0.274,
+   "box": [
+    0.53004,
+    0.53486,
+    0.00649,
+    0.01978
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 16,
+   "cls": "spatter",
+   "conf": 0.27,
+   "box": [
+    0.90338,
+    0.27522,
+    0.00647,
+    0.01938
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 17,
+   "cls": "spatter",
+   "conf": 0.27,
+   "box": [
+    0.97869,
+    0.56494,
+    0.00513,
+    0.01731
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 18,
+   "cls": "spatter",
+   "conf": 0.262,
+   "box": [
+    0.0451,
+    0.19139,
+    0.00768,
+    0.02204
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 19,
+   "cls": "spatter",
+   "conf": 0.255,
+   "box": [
+    0.5713,
+    0.01348,
+    0.00979,
+    0.02221
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 20,
+   "cls": "slag",
+   "conf": 0.247,
+   "box": [
+    0.86777,
+    0.87543,
+    0.00755,
+    0.02444
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 21,
+   "cls": "spatter",
+   "conf": 0.245,
+   "box": [
+    0.44714,
+    0.06621,
+    0.00982,
+    0.02639
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 22,
+   "cls": "spatter",
+   "conf": 0.236,
+   "box": [
+    0.77532,
+    0.71512,
+    0.00543,
+    0.01697
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 23,
+   "cls": "spatter",
+   "conf": 0.214,
+   "box": [
+    0.54209,
+    0.33848,
+    0.0056,
+    0.01753
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 24,
+   "cls": "spatter",
+   "conf": 0.213,
+   "box": [
+    0.87937,
+    0.16632,
+    0.00556,
+    0.01613
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 25,
+   "cls": "slag",
+   "conf": 0.208,
+   "box": [
+    0.96065,
+    0.82889,
+    0.01079,
+    0.02481
+   ],
+   "source": "model",
+   "xyz": null
+  },
+  {
+   "id": 26,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.61319,
+    0.02376,
+    0.00472,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 27,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.00254,
+    0.04395,
+    0.00799,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 28,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.74473,
+    0.04525,
+    0.00472,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 29,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.02416,
+    0.04948,
+    0.00618,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 30,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.04633,
+    0.0498,
+    0.00763,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 31,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.19568,
+    0.04948,
+    0.00472,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 32,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.77035,
+    0.05273,
+    0.00509,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 33,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.90589,
+    0.05111,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 34,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.38209,
+    0.05371,
+    0.004,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 35,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.7093,
+    0.05501,
+    0.00436,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 36,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.77725,
+    0.05892,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 37,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.78652,
+    0.0625,
+    0.00545,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 38,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.28161,
+    0.06934,
+    0.0109,
+    0.02018
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 39,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.06432,
+    0.06641,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 40,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.81177,
+    0.06771,
+    0.00581,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 41,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.57376,
+    0.07129,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 42,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.73492,
+    0.07064,
+    0.00472,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 43,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.74437,
+    0.07324,
+    0.00908,
+    0.01237
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 44,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.32158,
+    0.0765,
+    0.00509,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 45,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.47983,
+    0.07812,
+    0.00472,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 46,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.08975,
+    0.0804,
+    0.00509,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 47,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.27653,
+    0.08333,
+    0.00727,
+    0.01302
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 48,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.31468,
+    0.08268,
+    0.00509,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 49,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.55323,
+    0.08496,
+    0.00763,
+    0.01367
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 50,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.77907,
+    0.08333,
+    0.00509,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 51,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.28688,
+    0.08366,
+    0.00472,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 52,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.69495,
+    0.08887,
+    0.00618,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 53,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.40062,
+    0.09147,
+    0.00472,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 54,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.56959,
+    0.09766,
+    0.01199,
+    0.02604
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 55,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.39008,
+    0.0931,
+    0.00545,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 56,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.50545,
+    0.0931,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 57,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.4564,
+    0.09961,
+    0.00872,
+    0.01693
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 58,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.67842,
+    0.09668,
+    0.00581,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 59,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.54778,
+    0.09798,
+    0.00472,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 60,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.78252,
+    0.09766,
+    0.00618,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 61,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.30015,
+    0.10221,
+    0.00654,
+    0.01302
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 62,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.4851,
+    0.09961,
+    0.00509,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 63,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.7182,
+    0.10189,
+    0.00545,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 64,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.32395,
+    0.10286,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 65,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.29651,
+    0.10384,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 66,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.69804,
+    0.10384,
+    0.00509,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 67,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.24164,
+    0.10775,
+    0.00581,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 68,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.68132,
+    0.10612,
+    0.00727,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 69,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.29324,
+    0.1097,
+    0.00799,
+    0.01107
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 70,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.32213,
+    0.11068,
+    0.00763,
+    0.01172
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 71,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.39717,
+    0.10905,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 72,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.71839,
+    0.10905,
+    0.00581,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 73,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.69513,
+    0.11068,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 74,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.82703,
+    0.11198,
+    0.00509,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 75,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.7193,
+    0.11426,
+    0.00472,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 76,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.71639,
+    0.11621,
+    0.00472,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 77,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.72402,
+    0.11491,
+    0.00472,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 78,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.68496,
+    0.12044,
+    0.00509,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 79,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.17006,
+    0.12467,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 80,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.51744,
+    0.12435,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 81,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.2887,
+    0.12695,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 82,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.68078,
+    0.12728,
+    0.00472,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 83,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.04978,
+    0.13477,
+    0.00509,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 84,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.70567,
+    0.13411,
+    0.00509,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 85,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.66079,
+    0.13542,
+    0.00545,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 86,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.32449,
+    0.13704,
+    0.00509,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 87,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.68877,
+    0.14128,
+    0.00472,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 88,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.64717,
+    0.14421,
+    0.00509,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 89,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.66334,
+    0.14681,
+    0.00472,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 90,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.49691,
+    0.15983,
+    0.01781,
+    0.0306
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 91,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.64789,
+    0.15267,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 92,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.77852,
+    0.15365,
+    0.00545,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 93,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.44041,
+    0.1569,
+    0.00727,
+    0.01302
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 94,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.65879,
+    0.16243,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 95,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.68841,
+    0.16178,
+    0.00472,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 96,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.31395,
+    0.16439,
+    0.00509,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 97,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.33503,
+    0.16927,
+    0.00945,
+    0.01562
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 98,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.42424,
+    0.16667,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 99,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.68332,
+    0.17188,
+    0.01126,
+    0.01562
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 100,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.78034,
+    0.16992,
+    0.00472,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 101,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.63972,
+    0.1722,
+    0.00472,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 102,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.44095,
+    0.17969,
+    0.00618,
+    0.01042
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 103,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.31686,
+    0.18294,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 104,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.35102,
+    0.18294,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 105,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.39008,
+    0.1901,
+    0.01635,
+    0.02865
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 106,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.69331,
+    0.18392,
+    0.00727,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 107,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.71984,
+    0.18327,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 108,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.41334,
+    0.18555,
+    0.00545,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 109,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.44876,
+    0.18848,
+    0.00581,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 110,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.58485,
+    0.19596,
+    0.00472,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 111,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.63772,
+    0.19727,
+    0.00509,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 112,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.67932,
+    0.19824,
+    0.00618,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 113,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.66061,
+    0.20117,
+    0.00509,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 114,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.57213,
+    0.20215,
+    0.004,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 115,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.50254,
+    0.20703,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 116,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.84048,
+    0.20638,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 117,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.36355,
+    0.20801,
+    0.00472,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 118,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.61283,
+    0.20996,
+    0.00472,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 119,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.63772,
+    0.21484,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 120,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.85901,
+    0.21615,
+    0.00581,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 121,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.09121,
+    0.22656,
+    0.00799,
+    0.01693
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 122,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.43605,
+    0.22949,
+    0.01017,
+    0.02018
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 123,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.4157,
+    0.22884,
+    0.00509,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 124,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.66134,
+    0.22819,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 125,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.38844,
+    0.23275,
+    0.00436,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 126,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.37936,
+    0.23698,
+    0.00581,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 127,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.4157,
+    0.23893,
+    0.00509,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 128,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.69713,
+    0.24479,
+    0.00763,
+    0.01172
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 129,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.64444,
+    0.2474,
+    0.00472,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 130,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.58685,
+    0.25065,
+    0.00509,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 131,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.31886,
+    0.25814,
+    0.00545,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 132,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.47002,
+    0.25911,
+    0.004,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 133,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.34211,
+    0.2627,
+    0.00472,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 134,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.22402,
+    0.2653,
+    0.00472,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 135,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.6359,
+    0.26595,
+    0.00436,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 136,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.34284,
+    0.27441,
+    0.00618,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 137,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.77271,
+    0.28483,
+    0.00472,
+    0.00716
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 138,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.62809,
+    0.28613,
+    0.00472,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 139,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.36955,
+    0.29818,
+    0.0109,
+    0.01693
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 140,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.3314,
+    0.32031,
+    0.00436,
+    0.00781
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 141,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.24455,
+    0.32357,
+    0.00581,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 142,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.64971,
+    0.33333,
+    0.00945,
+    0.01693
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 143,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.44804,
+    0.37207,
+    0.00436,
+    0.00977
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 144,
+   "cls": "spatter",
+   "conf": 0.0,
+   "box": [
+    0.44531,
+    0.37207,
+    0.004,
+    0.00846
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 145,
+   "cls": "damaged_primer",
+   "conf": 0.0,
+   "box": [
+    0.5,
+    0.14648,
+    1.0,
+    0.29297
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 146,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.1617,
+    0.17383,
+    0.00509,
+    0.01693
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 147,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.60647,
+    0.16146,
+    0.02544,
+    0.04427
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 148,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.37791,
+    0.11133,
+    0.01453,
+    0.01172
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 149,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.38844,
+    0.07096,
+    0.00945,
+    0.01432
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 150,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.34121,
+    0.05339,
+    0.01817,
+    0.02344
+   ],
+   "source": "rule",
+   "xyz": null
+  }
+ ],
+ "stages": [
+  {
+   "stage": "1_slag",
+   "flow_id": "B1",
+   "phase": "① 표면처리",
+   "name": "슬래그 치핑 및 박리",
+   "rounds": 2,
+   "result": "done",
+   "initial": 12,
+   "remaining": 0,
+   "remaining_pct": 0.0
+  },
+  {
+   "stage": "2_spatter",
+   "flow_id": "B2",
+   "phase": "① 표면처리",
+   "name": "스패터 긁기 및 국소 연삭",
+   "rounds": 1,
+   "result": "done (11/123 남음, 8.9%)",
+   "initial": 123,
+   "remaining": 11,
+   "remaining_pct": 8.9
+  },
+  {
+   "stage": "3_bead",
+   "flow_id": "B3",
+   "phase": "① 표면처리",
+   "name": "용접 비드 돌출부 연삭",
+   "rounds": 0,
+   "result": "skip",
+   "initial": 0,
+   "remaining": 0,
+   "remaining_pct": null
+  },
+  {
+   "stage": "4_edge",
+   "flow_id": "B4",
+   "phase": "① 표면처리",
+   "name": "모서리 라운딩",
+   "rounds": 0,
+   "result": "skip",
+   "initial": 0,
+   "remaining": 0,
+   "remaining_pct": null
+  },
+  {
+   "stage": "5_primer_rust",
+   "flow_id": "B5",
+   "phase": "① 표면처리",
+   "name": "손상 프라이머 및 녹 국부 전처리",
+   "rounds": 1,
+   "result": "done",
+   "initial": 5,
+   "remaining": 0,
+   "remaining_pct": 0.0
+  },
+  {
+   "stage": "6_blast",
+   "flow_id": "B6",
+   "phase": "① 표면처리",
+   "name": "블라스팅 · 조도 형성",
+   "rounds": 2,
+   "result": "done",
+   "initial": 0,
+   "remaining": 0,
+   "remaining_pct": null,
+   "measure": {
+    "sa": 2.5,
+    "rough_um": 55.0,
+    "blasts": 2,
+    "reasons": []
+   }
+  },
+  {
+   "stage": "7_dust",
+   "flow_id": "C1",
+   "phase": "② 청소",
+   "name": "연마재 및 분진 제거",
+   "rounds": 1,
+   "result": "done",
+   "initial": 0,
+   "remaining": 0,
+   "remaining_pct": null,
+   "measure": {
+    "dust": 1,
+    "reasons": []
+   }
+  },
+  {
+   "stage": "8_contam",
+   "flow_id": "C2",
+   "phase": "② 청소",
+   "name": "표면 오염물 제거 (유분 · 염분)",
+   "rounds": 1,
+   "result": "done",
+   "initial": 0,
+   "remaining": 0,
+   "remaining_pct": null,
+   "measure": {
+    "salt_mg_m2": 32.0,
+    "oil": 0,
+    "reasons": []
+   }
+  },
+  {
+   "stage": "9_coat",
+   "flow_id": "D1",
+   "phase": "③ 도장",
+   "name": "층별 도장 (스트라이프 → 스프레이)",
+   "rounds": 2,
+   "result": "done",
+   "initial": 0,
+   "remaining": 0,
+   "remaining_pct": null,
+   "measure": {
+    "coats": 2,
+    "required": 2,
+    "cure_h": 8.0,
+    "reasons": []
+   }
+  },
+  {
+   "stage": "10_qc",
+   "flow_id": "E4",
+   "phase": "④ 검사",
+   "name": "검사 및 미달 영역 재작업",
+   "rounds": 1,
+   "result": "done",
+   "initial": 0,
+   "remaining": 0,
+   "remaining_pct": null,
+   "measure": {
+    "dft_points": 24,
+    "dft_min": 297.1,
+    "dft_mean": 392.8,
+    "ndft_ok_pct": 91.7,
+    "low_points": [],
+    "pinholes": 0,
+    "reasons": []
+   }
+  }
+ ],
+ "tasks": [
+  {
+   "id": 0,
+   "stage": "1_slag",
+   "action": "chip_slag",
+   "tool": "chipping_hammer",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 0,
+     "cls": "slag",
+     "conf": 0.904,
+     "box": [
+      0.7278,
+      0.31766,
+      0.02838,
+      0.05468
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 1,
+   "stage": "1_slag",
+   "action": "chip_slag",
+   "tool": "chipping_hammer",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 1,
+     "cls": "slag",
+     "conf": 0.896,
+     "box": [
+      0.10332,
+      0.08387,
+      0.02125,
+      0.04473
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 2,
+   "stage": "1_slag",
+   "action": "chip_slag",
+   "tool": "chipping_hammer",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 2,
+     "cls": "slag",
+     "conf": 0.852,
+     "box": [
+      0.4232,
+      0.27949,
+      0.01214,
+      0.0404
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 3,
+   "stage": "1_slag",
+   "action": "chip_slag",
+   "tool": "chipping_hammer",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 3,
+     "cls": "slag",
+     "conf": 0.635,
+     "box": [
+      0.30225,
+      0.28213,
+      0.01231,
+      0.02926
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 4,
+   "stage": "1_slag",
+   "action": "chip_slag",
+   "tool": "chipping_hammer",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 4,
+     "cls": "slag",
+     "conf": 0.573,
+     "box": [
+      0.33529,
+      0.11481,
+      0.01565,
+      0.03848
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 5,
+   "stage": "1_slag",
+   "action": "chip_slag",
+   "tool": "chipping_hammer",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 5,
+     "cls": "slag",
+     "conf": 0.528,
+     "box": [
+      0.22631,
+      0.0917,
+      0.01493,
+      0.03139
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 6,
+   "stage": "1_slag",
+   "action": "chip_slag",
+   "tool": "chipping_hammer",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 6,
+     "cls": "slag",
+     "conf": 0.522,
+     "box": [
+      0.32874,
+      0.21225,
+      0.01605,
+      0.03051
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 7,
+   "stage": "1_slag",
+   "action": "chip_slag",
+   "tool": "chipping_hammer",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 8,
+     "cls": "slag",
+     "conf": 0.378,
+     "box": [
+      0.66491,
+      0.37815,
+      0.00959,
+      0.02462
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 8,
+   "stage": "1_slag",
+   "action": "chip_slag",
+   "tool": "chipping_hammer",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 9,
+     "cls": "slag",
+     "conf": 0.348,
+     "box": [
+      0.14028,
+      0.27983,
+      0.00877,
+      0.02351
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 9,
+   "stage": "1_slag",
+   "action": "chip_slag",
+   "tool": "chipping_hammer",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 11,
+     "cls": "slag",
+     "conf": 0.293,
+     "box": [
+      0.10175,
+      0.35211,
+      0.00916,
+      0.02591
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 10,
+   "stage": "1_slag",
+   "action": "chip_slag",
+   "tool": "chipping_hammer",
+   "path_type": "area",
+   "targets": [
+    {
+     "id": 13,
+     "cls": "slag",
+     "conf": 0.283,
+     "box": [
+      0.61322,
+      0.15107,
+      0.04289,
+      0.06694
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 11,
+   "stage": "1_slag",
+   "action": "chip_slag",
+   "tool": "chipping_hammer",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 14,
+     "cls": "slag",
+     "conf": 0.277,
+     "box": [
+      0.51598,
+      0.31993,
+      0.0101,
+      0.02424
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 12,
+   "stage": "1_slag",
+   "action": "chip_slag",
+   "tool": "chipping_hammer",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 2,
+     "cls": "slag",
+     "conf": 0.296,
+     "box": [
+      0.08998,
+      0.2243,
+      0.00989,
+      0.02417
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 3,
+   "note": ""
+  },
+  {
+   "id": 13,
+   "stage": "1_slag",
+   "action": "chip_slag",
+   "tool": "chipping_hammer",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 4,
+     "cls": "slag",
+     "conf": 0.27,
+     "box": [
+      0.86777,
+      0.87548,
+      0.00765,
+      0.02482
+     ],
+     "source": "model",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 3,
+   "note": ""
+  },
+  {
+   "id": 14,
+   "stage": "2_spatter",
+   "action": "remove_spatter",
+   "tool": "scraper_grinder",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 0,
+     "cls": "spatter",
+     "conf": 0.382,
+     "box": [
+      0.39131,
+      0.46406,
+      0.00636,
+      0.01977
+     ],
+     "source": "model",
+     "xyz": null
+    },
+    {
+     "id": 1,
+     "cls": "spatter",
+     "conf": 0.3,
+     "box": [
+      0.14275,
+      0.10318,
+      0.0104,
+      0.03149
+     ],
+     "source": "model",
+     "xyz": null
+    },
+    {
+     "id": 2,
+     "cls": "spatter",
+     "conf": 0.283,
+     "box": [
+      0.90337,
+      0.27523,
+      0.00686,
+      0.02061
+     ],
+     "source": "model",
+     "xyz": null
+    },
+    {
+     "id": 3,
+     "cls": "spatter",
+     "conf": 0.266,
+     "box": [
+      0.97868,
+      0.56495,
+      0.00517,
+      0.01747
+     ],
+     "source": "model",
+     "xyz": null
+    },
+    {
+     "id": 4,
+     "cls": "spatter",
+     "conf": 0.264,
+     "box": [
+      0.53004,
+      0.53476,
+      0.00681,
+      0.02107
+     ],
+     "source": "model",
+     "xyz": null
+    },
+    {
+     "id": 11,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.61319,
+      0.02376,
+      0.00472,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 12,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.00254,
+      0.04395,
+      0.00799,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 13,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.74473,
+      0.04525,
+      0.00472,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 14,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.02416,
+      0.04948,
+      0.00618,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 15,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.04633,
+      0.0498,
+      0.00763,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 16,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.19568,
+      0.04948,
+      0.00472,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 17,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.77035,
+      0.05273,
+      0.00509,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 18,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.90589,
+      0.05111,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 19,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.38209,
+      0.05371,
+      0.004,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 20,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.7093,
+      0.05501,
+      0.00436,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 21,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.77725,
+      0.05892,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 22,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.78652,
+      0.0625,
+      0.00545,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 23,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.28161,
+      0.06934,
+      0.0109,
+      0.02018
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 24,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.06432,
+      0.06641,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 25,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.81177,
+      0.06771,
+      0.00581,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 26,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.57376,
+      0.07129,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 27,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.73492,
+      0.07064,
+      0.00472,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 28,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.74437,
+      0.07324,
+      0.00908,
+      0.01237
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 29,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.32158,
+      0.0765,
+      0.00509,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 30,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.47983,
+      0.07812,
+      0.00472,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 31,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.08975,
+      0.08073,
+      0.00509,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 32,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.27653,
+      0.08333,
+      0.00727,
+      0.01302
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 33,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.31468,
+      0.08268,
+      0.00509,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 34,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.55323,
+      0.08496,
+      0.00763,
+      0.01367
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 35,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.77907,
+      0.08333,
+      0.00509,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 36,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.28688,
+      0.08366,
+      0.00472,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 37,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.69495,
+      0.08887,
+      0.00618,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 38,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.40062,
+      0.09147,
+      0.00472,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 39,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.56959,
+      0.09766,
+      0.01199,
+      0.02604
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 40,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.39008,
+      0.0931,
+      0.00545,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 41,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.50545,
+      0.0931,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 42,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.4564,
+      0.09961,
+      0.00872,
+      0.01693
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 43,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.67842,
+      0.09668,
+      0.00581,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 44,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.54778,
+      0.09798,
+      0.00472,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 45,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.78252,
+      0.09766,
+      0.00618,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 46,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.30015,
+      0.10221,
+      0.00654,
+      0.01302
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 47,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.4851,
+      0.09961,
+      0.00509,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 48,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.7182,
+      0.10189,
+      0.00545,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 49,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.29651,
+      0.10384,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 50,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.69804,
+      0.10384,
+      0.00509,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 51,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.24164,
+      0.10775,
+      0.00581,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 52,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.68132,
+      0.10612,
+      0.00727,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 53,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.29324,
+      0.1097,
+      0.00799,
+      0.01107
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 54,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.32213,
+      0.11035,
+      0.00763,
+      0.01107
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 55,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.39717,
+      0.10905,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 56,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.71839,
+      0.10905,
+      0.00581,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 57,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.69513,
+      0.11068,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 58,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.82703,
+      0.11198,
+      0.00509,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 59,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.7193,
+      0.11426,
+      0.00472,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 60,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.71639,
+      0.11621,
+      0.00472,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 61,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.72402,
+      0.11491,
+      0.00472,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 62,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.68496,
+      0.12044,
+      0.00509,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 63,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.17006,
+      0.12467,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 64,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.51744,
+      0.12435,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 65,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.2887,
+      0.12695,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 66,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.68078,
+      0.12728,
+      0.00472,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 67,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.04978,
+      0.13477,
+      0.00509,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 68,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.70567,
+      0.13411,
+      0.00509,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 69,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.66079,
+      0.13542,
+      0.00545,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 70,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.32449,
+      0.13704,
+      0.00509,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 71,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.68877,
+      0.14128,
+      0.00472,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 72,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.64717,
+      0.14421,
+      0.00509,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 73,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.66334,
+      0.14681,
+      0.00472,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 74,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.49691,
+      0.15983,
+      0.01781,
+      0.0306
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 75,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.64789,
+      0.15267,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 76,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.77852,
+      0.15365,
+      0.00545,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 77,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.44041,
+      0.1569,
+      0.00727,
+      0.01302
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 78,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.65879,
+      0.16243,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 79,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.68841,
+      0.16178,
+      0.00472,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 80,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.31395,
+      0.16439,
+      0.00509,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 81,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.33503,
+      0.16927,
+      0.00945,
+      0.01562
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 82,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.42424,
+      0.16667,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 83,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.68332,
+      0.17188,
+      0.01126,
+      0.01562
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 84,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.78034,
+      0.16992,
+      0.00472,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 85,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.63972,
+      0.1722,
+      0.00472,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 86,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.44095,
+      0.17969,
+      0.00618,
+      0.01042
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 87,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.31686,
+      0.18294,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 88,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.35102,
+      0.18294,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 89,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.39008,
+      0.1901,
+      0.01635,
+      0.02865
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 90,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.69331,
+      0.18392,
+      0.00727,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 91,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.71984,
+      0.18327,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 92,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.41334,
+      0.18555,
+      0.00545,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 93,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.44876,
+      0.18848,
+      0.00581,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 94,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.31632,
+      0.19141,
+      0.0069,
+      0.01302
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 95,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.58485,
+      0.19596,
+      0.00472,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 96,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.63772,
+      0.19727,
+      0.00509,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 97,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.67932,
+      0.19824,
+      0.00618,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 98,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.66061,
+      0.20117,
+      0.00509,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 99,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.57213,
+      0.20215,
+      0.004,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 100,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.50254,
+      0.20703,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 101,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.84048,
+      0.20638,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 102,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.36355,
+      0.20801,
+      0.00472,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 103,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.61283,
+      0.20996,
+      0.00472,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 104,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.63772,
+      0.21484,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 105,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.85901,
+      0.21615,
+      0.00581,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 106,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.43605,
+      0.22949,
+      0.01017,
+      0.02018
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 107,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.4157,
+      0.22884,
+      0.00509,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 108,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.66134,
+      0.22819,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 109,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.38844,
+      0.23275,
+      0.00436,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 110,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.37936,
+      0.23698,
+      0.00581,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 111,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.4157,
+      0.23893,
+      0.00509,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 112,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.69713,
+      0.24479,
+      0.00763,
+      0.01172
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 113,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.64444,
+      0.2474,
+      0.00472,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 114,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.58685,
+      0.25065,
+      0.00509,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 115,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.31886,
+      0.25814,
+      0.00545,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 116,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.47002,
+      0.25911,
+      0.004,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 117,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.34211,
+      0.2627,
+      0.00472,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 118,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.22402,
+      0.2653,
+      0.00472,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 119,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.6359,
+      0.26595,
+      0.00436,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 120,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.34284,
+      0.27441,
+      0.00618,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 121,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.77271,
+      0.28483,
+      0.00472,
+      0.00716
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 122,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.62809,
+      0.28613,
+      0.00472,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 123,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.36955,
+      0.29818,
+      0.0109,
+      0.01693
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 124,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.3314,
+      0.32031,
+      0.00436,
+      0.00781
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 125,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.24455,
+      0.32357,
+      0.00581,
+      0.00911
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 126,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.64971,
+      0.33333,
+      0.00945,
+      0.01693
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 127,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.44804,
+      0.37207,
+      0.00436,
+      0.00977
+     ],
+     "source": "rule",
+     "xyz": null
+    },
+    {
+     "id": 128,
+     "cls": "spatter",
+     "conf": 0.0,
+     "box": [
+      0.44531,
+      0.37207,
+      0.004,
+      0.00846
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 15,
+   "stage": "5_primer_rust",
+   "action": "brush_prep",
+   "tool": "power_brush",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 21,
+     "cls": "damaged_primer",
+     "conf": 0.0,
+     "box": [
+      0.5,
+      0.13542,
+      1.0,
+      0.27083
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 16,
+   "stage": "5_primer_rust",
+   "action": "brush_prep",
+   "tool": "power_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 22,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.1617,
+      0.17383,
+      0.00509,
+      0.01693
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 17,
+   "stage": "5_primer_rust",
+   "action": "sand_rust",
+   "tool": "disc_sander",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 23,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.37791,
+      0.11133,
+      0.01453,
+      0.01172
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 18,
+   "stage": "5_primer_rust",
+   "action": "sand_rust",
+   "tool": "disc_sander",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 24,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.38844,
+      0.07096,
+      0.00945,
+      0.01432
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 19,
+   "stage": "5_primer_rust",
+   "action": "sand_rust",
+   "tool": "disc_sander",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 25,
+     "cls": "rust",
+     "conf": 0.0,
+     "box": [
+      0.34121,
+      0.05339,
+      0.01817,
+      0.02344
+     ],
+     "source": "rule",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 20,
+   "stage": "6_blast",
+   "action": "blast",
+   "tool": "blast_nozzle",
+   "path_type": "area",
+   "targets": [],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 21,
+   "stage": "6_blast",
+   "action": "blast",
+   "tool": "blast_nozzle",
+   "path_type": "area",
+   "targets": [],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 3,
+   "note": ""
+  },
+  {
+   "id": 22,
+   "stage": "7_dust",
+   "action": "vacuum_blow",
+   "tool": "vacuum_nozzle",
+   "path_type": "area",
+   "targets": [],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 23,
+   "stage": "8_contam",
+   "action": "solvent_wipe",
+   "tool": "solvent_wiper",
+   "path_type": "area",
+   "targets": [
+    {
+     "id": 0,
+     "cls": "oil",
+     "conf": 1.0,
+     "box": [
+      0.7067,
+      0.6548,
+      0.15,
+      0.15
+     ],
+     "source": "measure",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 24,
+   "stage": "8_contam",
+   "action": "water_wash",
+   "tool": "water_jet",
+   "path_type": "area",
+   "targets": [],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 25,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 0,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.7278,
+      0.31766,
+      0.028380000000000072,
+      0.05467999999999995
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 26,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 1,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.10332,
+      0.08387,
+      0.02124999999999999,
+      0.04472999999999999
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 27,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 2,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.4232,
+      0.27949,
+      0.01214000000000004,
+      0.04039999999999999
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 28,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 3,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.30225,
+      0.28213,
+      0.012310000000000043,
+      0.029259999999999953
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 29,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 4,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.33529,
+      0.11481,
+      0.015650000000000053,
+      0.038480000000000014
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 30,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 5,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.22631,
+      0.0917,
+      0.014929999999999999,
+      0.03139
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 31,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 6,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.32874,
+      0.21225,
+      0.01605000000000001,
+      0.03050999999999998
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 32,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 7,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.61322,
+      0.15107,
+      0.042890000000000095,
+      0.06694
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 33,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 8,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.66491,
+      0.37815,
+      0.009589999999999987,
+      0.024619999999999975
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 34,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 9,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.14028,
+      0.27983,
+      0.00877,
+      0.02351000000000003
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 35,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 10,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.10175,
+      0.35211,
+      0.009160000000000001,
+      0.02590999999999999
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 36,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 11,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.51598,
+      0.31993,
+      0.010099999999999998,
+      0.02424000000000004
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 37,
+   "stage": "9_coat",
+   "action": "spray_coat",
+   "tool": "airless_spray",
+   "path_type": "area",
+   "targets": [],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 38,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 0,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.7278,
+      0.31766,
+      0.028380000000000072,
+      0.05467999999999995
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 3,
+   "note": ""
+  },
+  {
+   "id": 39,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 1,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.10332,
+      0.08387,
+      0.02124999999999999,
+      0.04472999999999999
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 3,
+   "note": ""
+  },
+  {
+   "id": 40,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 2,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.4232,
+      0.27949,
+      0.01214000000000004,
+      0.04039999999999999
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 3,
+   "note": ""
+  },
+  {
+   "id": 41,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 3,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.30225,
+      0.28213,
+      0.012310000000000043,
+      0.029259999999999953
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 3,
+   "note": ""
+  },
+  {
+   "id": 42,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 4,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.33529,
+      0.11481,
+      0.015650000000000053,
+      0.038480000000000014
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 3,
+   "note": ""
+  },
+  {
+   "id": 43,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 5,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.22631,
+      0.0917,
+      0.014929999999999999,
+      0.03139
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 3,
+   "note": ""
+  },
+  {
+   "id": 44,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 6,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.32874,
+      0.21225,
+      0.01605000000000001,
+      0.03050999999999998
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 3,
+   "note": ""
+  },
+  {
+   "id": 45,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "line",
+   "targets": [
+    {
+     "id": 7,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.61322,
+      0.15107,
+      0.042890000000000095,
+      0.06694
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 3,
+   "note": ""
+  },
+  {
+   "id": 46,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 8,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.66491,
+      0.37815,
+      0.009589999999999987,
+      0.024619999999999975
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 3,
+   "note": ""
+  },
+  {
+   "id": 47,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 9,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.14028,
+      0.27983,
+      0.00877,
+      0.02351000000000003
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 3,
+   "note": ""
+  },
+  {
+   "id": 48,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 10,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.10175,
+      0.35211,
+      0.009160000000000001,
+      0.02590999999999999
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 3,
+   "note": ""
+  },
+  {
+   "id": 49,
+   "stage": "9_coat",
+   "action": "stripe_coat",
+   "tool": "stripe_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 11,
+     "cls": "weld",
+     "conf": 1.0,
+     "box": [
+      0.51598,
+      0.31993,
+      0.010099999999999998,
+      0.02424000000000004
+     ],
+     "source": "merge",
+     "xyz": null
+    }
+   ],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 3,
+   "note": ""
+  },
+  {
+   "id": 50,
+   "stage": "9_coat",
+   "action": "spray_coat",
+   "tool": "airless_spray",
+   "path_type": "area",
+   "targets": [],
+   "needs_env": true,
+   "status": "done",
+   "attempts": 3,
+   "note": ""
+  },
+  {
+   "id": 51,
+   "stage": "10_qc",
+   "action": "touch_up",
+   "tool": "touch_up_brush",
+   "path_type": "area",
+   "targets": [
+    {
+     "id": 0,
+     "cls": "low_dft",
+     "conf": 1.0,
+     "box": [
+      0.0833,
+      0.125,
+      0.1,
+      0.15
+     ],
+     "source": "measure",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 52,
+   "stage": "10_qc",
+   "action": "touch_up",
+   "tool": "touch_up_brush",
+   "path_type": "area",
+   "targets": [
+    {
+     "id": 3,
+     "cls": "low_dft",
+     "conf": 1.0,
+     "box": [
+      0.5833,
+      0.125,
+      0.1,
+      0.15
+     ],
+     "source": "measure",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 53,
+   "stage": "10_qc",
+   "action": "touch_up",
+   "tool": "touch_up_brush",
+   "path_type": "area",
+   "targets": [
+    {
+     "id": 4,
+     "cls": "low_dft",
+     "conf": 1.0,
+     "box": [
+      0.75,
+      0.125,
+      0.1,
+      0.15
+     ],
+     "source": "measure",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 54,
+   "stage": "10_qc",
+   "action": "touch_up",
+   "tool": "touch_up_brush",
+   "path_type": "area",
+   "targets": [
+    {
+     "id": 13,
+     "cls": "low_dft",
+     "conf": 1.0,
+     "box": [
+      0.25,
+      0.625,
+      0.1,
+      0.15
+     ],
+     "source": "measure",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 55,
+   "stage": "10_qc",
+   "action": "touch_up",
+   "tool": "touch_up_brush",
+   "path_type": "area",
+   "targets": [
+    {
+     "id": 15,
+     "cls": "low_dft",
+     "conf": 1.0,
+     "box": [
+      0.5833,
+      0.625,
+      0.1,
+      0.15
+     ],
+     "source": "measure",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 56,
+   "stage": "10_qc",
+   "action": "touch_up",
+   "tool": "touch_up_brush",
+   "path_type": "area",
+   "targets": [
+    {
+     "id": 17,
+     "cls": "low_dft",
+     "conf": 1.0,
+     "box": [
+      0.9167,
+      0.625,
+      0.1,
+      0.15
+     ],
+     "source": "measure",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 57,
+   "stage": "10_qc",
+   "action": "touch_up",
+   "tool": "touch_up_brush",
+   "path_type": "area",
+   "targets": [
+    {
+     "id": 18,
+     "cls": "low_dft",
+     "conf": 1.0,
+     "box": [
+      0.0833,
+      0.875,
+      0.1,
+      0.15
+     ],
+     "source": "measure",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  },
+  {
+   "id": 58,
+   "stage": "10_qc",
+   "action": "touch_up",
+   "tool": "touch_up_brush",
+   "path_type": "point",
+   "targets": [
+    {
+     "id": 0,
+     "cls": "pinhole",
+     "conf": 1.0,
+     "box": [
+      0.7729,
+      0.4532,
+      0.01,
+      0.01
+     ],
+     "source": "measure",
+     "xyz": null
+    },
+    {
+     "id": 1,
+     "cls": "pinhole",
+     "conf": 1.0,
+     "box": [
+      0.1224,
+      0.338,
+      0.01,
+      0.01
+     ],
+     "source": "measure",
+     "xyz": null
+    }
+   ],
+   "needs_env": false,
+   "status": "done",
+   "attempts": 2,
+   "note": ""
+  }
+ ],
+ "events": [
+  {
+   "t": 0.053,
+   "kind": "tile",
+   "id": "없음",
+   "source": "-"
+  },
+  {
+   "t": 0.497,
+   "kind": "detected",
+   "n": 151,
+   "by_cls": {
+    "slag": 14,
+    "excess_weld": 1,
+    "spatter": 130,
+    "damaged_primer": 1,
+    "rust": 5
+   }
+  },
+  {
+   "t": 0.497,
+   "kind": "judge",
+   "stage": "1_slag",
+   "round": 1,
+   "tasks": 12,
+   "targets": 12,
+   "tools": [
+    "chipping_hammer"
+   ]
+  },
+  {
+   "t": 0.581,
+   "kind": "work",
+   "stage": "1_slag",
+   "task": 11,
+   "tool": "chipping_hammer",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 0.581,
+   "kind": "work",
+   "stage": "1_slag",
+   "task": 2,
+   "tool": "chipping_hammer",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 0.581,
+   "kind": "work",
+   "stage": "1_slag",
+   "task": 6,
+   "tool": "chipping_hammer",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 0.581,
+   "kind": "work",
+   "stage": "1_slag",
+   "task": 3,
+   "tool": "chipping_hammer",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 0.581,
+   "kind": "work",
+   "stage": "1_slag",
+   "task": 8,
+   "tool": "chipping_hammer",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 0.581,
+   "kind": "work",
+   "stage": "1_slag",
+   "task": 9,
+   "tool": "chipping_hammer",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 0.581,
+   "kind": "work",
+   "stage": "1_slag",
+   "task": 1,
+   "tool": "chipping_hammer",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 0.581,
+   "kind": "work",
+   "stage": "1_slag",
+   "task": 5,
+   "tool": "chipping_hammer",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 0.581,
+   "kind": "work",
+   "stage": "1_slag",
+   "task": 4,
+   "tool": "chipping_hammer",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 0.581,
+   "kind": "work",
+   "stage": "1_slag",
+   "task": 10,
+   "tool": "chipping_hammer",
+   "path": "area",
+   "points": 6,
+   "length": 0.1845,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 0.581,
+   "kind": "work",
+   "stage": "1_slag",
+   "task": 0,
+   "tool": "chipping_hammer",
+   "path": "line",
+   "points": 7,
+   "length": 0.1203,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 0.581,
+   "kind": "work",
+   "stage": "1_slag",
+   "task": 7,
+   "tool": "chipping_hammer",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 1.035,
+   "kind": "inspect",
+   "stage": "1_slag",
+   "round": 1,
+   "passed": false,
+   "remaining": "2/12 (16.7%)"
+  },
+  {
+   "t": 1.035,
+   "kind": "judge",
+   "stage": "1_slag",
+   "round": 2,
+   "tasks": 2,
+   "targets": 2,
+   "tools": [
+    "chipping_hammer"
+   ]
+  },
+  {
+   "t": 1.116,
+   "kind": "work",
+   "stage": "1_slag",
+   "task": 13,
+   "tool": "chipping_hammer",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 1.116,
+   "kind": "work",
+   "stage": "1_slag",
+   "task": 12,
+   "tool": "chipping_hammer",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 1.556,
+   "kind": "inspect",
+   "stage": "1_slag",
+   "round": 2,
+   "passed": true,
+   "remaining": "0/12 (0.0%)"
+  },
+  {
+   "t": 1.556,
+   "kind": "judge",
+   "stage": "2_spatter",
+   "round": 1,
+   "tasks": 1,
+   "targets": 123,
+   "tools": [
+    "scraper_grinder"
+   ]
+  },
+  {
+   "t": 1.652,
+   "kind": "work",
+   "stage": "2_spatter",
+   "task": 14,
+   "tool": "scraper_grinder",
+   "path": "point",
+   "points": 615,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 2.084,
+   "kind": "inspect",
+   "stage": "2_spatter",
+   "round": 1,
+   "passed": true,
+   "remaining": "11/123 (8.9%)"
+  },
+  {
+   "t": 2.084,
+   "kind": "judge",
+   "stage": "3_bead",
+   "result": "대상 없음"
+  },
+  {
+   "t": 2.084,
+   "kind": "judge",
+   "stage": "4_edge",
+   "result": "대상 없음"
+  },
+  {
+   "t": 2.084,
+   "kind": "judge",
+   "stage": "5_primer_rust",
+   "round": 1,
+   "tasks": 5,
+   "targets": 5,
+   "tools": [
+    "disc_sander",
+    "power_brush"
+   ]
+  },
+  {
+   "t": 2.149,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 15,
+   "tool": "power_brush",
+   "path": "line",
+   "points": 7,
+   "length": 2.0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 2.149,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 17,
+   "tool": "disc_sander",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 2.149,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 18,
+   "tool": "disc_sander",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 2.149,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 19,
+   "tool": "disc_sander",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 2.149,
+   "kind": "work",
+   "stage": "5_primer_rust",
+   "task": 16,
+   "tool": "power_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.324,
+   "kind": "inspect",
+   "stage": "5_primer_rust",
+   "round": 1,
+   "passed": true,
+   "remaining": "0/5 (0.0%)"
+  },
+  {
+   "t": 3.324,
+   "kind": "judge",
+   "stage": "6_blast",
+   "round": 1,
+   "tasks": 1,
+   "targets": 0,
+   "tools": [
+    "blast_nozzle"
+   ],
+   "why": "블라스팅 전"
+  },
+  {
+   "t": 3.387,
+   "kind": "work",
+   "stage": "6_blast",
+   "task": 20,
+   "tool": "blast_nozzle",
+   "path": "area",
+   "points": 42,
+   "length": 20.95,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.398,
+   "kind": "inspect",
+   "stage": "6_blast",
+   "round": 1,
+   "passed": false,
+   "measure": "청정도 Sa 2.0 < 2.5"
+  },
+  {
+   "t": 3.398,
+   "kind": "judge",
+   "stage": "6_blast",
+   "round": 2,
+   "tasks": 1,
+   "targets": 0,
+   "tools": [
+    "blast_nozzle"
+   ],
+   "why": "청정도 Sa 2.0 < 2.5"
+  },
+  {
+   "t": 3.46,
+   "kind": "work",
+   "stage": "6_blast",
+   "task": 21,
+   "tool": "blast_nozzle",
+   "path": "area",
+   "points": 42,
+   "length": 20.95,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.47,
+   "kind": "inspect",
+   "stage": "6_blast",
+   "round": 2,
+   "passed": true,
+   "measure": "기준 충족"
+  },
+  {
+   "t": 3.47,
+   "kind": "judge",
+   "stage": "7_dust",
+   "round": 1,
+   "tasks": 1,
+   "targets": 0,
+   "tools": [
+    "vacuum_nozzle"
+   ],
+   "why": "분진량 등급 3 > 1"
+  },
+  {
+   "t": 3.533,
+   "kind": "work",
+   "stage": "7_dust",
+   "task": 22,
+   "tool": "vacuum_nozzle",
+   "path": "area",
+   "points": 42,
+   "length": 20.95,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.542,
+   "kind": "inspect",
+   "stage": "7_dust",
+   "round": 1,
+   "passed": true,
+   "measure": "기준 충족"
+  },
+  {
+   "t": 3.542,
+   "kind": "judge",
+   "stage": "8_contam",
+   "round": 1,
+   "tasks": 2,
+   "targets": 1,
+   "tools": [
+    "solvent_wiper",
+    "water_jet"
+   ],
+   "why": "유분 1곳; 염분 80.0 > 50 mg/m²"
+  },
+  {
+   "t": 3.602,
+   "kind": "work",
+   "stage": "8_contam",
+   "task": 23,
+   "tool": "solvent_wiper",
+   "path": "area",
+   "points": 8,
+   "length": 0.635,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.602,
+   "kind": "work",
+   "stage": "8_contam",
+   "task": 24,
+   "tool": "water_jet",
+   "path": "area",
+   "points": 42,
+   "length": 20.95,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.613,
+   "kind": "inspect",
+   "stage": "8_contam",
+   "round": 1,
+   "passed": true,
+   "measure": "기준 충족"
+  },
+  {
+   "t": 3.613,
+   "kind": "judge",
+   "stage": "9_coat",
+   "round": 1,
+   "tasks": 13,
+   "targets": 12,
+   "tools": [
+    "airless_spray",
+    "stripe_brush"
+   ],
+   "why": "남은 층 2 (스트라이프·스프레이 각 2회)"
+  },
+  {
+   "t": 3.673,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 35,
+   "tool": "stripe_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.673,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 34,
+   "tool": "stripe_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.673,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 28,
+   "tool": "stripe_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.673,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 31,
+   "tool": "stripe_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.673,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 29,
+   "tool": "stripe_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.673,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 30,
+   "tool": "stripe_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.673,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 26,
+   "tool": "stripe_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.673,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 37,
+   "tool": "airless_spray",
+   "path": "area",
+   "points": 28,
+   "length": 13.9,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.673,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 27,
+   "tool": "stripe_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.673,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 36,
+   "tool": "stripe_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.673,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 33,
+   "tool": "stripe_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.673,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 25,
+   "tool": "stripe_brush",
+   "path": "line",
+   "points": 7,
+   "length": 0.1203,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.673,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 32,
+   "tool": "stripe_brush",
+   "path": "line",
+   "points": 7,
+   "length": 0.1473,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.682,
+   "kind": "inspect",
+   "stage": "9_coat",
+   "round": 1,
+   "passed": false,
+   "measure": "남은 층 1 (스트라이프·스프레이 각 2회)"
+  },
+  {
+   "t": 3.682,
+   "kind": "cure",
+   "stage": "9_coat",
+   "coats": 1,
+   "hours": 8.0
+  },
+  {
+   "t": 3.682,
+   "kind": "judge",
+   "stage": "9_coat",
+   "round": 2,
+   "tasks": 13,
+   "targets": 12,
+   "tools": [
+    "airless_spray",
+    "stripe_brush"
+   ],
+   "why": "남은 층 1 (스트라이프·스프레이 각 2회)"
+  },
+  {
+   "t": 3.736,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 45,
+   "tool": "stripe_brush",
+   "path": "line",
+   "points": 7,
+   "length": 0.1473,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.736,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 49,
+   "tool": "stripe_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.736,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 40,
+   "tool": "stripe_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.736,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 44,
+   "tool": "stripe_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.736,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 41,
+   "tool": "stripe_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.736,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 47,
+   "tool": "stripe_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.736,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 48,
+   "tool": "stripe_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.736,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 39,
+   "tool": "stripe_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.736,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 43,
+   "tool": "stripe_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.736,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 42,
+   "tool": "stripe_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.736,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 50,
+   "tool": "airless_spray",
+   "path": "area",
+   "points": 28,
+   "length": 13.9,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.736,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 46,
+   "tool": "stripe_brush",
+   "path": "point",
+   "points": 5,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.736,
+   "kind": "work",
+   "stage": "9_coat",
+   "task": 38,
+   "tool": "stripe_brush",
+   "path": "line",
+   "points": 7,
+   "length": 0.1203,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.747,
+   "kind": "inspect",
+   "stage": "9_coat",
+   "round": 2,
+   "passed": true,
+   "measure": "기준 충족"
+  },
+  {
+   "t": 3.747,
+   "kind": "judge",
+   "stage": "10_qc",
+   "round": 1,
+   "tasks": 8,
+   "targets": 9,
+   "tools": [
+    "touch_up_brush"
+   ],
+   "why": "E2 도막 두께: NDFT 이상 62.5% (기준 90%), 최소 263.3 μm (하한 288); E3 도장 결함: 핀홀 2곳"
+  },
+  {
+   "t": 3.801,
+   "kind": "work",
+   "stage": "10_qc",
+   "task": 58,
+   "tool": "touch_up_brush",
+   "path": "point",
+   "points": 10,
+   "length": 0,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.801,
+   "kind": "work",
+   "stage": "10_qc",
+   "task": 56,
+   "tool": "touch_up_brush",
+   "path": "area",
+   "points": 10,
+   "length": 0.59,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.801,
+   "kind": "work",
+   "stage": "10_qc",
+   "task": 55,
+   "tool": "touch_up_brush",
+   "path": "area",
+   "points": 10,
+   "length": 0.59,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.801,
+   "kind": "work",
+   "stage": "10_qc",
+   "task": 54,
+   "tool": "touch_up_brush",
+   "path": "area",
+   "points": 10,
+   "length": 0.59,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.801,
+   "kind": "work",
+   "stage": "10_qc",
+   "task": 57,
+   "tool": "touch_up_brush",
+   "path": "area",
+   "points": 10,
+   "length": 0.59,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.801,
+   "kind": "work",
+   "stage": "10_qc",
+   "task": 51,
+   "tool": "touch_up_brush",
+   "path": "area",
+   "points": 10,
+   "length": 0.59,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.801,
+   "kind": "work",
+   "stage": "10_qc",
+   "task": 52,
+   "tool": "touch_up_brush",
+   "path": "area",
+   "points": 10,
+   "length": 0.59,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.801,
+   "kind": "work",
+   "stage": "10_qc",
+   "task": 53,
+   "tool": "touch_up_brush",
+   "path": "area",
+   "points": 10,
+   "length": 0.59,
+   "ok": true,
+   "sec": 0.0
+  },
+  {
+   "t": 3.81,
+   "kind": "inspect",
+   "stage": "10_qc",
+   "round": 1,
+   "passed": true,
+   "measure": "기준 충족"
+  },
+  {
+   "t": 3.811,
+   "kind": "finished",
+   "1_slag": "done",
+   "2_spatter": "done (11/123 남음, 8.9%)",
+   "3_bead": "skip",
+   "4_edge": "skip",
+   "5_primer_rust": "done",
+   "6_blast": "done",
+   "7_dust": "done",
+   "8_contam": "done",
+   "9_coat": "done",
+   "10_qc": "done"
+  }
+ ],
+ "robot": {
+  "arm": "StubArm",
+  "backend": null,
+  "total_sec": 0,
+  "history": []
+ }
+}

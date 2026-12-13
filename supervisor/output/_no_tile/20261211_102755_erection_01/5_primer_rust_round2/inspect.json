@@ -1,0 +1,532 @@
+{
+ "stage": "5_primer_rust",
+ "flow_id": "B5",
+ "round": 2,
+ "passed": false,
+ "initial": 40,
+ "remaining_count": 40,
+ "remaining_pct": 100.0,
+ "pass_pct": 10.0,
+ "remaining": [
+  {
+   "id": 57,
+   "cls": "damaged_primer",
+   "conf": 0.0,
+   "box": [
+    0.5,
+    0.5,
+    1.0,
+    1.0
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 58,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.07413,
+    0.95117,
+    0.02762,
+    0.04297
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 59,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.05087,
+    0.92839,
+    0.0218,
+    0.02604
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 60,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.11519,
+    0.91211,
+    0.01526,
+    0.04557
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 61,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.2689,
+    0.87305,
+    0.01453,
+    0.01693
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 62,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.20203,
+    0.83008,
+    0.01453,
+    0.01953
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 63,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.1359,
+    0.81576,
+    0.02035,
+    0.02474
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 64,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.29869,
+    0.80924,
+    0.01017,
+    0.02474
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 65,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.17406,
+    0.80859,
+    0.06323,
+    0.07031
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 66,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.24891,
+    0.78971,
+    0.03852,
+    0.04818
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 67,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.21657,
+    0.75977,
+    0.01017,
+    0.01953
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 68,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.17805,
+    0.76042,
+    0.01599,
+    0.02344
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 69,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.18568,
+    0.7181,
+    0.0109,
+    0.01432
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 70,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.44658,
+    0.66927,
+    0.01235,
+    0.02604
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 71,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.33285,
+    0.66341,
+    0.00872,
+    0.02995
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 72,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.41279,
+    0.66797,
+    0.03343,
+    0.04167
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 73,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.53452,
+    0.5638,
+    0.01235,
+    0.03385
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 74,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.34956,
+    0.54818,
+    0.01163,
+    0.02344
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 75,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.4811,
+    0.5599,
+    0.09448,
+    0.10156
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 76,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.60538,
+    0.51758,
+    0.01017,
+    0.03516
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 77,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.58903,
+    0.49154,
+    0.00654,
+    0.01172
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 78,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.40552,
+    0.49935,
+    0.0189,
+    0.04036
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 79,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.42297,
+    0.46745,
+    0.02326,
+    0.02865
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 80,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.44331,
+    0.43945,
+    0.01599,
+    0.02474
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 81,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.57631,
+    0.49284,
+    0.05814,
+    0.13672
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 82,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.47529,
+    0.47917,
+    0.08721,
+    0.1276
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 83,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.65916,
+    0.41667,
+    0.02762,
+    0.02604
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 84,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.53125,
+    0.41146,
+    0.0218,
+    0.02344
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 85,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.6806,
+    0.40495,
+    0.00509,
+    0.02083
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 86,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.78016,
+    0.33789,
+    0.00799,
+    0.01953
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 87,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.66824,
+    0.35612,
+    0.08939,
+    0.09766
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 88,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.746,
+    0.32878,
+    0.0109,
+    0.04557
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 89,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.72711,
+    0.28971,
+    0.01817,
+    0.00911
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 90,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.81831,
+    0.27865,
+    0.06831,
+    0.09635
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 91,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.87827,
+    0.18099,
+    0.02253,
+    0.02865
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 92,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.85756,
+    0.17448,
+    0.0189,
+    0.02604
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 93,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.77108,
+    0.20573,
+    0.0814,
+    0.09115
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 94,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.90843,
+    0.16471,
+    0.01163,
+    0.01432
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 95,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.91897,
+    0.14258,
+    0.0109,
+    0.02214
+   ],
+   "source": "rule",
+   "xyz": null
+  },
+  {
+   "id": 96,
+   "cls": "rust",
+   "conf": 0.0,
+   "box": [
+    0.94767,
+    0.06966,
+    0.06977,
+    0.06641
+   ],
+   "source": "rule",
+   "xyz": null
+  }
+ ]
+}

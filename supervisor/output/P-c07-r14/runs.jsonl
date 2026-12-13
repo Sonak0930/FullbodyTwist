@@ -1,0 +1,1 @@
+{"run_id": "P-c07-r14_20261211_081800", "dir": "20261211_081800", "image": "Sim-to-Real/sim_local/scenes/hull_S-c40-r03.jpg", "status": "done", "finished_at": "2026-12-11T08:18:03", "stages": {"1_slag": "skip", "2_spatter": "done (1/103 남음, 1.0%)", "3_bead": "skip", "4_edge": "skip", "5_primer_rust": "done", "6_blast": "done"}}

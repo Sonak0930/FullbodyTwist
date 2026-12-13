@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>필수 시나리오 성적표</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--sub:#5d6677;--line:#e2e6ec;--pass:#1f9d55;--pass-bg:#e3f5ea;--fail:#d64545;--fail-bg:#fbe7e7;--part:#b7791f;--part-bg:#fbf0dc;--na:#9aa3b2;--accent:#2f6fdf;--code:#f1f3f6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171d;--card:#1c2029;--ink:#e6e9ef;--sub:#9aa3b2;--line:#2c3240;--pass:#4cc38a;--pass-bg:#173326;--fail:#f07070;--fail-bg:#3a1d1f;--part:#e0a84a;--part-bg:#3a2e17;--accent:#6ea0ff;--code:#151922}}
+:root[data-theme="dark"]{--bg:#14171d;--card:#1c2029;--ink:#e6e9ef;--sub:#9aa3b2;--line:#2c3240;--pass:#4cc38a;--pass-bg:#173326;--fail:#f07070;--fail-bg:#3a1d1f;--part:#e0a84a;--part-bg:#3a2e17;--accent:#6ea0ff;--code:#151922}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+.wrap{max-width:1400px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:20px;margin:0 0 2px}
+.sub{color:var(--sub);font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 10px}
+select,button{font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 9px}
+button{cursor:pointer}
+button.on{border-color:var(--accent);color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:12px 0;overflow:hidden}
+.card h2{font-size:15px;margin:0;padding:12px 14px;border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-weight:600;color:var(--sub);font-size:12px;background:var(--card);position:sticky;top:0}
+tr.row{cursor:pointer}
+tr.row:hover td{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+tr.row.sel td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600}
+.b-pass{background:var(--pass-bg);color:var(--pass)}.b-fail{background:var(--fail-bg);color:var(--fail)}
+.score{font-weight:700;font-size:15px}
+.cell{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:44px;height:34px;border-radius:5px;font-size:12px;line-height:1.1;font-weight:600}
+.cell small{font-weight:400;font-size:10px;opacity:.85}
+.c-pass{background:var(--pass-bg);color:var(--pass)}.c-fail{background:var(--fail-bg);color:var(--fail)}.c-part{background:var(--part-bg);color:var(--part)}.c-na{color:var(--na)}
+th.sc{text-align:center;padding:6px 2px}
+th.sc.stretch,td.stretch{opacity:.75}
+td.sc{text-align:center;padding:3px 2px}
+.ver{font-weight:600}.hash{color:var(--sub);font-family:ui-monospace,Consolas,monospace;font-size:11px}
+.detail{padding:12px 14px}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;margin:8px 0 14px}
+.stat{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.stat b{display:block;font-size:18px}
+.stat span{color:var(--sub);font-size:12px}
+.res{border-top:1px solid var(--line);padding:8px 0;display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:start}
+.res .why{color:var(--sub);font-size:12px}
+.res ul{margin:4px 0 0;padding-left:18px;color:var(--fail);font-size:12.5px;white-space:normal}
+.files{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--sub);word-break:break-all}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;max-height:520px;font:12px/1.45 ui-monospace,Consolas,monospace;margin:8px 0}
+.add{color:var(--pass)}.del{color:var(--fail)}.hunk{color:var(--accent)}
+.tabs{display:flex;gap:6px;margin-top:12px}
+.leg{padding:4px 14px 12px}
+.leg .g{margin-top:10px;font-weight:600}
+.leg .s{display:grid;grid-template-columns:52px 44px 1fr;gap:8px;padding:3px 0;font-size:13px;align-items:start}
+.leg .s .tag{justify-self:start}
+.leg .s .w{color:var(--sub);font-size:12px}
+.empty{padding:30px;text-align:center;color:var(--sub)}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--sub)}
+.must{color:var(--accent);border-color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>필수 시나리오 성적표</h1>
+  <div class="sub" id="meta"></div>
+  <div class="bar">
+    <select id="fGraph"><option value="">그래프 전부</option></select>
+    <select id="fModel"><option value="">모델 전부</option></select>
+    <button id="fLatest">버전마다 최신 1줄만</button>
+    <button id="fStretch">도전 시나리오 칸 보기</button>
+    <span class="sub" id="auto"></span>
+  </div>
+
+  <div class="card">
+    <h2>코드 버전 × 모델 (최근 시험이 위)</h2>
+    <div class="scroll"><table id="tbl"></table></div>
+  </div>
+
+  <div class="card" id="detailCard" hidden>
+    <h2 id="dTitle"></h2>
+    <div class="detail" id="detail"></div>
+  </div>
+
+  <div class="card">
+    <h2>시나리오 (필수 = 하나라도 떨어지면 불통과)</h2>
+    <div class="leg" id="legend"></div>
+  </div>
+</div>
+<script>
+const D = /*__DATA__*/null;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtT = s => s == null ? "–" : s >= 60 ? `${Math.floor(s/60)}분 ${Math.round(s%60)}초` : `${s.toFixed(1)}초`;
+const fmtWhen = iso => { const d = new Date(iso); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; };
+const SC = D.scenarios, MUST = SC.filter(s => s.must), STRETCH = SC.filter(s => !s.must);
+const st = { graph: "", model: "", latest: false, stretch: false, sel: null };
+try { Object.assign(st, JSON.parse(localStorage.getItem("gateBoard") || "{}"), { sel: null }); } catch (e) {}
+const save = () => { try { localStorage.setItem("gateBoard", JSON.stringify({ graph: st.graph, model: st.model, latest: st.latest, stretch: st.stretch })); } catch (e) {} };
+
+$("#meta").textContent = `필수 ${MUST.length}개 · 도전 ${STRETCH.length}개 · 시험 ${D.runs.length}번 · 성적표 만든 시각 ${fmtWhen(D.made)}  ·  점수 = 시나리오별 통과 비율 평균 (100점), 판정 = 필수 전부 통과 여부`;
+if (D.watching) { $("#auto").textContent = "자동 시험 켜짐 · 10초마다 새로고침"; setTimeout(() => location.reload(), 10000); }
+for (const [id, key] of [["#fGraph", "graph"], ["#fModel", "model"]]) {
+  const vals = [...new Set(D.runs.map(r => r[key]))];
+  for (const v of vals) $(id).insertAdjacentHTML("beforeend", `<option>${esc(v)}</option>`);
+  $(id).value = vals.includes(st[key]) ? st[key] : "";
+  $(id).onchange = e => { st[key] = e.target.value; save(); render(); };
+}
+$("#fLatest").onclick = () => { st.latest = !st.latest; save(); render(); };
+$("#fStretch").onclick = () => { st.stretch = !st.stretch; save(); render(); };
+
+function cellOf(r, id) {
+  const c = r.scenarios[id];
+  if (!c) return `<span class="cell c-na">–</span>`;
+  const t = c.times.reduce((a, b) => a + b, 0) / (c.times.length || 1);
+  const k = c.pass === c.n ? "pass" : c.pass === 0 ? "fail" : "part";
+  const mark = k === "pass" ? "✓" : k === "fail" ? "✗" : "△";
+  const tip = `${id} ${k === "pass" ? "통과" : "실패"} ${c.pass}/${c.n} · 평균 ${t.toFixed(1)}초` + (c.notes.length ? "\n- " + c.notes.join("\n- ") : "");
+  return `<span class="cell c-${k}" title="${esc(tip)}">${mark}${c.n > 1 ? " " + c.pass + "/" + c.n : ""}<small>${t.toFixed(1)}s</small></span>`;
+}
+
+function rows() {
+  let rs = D.runs.slice().reverse().filter(r => (!st.graph || r.graph === st.graph) && (!st.model || r.model === st.model));
+  if (st.latest) { const seen = new Set(); rs = rs.filter(r => { const k = r.graph + "@" + r.ver + "|" + r.model; if (seen.has(k)) return false; seen.add(k); return true; }); }
+  return rs;
+}
+
+function render() {
+  $("#fLatest").classList.toggle("on", st.latest);
+  $("#fStretch").classList.toggle("on", st.stretch);
+  const cols = st.stretch ? SC : MUST;
+  const rs = rows();
+  if (!rs.length) { $("#tbl").innerHTML = `<tr><td class="empty">아직 시험 기록이 없어요. python llm_check/gate.py 로 시작하세요.</td></tr>`; return; }
+  let h = `<tr><th>시각</th><th>코드</th><th>모델</th><th class="num">반복</th><th>판정</th><th class="num">필수</th><th class="num">점수</th><th class="num">총 시간</th><th class="num">시나리오 평균</th>`;
+  h += cols.map(s => `<th class="sc ${s.must ? "" : "stretch"}" title="${esc(s.title)}">${s.id}</th>`).join("") + `</tr>`;
+  for (const r of rs) {
+    const gate = r.error ? `<span class="badge b-fail">코드 오류</span>` : r.gate ? `<span class="badge b-pass">필수 통과</span>` : `<span class="badge b-fail">불통과</span>`;
+    h += `<tr class="row ${st.sel === r.id ? "sel" : ""}" data-id="${esc(r.id)}"><td>${fmtWhen(r.time)}</td>`
+      + `<td><span class="ver">${esc(r.graph)} v${r.ver}</span> <span class="hash">${esc(r.hash)}</span></td><td>${esc(r.model)}${r.suite === "전체" ? ` <span class="tag">전체</span>` : ""}</td>`
+      + `<td class="num">${r.repeat}</td><td>${gate}</td><td class="num">${r.must_pass}/${r.must_total}</td>`
+      + `<td class="num score">${r.score}</td><td class="num">${fmtT(r.time_total_s)}</td><td class="num">${fmtT(r.time_avg_s)}</td>`
+      + cols.map(s => `<td class="sc ${s.must ? "" : "stretch"}">${cellOf(r, s.id)}</td>`).join("") + `</tr>`;
+  }
+  $("#tbl").innerHTML = h;
+  document.querySelectorAll("tr.row").forEach(tr => tr.onclick = () => { st.sel = tr.dataset.id; render(); detail(); });
+}
+
+function diffHtml(txt) {
+  return txt.split("\n").map(l => {
+    const c = l.startsWith("+++") || l.startsWith("---") ? "hunk" : l.startsWith("@@") ? "hunk" : l.startsWith("+") ? "add" : l.startsWith("-") ? "del" : "";
+    return `<span class="${c}">${esc(l)}</span>`;
+  }).join("\n");
+}
+
+function detail() {
+  const r = D.runs.find(x => x.id === st.sel);
+  if (!r) return;
+  $("#detailCard").hidden = false;
+  $("#dTitle").textContent = `${r.graph} v${r.ver} · ${r.model} · ${fmtWhen(r.time)}`;
+  const key = r.graph + "@" + r.ver;
+  // 같은 그래프·모델의 바로 앞 버전과 비교
+  const prev = D.runs.filter(x => x.graph === r.graph && x.model === r.model && x.ver < r.ver && !x.error).sort((a, b) => b.ver - a.ver || (b.time > a.time ? 1 : -1))[0];
+  let h = `<div class="dl">
+    <div class="stat"><b>${r.error ? "코드 오류" : r.gate ? "필수 통과" : "불통과"}</b><span>판정</span></div>
+    <div class="stat"><b>${r.must_pass}/${r.must_total}</b><span>필수 시나리오 통과${prev ? ` (v${prev.ver}: ${prev.must_pass}/${prev.must_total})` : ""}</span></div>
+    <div class="stat"><b>${r.score}점</b><span>점수${prev ? ` (v${prev.ver}: ${prev.score}점)` : ""}</span></div>
+    <div class="stat"><b>${fmtT(r.time_total_s)}</b><span>총 시간 · 시나리오 평균 ${fmtT(r.time_avg_s)} · 최대 ${fmtT(r.time_max_s)}</span></div>
+  </div>`;
+  if (r.error) h += `<pre class="del">${esc(r.error)}</pre>`;
+  const list = SC.filter(s => r.scenarios[s.id]);
+  list.sort((a, b) => { const fa = r.scenarios[a.id].pass < r.scenarios[a.id].n, fb = r.scenarios[b.id].pass < r.scenarios[b.id].n; return (fb - fa) || (b.must - a.must); });
+  for (const s of list) {
+    const c = r.scenarios[s.id];
+    const pc = prev && prev.scenarios[s.id];
+    const change = pc ? (pc.pass === pc.n) !== (c.pass === c.n) ? (c.pass === c.n ? " · <b class='add'>이번에 통과로 바뀜</b>" : " · <b class='del'>이번에 떨어짐</b>") : "" : "";
+    h += `<div class="res"><div>${cellOf(r, s.id)}</div><div><b>${s.id}</b> ${esc(s.title)} <span class="tag ${s.must ? "must" : ""}">${s.must ? "필수" : "도전"}</span> <span class="tag">${esc(s.group || "")}</span>${change}
+      <div class="why">${esc(s.why || "")}</div>
+      ${c.notes.length ? `<ul>${c.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
+      <div class="files">재생 파일: ${c.files.map(esc).join(" · ")}</div></div>
+      <div class="num">${c.times.map(t => t.toFixed(1) + "s").join(" · ")}</div></div>`;
+  }
+  h += `<div class="tabs"><button id="tCode" class="on">코드 보기</button>${D.diffs[key] ? `<button id="tDiff">앞 버전과 바뀐 줄</button>` : ""}</div><pre id="codeBox"></pre>
+    <div class="files">코드 원본: gate/${esc(r.code_file)} · 재생: 시뮬레이터 '궤적 JSON 열기'로 gate/ 안의 파일</div>`;
+  $("#detail").innerHTML = h;
+  const showCode = () => { $("#codeBox").textContent = D.codes[key] || "(코드 없음)"; $("#tCode").classList.add("on"); $("#tDiff")?.classList.remove("on"); };
+  $("#tCode").onclick = showCode;
+  if ($("#tDiff")) $("#tDiff").onclick = () => { $("#codeBox").innerHTML = diffHtml(D.diffs[key]); $("#tDiff").classList.add("on"); $("#tCode").classList.remove("on"); };
+  showCode();
+  $("#detailCard").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function legend() {
+  const groups = [...new Set(SC.map(s => s.group || "기타"))];
+  $("#legend").innerHTML = groups.map(g => `<div class="g">${esc(g)}</div>` + SC.filter(s => (s.group || "기타") === g).map(s =>
+    `<div class="s"><b>${s.id}</b><span class="tag ${s.must ? "must" : ""}">${s.must ? "필수" : "도전"}</span><div>${esc(s.title)}<div class="w">${esc(s.why || "")}</div></div></div>`).join("")).join("");
+}
+render(); legend();
+</script>
+</body>
+</html>
