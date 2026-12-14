@@ -60,7 +60,6 @@ export function ReviewInbox({ baseUrl }: { baseUrl: string }) {
   const [seen, setSeen] = useState<Set<number>>(readSeen);
   const [now, setNow] = useState(Date.now());
   const [who, setWho] = useState("");
-  const [notes, setNotes] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState<number | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
@@ -106,7 +105,6 @@ export function ReviewInbox({ baseUrl }: { baseUrl: string }) {
       await client.post(`/reviews/${r.review_id}`, {
         answer: ans,
         answered_by: who.trim() || null,
-        note: notes[r.review_id]?.trim() || null,
       });
       setMsg({ ok: true, text: `${r.review_id}번에 '${label}' 답을 보냈어요.` });
       dismissToast(r.review_id);
@@ -210,12 +208,6 @@ export function ReviewInbox({ baseUrl }: { baseUrl: string }) {
                           {r.left_pct != null ? ` (${r.left_pct.toFixed(1)}% > 기준 ${r.pass_percentage}%)` : ""}
                         </div>
                         {r.reason && <div>{r.reason}</div>}
-                        <input
-                          type="text"
-                          placeholder="메모"
-                          value={notes[r.review_id] ?? ""}
-                          onChange={(e) => setNotes((n) => ({ ...n, [r.review_id]: e.target.value }))}
-                        />
                         <div className="ri-actions">
                           <button type="button" className="btn btn-xs btn-primary" disabled={busy !== null} onClick={() => void answer(r, "retry", "재작업")}>
                             재작업
