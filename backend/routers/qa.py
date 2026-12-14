@@ -191,7 +191,7 @@ TOOLS = [
     {"name": "reviews",
      "description": "관리자 확인 요청 목록 (멈춘 단계, 이유, 상태, 관리자 답)",
      "parameters": {"type": "object", "properties": {
-         "status": {"type": "string", "enum": ["pending", "answered", "done", "all"]},
+         "status": {"type": "string", "enum": ["waiting", "answered", "done", "all"]},
          "run_id": {"type": "integer"}}}},
 ]
 
@@ -289,7 +289,7 @@ def status_text() -> str:
             out.append(f"합격 단계 {prog['stages_passed']}/{prog['stages_total']}, 재작업 {prog['rework_count']}회")
     else:
         out.append("진행 중인 작업 없음")
-    out.append(f"관리자 확인 대기 {s['pending_reviews']}건")
+    out.append(f"관리자 확인 대기 {s['waiting_reviews']}건")
     out.append(f"로봇 연결 {s['link_status']}")
     return " · ".join(out)
 

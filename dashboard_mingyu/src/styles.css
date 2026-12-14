@@ -2641,3 +2641,22 @@ select.mc-select:hover {
 .f-pos.bow-r { clip-path: polygon(0 0, 97% 0, 100% 50%, 97% 100%, 0 100%); }
 .f-pos i { position: absolute; top: -1px; width: 8px; height: 7px; margin-left: -4px; border-radius: 2px; background: #ff8a1f; box-shadow: 0 0 6px #ff8a1f; }
 .holo-v-f .holo-ship { background: #0e1a26; }
+
+/* 3D 관제 탭 관절 칸: 백엔드 모터 상태 표시 (LIVE 모드에서만 나타남) */
+.mc-joint-src {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--dim);
+  text-align: center;
+}
+.mc-joint-src.on { color: var(--ok); }
+.mc-fader small.mc-fader-motor {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* 3D 관절 숫자 옆 모터 온도·부하 (LIVE 모드, /ws/robot 이 보낼 때만) */
+.jl3d-chip .jl3d-motor { color: #94a3b8; font-size: 0.85em; font-weight: 500; }
+.mc-joint-ctl .mc-joint-src { align-self: center; padding: 0 6px; border-radius: 4px; background: rgba(8, 11, 16, 0.82); line-height: 22px; }

@@ -585,7 +585,7 @@ class FakeWorld:
     # 답이 왔는지 확인. 정한 시간이 지나도 없으면 가짜 세계가 스스로 답한다 (시험용)
     def _review_answered(self) -> bool:
         rv = db.get_review(self.review["id"])
-        if rv["status"] != "pending":
+        if rv["status"] != "waiting":
             return True
         if self.auto_answer_sec is not None and self.t_sim - self.review["at"] >= self.auto_answer_sec:
             ans = self.rng.choices(db.REVIEW_ANSWERS, weights=(0.4, 0.4, 0.2))[0]

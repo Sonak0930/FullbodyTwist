@@ -4,6 +4,7 @@ recorder.py(쓰기)와 main.py(읽기 + /ingest·/reviews 쓰기)가 같이 쓴�
 """
 import contextlib
 import json
+import re
 import sqlite3
 from datetime import datetime
 
@@ -47,6 +48,7 @@ NODES = ("칸확인", "검출", "작업판단", "환경검사", "작업", "검�
 PATH_TYPES = ("점", "선", "면")
 DECISIONS = ("예", "아니오")
 IMAGE_KINDS = ("before", "after", "depth", "path", "annotated")
+IMAGE_MIMES = ("image/png", "image/jpeg", "image/webp")      # 받는 사진 형식
 OPEN_RESULTS = ("진행중", "확인대기", "환경대기")          # 안 끝난 작업의 상태 (ended_at 은 NULL)
 END_RESULTS = ("통과", "실패", "중단")                     # 끝난 작업의 결과
 REVIEW_ANSWERS = ("retry", "accept", "abort")
@@ -65,6 +67,7 @@ def connect():
     conn = sqlite3.connect(config.DB_PATH, timeout=5)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")   # 기록기 쓰기 + API 읽기를 동시에
+    conn.execute("PRAGMA foreign_keys=ON")    # 없는 run_id 를 가리키는 줄은 저장 거부
     try:
         yield conn
         conn.commit()
@@ -72,10 +75,41 @@ def connect():
         conn.close()
 
 
+# schema.sql 의 자리표시를 채운다: 값 목록은 위 상수들, 나머지는 칸 이름으로 만드는 CHECK 조각
+#   TS:칸 시각 형식 / INT:칸 정수 / NUM:칸 숫자(정수·실수) / JOBJ:칸 JSON 객체 / JARR:칸[:개수] JSON 목록
+def _sql_list(values) -> str:
+    return ", ".join("'" + str(v).replace("'", "''") + "'" for v in values)
+
+
+_TS_GLOB = "'[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9].[0-9][0-9][0-9]'"
+
+
+def render_schema(sql: str) -> str:
+    lists = {
+        "STAGES": STAGES, "STAGES_SCAN": (SCAN_STAGE,) + STAGES, "TOOLS": TOOLS, "DEFECTS": DEFECT_TYPES,
+        "NODES": NODES, "PATHS": PATH_TYPES, "DECISIONS": DECISIONS, "KINDS": IMAGE_KINDS, "MIMES": IMAGE_MIMES,
+        "RUN_RESULTS": OPEN_RESULTS + END_RESULTS + (RESULT_CUT,), "OPEN_RESULTS": OPEN_RESULTS,
+        "ANSWERS": REVIEW_ANSWERS,
+    }
+    for k, v in lists.items():
+        sql = sql.replace(f"@{k}@", _sql_list(v))
+    sql = re.sub(r"@TS:(\w+)@", lambda m: f"{m[1]} GLOB {_TS_GLOB}", sql)
+    sql = re.sub(r"@INT:(\w+)@", lambda m: f"typeof({m[1]}) = 'integer'", sql)
+    sql = re.sub(r"@NUM:(\w+)@", lambda m: f"typeof({m[1]}) IN ('integer', 'real')", sql)
+    sql = re.sub(r"@JOBJ:(\w+)@", lambda m: f"(CASE WHEN json_valid({m[1]}) THEN json_type({m[1]}) = 'object' ELSE 0 END)", sql)
+    sql = re.sub(r"@JARR:(\w+)(?::(\d+))?@", lambda m: (
+        f"(CASE WHEN json_valid({m[1]}) THEN json_type({m[1]}) = 'array'"
+        + (f" AND json_array_length({m[1]}) = {m[2]}" if m[2] else "") + " ELSE 0 END)"), sql)
+    left = re.findall(r"@[A-Z_:a-z0-9]+@", sql)
+    if left:
+        raise ValueError(f"schema.sql 에 채우지 못한 자리표시: {sorted(set(left))}")
+    return sql
+
+
 # schema.sql 을 실행해서 테이블들을 만든다 (이미 있으면 그대로 둠)
 # 예전 DB 에는 나중에 생긴 열이 없거나 이름이 옛것이므로 여기서 맞춘다 (이미 맞으면 아무것도 안 함)
 def init_db() -> None:
-    sql = (config.BASE_DIR / "schema.sql").read_text(encoding="utf-8")
+    sql = render_schema((config.BASE_DIR / "schema.sql").read_text(encoding="utf-8"))
     with connect() as c:
         c.executescript(sql)
         cols = lambda tbl: {r[1] for r in c.execute(f"PRAGMA table_info({tbl})")}
@@ -86,7 +120,11 @@ def init_db() -> None:
                 c.execute(f"ALTER TABLE {tbl} RENAME COLUMN pass_pct TO pass_percentage")
         if "detail" not in cols("inspections"):
             c.execute("ALTER TABLE inspections ADD COLUMN detail TEXT")
+        c.execute("UPDATE reviews SET status='waiting' WHERE status='pending'")   # 예전 DB: pending → waiting
         _migrate_stage_names(c)
+        old_runs = c.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='runs'").fetchone()
+        if old_runs and "ck_runs_result" not in old_runs[0]:
+            print("[db] 경고: 이 DB 에는 CHECK 제약이 없다 (예전 DB). python tools/migrate_checks.py 로 이전하면 적용된다")
 
 
 # 옛 9단계 이름(1_slag …)으로 남은 기록을 새 이름(B1_slag …)으로 바꾼다. 검출 기록의 found_counts 키도
@@ -239,7 +277,7 @@ def add_review(run_id: int, stage: str, attempt: int, reason: str, cell_id=None,
             cell_id = r[0] if r else None
         cur = c.execute(
             "INSERT INTO reviews(run_id, cell_id, stage, attempt, found_count, left_count, left_pct, pass_percentage,"
-            " reason, status, requested_at) VALUES (?,?,?,?,?,?,?,?,?,'pending',?)",
+            " reason, status, requested_at) VALUES (?,?,?,?,?,?,?,?,?,'waiting',?)",
             (run_id, cell_id, stage, attempt, found_count, left_count, left_pct, pass_percentage, reason,
              requested_at or now_iso()))
         return cur.lastrowid
@@ -251,7 +289,7 @@ def answer_review(review_id: int, answer: str, answered_by=None, note=None, answ
         r = c.execute("SELECT status FROM reviews WHERE review_id=?", (review_id,)).fetchone()
         if r is None:
             return "missing"
-        if r[0] != "pending":
+        if r[0] != "waiting":
             return "answered"
         c.execute("UPDATE reviews SET status='answered', answer=?, answered_by=?, note=?, answered_at=?"
                   " WHERE review_id=?", (answer, answered_by, note, answered_at or now_iso(), review_id))
@@ -375,8 +413,8 @@ def get_review(review_id: int) -> dict | None:
         return _row(c.execute("SELECT * FROM reviews WHERE review_id=?", (review_id,)).fetchone())
 
 
-# 관리자 확인 요청 목록 (status = pending / answered / done / all)
-def list_reviews(status="pending", run_id=None, cell_id=None) -> list[dict]:
+# 관리자 확인 요청 목록 (status = waiting / answered / done / all)
+def list_reviews(status="waiting", run_id=None, cell_id=None) -> list[dict]:
     q, a = "SELECT * FROM reviews WHERE 1=1", []
     if status and status != "all":
         q += " AND status=?"; a.append(status)

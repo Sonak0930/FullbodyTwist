@@ -1,10 +1,19 @@
-import { useState } from "react";
-import { Download, FileText, MessageSquare, Send, Trash2 } from "lucide-react";
+import "./qa-report.css";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Download, FileText, MessageSquare, RotateCcw, Send, Trash2 } from "lucide-react";
 import type { DataSourceMode, LLMEngineMode } from "../../../shared/domain/types";
 import type { ProgressData, ResultsData } from "../../telemetry";
 import type { QAMessage, ReportResult } from "../domain/types";
 import { FastAPIClient, OllamaClient } from "../../../shared/infrastructure/apiClient";
 import { getDemoImageDataUri, getDemoQaAnswer, getDemoReport } from "../infrastructure/demoQa";
+import { BackendClient, todayIso, type BProgress } from "../../telemetry";
+import { getQa, setQa, useQaSession } from "../application/qaSession";
+
+function callsText(calls: QAMessage["calls"]): string {
+  return (calls ?? [])
+    .map((c) => `${c.name}(${Object.entries(c.args).map(([k, v]) => `${k}=${String(v)}`).join(", ")})`)
+    .join(" → ");
+}
 
 interface QaReportViewProps {
   dataSource: DataSourceMode;
@@ -31,15 +40,62 @@ export function QaReportView({
   progress,
   results,
 }: QaReportViewProps) {
-  const [messages, setMessages] = useState<QAMessage[]>([]);
+  /** 데모 모드: 빈 화면 대신 예시 질의응답 1건을 미리 보여준다 (검수 14번) */
+  // 예시는 백엔드에 대화 기록으로 보내지 않는다 (ok: false)
+  // 대화·보고서는 화면 밖 세션 저장소에 둔다 (탭을 옮기거나 화면이 다시 그려져도, 새로고침해도 남음)
+  const qa = useQaSession();
+  const messages = qa.messages;
+  const qaBusy = qa.pending !== null;
+  const report = qa.report;
+  const repBusy = qa.reportPending;
   const [input, setInput] = useState("");
-  const [qaBusy, setQaBusy] = useState(false);
+  const chatRef = useRef<HTMLDivElement | null>(null);
+
+  // 처음 쓰는 데모 화면: 빈 화면 대신 예시 1건 (백엔드에 대화 기록으로 보내지 않게 ok: false)
+  useEffect(() => {
+    if (getQa().messages.length || dataSource !== "demo" || !progress || !results) return;
+    const q = QUICK_PROMPTS[0];
+    const res = getDemoQaAnswer(q, progress, results);
+    setQa(() => ({
+      messages: [
+        { role: "user", content: `${q} (데모 예시)`, image_ids: [], ok: false },
+        { role: "assistant", content: res.answer, image_ids: res.image_ids, ok: false },
+      ],
+    }));
+    // 처음 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 새 질문·답이 붙으면 대화창 맨 아래로
+  useEffect(() => {
+    const el = chatRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages, qaBusy]);
 
   const [focus, setFocus] = useState("");
-  const [report, setReport] = useState<ReportResult | null>(null);
-  const [repBusy, setRepBusy] = useState(false);
+  const setReport = (r: ReportResult) => setQa(() => ({ report: r, reportInterrupted: false }));
 
   const apiClient = new FastAPIClient(fastapiUrl);
+  // 우리 백엔드(Gemini)로 묻는 경우: LIVE 모드 + 엔진 FastAPI
+  const useBackend = llmEngine === "fastapi" && dataSource === "fastapi";
+  const backend = useMemo(() => new BackendClient(fastapiUrl), [fastapiUrl]);
+  const [repDay, setRepDay] = useState(todayIso);
+  const [repRuns, setRepRuns] = useState<BProgress["runs"]>([]);
+  const [repRun, setRepRun] = useState<number | "">("");
+  const [showFacts, setShowFacts] = useState(false);
+
+  useEffect(() => {
+    if (!useBackend) return;
+    let alive = true;
+    backend
+      .get<BProgress>("/progress", { date: repDay })
+      .then((p) => alive && setRepRuns(p.runs))
+      .catch(() => alive && setRepRuns([]));
+    setRepRun("");
+    return () => {
+      alive = false;
+    };
+  }, [useBackend, backend, repDay]);
 
   function resolveImageSrc(imageId: string): string {
     if (dataSource === "demo") return getDemoImageDataUri(imageId);
@@ -48,15 +104,18 @@ export function QaReportView({
 
   async function sendQuestion(text: string) {
     const q = text.trim();
-    if (!q || qaBusy) return;
-    const nextHistory: QAMessage[] = [...messages, { role: "user", content: q, image_ids: [] }];
-    setMessages(nextHistory);
+    if (!q || getQa().pending !== null) return;
+    // 앞선 대화는 저장소에서 바로 읽는다 (이 화면이 다시 그려졌어도 같은 대화)
+    const before = getQa().messages;
+    const nextHistory: QAMessage[] = [...before, { role: "user", content: q, image_ids: [] }];
+    setQa(() => ({ messages: nextHistory, pending: q, interrupted: null }));
     setInput("");
-    setQaBusy(true);
 
     try {
       let answer = "";
       let image_ids: string[] = [];
+      let calls: QAMessage["calls"] = [];
+      let ok = true;
 
       if (llmEngine === "ollama") {
         if (!progress || !results) {
@@ -77,32 +136,57 @@ export function QaReportView({
         answer = res.answer;
         image_ids = res.image_ids;
       } else {
+        // 지금 질문은 question 으로 따로 가니 history 에는 앞선 대화만. 실패한 질문·답은 뺀다
         const res = await apiClient.postQa(
           q,
-          nextHistory.slice(-6).map(({ role, content }) => ({ role, content }))
+          before
+            .filter((m) => m.ok !== false)
+            .slice(-10)
+            .map(({ role, content }) => ({ role, content }))
         );
         answer = res.answer;
         image_ids = res.image_ids;
+        calls = res.calls;
+        ok = res.ok;
       }
 
-      setMessages((prev) => [...prev, { role: "assistant", content: answer, image_ids }]);
+      // 답은 저장소에 넣는다: 그사이 다른 탭에 가 있거나 이 화면이 다시 그려졌어도 대화에 남는다
+      setQa((s) => {
+        const prev = s.messages;
+        const base = ok ? prev : prev.map((m, i) => (i === prev.length - 1 ? { ...m, ok: false } : m));
+        return { messages: [...base, { role: "assistant", content: answer, image_ids, calls, ok }], pending: null };
+      });
     } catch (err) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: `질의 처리 중 오류가 발생했습니다: ${err instanceof Error ? err.message : String(err)}`,
-          image_ids: [],
-        },
-      ]);
-    } finally {
-      setQaBusy(false);
+      setQa((s) => ({
+        messages: [
+          ...s.messages,
+          {
+            role: "assistant",
+            content: `질의 처리 중 오류가 발생했습니다: ${err instanceof Error ? err.message : String(err)}`,
+            image_ids: [],
+            ok: false,
+          },
+        ],
+        pending: null,
+      }));
     }
   }
 
+  // 끊긴 질문 다시 묻기: 대화에 남아 있는 그 질문 줄을 빼고 다시 보낸다
+  function retryInterrupted() {
+    const q = getQa().interrupted;
+    if (!q) return;
+    setQa((s) => {
+      const m = s.messages;
+      const last = m[m.length - 1];
+      return { interrupted: null, messages: last && last.role === "user" && last.content === q ? m.slice(0, -1) : m };
+    });
+    void sendQuestion(q);
+  }
+
   async function handleGenerateReport() {
-    if (repBusy) return;
-    setRepBusy(true);
+    if (getQa().reportPending) return;
+    setQa(() => ({ reportPending: true, reportInterrupted: false }));
     try {
       if (llmEngine === "ollama") {
         if (!progress || !results) {
@@ -117,8 +201,11 @@ export function QaReportView({
         }
       } else if (dataSource === "demo" && progress && results) {
         setReport(getDemoReport(progress, results, focus));
+      } else if (useBackend) {
+        setShowFacts(false);
+        setReport(await apiClient.postReport(repRun === "" ? { date: repDay } : { run_id: repRun }));
       } else {
-        setReport(await apiClient.postReport(focus));
+        setReport(await apiClient.postReport({ focus }));
       }
     } catch (err) {
       setReport({
@@ -127,7 +214,7 @@ export function QaReportView({
         generated_at: "-",
       });
     } finally {
-      setRepBusy(false);
+      setQa(() => ({ reportPending: false }));
     }
   }
 
@@ -137,7 +224,9 @@ export function QaReportView({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `coating_report_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.md`;
+    a.download = report.title
+      ? `${report.title}.md`
+      : `coating_report_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.md`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -152,7 +241,9 @@ export function QaReportView({
           <span className="badge badge-info">
             {llmEngine === "ollama"
               ? `로컬 Ollama · ${ollamaModel} (읽기 전용 JSON)`
-              : "FastAPI · POST /qa"}
+              : useBackend
+                ? "FastAPI · POST /qa (Gemini · DB 조회)"
+                : "FastAPI · POST /qa (DEMO 모드: 예시 답)"}
           </span>
         </div>
 
@@ -164,7 +255,7 @@ export function QaReportView({
           ))}
         </div>
 
-        <div className="chat-scroll">
+        <div className="chat-scroll" ref={chatRef}>
           {messages.length === 0 ? (
             <div className="chat-empty">
               공정 진행률, 재작업 이력, 환경 센서 게이트, 검사 이미지 근거에 대해 질문해 보세요.
@@ -174,6 +265,7 @@ export function QaReportView({
               <div key={idx} className={`chat-bubble chat-${m.role}`}>
                 <div className="chat-role">{m.role === "user" ? "작업자" : "관제 AI"}</div>
                 <div className="chat-body">{m.content}</div>
+                {m.calls && m.calls.length > 0 && <div className="chat-calls">조회한 기록: {callsText(m.calls)}</div>}
                 {m.image_ids.length > 0 && (
                   <div className="evidence-grid">
                     {m.image_ids.map((id) => (
@@ -186,6 +278,28 @@ export function QaReportView({
                 )}
               </div>
             ))
+          )}
+          {qa.interrupted && !qaBusy && (
+            <div className="chat-bubble chat-assistant chat-pending" role="status">
+              <div className="chat-role">관제 AI</div>
+              <div className="chat-body">
+                답을 받기 전에 페이지가 새로 열려서 '{qa.interrupted}' 의 답을 못 받았어요.{" "}
+                <button type="button" className="btn btn-xs btn-primary" onClick={retryInterrupted}>
+                  <RotateCcw size={12} /> 다시 묻기
+                </button>{" "}
+                <button type="button" className="btn btn-xs btn-ghost" onClick={() => setQa(() => ({ interrupted: null }))}>
+                  닫기
+                </button>
+              </div>
+            </div>
+          )}
+          {qaBusy && (
+            <div className="chat-bubble chat-assistant chat-pending" aria-live="polite">
+              <div className="chat-role">관제 AI</div>
+              <div className="chat-body">
+                {useBackend ? "기록을 찾아보고 답을 쓰는 중이에요… (보통 10~60초, 다른 탭에 다녀와도 돼요)" : "답을 만드는 중이에요…"}
+              </div>
+            </div>
           )}
         </div>
 
@@ -209,8 +323,9 @@ export function QaReportView({
           <button
             type="button"
             className="btn btn-ghost"
-            onClick={() => setMessages([])}
-            title="대화 기록 비우기"
+            onClick={() => setQa(() => ({ messages: [], interrupted: null }))}
+            disabled={qaBusy}
+            title="대화 기록 비우기 (답을 기다리는 중에는 못 비움)"
           >
             <Trash2 size={14} />
           </button>
@@ -230,21 +345,54 @@ export function QaReportView({
         </div>
 
         <div className="report-controls">
-          <input
-            type="text"
-            placeholder="중점 확인 항목 (선택: 예 - 스트라이프 코팅 및 재작업)"
-            value={focus}
-            onChange={(e) => setFocus(e.target.value)}
-          />
+          {useBackend ? (
+            <>
+              <input type="date" value={repDay} onChange={(e) => e.target.value && setRepDay(e.target.value)} />
+              <select value={repRun} onChange={(e) => setRepRun(e.target.value === "" ? "" : Number(e.target.value))}>
+                <option value="">이 날짜 전체 ({repRuns.length}개 작업)</option>
+                {repRuns.map((r) => (
+                  <option key={r.run_id} value={r.run_id}>
+                    작업 {r.run_id} · {r.cell_id ?? "-"} · {r.result}
+                  </option>
+                ))}
+              </select>
+            </>
+          ) : (
+            <input
+              type="text"
+              placeholder="중점 확인 항목 (선택: 예 - 스트라이프 코팅 및 재작업)"
+              value={focus}
+              onChange={(e) => setFocus(e.target.value)}
+            />
+          )}
           <button type="button" className="btn btn-primary" onClick={() => void handleGenerateReport()} disabled={repBusy}>
             {repBusy ? "보고서 작성 중..." : "보고서 생성"}
           </button>
         </div>
 
         <div className="report-preview">
+          {qa.reportInterrupted && !repBusy && (
+            <div className="alert-banner">
+              <span>보고서를 쓰는 중에 페이지가 새로 열려서 끊겼어요. '보고서 생성'을 다시 눌러 주세요.</span>
+            </div>
+          )}
           {report ? (
             <>
+              {report.title && <h4 className="report-title">{report.title}</h4>}
+              {report.used_llm === false && (
+                <div className="alert-banner">
+                  <span>Gemini 를 못 불러서 기록만 정리했어요. ({report.llm_error ?? "이유 모름"})</span>
+                </div>
+              )}
               <pre className="report-md">{report.report}</pre>
+              {report.facts && (
+                <div className="raw-toggle">
+                  <button type="button" className="btn btn-xs btn-ghost" onClick={() => setShowFacts((v) => !v)}>
+                    {showFacts ? "근거 숨기기" : `근거로 쓴 기록 보기 (작업 ${(report.run_ids ?? []).join(", ")})`}
+                  </button>
+                  {showFacts && <pre className="report-facts">{report.facts}</pre>}
+                </div>
+              )}
               {report.image_ids.length > 0 && (
                 <div className="evidence-grid">
                   {report.image_ids.map((id) => (
@@ -258,7 +406,9 @@ export function QaReportView({
             </>
           ) : (
             <div className="chat-empty">
-              &apos;보고서 생성&apos; 버튼을 누르면 현재 관제·검사 결과 JSON 기반의 마크다운 보고서를 작성합니다.
+              {useBackend
+                ? "날짜(또는 작업 하나)를 고르고 '보고서 생성'을 누르면 백엔드가 DB 기록으로 Gemini 보고서를 써요. 수십 초 걸릴 수 있어요."
+                : "'보고서 생성' 버튼을 누르면 현재 관제·검사 결과 JSON 기반의 마크다운 보고서를 작성합니다."}
             </div>
           )}
         </div>

@@ -28,7 +28,7 @@ def status():
         "progress": db.run_progress(run_id) if run_id else None,   # 개수 기준 + 시간 기준 예상 (단계별 내역 포함)
         "current_step": step,
         "env": db.latest_env(run_id),             # 최근 환경 측정 (작업 중이 아니면 마지막 측정)
-        "pending_reviews": len(db.list_reviews("pending")),
+        "waiting_reviews": len(db.list_reviews("waiting")),
         "robot": None if not state else {
             "t": state["t"], "moving": state["moving"], "estop": state["estop"],
             "track_err_mm": state["track_err_mm"], "temp": state["temp"], "load": state["load"],
@@ -78,7 +78,7 @@ def results(date: str | None = None, run_id: int | None = None, scenario: str | 
 
 # ------------------------------------------------------------ 관리자 확인 (제안: 김민규)
 @router.get("/reviews")
-def reviews(status: Literal["pending", "answered", "done", "all"] = "pending",
+def reviews(status: Literal["waiting", "answered", "done", "all"] = "waiting",
             run_id: int | None = None, cell_id: str | None = None):
     """관리자 확인 요청 목록. 대시보드 "확인 필요" 카드가 부른다."""
     return {"items": db.list_reviews(status=status, run_id=run_id, cell_id=cell_id)}

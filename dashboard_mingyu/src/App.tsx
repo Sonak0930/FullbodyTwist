@@ -244,6 +244,7 @@ export function App() {
           <TelemetryView
             dataSource={settings.dataSource}
             telemetry={telemetry}
+            fastapiUrl={settings.fastapiUrl}
             onSwitchDemo={() => setSettings((s) => ({ ...s, dataSource: "demo" }))}
           />
         )}
