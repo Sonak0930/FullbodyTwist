@@ -844,14 +844,6 @@ export function RobotSimView({
                   >
                     <RotateCcw size={11} /> 홈
                   </button>
-                  {dataSource === "fastapi" && (
-                    <span
-                      className={`mc-joint-src ${wsConnected ? "on" : ""}`}
-                      title="LIVE 모드: 관절 각·모터 온도·부하를 백엔드 WS /ws/robot 에서 받아요"
-                    >
-                      /ws/robot {wsConnected ? "연결" : "끊김"}
-                    </span>
-                  )}
                 </div>
   ) : null;
 
@@ -1105,7 +1097,6 @@ export function RobotSimView({
                   jointsDeg={sample.jointsDeg}
                   disabled={emergencyStop}
                   onJoint={handleJointSlider}
-                  motor={dataSource === "fastapi" ? { temp: telemetry?.temp, load: telemetry?.load } : undefined}
                 />
               </>
             )}

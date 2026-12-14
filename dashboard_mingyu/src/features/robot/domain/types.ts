@@ -12,9 +12,6 @@ export interface RobotTelemetry {
   pressure: number;
   velocity: number;
   contact: boolean;
-  /** 모터 온도(℃)·부하(%) — 백엔드 /ws/robot 이 보낼 때만 (관절 순서) */
-  temp?: number[];
-  load?: number[];
   masking_zones: ZoneRect[];
   target_zones: ZoneRect[];
   planned_path: [number, number][];

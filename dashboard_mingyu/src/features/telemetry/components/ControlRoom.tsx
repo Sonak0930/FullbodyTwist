@@ -8,7 +8,6 @@ import {
   Gauge,
   ListChecks,
   RadioTower,
-  Crosshair,
 } from "lucide-react";
 import {
   BackendClient,
@@ -18,22 +17,16 @@ import {
   todayIso,
   type BCalendar,
   type BEnvRow,
-  type BErrRun,
-  type BErrStat,
-  type BErrSummary,
-  type BFrame,
   type BImage,
   type BInspection,
   type BProgress,
   type BReview,
   type BStatus,
 } from "../api/backendClient";
-import { LineChart, PenPathChart, SERIES_COLORS } from "./MiniCharts";
 
 // 환경 확인만 하는 단계(로봇 작업·검사 없음). 백엔드 db.GATE_STAGES 와 같게
 const GATE_STAGES = ["BE_blast_env", "D0_paint_env"];
 
-const JOINTS = ["J1 베이스", "J2 어깨", "J3 팔꿈치", "J4 손목", "J5 회전"];
 const KIND_NAMES: Record<string, string> = {
   before: "작업 전",
   depth: "깊이",
@@ -325,27 +318,8 @@ export function HistoryControl({ baseUrl }: { baseUrl: string }) {
   const [prog, setProg] = useState<BProgress | null>(null);
   const [progErr, setProgErr] = useState("");
   const [selRun, setSelRun] = useState<number | null>(null);
-  const run = useRunFrames(client, selRun);
-  const [errSum, setErrSum] = useState<BErrSummary | null>(null);
-  const [errSumErr, setErrSumErr] = useState("");
   const [jumpNote, setJumpNote] = useState("");
   const jumped = useRef(false);
-
-  useEffect(() => {
-    let alive = true;
-    setErrSum(null);
-    client
-      .get<BErrSummary>("/robot/error_summary", { date: day }, 15000)
-      .then((r) => {
-        if (!alive) return;
-        setErrSum(r);
-        setErrSumErr("");
-      })
-      .catch((e) => alive && setErrSumErr(errText(e)));
-    return () => {
-      alive = false;
-    };
-  }, [client, day]);
 
   useEffect(() => {
     let alive = true;
@@ -458,33 +432,13 @@ export function HistoryControl({ baseUrl }: { baseUrl: string }) {
         )}
       </div>
 
-      {selRun !== null ? (
-        <TrackingPanel
-          runId={selRun}
-          run={run}
-          summary={errSum?.runs.find((r) => r.run_id === selRun)}
-          summaryErr={errSumErr}
-        />
-      ) : (
-        <div className="panel">
-          <div className="block-head">
-            <h3>
-              <Crosshair size={16} /> 모터 추종 (각도 기준) · 목표 vs 실제
-            </h3>
-          </div>
-          <p className="text-muted">
-            이 날짜에 작업 기록이 없어요. 날짜를 바꾸면 그 날짜 작업의 점선(목표 = 명령 각도)·실선(실제 = 모터 각도)이 여기에 그려져요.
-          </p>
-        </div>
-      )}
-
       <EnvCalendarPanel client={client} />
       <InspectionPanel client={client} day={day} />
 
       <div className="panel">
         <div className="block-head">
           <h3>
-            <Cpu size={16} /> 작업 상세 (모터 상태 · 사진)
+            <Cpu size={16} /> 작업 상세 (사진)
           </h3>
           {runs.length > 0 && (
             <div className="toolbar-group">
@@ -502,7 +456,6 @@ export function HistoryControl({ baseUrl }: { baseUrl: string }) {
           <p className="text-muted">이 날짜에 작업 기록이 없어요.</p>
         ) : (
           <>
-            <MotorCharts run={run} />
             <PhotoRows client={client} runId={selRun} />
           </>
         )}
@@ -826,223 +779,6 @@ function InspectionPanel({ client, day }: { client: BackendClient; day: string }
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-// ------------------------------------------------------------ 작업 하나의 로봇 기록 (모터 그래프 · 모터 추종이 같이 씀)
-const MAX_POINTS = 400;
-
-interface RunFrames {
-  frames: BFrame[] | null; // 그래프용으로 솎은 것 (요약 숫자는 백엔드가 전체로 계산)
-  err: string;
-}
-
-function useRunFrames(client: BackendClient, runId: number | null): RunFrames {
-  const [state, setState] = useState<RunFrames>({ frames: null, err: "" });
-
-  useEffect(() => {
-    if (runId === null) return;
-    let alive = true;
-    setState({ frames: null, err: "" });
-    client
-      .get<{ frames: BFrame[] }>("/robot/history", { run_id: runId, mode: "both", include_motor: true }, 15000)
-      .then((h) => {
-        if (!alive) return;
-        // 점이 너무 많으면 고르게 솎아서 그린다
-        const step = Math.max(1, Math.ceil(h.frames.length / MAX_POINTS));
-        setState({ frames: h.frames.filter((_, i) => i % step === 0), err: "" });
-      })
-      .catch((e) => alive && setState({ frames: null, err: errText(e) }));
-    return () => {
-      alive = false;
-    };
-  }, [client, runId]);
-
-  return state;
-}
-
-// ------------------------------------------------------------ 모터 상태 (작업 하나)
-function MotorCharts({ run }: { run: RunFrames }) {
-  const { frames, err } = run;
-  if (err) return <p className="text-danger">모터 기록을 못 불러왔어요: {err}</p>;
-  if (!frames) return <p className="text-muted">모터 기록 불러오는 중…</p>;
-  if (!frames.length) return <p className="text-muted">이 작업의 모터 기록이 없어요.</p>;
-
-  const times = frames.map((f) => f.t);
-  const perJoint = (key: "temp" | "load") =>
-    JOINTS.map((name, j) => ({ name, values: frames.map((f) => f[key]?.[j] ?? null) }));
-
-  return (
-    <div className="cr-motor">
-      <div className="charts-grid">
-        <div>
-          <div className="kpi-sub">관절별 온도 (℃)</div>
-          <LineChart times={times} series={perJoint("temp")} unit="℃" />
-        </div>
-        <div>
-          <div className="kpi-sub">관절별 부하 (%)</div>
-          <LineChart times={times} series={perJoint("load")} unit="%" />
-        </div>
-      </div>
-      <div className="kpi-sub">명령 각도와 실제 각도 비교는 '모터 추종 (각도 기준)' 칸에 있어요.</div>
-    </div>
-  );
-}
-
-// ------------------------------------------------------------ 모터 추종 (각도 기준): 명령 각도 vs 모터 실제 각도 (작업 하나)
-type TrackMode = "actual" | "goal" | "both";
-const TRACK_MODES: { key: TrackMode; label: string }[] = [
-  { key: "actual", label: "실제" },
-  { key: "goal", label: "목표" },
-  { key: "both", label: "둘 다" },
-];
-// 색은 계열(목표/실제)에 고정: 모드를 바꿔 한쪽이 빠져도 남은 쪽 색이 안 바뀜
-const GOAL_COLOR = SERIES_COLORS[0];
-const ACTUAL_COLOR = SERIES_COLORS[1];
-
-const fmtStat = (v: number | null | undefined, d = 2) => (v == null ? "-" : v.toFixed(d));
-const toDeg = (rad: number | null | undefined) => (rad == null ? null : Math.round(rad * (18000 / Math.PI)) / 100);
-
-function TrackingPanel({
-  runId,
-  run,
-  summary,
-  summaryErr,
-}: {
-  runId: number;
-  run: RunFrames;
-  summary: BErrRun | undefined;
-  summaryErr: string;
-}) {
-  const [mode, setMode] = useState<TrackMode>("both");
-  const [joint, setJoint] = useState(2);
-  const { frames, err } = run;
-  const te = summary?.track_err_mm;
-
-  const hasGoal = !!frames?.some((f) => f.goal_joint);
-  const hasGoalPen = !!frames?.some((f) => f.goal_pen);
-  const penTracks = [];
-  if (frames && mode !== "actual" && hasGoalPen)
-    penTracks.push({ name: "목표 펜 끝", color: GOAL_COLOR, dash: true, points: frames.map((f) => f.goal_pen ?? null) });
-  if (frames && mode !== "goal") penTracks.push({ name: "실제 펜 끝", color: ACTUAL_COLOR, points: frames.map((f) => f.actual_pen ?? null) });
-  const times = frames?.map((f) => f.t) ?? [];
-  const jointSeries = [];
-  if (frames && mode !== "actual")
-    jointSeries.push({ name: `목표 ${JOINTS[joint]}`, color: GOAL_COLOR, dash: true, values: frames.map((f) => toDeg(f.goal_joint?.[joint])) });
-  if (frames && mode !== "goal")
-    jointSeries.push({ name: `실제 ${JOINTS[joint]}`, color: ACTUAL_COLOR, values: frames.map((f) => toDeg(f.actual_joint?.[joint])) });
-
-  return (
-    <div className="panel">
-      <div className="block-head">
-        <h3>
-          <Crosshair size={16} /> 모터 추종 (각도 기준) · 작업 {runId}
-        </h3>
-        <div className="toolbar-group">
-          <div className="seg-group" role="group" aria-label="보여줄 값">
-            {TRACK_MODES.map((m) => (
-              <button key={m.key} type="button" className={`seg-btn ${mode === m.key ? "active" : ""}`} onClick={() => setMode(m.key)}>
-                {m.label}
-              </button>
-            ))}
-          </div>
-          <select value={joint} onChange={(e) => setJoint(Number(e.target.value))} aria-label="관절">
-            {JOINTS.map((n, j) => (
-              <option key={n} value={j}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {summaryErr && <p className="text-danger">오차 요약을 못 불러왔어요: {summaryErr}</p>}
-      <div className="kpi-grid cr-track-kpi">
-        <div className="kpi-card">
-          <span className="kpi-label">각도 차이 평균</span>
-          <strong className="kpi-value">{fmtStat(te?.avg)} mm</strong>
-          <span className="kpi-sub">명령 각도와 모터 실제 각도를 펜 끝 위치로 계산해 잰 거리</span>
-        </div>
-        <div className="kpi-card">
-          <span className="kpi-label">95% (상위 5% 제외)</span>
-          <strong className="kpi-value">{fmtStat(te?.p95)} mm</strong>
-        </div>
-        <div className="kpi-card">
-          <span className="kpi-label">최대</span>
-          <strong className="kpi-value">{fmtStat(te?.max)} mm</strong>
-        </div>
-        <div className="kpi-card">
-          <span className="kpi-label">목표가 같이 온 표본</span>
-          <strong className="kpi-value">
-            {summary ? `${summary.with_goal.toLocaleString()} / ${summary.samples.toLocaleString()}` : "-"}
-          </strong>
-          <span className="kpi-sub">목표는 팔을 움직이는 프로그램이 보낼 때만 있어요</span>
-        </div>
-      </div>
-
-      {err && <p className="text-danger">로봇 기록을 못 불러왔어요: {err}</p>}
-      {!err && !frames && <p className="text-muted">로봇 기록 불러오는 중…</p>}
-      {frames && !frames.length && <p className="text-muted">이 작업의 로봇 기록이 없어요.</p>}
-      {frames && frames.length > 0 && (
-        <>
-        <div className="cr-track-grid">
-          <div className="cr-motor">
-            <div className="kpi-sub">
-              펜 끝 궤적 (각도로 계산한 위치 · 태블릿에 그려진 선 아님) · 목표는 점선, 실제는 실선
-              {!hasGoalPen && mode !== "actual" && " · 이 작업은 목표 펜 끝 기록이 없어요 (실제만 그림)"}
-            </div>
-            <PenPathChart times={times} tracks={penTracks} />
-          </div>
-          <div>
-            <div className="kpi-sub">관절별 |목표 − 실제| (°) · 전체 표본 기준</div>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>관절</th>
-                    <th className="cr-num">평균</th>
-                    <th className="cr-num">95%</th>
-                    <th className="cr-num">최대</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {JOINTS.map((n, j) => {
-                    const st: BErrStat | null | undefined = summary?.joint_err_deg[j];
-                    return (
-                      <tr key={n} className={`cr-row-click ${j === joint ? "cr-row-sel" : ""}`} onClick={() => setJoint(j)}>
-                        <td>{n}</td>
-                        <td className="cr-num">{fmtStat(st?.avg)}</td>
-                        <td className="cr-num">{fmtStat(st?.p95)}</td>
-                        <td className="cr-num">{fmtStat(st?.max)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-        <div className="charts-grid">
-          <div>
-            <div className="kpi-sub">
-              관절 비교: {JOINTS[joint]} (°) · 목표는 점선, 실제는 실선
-              {!hasGoal && mode !== "actual" && " · 이 작업은 목표 관절 기록이 없어요"}
-            </div>
-            <LineChart times={times} series={jointSeries} unit="°" />
-          </div>
-          <div>
-            <div className="kpi-sub">각도 차이 (mm)</div>
-            <LineChart times={times} series={[{ name: "각도 차이", color: SERIES_COLORS[2], values: frames.map((f) => f.track_err_mm) }]} unit="mm" />
-          </div>
-        </div>
-        </>
-      )}
-      <p className="cr-note">
-        이 칸은 <strong>모터가 명령 각도까지 돌았는지</strong>를 봐요. 펜을 누를 때 팔이 휘는 것, 기어 유격, 태블릿 위치 어긋남은 여기 안 보여요.
-        MLP 보정은 어디로 가라고 할지(명령)만 바꾸고 모터가 명령을 따라가는 실력은 바꾸지 않아서, 보정 효과는 이 칸에 안 보여요 (그리려던 선과 태블릿에 그려진 선을 비교해야 보여요).
-        목표 펜 끝 위치는 시뮬레이터가 보내 줄 때만 있어요 (팔이 움직이는 동안). 그래프는 최대 {MAX_POINTS}점으로 솎아서 그리고, 위 숫자는 전체 표본으로 계산해요.
-      </p>
     </div>
   );
 }

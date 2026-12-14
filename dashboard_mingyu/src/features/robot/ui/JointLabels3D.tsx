@@ -12,8 +12,6 @@ interface Props {
   jointsDeg: number[];
   disabled: boolean;
   onJoint: (idx: number, rad: number) => void;
-  /** 모터 온도(℃)·부하(%) — LIVE 모드에서 백엔드 /ws/robot 이 보낼 때만 */
-  motor?: { temp?: number[]; load?: number[] };
 }
 
 // 라벨이 팔 선과 겹치지 않게 관절마다 옆으로 비켜 놓는다 (px)
@@ -21,7 +19,7 @@ const OFFSETS: Array<[number, number]> = [
   [18, 10], [-18, -12], [18, -12], [-18, -10], [18, 8], [-18, 10],
 ];
 
-export function JointLabels3D({ getPoints, jointsRad, jointsDeg, disabled, onJoint, motor }: Props) {
+export function JointLabels3D({ getPoints, jointsRad, jointsDeg, disabled, onJoint }: Props) {
   const refs = useRef<Array<HTMLDivElement | null>>([]);
   const [open, setOpen] = useState<number | null>(null);
 
@@ -52,25 +50,17 @@ export function JointLabels3D({ getPoints, jointsRad, jointsDeg, disabled, onJoi
       {JOINT_META.map((meta, i) => {
         const deg = jointsDeg[i] ?? 0;
         const isOpen = open === i;
-        const temp = motor?.temp?.[i];
-        const load = motor?.load?.[i];
-        const hasMotor = temp !== undefined || load !== undefined;
         return (
           <div key={meta.key} ref={(el) => { refs.current[i] = el; }} className={`jl3d-tag ${isOpen ? "open" : ""}`}>
             <button
               type="button"
               className="jl3d-chip"
-              title={`${meta.label}${hasMotor ? ` · 온도 ${temp ?? "-"}℃ · 부하 ${load ?? "-"}%` : ""} — 눌러서 이 관절만 조작`}
+              title={`${meta.label} — 눌러서 이 관절만 조작`}
               disabled={disabled}
               onClick={() => setOpen(isOpen ? null : i)}
             >
               <b>J{i + 1}</b>
               {deg > 0 ? `+${deg.toFixed(0)}` : deg.toFixed(0)}°
-              {hasMotor && (
-                <small className="jl3d-motor">
-                  {temp ?? "-"}℃ {load ?? "-"}%
-                </small>
-              )}
             </button>
             {isOpen && (
               <input

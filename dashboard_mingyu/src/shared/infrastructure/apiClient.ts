@@ -184,8 +184,6 @@ export function normalizeRobotFrame(raw: unknown): RobotTelemetry {
     pressure: toNum(pick(data, "pressure", "pen_pressure"), 0) ?? 0,
     velocity: toNum(pick(data, "velocity", "speed"), 0) ?? 0,
     contact: Boolean(pick(data, "contact", "pen_down") ?? false),
-    temp: numList(pick(data, "temp", "motor_temp", "temperature")),
-    load: numList(pick(data, "load", "motor_load")),
     masking_zones: extractList(data, "masking_zones", "exclusion_zones") as ZoneRect[],
     target_zones: extractList(data, "target_zones", "defects") as ZoneRect[],
     planned_path: extractList(data, "planned_path", "path") as [number, number][],
@@ -195,10 +193,6 @@ export function normalizeRobotFrame(raw: unknown): RobotTelemetry {
     surface_url: typeof rawSurface === "string" && rawSurface.trim() ? rawSurface.trim() : undefined,
     clear_trail: Boolean(pick(data, "clear_trail", "clear", "reset_canvas") ?? false),
   };
-}
-
-function numList(v: unknown): number[] | undefined {
-  return Array.isArray(v) ? v.map((x) => toNum(x, NaN) ?? NaN) : undefined;
 }
 
 export class FastAPIClient {
