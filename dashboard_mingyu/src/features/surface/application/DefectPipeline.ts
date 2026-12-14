@@ -4,6 +4,14 @@ import { WIPER_TOOL_ID, consumeWipe, wipeEfficacy } from "../../tooling/domain/w
 import type { BareGrid, BaseSurfaceData, BeadLine } from "../infrastructure/SurfaceWorkRenderer";
 import { detectJointLayout, insetRect, rectRaster, rimLines, type JointLayout } from "../domain/JointBands";
 import { TOOL_CONTACT_R_PLATE_MM } from "../../tooling/domain/toolCatalog";
+import {
+  CONTAM_TYPES,
+  LOOSE_REMOVAL,
+  LOOSE_TOOL_R_MM,
+  isContamSurface,
+  type ContamSurface,
+  type ContamType,
+} from "../domain/Contamination";
 
 export type RectMm = [number, number, number, number];
 
@@ -108,7 +116,7 @@ export interface PipelineStatus {
  * - 덧살·러그 자국: 그라인더로만 평탄화
  * - 마킹: 그라인더 또는 블라스트
  * - 백청: 와이어브러시 또는 블라스트
- * - 기름: 용제 탈지 (#9 롤식 용제 와이퍼로 국부 처리)
+ * - 기름: 용제 탈지 (T1 롤식 용제 와이퍼로 국부 처리)
  */
 export const TOOLS_FOR_DEFECT: Record<string, string[]> = {
   spatter: ["01_needle_scaler", "02_disc_grinder"],
@@ -485,8 +493,10 @@ export function eraseDefectsAlongStroke(
   px1: number,
   py1: number,
   _pxPerMm: number,
-  layers?: DefectLayers | null
+  layers?: DefectLayers | ContamSurface | null
 ): number {
+  // B안 오염 저장소: 종류별 양을 한 번에 줄이고(분진·염분 포함), 판정은 마지막 표본 값으로
+  if (isContamSurface(layers)) return eraseContamAlongStroke(layers, defects, toolId, px0, py0, px1, py1);
   if (!defects.length) return 0;
   if (
     toolId !== "01_needle_scaler" &&
@@ -640,6 +650,90 @@ export function eraseDefectsAlongStroke(
   }
 
   return touched;
+}
+
+/**
+ * B안(ContamField) 경로. 공구 한 조각마다 GPU 띠 지우기 한 번 + 결함별 맞음 알림.
+ * 결함 progress는 저장소의 마지막 표본(sample) 값이다: 표본은 공정 단계마다·작업 중 띄엄띄엄 뜬다.
+ */
+function eraseContamAlongStroke(
+  field: ContamSurface,
+  defects: ActiveDefect[],
+  toolId: string,
+  px0: number,
+  py0: number,
+  px1: number,
+  py1: number
+): number {
+  if (toolId === WIPER_TOOL_ID) consumeWipe(Math.hypot(px1 - px0, py1 - py0));
+  const bandR = TOOL_BAND_R_MM[toolId] ?? LOOSE_TOOL_R_MM[toolId] ?? 0;
+  const segLen = Math.hypot(px1 - px0, py1 - py0);
+  // 한 점 위를 한 번 지나가는 동안(띠 지름만큼 이동) 합쳐서 (1 − 제거 배율)만큼 남도록 이동 거리에 비례해 뗀다
+  const perSeg = (f: number) => (f >= 1 ? 1 : f <= 0 ? 0 : 1 - Math.pow(1 - f, Math.min(1, segLen / (2 * Math.max(0.5, bandR)))));
+  const rates: Partial<Record<ContamType, number>> = {};
+  for (const t of CONTAM_TYPES) {
+    const f = t === "dust" || t === "salt" ? LOOSE_REMOVAL[toolId]?.[t] ?? 0 : removalFactor(t, toolId);
+    if (f > 0) rates[t] = perSeg(f);
+  }
+  field.stroke(toolId, { x0: px0, y0: py0, x1: px1, y1: py1 }, rates, bandR);
+
+  let touched = 0;
+  if (!bandR) return 0;
+  for (const d of defects) {
+    if (!d.inScope || d.removed || d.requiredTool === "mask" || !field.hasDefect(d.id)) continue;
+    const factor = removalFactor(d.cls, toolId);
+    if (factor <= 0) continue;
+    const dd = d as ActiveDefect & { removedBy?: string; hitBy?: string; partial?: boolean };
+    if (pointToBoxDistSq(px0, py0, px1, py1, d.boxMm) > bandR * bandR) {
+      if (dd.hitBy === toolId) dd.hitBy = undefined;
+      continue;
+    }
+    const newPass = dd.hitBy !== toolId;
+    dd.hitBy = toolId;
+    dd.partial = true;
+    const rem = field.remainingOf(d.id);
+    if (rem !== undefined) d.progress = Math.max(d.progress, 1 - rem);
+    if (d.progress >= PARTIAL_DONE_RATIO) {
+      d.removed = true;
+      dd.removedBy = toolId;
+      field.clearDefects([d.id]);
+    }
+    const [bx0, by0, bx1, by1] = d.boxMm;
+    // 떨어진 픽셀 수 추정 (조각 모션 양): 띠가 덮은 상자 넓이 × 4 px/mm² × 제거 배율 × 남은 비율
+    const ox = Math.max(0, Math.min(bx1, Math.max(px0, px1) + bandR) - Math.max(bx0, Math.min(px0, px1) - bandR));
+    const oy = Math.max(0, Math.min(by1, Math.max(py0, py1) + bandR) - Math.max(by0, Math.min(py0, py1) - bandR));
+    const knockedPx = Math.round(ox * oy * 16 * 0.25 * perSeg(factor) * (1 - d.progress));
+    if (defectHitListener) {
+      defectHitListener({
+        cls: d.cls, toolId,
+        xMm: Math.max(bx0, Math.min(bx1, px1)), yMm: Math.max(by0, Math.min(by1, py1)),
+        sizeMm: Math.max(bx1 - bx0, by1 - by0),
+        removed: d.removed, newPass, boxMm: d.boxMm, cleanColor: d.cleanColor,
+        seg: { x0: px0, y0: py0, x1: px1, y1: py1, r: bandR }, knockedPx,
+      });
+    }
+    touched++;
+  }
+  return touched;
+}
+
+/** B안 표본 뒤: 저장소 값으로 결함 progress·removed를 맞춘다 (다 떨어진 결함은 화면에서도 걷어 냄) */
+export function applyContamSample(field: ContamSurface, defects: ActiveDefect[]): number {
+  let newly = 0;
+  const done: number[] = [];
+  for (const d of defects) {
+    if (!field.hasDefect(d.id) || d.requiredTool === "mask") continue;
+    const rem = field.remainingOf(d.id);
+    if (rem === undefined) continue;
+    d.progress = 1 - rem;
+    if (!d.removed && d.progress >= PARTIAL_DONE_RATIO) {
+      d.removed = true;
+      newly++;
+      done.push(d.id);
+    }
+  }
+  if (done.length) field.clearDefects(done);
+  return newly;
 }
 
 export function eraseOilDefectsInstant(
@@ -1133,7 +1227,7 @@ function buildDftGridSegments(rect: RectMm, cols = 3, rows = 2): MotionSegment[]
  * B0 사전 탈지: 기름 자국마다 그 자리만 한 방향으로 밀어 닦는다 (돌아올 때는 띄워서 온다).
  * 줄 간격 12 mm (리본 폭 18 mm가 겹치게), 자국 양끝 밖 8 mm까지.
  */
-function buildDegreaseSegments(oils: ActiveDefect[]): MotionSegment[] {
+export function buildDegreaseSegments(oils: ActiveDefect[]): MotionSegment[] {
   const segs: MotionSegment[] = [];
   const cl = (v: number, hi: number) => Math.max(2, Math.min(hi - 2, v));
   for (const d of oils) {
@@ -1455,7 +1549,7 @@ function buildFullProcessStagesCore(
       phase: "① 표면처리",
       node: "B6·Q1",
       shortLabel: "B6·블라스트",
-      label: "B6·Q1 블라스팅 → 청정도·조도 검사 · T5 노즐",
+      label: "B6·Q1 블라스팅 → 청정도·조도 검사 · T5 블라스팅 노즐",
       toolId: "04_blasting_nozzle",
       motionLabel: "면형 래스터",
       criteria: "Sa 2.5, 조도 30–75 μm",
@@ -1667,7 +1761,7 @@ function buildQ3YoloStagesCore(defects: ActiveDefect[]): PipelineStage[] {
     b5Segs.push(...buildRasterSegments(sx0, sy0, sx1, sy1, 6, masks));
   }
 
-  // B6·Q1: Blasting (#4) — strictly T-shaped grey bare-steel weld zone only
+  // B6·Q1: Blasting (T5) — strictly T-shaped grey bare-steel weld zone only
   const b6Segs: MotionSegment[] = [
     { kind: "area", points: [[4.5, 102], [4.5, 198], [12.0, 198], [12.0, 102]], contact: true },
     {
@@ -1686,19 +1780,19 @@ function buildQ3YoloStagesCore(defects: ActiveDefect[]): PipelineStage[] {
     },
   ];
 
-  // C1: Vacuum + air (#5) — top-to-bottom within T-shaped grey bare-steel weld zone
+  // C1: Vacuum + air (T6) — top-to-bottom within T-shaped grey bare-steel weld zone
   const c1Segs: MotionSegment[] = [
     { kind: "area", points: [[9.0, 102], [9.0, 198]], contact: true },
     { kind: "area", points: [[4, 156], [147, 156], [147, 171], [4, 171]], contact: true },
   ];
 
-  // D1 Stripe (#6) — T-weld centerlines x2 (white epoxy)
+  // D1 Stripe (T7) — T-weld centerlines x2 (white epoxy)
   const d1StripeSegs: MotionSegment[] = [
     { kind: "line", points: [[3.5, 102], [3.5, 198], [3.5, 102]], contact: true },
     { kind: "line", points: [[3.5, 163.5], [147, 163.5], [3.5, 163.5]], contact: true },
   ];
 
-  // D1 Spray (#7) — T-shaped bare-steel zone x2 (grey primer)
+  // D1 Spray (T8) — T-shaped bare-steel zone x2 (grey primer)
   const d1SpraySegs: MotionSegment[] = [
     { kind: "area", points: [[7.5, 102], [7.5, 198], [10.0, 198], [10.0, 102]], contact: true },
     {

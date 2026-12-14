@@ -10,16 +10,26 @@
  *
  * 작업 JSON
  *   { id, reset?: 이미지 data URL,   // 있으면 새 판으로 시작 (작업·분진 레이어 비움)
+ *     defects?: [{ cls, boxMm: [x0, y0, x1, y1] }],   // reset과 함께: 이 결함들을 오염 저장소에 올림 (없으면 분진·염분만)
  *     strokes: [{ tool: "02_disc_grinder", pts: [[xMm, yMm], ...] }, ...] }
+ *
+ * 결함·분진·염분은 대시보드와 같은 오염 저장소(B안 ContamField, GPU RGBA 채널)로 떼고 뿌린다.
  */
+import * as THREE from "three";
 import {
-  applyDustLayerStroke,
   applyToolSurfaceStroke,
   extractBaseSurfaceData,
   surfaceHeightMap,
   type BaseSurfaceData,
 } from "../features/surface/infrastructure/SurfaceWorkRenderer";
 import { grindRimFor } from "../features/tooling/domain/toolCatalog";
+import { ContamField } from "../features/surface/infrastructure/ContamField";
+import {
+  eraseDefectsAlongStroke,
+  prepareActiveDefects,
+  type ActiveDefect,
+  type RawTileDefect,
+} from "../features/surface/application/DefectPipeline";
 
 const PLATE_W = 300;
 const PLATE_H = 200;
@@ -36,6 +46,7 @@ interface Stroke {
 interface Job {
   id: string;
   reset?: string;
+  defects?: RawTileDefect[];
   strokes?: Stroke[];
 }
 
@@ -49,6 +60,11 @@ const view = document.getElementById("view") as HTMLCanvasElement;
 const statusEl = document.getElementById("status") as HTMLDivElement;
 
 let baseImg: HTMLImageElement | null = null;
+// 오염 저장소용 WebGL (화면에 붙이지 않음)
+const glRenderer = new THREE.WebGLRenderer({ canvas: document.createElement("canvas"), antialias: false });
+let contam: ContamField | null = null;
+let defects: ActiveDefect[] = [];
+const contamOut = document.createElement("canvas");
 let baseSurface: BaseSurfaceData | null = null;
 
 function setStatus(text: string) {
@@ -64,9 +80,12 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
-async function reset(url: string) {
+async function reset(url: string, raw: RawTileDefect[] = []) {
   baseImg = await loadImage(url);
   baseSurface = extractBaseSurfaceData(baseImg, work.width, work.height);
+  defects = prepareActiveDefects(raw, baseImg);
+  contam?.dispose();
+  contam = baseSurface ? new ContamField(glRenderer, baseSurface, defects, PX_PER_MM, url.slice(-40)) : null;
   // 디버그용: 지금 표면 높이(mm) 읽기
   (window as unknown as { __heightAt?: (xMm: number, yMm: number) => number }).__heightAt = (xMm, yMm) => {
     const hm = surfaceHeightMap(baseSurface);
@@ -94,16 +113,16 @@ function applyStrokes(strokes: Stroke[]) {
     // 대시보드와 같이: 도장 전에는 남은 분진을 비운다
     if (s.tool === "06_pressure_fed_stripe_brush" || s.tool === "07_airless_spray_gun") {
       dctx.clearRect(0, 0, dust.width, dust.height);
+      contam?.clearType("dust");
     }
     for (const [x0, y0, x1, y1] of segments(s.pts)) {
       const p = {
         toolId: s.tool, x0Mm: x0, y0Mm: y0, x1Mm: x1, y1Mm: y1, pxPerMm: PX_PER_MM,
         clipRectsMm: s.clip,
       };
-      if (s.tool === "04_blasting_nozzle" || s.tool === "05_vacuum_air_nozzle") {
-        applyDustLayerStroke(dctx, p);
-      }
-      applyToolSurfaceStroke(wctx, { ...p, baseSurface, grindRim: grindRimFor(s.tool, x0, y0, x1, y1, PX_PER_MM), pressure: s.pressure, dustCtx: dctx });
+      // 결함·분진·염분 = 오염 저장소 (분진은 그라인더·블라스트가 뿌리고 진공이 빨아들임)
+      eraseDefectsAlongStroke(null, defects, s.tool, x0, y0, x1, y1, PX_PER_MM, contam);
+      applyToolSurfaceStroke(wctx, { ...p, baseSurface, grindRim: grindRimFor(s.tool, x0, y0, x1, y1, PX_PER_MM), pressure: s.pressure, dustCtx: null });
     }
   }
 }
@@ -115,13 +134,21 @@ function composite(): string {
   view.height = baseImg.naturalHeight;
   const ctx = view.getContext("2d")!;
   ctx.drawImage(baseImg, 0, 0);
+  if (contam) {
+    contam.exportTo(contamOut, "overlayNoDust");
+    ctx.drawImage(contamOut, 0, 0, view.width, view.height);
+  }
   ctx.drawImage(work, 0, 0, view.width, view.height);
   ctx.drawImage(dust, 0, 0, view.width, view.height);
+  if (contam) {
+    contam.exportTo(contamOut, "dustOnly");
+    ctx.drawImage(contamOut, 0, 0, view.width, view.height);
+  }
   return view.toDataURL("image/jpeg", 0.92);
 }
 
 async function run(job: Job): Promise<string> {
-  if (job.reset) await reset(job.reset);
+  if (job.reset) await reset(job.reset, job.defects ?? []);
   applyStrokes(job.strokes ?? []);
   return composite();
 }

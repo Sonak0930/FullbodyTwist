@@ -44,6 +44,7 @@ def pick_grid(count: int) -> tuple[int, int]:
 
 def sync_from_source(src_root: Path, tiles_root: Path) -> int:
     copied = 0
+    (tiles_root / ".normalized").unlink(missing_ok=True)  # fresh raw renders: normalise again
     for side in ("P", "S"):
         src_dir = src_root / side if (src_root / side).is_dir() else None
         if src_dir is None and src_root.name == side:
@@ -153,6 +154,32 @@ def deglare_tile(tile_arr: np.ndarray, layout_arr: np.ndarray) -> np.ndarray:
     return np.clip(tile_arr - ac_bias[:, :, None], 0.0, 255.0)
 
 
+def flatten_tile_lighting(tile_arr: np.ndarray, layout_arr: np.ndarray) -> np.ndarray:
+    """Per-cell Blender renders carry their own camera lighting (bright haze at the bottom,
+    dark blotches at the top) and a white corner registration disc. On the 3D hull those
+    repeat cell by cell and read as a patchwork. Keep only the cell's fine detail (defects,
+    drips, weld, scratches) and take the large-scale tone from the continuous base paint."""
+    h, w, _ = tile_arr.shape
+    if h < 6 or w < 6:
+        return tile_arr
+    # white corner disc (top-left, ~4.5% of width) -> base paint
+    rr = max(2, int(round(w * 0.06)))
+    yy, xx = np.mgrid[0:rr, 0:rr]
+    disc = (xx * xx + yy * yy) <= rr * rr
+    tile_arr = tile_arr.copy()
+    tile_arr[:rr, :rr][disc] = layout_arr[:rr, :rr][disc]
+    r = max(2, min(h, w) // 5)
+    low_t = np.stack([_box_blur(tile_arr[:, :, c], r) for c in range(3)], axis=-1)
+    low_l = np.stack([_box_blur(layout_arr[:, :, c], r) for c in range(3)], axis=-1)
+    out = tile_arr - low_t + low_l
+    # crisp base-layout markings (draft marks, boot-top line) stay sharp instead of blurred
+    hi_l = layout_arr - low_l
+    mk = np.clip((np.abs(hi_l).max(axis=2) - 30.0) / 40.0, 0.0, 1.0)
+    mk = _box_blur(mk, 1)[:, :, None]
+    out = out * (1.0 - mk) + layout_arr * mk
+    return np.clip(out, 0.0, 255.0)
+
+
 def _box_blur(m: np.ndarray, r: int) -> np.ndarray:
     if r <= 0:
         return m
@@ -223,14 +250,36 @@ def match_tile_tone(tile_arr: np.ndarray, layout_arr: np.ndarray) -> np.ndarray:
     return np.clip(out, 0.0, 255.0)
 
 
+def make_base_arr(layout_ps_path: Path) -> np.ndarray:
+    with Image.open(layout_ps_path) as lay_im:
+        base_img = lay_im.convert("RGB").resize((WRAP_W, WRAP_H), Image.Resampling.LANCZOS)
+    base_arr = np.clip(np.array(base_img, dtype=np.float32) * 1.14 + 12.0, 0.0, 255.0)
+    return add_continuous_paint_detail(base_arr, layout_ps_path.parent / "pbr")
+
+
+def cell_rect(meta: dict, side: str) -> tuple[int, int, int, int] | None:
+    wm = meta.get("window_m")
+    if not wm or "x" not in wm or "s" not in wm:
+        return None
+    half_h = WRAP_H // 2
+    y_off = 0 if side == "P" else half_h
+    x0, x1 = float(wm["x"][0]), float(wm["x"][1])
+    s0, s1 = float(wm["s"][0]), float(wm["s"][1])
+    ix0 = max(0, min(WRAP_W, int(round((x0 - LX0) / (LX1 - LX0) * WRAP_W))))
+    ix1 = max(0, min(WRAP_W, int(round((x1 - LX0) / (LX1 - LX0) * WRAP_W))))
+    iy0 = max(y_off, min(y_off + half_h, y_off + int(round((s0 / LSM) * half_h))))
+    iy1 = max(y_off, min(y_off + half_h, y_off + int(round((s1 / LSM) * half_h))))
+    return ix0, iy0, ix1, iy1
+
+
 def build_seamless_hull_wrap(tiles_root: Path, layout_ps_path: Path) -> dict | None:
     if not layout_ps_path.is_file():
         return None
 
-    with Image.open(layout_ps_path) as lay_im:
-        base_img = lay_im.convert("RGB").resize((WRAP_W, WRAP_H), Image.Resampling.LANCZOS)
-    base_arr = np.clip(np.array(base_img, dtype=np.float32) * 1.14 + 12.0, 0.0, 255.0)
-    base_arr = add_continuous_paint_detail(base_arr, layout_ps_path.parent / "pbr")
+    base_arr = make_base_arr(layout_ps_path)
+    # cells already normalised at full resolution (normalize_tiles.py): paste them as they are,
+    # so the 3D hull and the tablet show exactly the same picture
+    pre_normalized = (tiles_root / ".normalized").is_file()
     out_arr = base_arr.copy()
     cov = np.zeros((WRAP_H, WRAP_W), dtype=bool)
     half_h = WRAP_H // 2
@@ -268,8 +317,12 @@ def build_seamless_hull_wrap(tiles_root: Path, layout_ps_path: Path) -> dict | N
             with Image.open(img_path) as tim:
                 resized = tim.convert("RGB").resize((tw, th), Image.Resampling.LANCZOS)
             tile_arr = np.array(resized, dtype=np.float32)
-            deglared = deglare_tile(tile_arr, base_arr[iy0:iy1, ix0:ix1])
-            out_arr[iy0:iy1, ix0:ix1] = match_tile_tone(deglared, base_arr[iy0:iy1, ix0:ix1])
+            if pre_normalized:
+                out_arr[iy0:iy1, ix0:ix1] = tile_arr
+            else:
+                deglared = deglare_tile(tile_arr, base_arr[iy0:iy1, ix0:ix1])
+                toned = match_tile_tone(deglared, base_arr[iy0:iy1, ix0:ix1])
+                out_arr[iy0:iy1, ix0:ix1] = flatten_tile_lighting(toned, base_arr[iy0:iy1, ix0:ix1])
             cov[iy0:iy1, ix0:ix1] = True
             placed_count += 1
 
@@ -398,6 +451,17 @@ def main() -> None:
     if args.sync_from:
         copied = sync_from_source(Path(args.sync_from), tiles_root)
         print(f"Synced {copied} files from {args.sync_from}")
+        # the batch renders bake a white quarter-disc into every cell's top-left corner: remove it
+        from fix_tile_corner import main as fix_corners
+        fix_corners([str(tiles_root)])
+        # make the renders the single source: normalise each cell at full res (tone/lighting from
+        # the continuous hull paint, all detail incl. weld bands from the render)
+        from normalize_tiles import normalize_all
+        normalize_all(tiles_root)
+        # then even out what is left right at the cell edges, neighbour against neighbour
+        (tiles_root / ".seamed").unlink(missing_ok=True)
+        from match_seams import match_all
+        match_all(tiles_root)
         rebuild_manifest(tiles_root)
 
     sides: dict[str, dict] = {}

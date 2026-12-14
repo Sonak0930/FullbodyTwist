@@ -38,6 +38,8 @@ import { TOOL_CONTACT_R_PLATE_MM,
   REVOLVER_SLOTS,
   INSP_SHORT_NAMES,
   detectToolSlotInCoords,
+  SPRAY_FAN,
+  BLAST_CONE,
 } from "../features/tooling/domain/toolCatalog";
 import type { RevolverSlotId } from "../features/robot/domain/types";
 import {
@@ -74,13 +76,63 @@ const SPARK_GRAVITY = 900;
  * - 위에서 본 원판은 기운 만큼 납작한 타원이라, 호도 그 타원의 일부로 그리고 뒤쪽으로 갈수록 흐려지게 해 기울기를 드러낸다
  * - 호 위의 흰 결이 원판 회전 방향으로 흐른다
  */
+/**
+ * 공구가 판에 닿는 면 (판 mm, 실물 ÷ 9.9). 원형 = 반지름 r, 띠 = 진행 방향에 직각인 길이 len × 폭 w,
+ * 타원 = 진행 방향에 직각인 긴 반지름 a × 짧은 반지름 b. 판에 남는 자국(SurfaceWorkRenderer)과 같은 값.
+ */
+type Footprint =
+  | { shape: "circle"; r: number; label: string }
+  | { shape: "band"; len: number; w: number; label: string }
+  | { shape: "ellipse"; a: number; b: number; label: string };
+const FOOTPRINTS: Record<string, Footprint> = {
+  // 블라스트: 노즐을 30° 눕혀 쏘아 진행 방향으로 길쭉한 원뿔 타원 (a = 가로, b = 진행 방향)
+  "04_blasting_nozzle": { shape: "ellipse", a: BLAST_CONE.halfAcrossPlateMm, b: BLAST_CONE.halfAlongPlateMm, label: "분사 자국 120×139 mm" },
+  "05_vacuum_air_nozzle": { shape: "circle", r: TOOL_CONTACT_R_PLATE_MM["05_vacuum_air_nozzle"], label: "흡입구 Ø150" },
+  "06_pressure_fed_stripe_brush": {
+    shape: "band", len: TOOL_CONTACT_R_PLATE_MM["06_pressure_fed_stripe_brush"] * 2, w: 1.2, label: "롤러 100 mm",
+  },
+  "07_airless_spray_gun": { shape: "ellipse", a: SPRAY_FAN.halfWidthPlateMm, b: SPRAY_FAN.halfThickPlateMm, label: "분무 폭 40 cm" },
+  "09_solvent_wiper": { shape: "band", len: 18, w: 1.5, label: "펠트 패드" },
+};
+
+function FootprintCursor({ at, fp, dir, scale, contact }: { at: [number, number]; fp: Footprint; dir: [number, number]; scale: number; contact: boolean }) {
+  // 판 mm → 태블릿 mm = × scale. 진행 방향에 직각으로 눕힌다
+  const ang = (Math.atan2(dir[1], dir[0]) * 180) / Math.PI + 90;
+  const ext = (fp.shape === "circle" ? fp.r : fp.shape === "band" ? fp.len / 2 : fp.a) * scale + 2;
+  const color = contact ? "#f59e0b" : "#38bdf8";
+  return (
+    <svg
+      className="tablet-grinder-cursor"
+      viewBox={`${-ext} ${-ext} ${ext * 2} ${ext * 2}`}
+      style={{
+        left: `${(at[0] / KV_WORK_W) * 100}%`,
+        top: `${(at[1] / KV_WORK_H) * 100}%`,
+        width: `${((ext * 2) / KV_WORK_W) * 100}%`,
+        height: `${((ext * 2) / KV_WORK_H) * 100}%`,
+        transform: "translate(-50%, -50%)",
+        position: "absolute",
+        pointerEvents: "none",
+        overflow: "visible",
+      }}
+    >
+      <title>{fp.label}</title>
+      <g transform={`rotate(${fp.shape === "circle" ? 0 : ang})`} fill={`${color}22`} stroke={color} strokeWidth={0.5}>
+        {fp.shape === "circle" && <circle r={fp.r * scale} />}
+        {fp.shape === "band" && <rect x={(-fp.len / 2) * scale} y={(-fp.w / 2) * scale} width={fp.len * scale} height={fp.w * scale} />}
+        {fp.shape === "ellipse" && <ellipse rx={fp.a * scale} ry={fp.b * scale} />}
+      </g>
+      <circle r={0.6} fill={color} />
+    </svg>
+  );
+}
+
 function GrinderCursor({ at, lean, scale, contact }: { at: [number, number]; lean: [number, number]; scale: number; contact: boolean }) {
   const tilt = TOOL_TILT_DEG["02_disc_grinder"];
   const th = (tilt.deg * Math.PI) / 180;
   const Ry = tilt.radiusMm * scale; // 날과 나란한 방향 반지름
   const Rx = tilt.radiusMm * Math.cos(th) * scale; // 기운 방향으로 납작해진 반지름
-  const half = 9 * scale; // 닿는 호 반 길이
-  const bandW = 3 * scale;
+  const half = 3.5 * scale; // 닿는 호 반 길이 (SurfaceWorkRenderer RIM_HALF_LEN_MM)
+  const bandW = 2.2 * scale; // 닿는 띠 폭 (RIM_HALF_WIDTH_MM × 2)
   const a = half / Ry;
   const ang = (Math.atan2(lean[1], lean[0]) * 180) / Math.PI;
   const ell = (t: number): [number, number] => [-Rx + (Rx - bandW / 2) * Math.cos(t), (Ry - bandW / 2) * Math.sin(t)];
@@ -339,14 +391,17 @@ export function TabletApp() {
   const baseSurfaceRef = useRef<BaseSurfaceData | null>(null);
   const syncBusRef = useRef<TabletSyncBus | null>(null);
   const drawingRef = useRef<boolean>(false);
-  /** #8(검사)에서 고른 검사 장비 */
+  /** 검사기에서 고른 검사 장비 */
   const [activeInsp, setActiveInsp] = useState<RevolverSlotId>("CAM-2");
   const [retouched, setRetouched] = useState<{ from: string; url: string } | null>(null);
+  // 둘레 셀 판도 가운데 판과 같은 손질(선체 텍스처 합성, 좌현 반전)을 거친 이미지로 보여 준다
+  const [neighborUrls, setNeighborUrls] = useState<Record<string, string>>({});
   const lastPenPtRef = useRef<[number, number] | null>(null);
   const penPressureRef = useRef<number | undefined>(undefined);
   /** 그라인더를 기울이는 방향(태블릿 좌표 단위벡터) = 마지막 진행 방향 */
   const leanRef = useRef<[number, number] | null>(null);
   const [cursorLean, setCursorLean] = useState<[number, number] | null>(null);
+  const [cursorDir, setCursorDir] = useState<[number, number]>([1, 0]);
   const sparkCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const sparksRef = useRef<Spark[]>([]);
   const sparkRafRef = useRef<number | null>(null);
@@ -548,6 +603,11 @@ export function TabletApp() {
         pressure,
         dustCtx: dctx,
       });
+      // 진행 방향 (롤러·스프레이 커서가 진행 방향에 직각으로 눕는다)
+      if (Math.hypot(x1 - x0, y1 - y0) > 0.3) {
+        const L = Math.hypot(x1 - x0, y1 - y0);
+        setCursorDir([(x1 - x0) / L, (y1 - y0) / L]);
+      }
       if (TOOL_TILT_DEG[tool]) {
         const lean = grindLeanDir(x0, y0, x1, y1, leanRef.current);
         leanRef.current = lean;
@@ -956,7 +1016,7 @@ export function TabletApp() {
     });
   }
 
-  /** 왼쪽 검사 장비 버튼: #8 검사 공구를 그 장비로 단다 */
+  /** 왼쪽 검사 장비 버튼: 검사기를 그 장비로 단다 */
   function handleSelectInsp(insp: RevolverSlotId) {
     if (estopRef.current) return;
     setActiveToolId(INSPECTOR_TOOL_ID);
@@ -1021,7 +1081,8 @@ export function TabletApp() {
         out.push({
           id,
           url: tileMap[id]?.imgUrl || `/assets/rendered_tiles/${side}/${id}_tab.jpg`,
-          left: originL + dc * tileW,
+          // 좌현 판은 좌우 반전해서 보여 주므로 선수 쪽(c+1)이 왼쪽에 온다
+          left: originL + (side === "P" ? -dc : dc) * tileW,
           top: originT + dr * tileH,
           width: tileW,
           height: tileH,
@@ -1030,6 +1091,20 @@ export function TabletApp() {
     }
     return out;
   }, [tileId, customSurfaceUrl, quadrant, stageGeo, tileMap]);
+
+  useEffect(() => {
+    let alive = true;
+    for (const t of neighborTiles) {
+      if (neighborUrls[t.url]) continue;
+      void retouchedTileUrl(t.url).then((u) => {
+        if (alive) setNeighborUrls((prev) => (prev[t.url] ? prev : { ...prev, [t.url]: u }));
+      });
+    }
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [neighborTiles]);
 
   const rawBg =
     customSurfaceUrl ||
@@ -1189,14 +1264,14 @@ export function TabletApp() {
         )}
 
         {/* 둘레 셀: 지금 셀(예: P-c25-r03) 주변 판을 같은 축척으로 흐릿하게 이어 붙인다.
-            c+1 = 오른쪽, r+1 = 아래 (판 사진 가장자리가 이어지는 방향으로 확인함).
+            c+1 = 오른쪽(좌현은 판을 좌우 반전하므로 왼쪽), r+1 = 아래.
             2× 구역 보기에서는 같은 셀의 나머지 부분도 둘레에 보인다 */}
         {neighborTiles.length > 0 && (
           <div className="tablet-neighbor-layer" aria-hidden>
-            {neighborTiles.map((t) => (
+            {neighborTiles.filter((t) => neighborUrls[t.url]).map((t) => (
               <img
                 key={t.id}
-                src={t.url}
+                src={neighborUrls[t.url]}
                 alt=""
                 draggable={false}
                 onError={(e) => {
@@ -1278,6 +1353,28 @@ export function TabletApp() {
             return (
               <>
                 <svg className="tablet-path-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                  {/* 작업 경계: 지금 단계가 자국을 남기는 영역 (주황 점선) */}
+                  {pathOverlay.bounds?.map((b, i) => {
+                    // 경계가 화면 가장자리와 겹치면 선이 잘려 안 보이므로 화면 안쪽으로 살짝 당겨 그린다
+                    const E = 0.6;
+                    const x0 = Math.max(E, X(b[0])), y0 = Math.max(E, Y(b[1]));
+                    const x1 = Math.min(100 - E, X(b[2])), y1 = Math.min(100 - E, Y(b[3]));
+                    if (x1 <= x0 || y1 <= y0) return null;
+                    return (
+                    <rect
+                      key={`bd${i}`}
+                      x={x0}
+                      y={y0}
+                      width={x1 - x0}
+                      height={y1 - y0}
+                      fill="rgba(245, 158, 11, 0.06)"
+                      stroke="rgba(245, 158, 11, 0.95)"
+                      strokeWidth={2}
+                      strokeDasharray="6 4"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                    );
+                  })}
                   {pathOverlay.segs.map((sg, i) => {
                     const cls = sg.current ? "cur" : sg.done ? "done" : "todo";
                     if (sg.kind === "point" || sg.pts.length < 2) {
@@ -1336,6 +1433,14 @@ export function TabletApp() {
             <WireBrushCursor at={cursorMm} scale={QUADRANT_META[quadrant].scale} contact={cursorContact} />
           ) : cursorMm && activeToolId === "01_needle_scaler" ? (
             <NeedleCursor at={cursorMm} scale={QUADRANT_META[quadrant].scale} contact={cursorContact} />
+          ) : cursorMm && FOOTPRINTS[activeToolId] ? (
+            <FootprintCursor
+              at={cursorMm}
+              fp={FOOTPRINTS[activeToolId]}
+              dir={cursorDir}
+              scale={QUADRANT_META[quadrant].scale}
+              contact={cursorContact}
+            />
           ) : cursorMm ? (
             <div
               className={`tablet-reticle ${cursorContact ? "contact" : ""}`}
