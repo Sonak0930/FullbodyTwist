@@ -58,3 +58,5 @@
 .ri-wait { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
 .ri-wait.late { color: #fca5a5; font-weight: 700; }
 .ri-actions { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.ri-retry { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; padding: 0.4rem 0.5rem; border-radius: 6px; background: var(--panel-alt); }
+.ri-count { width: 54px; padding: 2px 6px; }

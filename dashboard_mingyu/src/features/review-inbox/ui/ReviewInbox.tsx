@@ -60,6 +60,8 @@ export function ReviewInbox({ baseUrl }: { baseUrl: string }) {
   const [seen, setSeen] = useState<Set<number>>(readSeen);
   const [now, setNow] = useState(Date.now());
   const [who, setWho] = useState("");
+  const [retryOpen, setRetryOpen] = useState<number | null>(null);
+  const [counts, setCounts] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState<number | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
@@ -100,14 +102,25 @@ export function ReviewInbox({ baseUrl }: { baseUrl: string }) {
   }
 
   async function answer(r: Review, ans: Answer, label: string) {
+    let retryCount: number | undefined;
+    if (ans === "retry") {
+      retryCount = Number(counts[r.review_id] ?? "1");
+      if (!Number.isInteger(retryCount) || retryCount < 1 || retryCount > 20) {
+        setMsg({ ok: false, text: "재작업 횟수는 1~20 사이의 정수로 넣어 주세요." });
+        return;
+      }
+      label = `재작업 ${retryCount}회`;
+    }
     setBusy(r.review_id);
     try {
       await client.post(`/reviews/${r.review_id}`, {
         answer: ans,
         answered_by: who.trim() || null,
+        ...(retryCount !== undefined ? { retry_count: retryCount } : {}),
       });
       setMsg({ ok: true, text: `${r.review_id}번에 '${label}' 답을 보냈어요.` });
       dismissToast(r.review_id);
+      setRetryOpen(null);
       void load();
     } catch (e) {
       const t = e instanceof Error ? e.message : String(e);
@@ -209,7 +222,12 @@ export function ReviewInbox({ baseUrl }: { baseUrl: string }) {
                         </div>
                         {r.reason && <div>{r.reason}</div>}
                         <div className="ri-actions">
-                          <button type="button" className="btn btn-xs btn-primary" disabled={busy !== null} onClick={() => void answer(r, "retry", "재작업")}>
+                          <button
+                            type="button"
+                            className={`btn btn-xs btn-primary ${retryOpen === r.review_id ? "active" : ""}`}
+                            disabled={busy !== null}
+                            onClick={() => setRetryOpen(retryOpen === r.review_id ? null : r.review_id)}
+                          >
                             재작업
                           </button>
                           <button type="button" className="btn btn-xs btn-accent" disabled={busy !== null} onClick={() => void answer(r, "accept", "통과 처리")}>
@@ -226,6 +244,30 @@ export function ReviewInbox({ baseUrl }: { baseUrl: string }) {
                             <MessageCircleQuestion size={12} /> 질문하기
                           </button>
                         </div>
+                        {retryOpen === r.review_id && (
+                          <div className="ri-retry">
+                            <span>몇 번 더 작업할까요?</span>
+                            <input
+                              className="ri-count"
+                              type="number"
+                              min={1}
+                              max={20}
+                              step={1}
+                              autoFocus
+                              value={counts[r.review_id] ?? "1"}
+                              onChange={(e) => setCounts((c) => ({ ...c, [r.review_id]: e.target.value }))}
+                              onKeyDown={(e) => { if (e.key === "Enter") void answer(r, "retry", "재작업"); }}
+                              aria-label="재작업 횟수"
+                            />
+                            <span className="ri-muted">회</span>
+                            <button type="button" className="btn btn-xs btn-primary" disabled={busy !== null} onClick={() => void answer(r, "retry", "재작업")}>
+                              재작업 보내기
+                            </button>
+                            <button type="button" className="btn btn-xs" onClick={() => setRetryOpen(null)}>
+                              취소
+                            </button>
+                          </div>
+                        )}
                         {askId === r.review_id && (
                           <div className="ri-ask">
                             <div className="ri-ask-row">
