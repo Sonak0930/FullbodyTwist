@@ -3,6 +3,7 @@ import { BarChart3, Bot, MessageSquare, OctagonAlert, RotateCcw, Settings, Shiel
 import type { AppSettings } from "./app/settings";
 import { DEFAULT_FASTAPI_URL, DEFAULT_OLLAMA_URL, FastAPIClient, deriveWsUrl } from "./shared/infrastructure/apiClient";
 import { RobotSimView } from "./features/robot";
+import { ReviewInbox } from "./features/review-inbox";
 import { TelemetryView, useTelemetry } from "./features/telemetry";
 import { QaReportView } from "./features/qa-report";
 import { SettingsDrawer } from "./app/SettingsDrawer";
@@ -240,6 +241,7 @@ export function App() {
             statusSlot={statusPills}
           />
         </div>
+        {simLike && settings.dataSource === "fastapi" && <ReviewInbox baseUrl={settings.fastapiUrl} />}
         {tab === "monitoring" && (
           <TelemetryView
             dataSource={settings.dataSource}

@@ -1,0 +1,71 @@
+/* 관리자 확인 요청 알림: 종 아이콘(오른쪽 위) · 말풍선(오른쪽 아래) · 목록 패널 */
+.ri-bell {
+  position: fixed;
+  top: 54px;
+  right: 16px;
+  z-index: 60;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+}
+.ri-bell:hover { border-color: var(--accent); }
+.ri-bell.overdue { border-color: var(--danger); animation: ri-pulse 1.6s ease-in-out infinite; }
+.ri-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+}
+@keyframes ri-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+  50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .ri-bell.overdue { animation: none; } }
+
+.ri-toast,
+.ri-panel {
+  position: fixed;
+  right: 16px;
+  z-index: 60;
+  background: var(--panel-alt);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  color: var(--text);
+}
+.ri-toast { bottom: 20px; width: 320px; padding: 0.75rem 0.85rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.ri-toast.overdue { border-color: var(--danger); }
+.ri-toast-head,
+.ri-panel-head,
+.ri-item-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.ri-toast-actions { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.15rem; }
+.ri-x { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 2px; display: inline-flex; }
+.ri-x:hover { color: var(--text); }
+.ri-muted { color: var(--muted); font-size: 12px; }
+.ri-err { color: var(--danger); margin: 0.3rem 0; }
+.ri-ok { color: var(--ok); margin: 0.3rem 0; }
+
+.ri-panel { top: 96px; width: 380px; max-height: calc(100vh - 130px); overflow: auto; padding: 0.8rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.ri-who { max-width: 220px; }
+.ri-list { display: flex; flex-direction: column; gap: 0.55rem; }
+.ri-item { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.6rem 0.65rem; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
+.ri-item.overdue { border-color: var(--danger); background: rgba(239, 68, 68, 0.08); }
+.ri-wait { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.ri-wait.late { color: #fca5a5; font-weight: 700; }
+.ri-actions { display: flex; gap: 0.35rem; flex-wrap: wrap; }
