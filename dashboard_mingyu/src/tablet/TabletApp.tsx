@@ -1525,7 +1525,7 @@ export function TabletApp() {
         {!isEmbed && (
           <footer className="tablet-foot">
             <span>
-              타일 <strong>{tileId}</strong> · 작업영역 300×200 mm ·{" "}
+              작업 단위 <strong>{workCellId(tileId, quadrant)}</strong> · 작업영역 300×200 mm ·{" "}
               {cursorMm ? `${cursorMm[0].toFixed(1)}, ${cursorMm[1].toFixed(1)} mm` : "대기"}
             </span>
             <span>

@@ -584,8 +584,8 @@ export function RobotSimView({
     });
     setClickNote(
       isFinalRender
-        ? `${tileId} 최종 렌더 적용 (결함 ${totalLabels ?? regions.length}건)`
-        : `${tileId} 선박 화면 1:1 동기화 (결함 ${regions.length}곳)`
+        ? `${workCellId(tileId, quadrantRef.current)} 최종 렌더 적용 (결함 ${totalLabels ?? regions.length}건)`
+        : `${workCellId(tileId, quadrantRef.current)} 선박 화면 1:1 동기화 (결함 ${regions.length}곳)`
     );
   }
 
