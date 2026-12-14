@@ -22,3 +22,6 @@ labels.cache
 *.cache
 yolo11n-seg.pt
 
+
+# Office 임시 잠금 파일 (문서를 열면 생김)
+~$*
