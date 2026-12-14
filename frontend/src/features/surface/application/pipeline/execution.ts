@@ -4,6 +4,14 @@ import { WIPER_TOOL_ID, consumeWipe } from "../../../tooling/domain/wiperState";
 import { TOOL_CONTACT_R_PLATE_MM } from "../../../tooling/domain/toolCatalog";
 import type { ActiveDefect } from "./types";
 import { PASSES_TO_REMOVE, removalFactor } from "./decision";
+import {
+  CONTAM_TYPES,
+  LOOSE_REMOVAL,
+  LOOSE_TOOL_R_MM,
+  isContamSurface,
+  type ContamSurface,
+  type ContamType,
+} from "../../domain/Contamination";
 
 /**
  * 지나간 자리만 떨어지는 조합: 결함 상자 전체가 아니라 공구가 지나간 띠 안의 결함 픽셀만 떨어진다.
@@ -182,10 +190,12 @@ export function eraseDefectsAlongStroke(
   px1: number,
   py1: number,
   _pxPerMm: number,
-  layers?: DefectLayers | null,
+  layers?: DefectLayers | ContamSurface | null,
   /** true: 조각 튀는 모션 알림 없이 진행만 (로봇이 아는 결함 목록을 실제와 따로 셀 때) */
   quiet = false
 ): number {
+  // B안 오염 저장소: 종류별 양을 한 번에 줄이고(분진·염분 포함), 판정은 마지막 표본 값으로
+  if (isContamSurface(layers)) return eraseContamAlongStroke(layers, defects, toolId, px0, py0, px1, py1, quiet);
   if (!defects.length) return 0;
   const hit = quiet ? null : defectHitListener;
   if (
@@ -340,6 +350,92 @@ export function eraseDefectsAlongStroke(
   }
 
   return touched;
+}
+
+/**
+ * B안(ContamField) 경로. 공구 한 조각마다 GPU 띠 지우기 한 번 + 결함별 맞음 알림.
+ * 결함 progress는 저장소의 마지막 표본(sample) 값이다: 표본은 공정 단계마다·작업 중 띄엄띄엄 뜬다.
+ */
+function eraseContamAlongStroke(
+  field: ContamSurface,
+  defects: ActiveDefect[],
+  toolId: string,
+  px0: number,
+  py0: number,
+  px1: number,
+  py1: number,
+  quiet = false
+): number {
+  if (toolId === WIPER_TOOL_ID) consumeWipe(Math.hypot(px1 - px0, py1 - py0));
+  const bandR = TOOL_BAND_R_MM[toolId] ?? LOOSE_TOOL_R_MM[toolId] ?? 0;
+  const segLen = Math.hypot(px1 - px0, py1 - py0);
+  // 한 점 위를 한 번 지나가는 동안(띠 지름만큼 이동) 합쳐서 (1 − 제거 배율)만큼 남도록 이동 거리에 비례해 뗀다
+  const perSeg = (f: number) => (f >= 1 ? 1 : f <= 0 ? 0 : 1 - Math.pow(1 - f, Math.min(1, segLen / (2 * Math.max(0.5, bandR)))));
+  const rates: Partial<Record<ContamType, number>> = {};
+  for (const t of CONTAM_TYPES) {
+    const f = t === "dust" || t === "salt" ? LOOSE_REMOVAL[toolId]?.[t] ?? 0 : removalFactor(t, toolId);
+    if (f > 0) rates[t] = perSeg(f);
+  }
+  field.stroke(toolId, { x0: px0, y0: py0, x1: px1, y1: py1 }, rates, bandR);
+
+  const hit = quiet ? null : defectHitListener;
+  let touched = 0;
+  if (!bandR) return 0;
+  for (const d of defects) {
+    if (!d.inScope || d.removed || d.requiredTool === "mask" || !field.hasDefect(d.id)) continue;
+    const factor = removalFactor(d.cls, toolId);
+    if (factor <= 0) continue;
+    const dd = d as ActiveDefect & { removedBy?: string; hitBy?: string; partial?: boolean };
+    if (pointToBoxDistSq(px0, py0, px1, py1, d.boxMm) > bandR * bandR) {
+      if (dd.hitBy === toolId) dd.hitBy = undefined;
+      continue;
+    }
+    const newPass = dd.hitBy !== toolId;
+    dd.hitBy = toolId;
+    dd.partial = true;
+    const rem = field.remainingOf(d.id);
+    if (rem !== undefined) d.progress = Math.max(d.progress, 1 - rem);
+    if (d.progress >= PARTIAL_DONE_RATIO) {
+      d.removed = true;
+      dd.removedBy = toolId;
+      field.clearDefects([d.id]);
+    }
+    const [bx0, by0, bx1, by1] = d.boxMm;
+    // 떨어진 픽셀 수 추정 (조각 모션 양): 띠가 덮은 상자 넓이 × 4 px/mm² × 제거 배율 × 남은 비율
+    const ox = Math.max(0, Math.min(bx1, Math.max(px0, px1) + bandR) - Math.max(bx0, Math.min(px0, px1) - bandR));
+    const oy = Math.max(0, Math.min(by1, Math.max(py0, py1) + bandR) - Math.max(by0, Math.min(py0, py1) - bandR));
+    const knockedPx = Math.round(ox * oy * 16 * 0.25 * perSeg(factor) * (1 - d.progress));
+    if (hit) {
+      hit({
+        cls: d.cls, toolId,
+        xMm: Math.max(bx0, Math.min(bx1, px1)), yMm: Math.max(by0, Math.min(by1, py1)),
+        sizeMm: Math.max(bx1 - bx0, by1 - by0),
+        removed: d.removed, newPass, boxMm: d.boxMm, cleanColor: d.cleanColor,
+        seg: { x0: px0, y0: py0, x1: px1, y1: py1, r: bandR }, knockedPx,
+      });
+    }
+    touched++;
+  }
+  return touched;
+}
+
+/** B안 표본 뒤: 저장소 값으로 결함 progress·removed를 맞춘다 (다 떨어진 결함은 화면에서도 걷어 냄) */
+export function applyContamSample(field: ContamSurface, defects: ActiveDefect[]): number {
+  let newly = 0;
+  const done: number[] = [];
+  for (const d of defects) {
+    if (!field.hasDefect(d.id) || d.requiredTool === "mask") continue;
+    const rem = field.remainingOf(d.id);
+    if (rem === undefined) continue;
+    d.progress = 1 - rem;
+    if (!d.removed && d.progress >= PARTIAL_DONE_RATIO) {
+      d.removed = true;
+      newly++;
+      done.push(d.id);
+    }
+  }
+  if (done.length) field.clearDefects(done);
+  return newly;
 }
 
 export function eraseOilDefectsInstant(

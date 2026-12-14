@@ -13,9 +13,9 @@ import {
   type OverheadSensorHandles,
 } from "../../tooling/infrastructure/InspectionRigBuilder";
 import {
-  applyDustLayerStroke,
   resetSurfaceWork,
   surfaceHeightMap,
+  takeGrindRemoved,
   applyToolSurfaceStroke,
   extractBaseSurfaceData,
   setDftHeatmap,
@@ -40,8 +40,10 @@ import {
   P_C25_R03_Q3_ZONE,
   canToolRemove,
   buildFullProcessStages,
+  buildDegreaseSegments,
   buildP_c25_r03_Q3YoloStages,
   eraseDefectsAlongStroke,
+  applyContamSample,
   protectedDefectBoxes,
   maskBoxes,
   stampRemovalMarks,
@@ -52,6 +54,7 @@ import {
   setDefectHitListener,
   type DefectHit,
   type PipelineStage,
+  type MotionSegment,
   type PipelineStatus,
   type RawTileDefect,
   type RectMm,
@@ -63,7 +66,142 @@ import { buildStripeRoller, rollRoller, type RollerToolHandles } from "../../too
 /** T7 압력식 스트라이프 롤러 (내부 id는 예전 붓 id를 그대로 쓴다: API·태블릿·공정표가 이 id로 통한다) */
 const STRIPE_ROLLER = "06_pressure_fed_stripe_brush";
 const SPRAY = "07_airless_spray_gun";
-import { retouchedTileUrl } from "../../surface/infrastructure/retouchTile";
+
+/**
+ * 공구 머리(판에 닿는 부분)만 판 축척으로 줄인다. 몸통·결합부는 그대로.
+ *   배율 k = 실물 반지름(판 mm) × 보기 배율 ÷ 모델 반지름(mm). 판 1 mm = 실제 9.9 mm라
+ *   칸 전체 보기(1×)에서 원판·롤러·노즐이 판에 남는 자국과 같은 크기가 된다.
+ * pivotZ: 머리가 몸통에 붙는 높이(공구 모델 mm). 머리는 이 점을 기준으로 줄어 몸통 쪽으로 붙는다.
+ * mats: 통째로 머리인 재질. split: 이 높이(mm)보다 아래 삼각형만 머리로 떼어 내는 재질 (가드·너트·축 끝).
+ * builder: 코드로 만든 부품(롤러 요크·축·커버)을 통째로 머리로.
+ */
+interface TipHeadSpec {
+  pivotZ: number;
+  modelR: number;
+  plateR: number;
+  mats: string[];
+  split?: Record<string, number>;
+  builder?: boolean;
+}
+const TIP_HEADS: Record<string, TipHeadSpec> = {
+  // 바늘 다발 실물 지름 ≈ 40 mm
+  "01_needle_scaler": { pivotZ: -82.5, modelR: 7.9, plateR: TOOL_CONTACT_R_PLATE_MM["01_needle_scaler"], mats: ["needle_steel"] },
+  // 125 mm 원판 + 가드 + 원판 고정 너트·플랜지
+  "02_disc_grinder": {
+    pivotZ: -84, modelR: 31, plateR: GRINDER_DISC_R_PLATE_MM, mats: ["abrasive_disc"],
+    split: { dark_anodized: -70, machined_steel: -80, copper_orange: -80 },
+  },
+  // 컵 와이어 브러시 실물 지름 ≈ 90 mm (컵 몸통 + 철사 + 아버 끝)
+  "03_power_wire_brush": {
+    pivotZ: -59.5, modelR: 20.4, plateR: TOOL_CONTACT_R_PLATE_MM["03_power_wire_brush"], mats: ["wire_steel", "safety_red"],
+    split: { machined_steel: -59.5 },
+  },
+  // 진공 노즐 입구 ≈ 150 mm: 투명 후드 + 솔 스커트 + 안쪽 관
+  "05_vacuum_air_nozzle": {
+    pivotZ: -33, modelR: 24.3, plateR: TOOL_CONTACT_R_PLATE_MM["05_vacuum_air_nozzle"], mats: ["vacuum_clear", "skirt_bristle"],
+    split: { dark_anodized: -38, brass: -38, machined_steel: -42 },
+  },
+  // 미니 롤러 커버 폭 ≈ 100 mm (반폭 = plateR). 요크·축·커버 전체
+  "06_pressure_fed_stripe_brush": {
+    pivotZ: -67, modelR: 17.5, plateR: TOOL_CONTACT_R_PLATE_MM["06_pressure_fed_stripe_brush"], mats: [], builder: true,
+  },
+};
+
+/**
+ * 공정 경로를 작업 구역(판 mm 사각형) 안으로 자른다. 선은 구역 안 구간만 남기고, 점은 안에 있는 것만.
+ * 자국도 구역 밖으로 번지지 않게 clipRects를 구역과 겹친 부분으로 줄인다 (없던 단계는 구역 자체).
+ */
+function clipStagesToUnit(stages: PipelineStage[], r: RectMm): PipelineStage[] {
+  const [rx0, ry0, rx1, ry1] = r;
+  const inside = (p: [number, number]) => p[0] >= rx0 && p[0] <= rx1 && p[1] >= ry0 && p[1] <= ry1;
+  // Liang–Barsky: 선분을 사각형으로 자른 [t0, t1] (없으면 null)
+  const clipSeg = (a: [number, number], b: [number, number]): [[number, number], [number, number]] | null => {
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    let t0 = 0, t1 = 1;
+    const pq: Array<[number, number]> = [[-dx, a[0] - rx0], [dx, rx1 - a[0]], [-dy, a[1] - ry0], [dy, ry1 - a[1]]];
+    for (const [p, q] of pq) {
+      if (p === 0) { if (q < 0) return null; continue; }
+      const t = q / p;
+      if (p < 0) { if (t > t1) return null; if (t > t0) t0 = t; }
+      else { if (t < t0) return null; if (t < t1) t1 = t; }
+    }
+    return [[a[0] + dx * t0, a[1] + dy * t0], [a[0] + dx * t1, a[1] + dy * t1]];
+  };
+  const clipRect = (c: RectMm): RectMm | null => {
+    const q: RectMm = [Math.max(c[0], rx0), Math.max(c[1], ry0), Math.min(c[2], rx1), Math.min(c[3], ry1)];
+    return q[2] > q[0] && q[3] > q[1] ? q : null;
+  };
+  return stages.map((st) => {
+    const segments: MotionSegment[] = [];
+    for (const seg of st.segments) {
+      if (seg.points.length === 1) {
+        if (inside(seg.points[0])) segments.push(seg);
+        continue;
+      }
+      let cur: [number, number][] = [];
+      const flush = () => {
+        if (cur.length >= 2) segments.push({ ...seg, points: cur });
+        cur = [];
+      };
+      for (let i = 0; i < seg.points.length - 1; i++) {
+        const c = clipSeg(seg.points[i], seg.points[i + 1]);
+        if (!c) { flush(); continue; }
+        const last = cur[cur.length - 1];
+        if (!last || Math.hypot(last[0] - c[0][0], last[1] - c[0][1]) > 1e-6) { flush(); cur.push(c[0]); }
+        cur.push(c[1]);
+        if (!inside(seg.points[i + 1])) flush();
+      }
+      flush();
+    }
+    const clipRects = st.clipRects
+      ? st.clipRects.map(clipRect).filter((q): q is RectMm => q !== null)
+      : [r];
+    return { ...st, segments, clipRects };
+  });
+}
+
+/** 비인덱스 메시에서 z(모델 mm) < cutMm 인 삼각형을 떼어 새 메시로 (같은 재질·속성). 없으면 null */
+function splitMeshBelow(mesh: THREE.Mesh, cutMm: number): THREE.Mesh | null {
+  let geo = mesh.geometry as THREE.BufferGeometry;
+  if (geo.index) geo = geo.toNonIndexed();
+  const pos = geo.getAttribute("position") as THREE.BufferAttribute;
+  const tri = pos.count / 3;
+  const cut = cutMm / 1000;
+  const below: boolean[] = [];
+  let nb = 0;
+  for (let t = 0; t < tri; t++) {
+    const cz = (pos.getZ(t * 3) + pos.getZ(t * 3 + 1) + pos.getZ(t * 3 + 2)) / 3;
+    below.push(cz < cut);
+    if (cz < cut) nb++;
+  }
+  if (nb === 0) return null;
+  const make = (keep: boolean) => {
+    const g = new THREE.BufferGeometry();
+    for (const [name, attr] of Object.entries(geo.attributes)) {
+      const a = attr as THREE.BufferAttribute;
+      const n = a.itemSize * 3;
+      const Ctor = (a.array as Float32Array).constructor as Float32ArrayConstructor;
+      const out = new Ctor((keep ? nb : tri - nb) * n);
+      let o = 0;
+      for (let t = 0; t < tri; t++) {
+        if (below[t] !== keep) continue;
+        out.set((a.array as Float32Array).subarray(t * n, t * n + n), o);
+        o += n;
+      }
+      g.setAttribute(name, new THREE.BufferAttribute(out, a.itemSize, a.normalized));
+    }
+    g.computeBoundingBox();
+    g.computeBoundingSphere();
+    return g;
+  };
+  const head = new THREE.Mesh(make(true), mesh.material);
+  head.castShadow = mesh.castShadow;
+  head.name = `${mesh.name || "part"}_tip`;
+  if (nb === tri) return head;
+  mesh.geometry = make(false);
+  return head;
+}
+import { isMirroredTile, mirrorBoxMm, retouchedTileUrl } from "../../surface/infrastructure/retouchTile";
 import {
   REVOLVER_SLOTS,
   END_EFFECTOR_CATALOG,
@@ -78,11 +216,14 @@ import {
   type ToolRackSlot,
   SPRAY_FAN,
   sprayStandoffMm,
+  TOOL_CONTACT_R_PLATE_MM,
+  GRINDER_DISC_R_PLATE_MM,
 } from "../../tooling/domain/toolCatalog";
 import type { ZoneRect } from "../../../shared/domain/types";
 import type { RevolverSlotId, SceneLiveSample } from "../domain/types";
 import type { DefectChip } from "../../../shared/infrastructure/tabletSync";
-import { buildDefectLayers, syncDefectLayers, type DefectLayers } from "../../surface/domain/DefectLayer";
+import { ContamField } from "../../surface/infrastructure/ContamField";
+import { CONTAM_INDEX } from "../../surface/domain/Contamination";
 import { findOverlaps, meshObbs } from "./CollisionCheck";
 import { MOUNT_FOOT_GAP, MOUNT_PLATE_T, buildMountFixture } from "./MountFixtureBuilder";
 import { DEMO_MASKING_ZONES, DEMO_TARGET_ZONES, DEMO_WAYPOINTS } from "./demoMotion";
@@ -331,10 +472,10 @@ interface EndEffectorAssetPack {
 }
 
 const RACK_DECK_Z = KV.bodyH + 0.118;
-const T8 = "08_multi_inspector";
+const INSPECTOR_TOOL = "08_multi_inspector";
 const WIPER = WIPER_TOOL_ID;
 /**
- * #8 검사 장비 6종은 각각 따로 된 공구로, 태블릿 화면 왼쪽(공구 거치대 반대편) 아래에 한 칸씩 수납한다.
+ * 검사기(만능 검사기)의 검사 장비 6종은 각각 따로 된 공구로, 태블릿 화면 왼쪽(공구 거치대 반대편) 아래에 한 칸씩 수납한다.
  * 칸 위치(태블릿 mm)는 오른쪽 공구 칸(bx 320·360)을 작업판 가운데 기준으로 뒤집은 자리다.
  */
 const INSP_SLOT_POS: Record<RevolverSlotId, [number, number]> = {
@@ -418,13 +559,15 @@ export class So101Scene {
   private slotBaseZ: Record<string, number> = {};
   /** 지금 손목에 달린 검사 장비 (없으면 null) */
   private mountedInsp: RevolverSlotId | null = null;
-  /** 다음에 #8을 달 때 집을 검사 장비 */
+  /** 다음에 검사기를 달 때 집을 검사 장비 */
   private nextInsp: RevolverSlotId = "CAM-2";
   /** 화면 높이 절단면 (월드 좌표). 공구·도크 재질에 걸어 화면 아래 부분을 숨긴다 */
   private readonly stowClip = new THREE.Plane(new V3(0, 1, 0), 0);
   private toolGroups: Record<string, THREE.Group> = {};
   private spinMeshes: Record<string, THREE.Mesh[]> = {};
   private coneMeshes: Record<string, THREE.Mesh> = {};
+  /** 공구별 판에 닿는 머리 묶음 (TIP_HEADS). 보기 배율에 맞춰 줄인다 */
+  private tipHeads: Record<string, THREE.Group> = {};
   private overheadSensors: OverheadSensorHandles | null = null;
   private multiInspector: MultiInspectorHandles | null = null;
   private kamvasBoard: THREE.Group | null = null;
@@ -447,7 +590,7 @@ export class So101Scene {
   private atcExchange: {
     fromToolId: string;
     toToolId: string;
-    /** #8일 때: 반납할·집을 검사 장비 */
+    /** 검사기일 때: 반납할·집을 검사 장비 */
     fromInsp?: RevolverSlotId;
     toInsp?: RevolverSlotId;
     phase:
@@ -503,7 +646,16 @@ export class So101Scene {
   private surfaceImg: HTMLImageElement | null = null;
   private baseSurface: BaseSurfaceData | null = null;
   /** 결함 레이어 (깨끗한 판 + 결함 픽셀 + 떨어진 자리). 판 이미지와 결함 목록이 바뀔 때마다 새로 만든다 */
-  private defectLayers: DefectLayers | null = null;
+  /** 판 오염 저장소 (B안: 종류별 양을 GPU RGBA 채널에). 판 이미지·결함 목록이 바뀔 때마다 새로 만든다 */
+  private contam: ContamField | null = null;
+  /** 3D 판 합성용: 작업 레이어(공구 자국·도막)와 DFT 지도 캔버스 텍스처 */
+  private contamWorkTex: THREE.CanvasTexture | null = null;
+  private contamDftTex: THREE.CanvasTexture | null = null;
+  private readonly contamExportCanvas = document.createElement("canvas");
+  private lastContamSampleMs = 0;
+  /** 공정 중 공구 대신 오염 제거에 쓸 공구 (C2 청수 세척 = T6 노즐로 물 분사) */
+  private contamToolOverride: string | null = null;
+  private contamRetries: Record<string, number> = {};
   private workDirty = false;
   private snapshotDirty = false;
   private lastCompositePush = 0;
@@ -513,7 +665,7 @@ export class So101Scene {
   private surfaceLoadSeq = 0;
   private surfaceImgTileId = "";
   private activeTileId = "P-c25-r03";
-  private quadrant: WorkQuadrant = "q3";
+  private quadrant: WorkQuadrant = "q3"; // 기본 작업 단위 = 칸의 4분의 1 구역 (1.49 × 1.05 m, 태블릿 2×)
   private readonly workCache = new Map<string, { work: ImageData; dust: ImageData }>();
   /**
    * 결함은 두 목록 (2026-12-14):
@@ -569,6 +721,8 @@ export class So101Scene {
   private followTip = false;
   private lastTipSpeedMmS = 0;
   private lastSpinRpm = 0;
+  /** 그라인더가 1초에 깎아 내는 양 (부드럽게 따라감) → 불꽃 양 */
+  private grindRate = 0;
   private lastWorkPos: [number, number] = [152, 100];
   private readonly tmpFollowDelta = new V3();
 
@@ -1139,6 +1293,7 @@ export class So101Scene {
         for (const [toolId, toolData] of Object.entries(pack.tools ?? {})) {
           const grp = new THREE.Group();
           const spins: THREE.Mesh[] = [];
+          const partMeshes: Array<[string, THREE.Mesh]> = [];
           for (const [matKey, b64] of Object.entries(toolData.parts ?? {})) {
             // T7은 붓이 아니라 롤러: 붓털 STL은 쓰지 않고 아래에서 롤러 요크·커버를 단다
             if (toolId === STRIPE_ROLLER && matKey === "bristle_tan") continue;
@@ -1147,6 +1302,7 @@ export class So101Scene {
             const mesh = new THREE.Mesh(geo, mat);
             mesh.castShadow = true;
             grp.add(mesh);
+            partMeshes.push([matKey, mesh]);
             if (toolId !== "00_atc_coupler") {
               this.toolEffects.registerMesh(toolId, matKey, mesh);
             }
@@ -1199,6 +1355,28 @@ export class So101Scene {
             if (isSpray) this.syncSprayFan();
           }
 
+          // 판에 닿는 머리만 따로 묶어 판 축척으로 줄인다 (syncTipHeads)
+          const headSpec = TIP_HEADS[toolId];
+          if (headSpec) {
+            const head = new THREE.Group();
+            head.name = "tip_head";
+            grp.add(head);
+            for (const [matKey, mesh] of partMeshes) {
+              if (headSpec.mats.includes(matKey)) head.add(mesh);
+              else if (headSpec.split?.[matKey] !== undefined) {
+                const part = splitMeshBelow(mesh, headSpec.split[matKey]);
+                if (part && part !== mesh) head.add(part);
+              }
+            }
+            if (headSpec.builder && toolId === STRIPE_ROLLER && this.stripeRoller) {
+              const moved = new Set<THREE.Object3D>([this.stripeRoller.spinner, ...this.stripeRoller.meshes]);
+              for (const ch of [...grp.children]) if (moved.has(ch)) head.add(ch);
+            }
+            const cone = this.coneMeshes[toolId];
+            if (cone && toolId !== SPRAY) head.add(cone);
+            this.tipHeads[toolId] = head;
+          }
+
           if (toolId === "00_atc_coupler") {
             this.atcGroup.add(grp);
           } else {
@@ -1208,12 +1386,14 @@ export class So101Scene {
           }
         }
         this.toolsPackLoaded = true;
+        this.syncTipHeads();
         this.syncToolMountingImmediate(this.activeToolId);
         // 처음 서 있는 자세도 공구 끝을 화면에서 띄운 쉬는 자세로
         if (!this.pipeline?.running) this.targetQ = this.safeHomeQ();
       }
-    } catch {
+    } catch (err) {
       // Optional 7-tool end-effector pack unavailable
+      console.warn("[So101Scene] end_effectors 로딩 실패", err);
     }
 
     if (!this.disposed) {
@@ -1326,9 +1506,7 @@ export class So101Scene {
     const wh = KV.workH * 2;
     const qm = QUADRANT_META[this.quadrant];
 
-    if (this.defectLayers) {
-      this.drawSurfaceLayers(ctx, ox, oy, ww, wh);
-    } else if (this.surfaceImg) {
+    if (this.surfaceImg) {
       const iw = this.surfaceImg.naturalWidth || this.surfaceImg.width;
       const ih = this.surfaceImg.naturalHeight || this.surfaceImg.height;
       ctx.drawImage(
@@ -1347,8 +1525,8 @@ export class So101Scene {
       ctx.fillRect(ox, oy, ww, wh);
     }
 
-    ctx.strokeStyle = this.quadrant === "full" ? "rgba(56, 189, 248, 0.8)" : "rgba(245, 158, 11, 0.9)";
-    ctx.lineWidth = this.quadrant === "full" ? 3 : 4;
+    ctx.strokeStyle = "rgba(245, 158, 11, 0.9)";
+    ctx.lineWidth = 4;
     ctx.strokeRect(ox, oy, ww, wh);
 
     if (this.quadrant !== "full") {
@@ -1434,7 +1612,7 @@ export class So101Scene {
     const ledGeo = new THREE.SphereGeometry(0.0025, 12, 12);
 
     for (const slot of TOOL_RACK_SLOTS) {
-      if (slot.toolId === T8) continue; // 실제 칸이 없는 자리표시 (장비별 칸은 아래에서 따로 만든다)
+      if (slot.toolId === INSPECTOR_TOOL) continue; // 실제 칸이 없는 자리표시 (장비별 칸은 아래에서 따로 만든다)
       const slotRoot = this.workToRoot(slot.bxMm, slot.byMm, 0);
 
       const pad = new THREE.Mesh(padGeo, padMat);
@@ -1488,14 +1666,14 @@ export class So101Scene {
     this.toolGroups[WIPER] = wiper.group;
     this.rackSlots[WIPER]?.add(wiper.group);
 
-    // Build procedural #8 Multi-Purpose Inspector and park it immediately in Slot T8
+    // 검사기(만능 검사기)를 만들어 바로 제 자리에 둔다 (T 번호 없음)
     const multi = buildMultiInspectorTool();
     const t8Meta = END_EFFECTOR_CATALOG.find((t) => t.id === "08_multi_inspector");
     if (t8Meta) t8Meta.tcpMm = [0, 0, multi.tcpZmm];
     this.multiInspector = multi;
     applyDeviceSurfaceFX(multi.group, 5);
     for (const inst of Object.values(multi.instruments)) applyDeviceSurfaceFX(inst, 5);
-    this.toolGroups[T8] = multi.group;
+    this.toolGroups[INSPECTOR_TOOL] = multi.group;
     this.extraTextures.push(...multi.textures);
     // 검사 장비 6종: 장비마다 수납 칸 하나 (덮개·고리는 위에서 만든 것과 같은 검은색, 상태등만 추가)
     for (const rs of REVOLVER_SLOTS) {
@@ -1519,7 +1697,7 @@ export class So101Scene {
     this.applySlotLifts();
   }
 
-  /** 검사 장비를 손목 그릇(#8 공구 그룹)에 옮겨 단다 */
+  /** 검사 장비를 손목 그릇(검사기 공구 그룹)에 옮겨 단다 */
   private mountInsp(id: RevolverSlotId): void {
     const mi = this.multiInspector;
     if (!mi) return;
@@ -1550,14 +1728,14 @@ export class So101Scene {
     return NODE_INSP[stKey] ?? this.mountedInsp ?? this.nextInsp;
   }
 
-  /** #8을 단 채로 검사 장비만 바꿔 끼운다 (쓰던 것 반납 → 새 것 집기) */
+  /** 검사기를 단 채로 검사 장비만 바꿔 끼운다 (쓰던 것 반납 → 새 것 집기) */
   private startInspSwap(to: RevolverSlotId): void {
     if (this.atcExchange || !this.mountedInsp || this.mountedInsp === to) return;
     this.toolEffects.resetTransientState();
     this.lastTrailPt = null;
     this.atcExchange = {
-      fromToolId: T8,
-      toToolId: T8,
+      fromToolId: INSPECTOR_TOOL,
+      toToolId: INSPECTOR_TOOL,
       fromInsp: this.mountedInsp,
       toInsp: to,
       phase: "retract",
@@ -1602,7 +1780,7 @@ export class So101Scene {
     const wanted = new Set<string>();
     if (ex) {
       for (const [tool, insp] of [[ex.fromToolId, ex.fromInsp], [ex.toToolId, ex.toInsp]] as const) {
-        if (tool === T8) {
+        if (tool === INSPECTOR_TOOL) {
           if (insp) wanted.add(inspKey(insp));
         } else wanted.add(tool);
       }
@@ -1625,7 +1803,7 @@ export class So101Scene {
     const ex0 = this.atcExchange;
     // 고리 강조: 지금 고른 공구(검사기는 고른 장비, 공구 없음은 펜) 칸만 주황
     const pickedKey =
-      this.activeToolId === T8 && this.mountedInsp ? inspKey(this.mountedInsp) : this.activeToolId;
+      this.activeToolId === INSPECTOR_TOOL && this.mountedInsp ? inspKey(this.mountedInsp) : this.activeToolId;
     for (const [key, mat] of Object.entries(this.rackCollarMats)) {
       const on = key === pickedKey;
       mat.color.setHex(on ? 0xf59e0b : 0x26303d);
@@ -1661,7 +1839,7 @@ export class So101Scene {
     this.atcGroup.visible = !isPen;
     this.atcWristAdapter.visible = !isPen;
 
-    if (toolId === T8) this.mountInsp(this.nextInsp);
+    if (toolId === INSPECTOR_TOOL) this.mountInsp(this.nextInsp);
     const grp = this.toolGroups[toolId];
     if (grp) {
       grp.position.set(0, 0, 0);
@@ -1678,15 +1856,15 @@ export class So101Scene {
 
   /** 커플러 도킹 목표점 (lift: 도크 위로 띄우는 높이, m) */
   private dockPoint(slot: { toolId: string; bxMm: number; byMm: number }, lift: number, insp?: RevolverSlotId): THREE.Vector3 {
-    const [bx, by] = slot.toolId === T8 ? INSP_SLOT_POS[insp ?? this.nextInsp] : [slot.bxMm, slot.byMm];
+    const [bx, by] = slot.toolId === INSPECTOR_TOOL ? INSP_SLOT_POS[insp ?? this.nextInsp] : [slot.bxMm, slot.byMm];
     const p = this.workToRoot(bx, by, 0);
     p.z = RACK_DECK_Z + lift;
     return p;
   }
 
   private parkToolInRack(toolId: string): void {
-    if (toolId === T8) {
-      this.parkInsp(); // 그릇(#8 그룹)은 비워 두고 장비만 제 칸으로
+    if (toolId === INSPECTOR_TOOL) {
+      this.parkInsp(); // 그릇(검사기 그룹)은 비워 두고 장비만 제 칸으로
       return;
     }
     const grp = this.toolGroups[toolId];
@@ -1738,16 +1916,33 @@ export class So101Scene {
     this.ensureBaseSurface();
     const stages = this.pipeline?.stages
       ?? buildFullProcessStages(this.perceivedDefects, this.baseSurface?.beadLines, this.baseSurface?.bareGrid, this.baseSurface);
-    return stagesToPlannedTasks(stages, this.perceivedDefects);
+    if (!isMirroredTile(this.activeTileId)) return stagesToPlannedTasks(stages, this.perceivedDefects);
+    // 좌현 칸: 웹은 판을 좌우 반전해서 다루므로, 수퍼바이저(원래 사진 기준)로 내보낼 때 다시 뒤집는다
+    const W = 300;
+    const mStages = stages.map((st) => ({
+      ...st,
+      segments: st.segments.map((sg) => ({ ...sg, points: sg.points.map(([x, y]) => [W - x, y] as [number, number]) })),
+    }));
+    const mDefects = this.perceivedDefects.map((d) => ({ ...d, boxMm: mirrorBoxMm(d.boxMm, W) }));
+    return stagesToPlannedTasks(mStages, mDefects);
   }
 
-  getPathPreview(): { label: string; segs: { kind: "point" | "line" | "area"; pts: [number, number][]; done: boolean; current: boolean }[] } | null {
+  getPathPreview(): {
+    label: string;
+    segs: { kind: "point" | "line" | "area"; pts: [number, number][]; done: boolean; current: boolean }[];
+    bounds?: [number, number, number, number][];
+  } | null {
     if (!this.pipeline || !this.pipeline.running) return null;
     const stage = this.pipeline.stages[this.pipeline.stageIdx];
     if (!stage) return null;
     const segIdx = this.pipeline.segIdx;
+    const um = QUADRANT_META[this.pipeline.quadrant];
     return {
       label: stage.shortLabel,
+      // 작업 경계: 단계가 자국을 남기는 영역 (없으면 작업 구역 전체)
+      bounds: (stage.clipRects?.length ? stage.clipRects : [[um.ox, um.oy, um.ox + um.w, um.oy + um.h]]).map(
+        (r) => [r[0], r[1], r[2], r[3]] as [number, number, number, number]
+      ),
       segs: stage.segments.map((sg, i) => ({
         kind: sg.kind,
         pts: sg.points.map(([x, y]) => [x, y] as [number, number]),
@@ -2044,7 +2239,7 @@ export class So101Scene {
       maskBoxesMm: maskBoxes(this.activeDefects),
       grindRim: grindRimFor(params.toolId, params.x0Mm, params.y0Mm, params.x1Mm, params.y1Mm, params.pxPerMm, this.grindLean),
       pressure: params.pressure ?? this.toolPressure,
-      dustCtx: this.fullDustCanvas.getContext("2d"),
+      dustCtx: null, // 분진은 오염 저장소(ContamField)가 GPU에서 뿌린다
     });
     stampRemovalMarks(fctx, this.activeDefects, 4);
   }
@@ -2052,9 +2247,7 @@ export class So101Scene {
 
 
   private clearDustLayer(): void {
-    const dctx = this.fullDustCanvas.getContext("2d");
-    if (!dctx) return;
-    dctx.clearRect(0, 0, this.fullDustCanvas.width, this.fullDustCanvas.height);
+    this.contam?.clearType("dust");
     this.refreshVisibleWorkCanvas();
   }
 
@@ -2089,28 +2282,111 @@ export class So101Scene {
     this.refreshReliefTexture();
   }
 
-  /** 판 표면(보이는 사분면) = 깨끗한 판 + 남은 결함 레이어 */
-  private drawSurfaceLayers(ctx: CanvasRenderingContext2D, dx: number, dy: number, dw: number, dh: number): void {
-    const L = this.defectLayers;
-    if (!L) return;
-    const qm = QUADRANT_META[this.quadrant];
-    const k = L.pxPerMm;
-    ctx.drawImage(L.clean, qm.ox * k, qm.oy * k, qm.w * k, qm.h * k, dx, dy, dw, dh);
-    ctx.drawImage(L.layer, qm.ox * k, qm.oy * k, qm.w * k, qm.h * k, dx, dy, dw, dh);
-  }
-
-  /** 결함 레이어를 지금 판 이미지·결함 목록으로 새로 만들고, 이미 떨어진 결함은 바로 반영한다 */
+  /** 오염 저장소를 지금 판 이미지·결함 목록으로 새로 만들고, 이미 떨어진 결함은 바로 걷어 낸다 */
   private rebuildDefectLayers(): void {
-    if (!this.baseSurface || !this.activeDefects.length) {
-      this.defectLayers = null;
-    } else {
-      this.defectLayers = buildDefectLayers(this.baseSurface, this.activeDefects, 4);
-      syncDefectLayers(this.defectLayers, this.activeDefects);
+    this.contam?.dispose();
+    this.contam = null;
+    if (this.baseSurface) {
+      this.contam = new ContamField(this.renderer, this.baseSurface, this.activeDefects, 4, this.activeTileId);
+      this.syncContamDefects();
+      this.contam.sample();
     }
-    setReliefDefects(this.baseSurface, this.defectLayers, this.activeDefects);
+    setReliefDefects(this.baseSurface, this.contam?.relief ?? null, this.activeDefects);
+    this.attachContamPlate();
     this.redrawBaseScreen();
     this.snapshotDirty = true;
     this.workDirty = true;
+  }
+
+  /** 판정상 다 떨어진 결함은 오염 저장소에서도 걷어 낸다 (한꺼번에 '제거됨'이 되는 경우) */
+  private syncContamDefects(): void {
+    if (!this.contam) return;
+    const ids = this.activeDefects.filter((d) => d.removed && d.requiredTool !== "mask").map((d) => d.id);
+    if (ids.length) this.contam.clearDefects(ids);
+  }
+
+  /** 오염 저장소 표본: 결함 progress·removed와 분진·염분 넓이를 GPU에서 읽어 맞춘다 */
+  private sampleContam(): void {
+    if (!this.contam) return;
+    this.contam.sample();
+    this.lastContamSampleMs = performance.now();
+    if (applyContamSample(this.contam, this.activeDefects) > 0) {
+      this.snapshotDirty = true;
+      if (this.yoloOverlayActive || this.labelClasses) this.redrawMarksOverlay();
+    }
+  }
+
+  /**
+   * CAM-2(UV) 유분 검사: 작업 단위 안 기름 라벨 중 아직 남은 것 (오염 저장소에서 읽은 남은 픽셀 기준).
+   * 기름막은 UV에서 형광으로 빛나므로, 남은 기름 픽셀이 있으면 그 라벨을 '유분 있음'으로 센다.
+   */
+  private uvOilCheck(): { left: ActiveDefect[]; total: number; ratio: number } {
+    const oils = this.activeDefects.filter((d) => d.inScope && d.cls === "oil");
+    let tot = 0, rem = 0;
+    const left: ActiveDefect[] = [];
+    for (const d of oils) {
+      const all = this.contam?.totalOf(d.id) ?? 0;
+      const r = this.contam?.remainingOf(d.id);
+      tot += all;
+      rem += r !== undefined ? r * all : d.removed ? 0 : all;
+      if (!d.removed) left.push(d);
+    }
+    return { left, total: oils.length, ratio: tot ? rem / tot : 0 };
+  }
+
+  /** 공정 작업 단위(사분면) 안에서 그 오염이 10 mm 칸의 frac 이상 덮은 칸 (검사·재작업 경로용, 판 mm) */
+  private contamCellsInUnit(type: "dust" | "salt", frac: number): Array<[number, number, number, number]> {
+    if (!this.contam) return [];
+    const qm = QUADRANT_META[this.pipeline?.quadrant ?? this.quadrant];
+    return this.contam
+      .cellsOver(type, 10, frac)
+      .filter(([x0, y0, x1, y1]) => x0 >= qm.ox - 0.01 && y0 >= qm.oy - 0.01 && x1 <= qm.ox + qm.w + 0.01 && y1 <= qm.oy + qm.h + 0.01);
+  }
+
+  /** 3D 요철 판 재질에 오염 저장소의 합성 판을 입힌다 (없으면 예전 캔버스 텍스처) */
+  private attachContamPlate(): void {
+    const mat = this.reliefMesh?.material as THREE.MeshStandardMaterial | undefined;
+    if (!mat) return;
+    if (!this.contam) {
+      if (mat.map !== this.reliefTex) { mat.map = this.reliefTex; mat.needsUpdate = true; }
+      return;
+    }
+    const tex = this.contam.plate.texture;
+    // 렌더 타깃 0행 = 판 위쪽 → v를 뒤집고, 보이는 사분면만.
+    // 메시 위쪽(uv v=1)이 사분면 위쪽(oy), 아래쪽(v=0)이 oy+h가 되게 한다 (태블릿 화면과 같은 부분)
+    const qm = QUADRANT_META[this.quadrant];
+    tex.repeat.set(qm.w / KV.workW, -qm.h / KV.workH);
+    tex.offset.set(qm.ox / KV.workW, (qm.oy + qm.h) / KV.workH);
+    tex.needsUpdate = false;
+    mat.map = tex;
+    mat.needsUpdate = true;
+    this.refreshReliefTexture();
+  }
+
+  /** 바뀐 게 있으면 합성 판을 다시 그림 (그리기 직전에 한 번) */
+  private composeContamPlate(): void {
+    const c = this.contam;
+    if (!c || !c.plateDirty) return;
+    if (!this.contamWorkTex || this.contamWorkTex.image !== this.fullWorkCanvas) {
+      this.contamWorkTex?.dispose();
+      this.contamWorkTex = new THREE.CanvasTexture(this.fullWorkCanvas);
+      this.contamWorkTex.colorSpace = THREE.SRGBColorSpace;
+      this.contamWorkTex.generateMipmaps = false;
+      this.contamWorkTex.minFilter = THREE.LinearFilter;
+    }
+    const overlays: THREE.Texture[] = [this.contamWorkTex];
+    if (this.dftHeat) {
+      if (!this.contamDftTex || this.contamDftTex.image !== this.dftHeat) {
+        this.contamDftTex?.dispose();
+        this.contamDftTex = new THREE.CanvasTexture(this.dftHeat);
+        this.contamDftTex.colorSpace = THREE.SRGBColorSpace;
+        this.contamDftTex.generateMipmaps = false;
+        this.contamDftTex.minFilter = THREE.LinearFilter;
+      }
+      this.contamDftTex.needsUpdate = true;
+      overlays.push(this.contamDftTex);
+    }
+    c.composePlate(overlays);
   }
 
   /** 요철 판 텍스처 = 판 표면(깨끗한 판 + 결함 레이어) + 작업 레이어 + 분진 레이어 */
@@ -2119,9 +2395,14 @@ export class So101Scene {
     if (!ctx) return;
     const W = this.reliefCanvas.width, H = this.reliefCanvas.height;
     const qm = QUADRANT_META[this.quadrant];
-    if (this.defectLayers) {
-      this.drawSurfaceLayers(ctx, 0, 0, W, H);
-    } else if (this.surfaceImg && this.surfaceImg.complete && this.surfaceImg.naturalWidth > 0) {
+    if (this.contam) {
+      // 3D 판은 오염 저장소가 GPU에서 합성한다: 작업 레이어만 올려 보내고 합성은 그리기 직전에
+      if (this.contamWorkTex) this.contamWorkTex.needsUpdate = true;
+      this.contam.plateDirty = true;
+      this.reliefDirty = true;
+      return;
+    }
+    if (this.surfaceImg && this.surfaceImg.complete && this.surfaceImg.naturalWidth > 0) {
       const iw = this.surfaceImg.naturalWidth, ih = this.surfaceImg.naturalHeight;
       ctx.drawImage(this.surfaceImg, (qm.ox / KV.workW) * iw, (qm.oy / KV.workH) * ih, (qm.w / KV.workW) * iw, (qm.h / KV.workH) * ih, 0, 0, W, H);
     } else {
@@ -2129,7 +2410,6 @@ export class So101Scene {
       ctx.fillRect(0, 0, W, H);
     }
     ctx.drawImage(this.fullWorkCanvas, qm.ox * 4, qm.oy * 4, qm.w * 4, qm.h * 4, 0, 0, W, H);
-    ctx.drawImage(this.fullDustCanvas, qm.ox * 4, qm.oy * 4, qm.w * 4, qm.h * 4, 0, 0, W, H);
     // DFT 색 지도: 보이는 판 그림 위에만 겹친다 (작업층·내보내기 그림에는 들어가지 않음)
     if (this.dftHeat) ctx.drawImage(this.dftHeat, qm.ox * 4, qm.oy * 4, qm.w * 4, qm.h * 4, 0, 0, W, H);
     this.reliefTex.needsUpdate = true;
@@ -2214,7 +2494,7 @@ export class So101Scene {
     const qm = QUADRANT_META[this.quadrant];
     const [px0, py0] = tabletToPlateMm(x0, y0, this.quadrant);
     const [px1, py1] = tabletToPlateMm(bxMm, byMm, this.quadrant);
-    const erased = this.eraseAlong(fctx, this.activeToolId, px0, py0, px1, py1);
+    const erased = this.eraseAlong(fctx, this.contamToolOverride ?? this.activeToolId, px0, py0, px1, py1);
     if (erased > 0) {
       this.snapshotDirty = true;
       this.workDirty = true;
@@ -2227,25 +2507,17 @@ export class So101Scene {
       ? this.pipeline.stages[this.pipeline.stageIdx]?.clipRects
       : undefined;
 
-    const dctx = this.fullDustCanvas.getContext("2d");
-    const dustChanged = dctx
-      ? applyDustLayerStroke(dctx, {
-          toolId: this.activeToolId,
-          x0Mm: px0 * qm.scale,
-          y0Mm: py0 * qm.scale,
-          x1Mm: px1 * qm.scale,
-          y1Mm: py1 * qm.scale,
-          pxPerMm: 4 / qm.scale,
-          clipRectsMm: activeClip,
-        })
-      : false;
+    // 분진은 오염 저장소가 뿌리고(그라인더·블라스트) 빨아들인다(진공): 위 eraseDefectsAlongStroke에서 처리됨
+    const dustChanged = this.activeToolId === "05_vacuum_air_nozzle" || this.activeToolId === "04_blasting_nozzle" || this.activeToolId === "02_disc_grinder";
+    if (this.activeToolId === "05_vacuum_air_nozzle" && (this.contam?.lastSample?.coverage[CONTAM_INDEX.dust] ?? 0) > 0.0005) {
+      this.lastVacuumDustMs = performance.now();
+    }
 
     if (this.activeToolId === "05_vacuum_air_nozzle") {
       this.lastTrailPt = [bxMm, byMm];
       if (!dustChanged) {
         return;
       }
-      this.lastVacuumDustMs = performance.now();
       this.refreshVisibleWorkCanvas();
       this.workDirty = true;
       if (activeClip) {
@@ -2336,20 +2608,9 @@ export class So101Scene {
       baseSurface: this.baseSurface,
       pressure,
     });
-    const dctx = this.fullDustCanvas.getContext("2d");
-    if (dctx) {
-      const dustChanged = applyDustLayerStroke(dctx, {
-        toolId,
-        x0Mm: px0 * qm.scale,
-        y0Mm: py0 * qm.scale,
-        x1Mm: px1 * qm.scale,
-        y1Mm: py1 * qm.scale,
-        pxPerMm: 4 / qm.scale,
-      });
-      if (toolId === "05_vacuum_air_nozzle" && dustChanged) {
-        this.lastVacuumDustMs = performance.now();
-        this.snapshotDirty = true; // 빨아들인 결과를 태블릿에도
-      }
+    if (toolId === "05_vacuum_air_nozzle" || toolId === "04_blasting_nozzle" || toolId === "02_disc_grinder") {
+      if (toolId === "05_vacuum_air_nozzle") this.lastVacuumDustMs = performance.now();
+      this.snapshotDirty = true; // 분진 변화(오염 저장소)를 태블릿에도
     }
     this.refreshVisibleWorkCanvas();
     this.workDirty = true;
@@ -2381,10 +2642,10 @@ export class So101Scene {
 
   /** 공구 한 획: 실제 결함은 결함 레이어(픽셀)로 떼어 내고, 로봇이 아는 결함은 진행만 센다 (✓ 표시·진행 수) */
   private eraseAlong(fctx: CanvasRenderingContext2D, toolId: string, px0: number, py0: number, px1: number, py1: number): number {
-    const n = eraseDefectsAlongStroke(fctx, this.activeDefects, toolId, px0, py0, px1, py1, 4, this.defectLayers);
+    const n = eraseDefectsAlongStroke(fctx, this.activeDefects, toolId, px0, py0, px1, py1, 4, this.contam);
     if (this.perceivedDefects !== this.activeDefects)
       eraseDefectsAlongStroke(fctx, this.perceivedDefects, toolId, px0, py0, px1, py1, 4, null, true);
-    if (n > 0) setReliefDefects(this.baseSurface, this.defectLayers, this.activeDefects); // 떨어진 만큼 돌기도 낮아짐
+    if (n > 0) setReliefDefects(this.baseSurface, this.contam?.relief ?? null, this.activeDefects); // 떨어진 만큼 돌기도 낮아짐
     return n;
   }
 
@@ -2393,8 +2654,13 @@ export class So101Scene {
     if (this.pipeline?.running && tileId && tileId === this.activeTileId) {
       return;
     }
+    const um = QUADRANT_META[this.quadrant];
     const scopeRect: RectMm | undefined =
-      this.pipeline?.mode === "q3_yolo" || this.quadrant === "q3" ? [0, 100, 150, 200] : undefined;
+      this.pipeline?.mode === "q3_yolo"
+        ? [0, 100, 150, 200]
+        : this.quadrant !== "full"
+          ? [um.ox, um.oy, um.ox + um.w, um.oy + um.h]
+          : undefined;
     this.prepareDefects(this.surfaceImg, scopeRect);
     this.rebuildDefectLayers();
     if (this.pipeline?.running) {
@@ -2490,20 +2756,25 @@ export class So101Scene {
     this.pendingStartOverride = null;
     this.yoloOverlayActive = false;
     this.activeZoneSpec = null;
-    this.setQuadrant("full");
+    // 기본 작업 단위 = 칸의 4분의 1 구역. 그 구역만 경로를 돌고, 그 구역 안 결함만 다룬다
+    const unit: WorkQuadrant = this.quadrant === "full" ? "q1" : this.quadrant;
+    const um = QUADRANT_META[unit];
+    const unitRect: RectMm = [um.ox, um.oy, um.ox + um.w, um.oy + um.h];
+    this.setQuadrant(unit);
     this.demoAutoplay = false;
     this.lastTrailPt = null;
     this.workCache.delete(this.activeTileId);
     this.clearWorkLayer();
-    this.prepareDefects(this.surfaceImg);
+    this.prepareDefects(this.surfaceImg, unitRect);
     this.rebuildDefectLayers();
 
     this.ensureBaseSurface();
+    // 수퍼바이저 경로를 받았으면 그것으로 바꾼 뒤, 작업 단위(¼칸) 밖은 잘라 낸다
     const webStages = buildFullProcessStages(this.perceivedDefects, this.baseSurface?.beadLines, this.baseSurface?.bareGrid, this.baseSurface);
-    const stages = (stagesOverride ? stagesOverride(webStages) : webStages).map((st, i) => ({ ...st, idx: i }));
+    const stages = clipStagesToUnit(stagesOverride ? stagesOverride(webStages) : webStages, unitRect).map((st, i) => ({ ...st, idx: i }));
     this.pipeline = {
       mode: "full",
-      quadrant: "full",
+      quadrant: unit,
       scenarioLabel: label,
       running: true,
       completed: false,
@@ -2581,8 +2852,11 @@ export class So101Scene {
 
   fastForwardPipelineToEnd(): void {
     if (this.emergencyStopped) return;
-    const isQ3 = this.pipeline?.mode === "q3_yolo" || this.quadrant === "q3";
-    const targetQ: WorkQuadrant = isQ3 ? "q3" : "full";
+    const isQ3 = this.pipeline?.mode === "q3_yolo";
+    // 작업 단위 = 칸의 4분의 1 구역: 지금 구역만 끝까지 돌린다
+    const targetQ: WorkQuadrant = isQ3 ? "q3" : this.quadrant === "full" ? "q1" : this.quadrant;
+    const tm = QUADRANT_META[targetQ];
+    const unitRect: RectMm = [tm.ox, tm.oy, tm.ox + tm.w, tm.oy + tm.h];
     const qm = QUADRANT_META[targetQ];
     if (isQ3) {
       this.yoloOverlayActive = true;
@@ -2598,19 +2872,21 @@ export class So101Scene {
     this.clearWorkLayer();
     // 지금 재생 중인 단계(수퍼바이저 경로 포함)가 있으면 그것을 끝까지, 없으면 로봇이 아는 결함으로 새로 짠다
     const running = this.pipeline?.stages;
-    this.prepareDefects(this.surfaceImg, isQ3 ? [0, 100, 150, 200] : undefined);
+    this.prepareDefects(this.surfaceImg, unitRect);
     this.rebuildDefectLayers();
 
     this.ensureBaseSurface();
     const stages = running && running.length ? running : isQ3
       ? buildP_c25_r03_Q3YoloStages(this.perceivedDefects, (this.ensureBaseSurface(), this.baseSurface))
-      : buildFullProcessStages(this.perceivedDefects, this.baseSurface?.beadLines, this.baseSurface?.bareGrid, this.baseSurface);
+      : clipStagesToUnit(
+          buildFullProcessStages(this.perceivedDefects, this.baseSurface?.beadLines, this.baseSurface?.bareGrid, this.baseSurface),
+          unitRect
+        );
     const fctx = this.fullWorkCanvas.getContext("2d");
-    const dctx = this.fullDustCanvas.getContext("2d");
     if (fctx) {
       eraseOilDefectsInstant(fctx, this.activeDefects.filter((d) => d.cls !== "oil" || this.perceivedOverlaps(d)), 4);
       eraseOilDefectsInstant(fctx, this.perceivedDefects === this.activeDefects ? [] : this.perceivedDefects, 4);
-      if (this.defectLayers) syncDefectLayers(this.defectLayers, this.activeDefects);
+      this.syncContamDefects();
       for (const st of stages) {
         if (!st.segments.length || st.toolId === "08_multi_inspector") continue;
         if (st.toolId === "06_pressure_fed_stripe_brush" || st.toolId === "07_airless_spray_gun") this.clearDustLayer();
@@ -2628,17 +2904,6 @@ export class So101Scene {
               baseSurface: this.baseSurface,
               clipRectsMm: st.clipRects,
             });
-            if (dctx) {
-              applyDustLayerStroke(dctx, {
-                toolId: st.toolId,
-                x0Mm: x * qm.scale,
-                y0Mm: y * qm.scale,
-                x1Mm: x * qm.scale,
-                y1Mm: y * qm.scale,
-                pxPerMm: 4 / qm.scale,
-                clipRectsMm: st.clipRects,
-              });
-            }
           } else {
             for (let i = 0; i < seg.points.length - 1; i++) {
               const [x0, y0] = seg.points[i];
@@ -2654,23 +2919,13 @@ export class So101Scene {
                 baseSurface: this.baseSurface,
                 clipRectsMm: st.clipRects,
               });
-              if (dctx) {
-                applyDustLayerStroke(dctx, {
-                  toolId: st.toolId,
-                  x0Mm: x0 * qm.scale,
-                  y0Mm: y0 * qm.scale,
-                  x1Mm: x1 * qm.scale,
-                  y1Mm: y1 * qm.scale,
-                  pxPerMm: 4 / qm.scale,
-                  clipRectsMm: st.clipRects,
-                });
-              }
             }
           }
         }
       }
       // (예전: 여기서 남은 결함을 모두 '제거됨'으로 바꿨다. 이제는 경로가 실제로 지나간 결함만 떨어지고, 나머지는 칠 아래 남는다)
-      if (this.defectLayers) syncDefectLayers(this.defectLayers, this.activeDefects);
+      this.syncContamDefects();
+      this.contam?.sample();
       this.refreshVisibleWorkCanvas();
     }
 
@@ -2709,6 +2964,27 @@ export class So101Scene {
   private advancePipelineStage(): void {
     const pl = this.pipeline;
     if (!pl) return;
+    // 단계가 끝날 때마다 오염 저장소를 읽어 결함·분진·염분 판정을 맞춘다
+    this.sampleContam();
+    this.contamToolOverride = null;
+
+    // C1 분진 제거 뒤 검사(INS-3): 분진이 기준보다 넓게 남았으면 같은 경로를 한 번 더
+    const cur = pl.stages[pl.stageIdx];
+    if (cur?.key === "c1_vacuum" && this.contam) {
+      const cells = this.contamCellsInUnit("dust", 0.25);
+      if (cells.length && (this.contamRetries.c1 ?? 0) < 1) {
+        this.contamRetries.c1 = (this.contamRetries.c1 ?? 0) + 1;
+        console.info(`[C1 검사] 분진이 남은 10 mm 칸 ${cells.length}개 → 진공 한 번 더`);
+        pl.segIdx = 0;
+        pl.ptIdx = 0;
+        pl.segFrac = 0;
+        pl.lifting = true;
+        pl.dwellLeft = 0.08;
+        this.lastTrailPt = null;
+        this.emitPipelineStatus(true);
+        return;
+      }
+    }
 
     // B0 사전 탈지 뒤 재검사: 기름이 남아 있고 천이 아직 있으면 같은 자리를 다시 닦는다 (최대 2번 더)
     if (pl.stages[pl.stageIdx]?.key === "b0_degrease") {
@@ -2772,10 +3048,77 @@ export class So101Scene {
     }
 
     if (next.key === "c2_oil_salt") {
-      // 유분은 맨 앞 B0 사전 탈지에서 와이퍼로 닦는다. 여기서는 염분 측정(INS-4)만 한다
+      // 유분은 맨 앞 B0 사전 탈지에서 와이퍼로 닦는다. 여기서는 CAM-2(UV)로 남은 유분을 다시 세고, 염분(INS-4)을 잰다
       pl.dwellLeft = next.dwellSec ?? 0.75;
+      this.sampleContam();
+      const uv = this.uvOilCheck();
+      next.label = `C2 유분·염분 검사 · CAM-2(UV) 유분 ${uv.left.length}건${uv.left.length ? " (기준 0건 초과)" : " 합격"}`;
+      console.info(`[C2 검사] CAM-2(UV) 남은 유분 ${uv.left.length}건 / 처음 ${uv.total}건, 남은 기름 픽셀 ${(uv.ratio * 100).toFixed(1)} %`);
+      if (uv.left.length && (this.contamRetries.c2oil ?? 0) < 1) {
+        // 남은 유분 자리만 와이퍼로 다시 닦고 UV로 재확인
+        this.contamRetries.c2oil = (this.contamRetries.c2oil ?? 0) + 1;
+        pl.stages.splice(pl.stageIdx + 1, 0,
+          {
+            ...next,
+            key: "c2_rewipe",
+            shortLabel: "C2·재탈지",
+            label: `C2 유분 재탈지 (UV ${uv.left.length}건) · T1 롤식 용제 와이퍼`,
+            motionLabel: "한 방향 밀어 닦기",
+            toolId: WIPER_TOOL_ID,
+            dwellSec: undefined,
+            segments: buildDegreaseSegments(uv.left),
+          },
+          { ...next, label: "C2 유분 재검사 · CAM-2(UV)" },
+        );
+        pl.stages.forEach((st, i) => (st.idx = i));
+      }
+      // 염분이 기준보다 넓으면 청수 세척 단계(T6 노즐로 물 분사, 전용 공구 T9 제안)와 재측정을 끼워 넣는다
+      const cells = this.contam && (this.contamRetries.c2 ?? 0) < 2 ? this.contamCellsInUnit("salt", 0.04) : [];
+      if (cells.length) {
+        this.contamRetries.c2 = (this.contamRetries.c2 ?? 0) + 1;
+        const rows = new Map<number, [number, number]>();
+        for (const [x0, y0, x1] of cells) {
+          const r = rows.get(y0);
+          rows.set(y0, r ? [Math.min(r[0], x0), Math.max(r[1], x1)] : [x0, x1]);
+        }
+        const segs = [...rows.entries()]
+          .sort((a, b) => a[0] - b[0])
+          .map(([y0, [x0, x1]], i) => ({
+            kind: "line" as const,
+            contact: true,
+            points: (i % 2 ? [[x1, y0 + 5], [x0, y0 + 5]] : [[x0, y0 + 5], [x1, y0 + 5]]) as [number, number][],
+          }));
+        console.info(`[C2 검사] 염분 남은 10 mm 칸 ${cells.length}개 → 청수 세척 ${segs.length}줄 + 재측정`);
+        if (segs.length) {
+          pl.stages.splice(pl.stageIdx + 1, 0,
+            {
+              ...next,
+              key: "c2_wash",
+              shortLabel: "C2·청수세척",
+              label: "C2 청수 세척 (염분 기준 초과) · T6 노즐 물 분사",
+              motionLabel: "염분 구역 면형",
+              toolId: "05_vacuum_air_nozzle",
+              dwellSec: undefined,
+              segments: segs,
+            },
+            { ...next, label: "C2 염분 재측정 (INS-4)" },
+          );
+          pl.stages.forEach((st, i) => (st.idx = i));
+        }
+      }
       this.emitPipelineStatus(true);
       return;
+    }
+
+    if (next.key === "e1_surface") {
+      // E1: 도막 밑에 남은 결함·오염을 센다 (칠하는 것은 막지 않고, 여기서 잡는다)
+      this.sampleContam();
+      const uv = this.uvOilCheck();
+      const under = this.activeDefects.filter((d) => d.inScope && d.requiredTool !== "mask" && !d.removed);
+      next.label = under.length
+        ? `E1 표면 상태 확인 · 남은 결함 ${under.length}건 (유분 ${uv.left.length}) → 불합격`
+        : "E1 표면 상태 확인 · 남은 결함·유분 0건 합격";
+      console.info(`[E1 검사] 도막 밑 남은 결함 ${under.length}건 (유분 ${uv.left.length}건)`, under.map((d) => d.cls));
     }
 
     if (!next.segments.length) {
@@ -2792,6 +3135,7 @@ export class So101Scene {
       return;
     }
 
+    this.contamToolOverride = next.key === "c2_wash" ? "10_freshwater_wash" : null;
     this.setActiveTool(next.toolId, { fast: true });
     this.callbacks.onToolAutoChange?.(next.toolId);
     pl.lifting = true;
@@ -2938,7 +3282,35 @@ export class So101Scene {
       return [0, 0, SPRAY_FAN.nozzleZMm - sprayStandoffMm(QUADRANT_META[this.quadrant].scale)];
     }
     const meta = END_EFFECTOR_CATALOG.find((t) => t.id === toolId) ?? END_EFFECTOR_CATALOG[0];
+    const hs = TIP_HEADS[toolId];
+    if (hs && this.tipHeads[toolId]) {
+      const k = this.tipScale(toolId);
+      const [x, y, z] = meta.tcpMm;
+      return [x * k, y * k, hs.pivotZ + (z - hs.pivotZ) * k];
+    }
     return meta.tcpMm;
+  }
+
+  /** 공구 머리 배율 = 실물 반지름(판 mm) × 보기 배율 ÷ 모델 반지름 */
+  private tipScale(toolId: string): number {
+    const hs = TIP_HEADS[toolId];
+    if (!hs) return 1;
+    return (hs.plateR * QUADRANT_META[this.quadrant].scale) / hs.modelR;
+  }
+
+  /** 머리 묶음을 pivotZ 기준으로 줄인다 (보기 배율이 바뀌면 다시) + 블라스트 분사 원뿔 = 실제 분사 자국 크기 */
+  private syncTipHeads(): void {
+    for (const [toolId, head] of Object.entries(this.tipHeads)) {
+      const k = this.tipScale(toolId);
+      head.scale.setScalar(k);
+      head.position.set(0, 0, (TIP_HEADS[toolId].pivotZ / 1000) * (1 - k));
+    }
+    const blast = this.coneMeshes["04_blasting_nozzle"];
+    if (blast) {
+      // 원뿔 밑면 반지름 12 mm로 만들었다 → 분사 자국 반지름(판 mm) × 보기 배율
+      const r = TOOL_CONTACT_R_PLATE_MM["04_blasting_nozzle"] * QUADRANT_META[this.quadrant].scale;
+      blast.scale.set(r / 12, 1, r / 12);
+    }
   }
 
   /**
@@ -2998,13 +3370,15 @@ export class So101Scene {
     if (this.quadrant === q) return;
     this.quadrant = q;
     this.syncSprayFan();
-    if (this.mountedToolId === SPRAY && !this.atcExchange) {
-      const [tx, ty, tz] = this.tcpOf(SPRAY);
+    this.syncTipHeads();
+    if ((this.mountedToolId === SPRAY || TIP_HEADS[this.mountedToolId]) && !this.atcExchange) {
+      const [tx, ty, tz] = this.tcpOf(this.mountedToolId);
       this.effTip.position.set(tx / 1000, ty / 1000, tz / 1000);
       this.effBack.position.set(tx / 1000, ty / 1000, tz / 1000 + 0.01);
     }
     this.lastTrailPt = null;
     this.redrawBaseScreen();
+    this.attachContamPlate(); // 3D 판의 보이는 사분면
     this.refreshVisibleWorkCanvas();
     this.redrawMarksOverlay();
   }
@@ -3026,12 +3400,16 @@ export class So101Scene {
     cctx.clearRect(0, 0, cw, ch);
     // 원래 사진 위에 얹을 오버레이라, 결함이 떨어진 자리(reveal)를 맨 아래에 깐다
     // + 결함 레이어 (사진과 같은 픽셀이라 보통은 그대로지만, 눈에 띄게 강조한 결함은 강조된 모습으로)
-    if (this.defectLayers) {
-      cctx.drawImage(this.defectLayers.reveal, 0, 0, cw, ch);
-      cctx.drawImage(this.defectLayers.layer, 0, 0, cw, ch);
+    // 오염 저장소: 결함·염분(분진 빼고) → 작업 레이어 → 분진 순서 (예전 reveal+layer → 작업 → 분진과 같은 쌓임)
+    if (this.contam) {
+      this.contam.exportTo(this.contamExportCanvas, "overlayNoDust");
+      cctx.drawImage(this.contamExportCanvas, 0, 0, cw, ch);
     }
     cctx.drawImage(this.fullWorkCanvas, 0, 0, cw, ch);
-    cctx.drawImage(this.fullDustCanvas, 0, 0, cw, ch);
+    if (this.contam) {
+      this.contam.exportTo(this.contamExportCanvas, "dustOnly");
+      cctx.drawImage(this.contamExportCanvas, 0, 0, cw, ch);
+    }
     try {
       return this.compositeCanvas.toDataURL("image/png");
     } catch {
@@ -3042,6 +3420,10 @@ export class So101Scene {
   /** 분진 레이어만 (태블릿이 따로 들고 진공으로 지울 수 있게) */
   getDustLayerDataUrl(): string | null {
     try {
+      if (this.contam) {
+        this.contam.exportTo(this.contamExportCanvas, "dustOnly");
+        return this.contamExportCanvas.toDataURL("image/png");
+      }
       return this.fullDustCanvas.toDataURL("image/png");
     } catch {
       return null;
@@ -3056,12 +3438,16 @@ export class So101Scene {
       }
       ectx.clearRect(0, 0, this.exportWorkCanvas.width, this.exportWorkCanvas.height);
       // 태블릿은 원래 사진 위에 이 레이어를 얹으므로, 결함이 떨어진 자리(reveal)를 맨 아래에 깐다
-      if (this.defectLayers) {
-        ectx.drawImage(this.defectLayers.reveal, 0, 0, this.exportWorkCanvas.width, this.exportWorkCanvas.height);
-        ectx.drawImage(this.defectLayers.layer, 0, 0, this.exportWorkCanvas.width, this.exportWorkCanvas.height);
+      const ew = this.exportWorkCanvas.width, eh = this.exportWorkCanvas.height;
+      if (this.contam) {
+        this.contam.exportTo(this.contamExportCanvas, "overlayNoDust");
+        ectx.drawImage(this.contamExportCanvas, 0, 0, ew, eh);
       }
       ectx.drawImage(this.fullWorkCanvas, 0, 0);
-      if (withDust) ectx.drawImage(this.fullDustCanvas, 0, 0);
+      if (withDust && this.contam) {
+        this.contam.exportTo(this.contamExportCanvas, "dustOnly");
+        ectx.drawImage(this.contamExportCanvas, 0, 0, ew, eh);
+      }
       return this.exportWorkCanvas.toDataURL("image/png");
     } catch {
       return null;
@@ -3078,6 +3464,7 @@ export class So101Scene {
     if (dctx) {
       dctx.clearRect(0, 0, this.fullDustCanvas.width, this.fullDustCanvas.height);
     }
+    this.contam?.clearType("dust");
     this.lastVacuumDustMs = 0;
     resetSurfaceWork(this.baseSurface);
     this.refreshVisibleWorkCanvas();
@@ -3243,11 +3630,11 @@ export class So101Scene {
     this.toolEffects.setEffectScale(scale);
   }
 
-  /** 검사 장비를 손으로 고른다. #8을 달고 있으면 바로 바꿔 끼우고, 아니면 다음에 #8을 달 때 이 장비를 집는다 */
+  /** 검사 장비를 손으로 고른다. 검사기를 달고 있으면 바로 바꿔 끼우고, 아니면 다음에 검사기를 달 때 이 장비를 집는다 */
   selectInspInstrument(id: RevolverSlotId): void {
     if (this.emergencyStopped || this.atcExchange || this.pipeline?.running) return;
     this.nextInsp = id;
-    if (this.mountedToolId === T8) this.startInspSwap(id);
+    if (this.mountedToolId === INSPECTOR_TOOL) this.startInspSwap(id);
   }
 
   setFollowTip(on: boolean): void {
@@ -3345,8 +3732,8 @@ export class So101Scene {
     this.atcExchange = {
       fromToolId,
       toToolId: toolId,
-      fromInsp: fromToolId === T8 ? this.mountedInsp ?? undefined : undefined,
-      toInsp: toolId === T8 ? this.desiredInsp() : undefined,
+      fromInsp: fromToolId === INSPECTOR_TOOL ? this.mountedInsp ?? undefined : undefined,
+      toInsp: toolId === INSPECTOR_TOOL ? this.desiredInsp() : undefined,
       phase: "retract",
       elapsed: 0,
       fast,
@@ -3382,12 +3769,12 @@ export class So101Scene {
 
     if (phase === "move_to_drop" && fromSlot) {
       ex.phaseDur = 0.36 * scale;
-      ex.label = `ATC: #${fromSlot.slotNo} 거치대 이동`;
+      ex.label = `ATC: T${fromSlot.slotNo} 거치대 이동`;
       const p0 = this.dockPoint(fromSlot, 0.026, ex.fromInsp);
       this.solveAtcCouplerPose(p0);
     } else if (phase === "dock_drop" && fromSlot) {
       ex.phaseDur = 0.26 * scale;
-      ex.label = `ATC: #${fromSlot.slotNo} 공구 반납·해제`;
+      ex.label = `ATC: T${fromSlot.slotNo} 공구 반납·해제`;
       const p0 = this.dockPoint(fromSlot, 0, ex.fromInsp);
       this.solveAtcCouplerPose(p0);
     } else if (phase === "lift_empty" && fromSlot) {
@@ -3407,17 +3794,17 @@ export class So101Scene {
       this.atcGroup.visible = true;
       this.atcWristAdapter.visible = true;
       ex.phaseDur = 0.36 * scale;
-      ex.label = `ATC: #${toSlot.slotNo} 새 공구 이동`;
+      ex.label = `ATC: T${toSlot.slotNo} 새 공구 이동`;
       const p0 = this.dockPoint(toSlot, 0.026, ex.toInsp);
       this.solveAtcCouplerPose(p0);
     } else if (phase === "dock_pick" && toSlot) {
       ex.phaseDur = 0.26 * scale;
-      ex.label = `ATC: #${toSlot.slotNo} 정렬·잠금 체결`;
+      ex.label = `ATC: T${toSlot.slotNo} 정렬·잠금 체결`;
       const p0 = this.dockPoint(toSlot, 0, ex.toInsp);
       this.solveAtcCouplerPose(p0);
     } else if (phase === "lift_picked" && toSlot) {
       ex.phaseDur = 0.22 * scale;
-      ex.label = `ATC: #${toSlot.slotNo} 작업 복귀 상승`;
+      ex.label = `ATC: T${toSlot.slotNo} 작업 복귀 상승`;
       const p0 = this.dockPoint(toSlot, 0.026, ex.toInsp);
       this.solveAtcCouplerPose(p0);
     }
@@ -3545,7 +3932,7 @@ export class So101Scene {
     // 원판 평면에서 가장 낮은 방향 u = -Z를 축에 수직으로 투영한 것 (= 진행 방향 쪽 아래)
     const down = new V3(0, 0, -1);
     const u = down.clone().sub(td.clone().multiplyScalar(down.dot(td))).normalize();
-    const tp = contactPt.clone().sub(u.multiplyScalar(tilt.radiusMm / 1000));
+    const tp = contactPt.clone().sub(u.multiplyScalar((tilt.radiusMm * QUADRANT_META[this.quadrant].scale) / 1000));
     return { tp, td };
   }
 
@@ -3556,7 +3943,7 @@ export class So101Scene {
     const down = new V3(0, 0, -1);
     const u = down.clone().sub(d.clone().multiplyScalar(down.dot(d)));
     if (u.lengthSq() < 1e-10) return p;
-    return p.clone().add(u.normalize().multiplyScalar(tilt.radiusMm / 1000));
+    return p.clone().add(u.normalize().multiplyScalar((tilt.radiusMm * QUADRANT_META[this.quadrant].scale) / 1000));
   }
 
   /** 누르는 힘 (0~1). 그라인더는 클수록 같은 시간에 더 깊이 깎인다 */
@@ -3872,7 +4259,8 @@ export class So101Scene {
     }
 
     if (this.stripeRoller && mountedId === STRIPE_ROLLER && !this.atcExchange && !this.emergencyStopped) {
-      rollRoller(this.stripeRoller, this.tmpVelLocal.y, dt, touching);
+      // 머리가 줄어든 만큼 반지름도 작다 → 같은 이동에 더 빨리 돈다
+      rollRoller(this.stripeRoller, this.tmpVelLocal.y / this.tipScale(STRIPE_ROLLER), dt, touching);
     }
 
     const spins = mountedId ? this.spinMeshes[mountedId] : undefined;
@@ -3889,6 +4277,8 @@ export class So101Scene {
     }
     this.lastSpinRpm = spinRpm;
 
+    const grindNow = takeGrindRemoved();
+    if (dt > 0) this.grindRate += (grindNow / dt - this.grindRate) * Math.min(1, dt * 6);
     const zOff = this.toolEffects.update({
       dt,
       now,
@@ -3899,6 +4289,7 @@ export class So101Scene {
       tipRoot: p,
       hasDustUnderTip: now - this.lastVacuumDustMs < 260,
       sparkDirRoot: this.grinderSparkDirRoot(),
+      grindRate: this.grindRate,
     });
     if (activeGrp) {
       activeGrp.position.z = zOff;
@@ -3954,9 +4345,14 @@ export class So101Scene {
     }
 
     this.controls.update();
+    this.composeContamPlate();
     this.renderer.render(this.scene, this.camera);
 
     this.updateReliefGeometry(now);
+    // 오염 판정 표본: 공정 중에는 단계마다(advancePipelineStage), 손 작업 중에는 1.5초에 한 번
+    if (this.contam?.dirtySinceSample && !this.pipeline?.running && now - this.lastContamSampleMs > 1500) {
+      this.sampleContam();
+    }
     if (this.pendingChips.length) {
       this.callbacks.onDefectChips?.(this.pendingChips);
       this.pendingChips = [];
@@ -3991,7 +4387,7 @@ export class So101Scene {
         // 비상정지는 여기 넣지 않는다: 화면 위 빨간 띠·비상정지 버튼·태블릿 작업면에서만 알린다
         atcState: this.atcExchange && !this.emergencyStopped ? this.atcExchange.label : undefined,
         toolYaw: this.toolYaw,
-        revolver: this.mountedToolId === T8 && this.multiInspector ? { ...this.multiInspector.live } : undefined,
+        revolver: this.mountedToolId === INSPECTOR_TOOL && this.multiInspector ? { ...this.multiInspector.live } : undefined,
         wiper: this.mountedToolId === WIPER ? { ...getWiperState() } : undefined,
         debug: {
           press: m.press,
@@ -4014,7 +4410,7 @@ export class So101Scene {
     const per = slots.map((g, i) => meshObbs(g, `slot${i}:`).filter((o) => !o.name.includes("hubjoint")));
     const internal: Array<[string, string]> = [];
     for (let i = 0; i < per.length; i++) for (let j = i + 1; j < per.length; j++) internal.push(...findOverlaps(per[i], per[j], 5));
-    const mine = meshObbs(mi.group, "T8:");
+    const mine = meshObbs(mi.group, "INSP:");
     const others: ReturnType<typeof meshObbs> = [];
     for (const [id, g] of Object.entries(this.toolGroups)) if (id !== "08_multi_inspector") others.push(...meshObbs(g, `${id}:`));
     this.toolRackGroup.children.forEach((c) => {
@@ -4046,6 +4442,9 @@ export class So101Scene {
     this.screenTex.dispose();
     this.workTex.dispose();
     this.reliefTex.dispose();
+    this.contam?.dispose();
+    this.contamWorkTex?.dispose();
+    this.contamDftTex?.dispose();
     this.marksTex.dispose();
     this.toolEffects.dispose();
     setDefectHitListener(null);

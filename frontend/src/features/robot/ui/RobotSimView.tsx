@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Crosshair,
   ChevronDown,
+  Droplet,
   Eraser,
   FastForward,
   Maximize2,
@@ -49,7 +50,8 @@ import {
   type DetectionSource,
   subscribeDetectionSetting,
 } from "../../surface/infrastructure/tileDetections";
-import { INSP_SHORT_NAMES, SHORT_TOOL_NAMES, TOOL_RACK_SLOTS } from "../../tooling/domain/toolCatalog";
+import { isMirroredTile, mirrorBoxMm } from "../../surface/infrastructure/retouchTile";
+import { INSP_SHORT_NAMES, SHORT_TOOL_NAMES } from "../../tooling/domain/toolCatalog";
 import {
   END_EFFECTOR_CATALOG,
   HOME_JOINTS,
@@ -103,6 +105,13 @@ export function RobotSimView({
   const lastSyncedTileIdRef = useRef("");
   const [camPreset, setCamPreset] = useState<CameraPreset>("orbit");
   const [demoMenuOpen, setDemoMenuOpen] = useState(false);
+  // 경로대로 작업 시연: 선박 화면(kcs_sim/station_path.js)이 스테이션 경로를 따라 칸을 차례로 작업한다
+  const [stationDemoOn, setStationDemoOn] = useState(false);
+  useEffect(() => {
+    const onMsg = (ev: MessageEvent) => { if (ev.data?.type === "kcs:stationDemo") setStationDemoOn(Boolean(ev.data.running)); };
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, []);
   const [demoMenuPos, setDemoMenuPos] = useState({ left: 0, top: 0 });
   const [activeToolId, setActiveToolId] = useState("06_pressure_fed_stripe_brush");
   const activeToolIdRef = useRef(activeToolId);
@@ -240,7 +249,7 @@ export function RobotSimView({
       } else if (msg.type === "tool_change") {
         if (emergencyStopRef.current) return;
         if (msg.insp) {
-          // 검사 장비 지정: 이미 #8을 달고 있으면 장비만 바꿔 끼우고, 아니면 #8을 달 때 그 장비를 집는다
+          // 검사 장비 지정: 이미 검사기를 달고 있으면 장비만 바꿔 끼우고, 아니면 검사기를 달 때 그 장비를 집는다
           s?.selectInspInstrument(msg.insp);
           if (activeToolIdRef.current === msg.toolId) return;
         }
@@ -617,6 +626,17 @@ export function RobotSimView({
     );
   }
 
+  // 경로 시연이 작업 단위(칸의 1/4)를 옮기면 태블릿·카드도 같은 단위로
+  const quadChangeRef = useRef<(q: WorkQuadrant) => void>(() => {});
+  quadChangeRef.current = (q) => handleQuadrantChange(q);
+  useEffect(() => {
+    const onMsg = (ev: MessageEvent) => {
+      const q = ev.data?.type === "kcs:quadrant" ? ev.data.quadrant : null;
+      if (q === "q1" || q === "q2" || q === "q3" || q === "q4") quadChangeRef.current(q);
+    };
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, []);
   function handleQuadrantChange(next: WorkQuadrant) {
     quadrantRef.current = next;
     setQuadrant(next);
@@ -636,8 +656,10 @@ export function RobotSimView({
     const begin = (override?: Parameters<So101Scene["startFullPipeline"]>[1], label?: string) => {
       setManualMode(false);
       setAutoplay(false);
-      handleQuadrantChange("full");
-      setWorkedQuadrants({});
+      // 작업 단위 = 칸의 4분의 1 구역: 지금 보고 있는 구역 하나만 공정한다 (칸 전체를 보고 있으면 q1)
+      const unit = quadrantRef.current === "full" ? "q1" : quadrantRef.current;
+      handleQuadrantChange(unit);
+      setWorkedQuadrants({ [unit]: true });
       sceneRef.current?.startFullPipeline(pipelineSpeed, override, label);
     };
     if (!/^[PS]-c\d+-r\d+$/.test(tile)) {
@@ -655,7 +677,7 @@ export function RobotSimView({
       }
       begin(
         (web) => {
-          const { stages, unmatched } = supervisorPathsToStages(data.entries!, web);
+          const { stages, unmatched } = supervisorPathsToStages(data.entries!, web, isMirroredTile(tile));
           if (unmatched.length) console.warn("[작업 시작] 웹 단계가 없는 수퍼바이저 작업", unmatched);
           return stages;
         },
@@ -684,12 +706,13 @@ export function RobotSimView({
       };
       setManualMode(false);
       setAutoplay(false);
-      handleQuadrantChange("full");
-      setWorkedQuadrants({});
+      const unit = quadrantRef.current === "full" ? "q1" : quadrantRef.current;
+      handleQuadrantChange(unit);
+      setWorkedQuadrants({ [unit]: true });
       sceneRef.current?.startFullPipeline(
         pipelineSpeed,
         (web) => {
-          const { stages, unmatched } = supervisorPathsToStages(data.entries, web);
+          const { stages, unmatched } = supervisorPathsToStages(data.entries, web, isMirroredTile(tile));
           if (unmatched.length) console.warn("[수퍼바이저 재생] 웹 단계가 없는 작업", unmatched);
           return stages;
         },
@@ -700,19 +723,19 @@ export function RobotSimView({
     }
   }
 
-  async function handleStartQ3YoloScenario() {
-    if (emergencyStopRef.current) return;
+  /** 시연용 판을 불러와 표면·결함·작업 구역을 맞춘다 (좌현 판이면 라벨 좌우 반전) */
+  async function loadDemoTile(tileId: string, unit: Exclude<WorkQuadrant, "full">) {
     setManualMode(false);
     setAutoplay(false);
     setSurfaceKey("headcam");
 
-    const tileId = "P-c25-r03";
-    const imgUrl = "/assets/rendered_tiles/P/P-c25-r03_tab.jpg";
+    const side = tileId.charAt(0);
+    const imgUrl = `/assets/rendered_tiles/${side}/${tileId}_tab.jpg`;
     let defects = rawDefectsByTileRef.current[tileId];
     if (!defects || !defects.length) {
       try {
         // 탐지 방식(정답 라벨 / 객체 탐지 노드)에 따라 읽는다
-        const meta = await fetchTileLabels("/assets/rendered_tiles/P/P-c25-r03_labels.json");
+        const meta = await fetchTileLabels(`/assets/rendered_tiles/${side}/${tileId}_labels.json`);
         if (meta) {
           const tw = meta.tile_mm?.[0] || 2970;
           const th = meta.tile_mm?.[1] || 2100;
@@ -722,13 +745,15 @@ export function RobotSimView({
           for (const lbl of meta.labels ?? []) {
             const b = lbl.box_mm;
             if (!b || b.length < 4) continue;
+            const raw: [number, number, number, number] = [b[0] * sx, b[1] * sy, b[2] * sx, b[3] * sy];
+            const bb = isMirroredTile(tileId) ? mirrorBoxMm(raw) : raw; // 좌현 판은 좌우 반전
             defects.push({
               cls: String(lbl.cls ?? "defect"),
               boxMm: [
-                Math.round(b[0] * sx * 10) / 10,
-                Math.round(b[1] * sy * 10) / 10,
-                Math.round(b[2] * sx * 10) / 10,
-                Math.round(b[3] * sy * 10) / 10,
+                Math.round(bb[0] * 10) / 10,
+                Math.round(bb[1] * 10) / 10,
+                Math.round(bb[2] * 10) / 10,
+                Math.round(bb[3] * 10) / 10,
               ],
               remnant: lbl.remnant,
               source: lbl.source,
@@ -756,16 +781,35 @@ export function RobotSimView({
       pushTruthDefects(tileId);
     }
 
-    handleQuadrantChange("q3");
-    setWorkedQuadrants({ q3: true });
+    handleQuadrantChange(unit);
+    setWorkedQuadrants({ [unit]: true });
     syncBusRef.current?.post({
       type: "scene_state",
       source: "dashboard",
       tileId,
       surfaceUrl: imgUrl,
-      quadrant: "q3",
+      quadrant: unit,
     });
+  }
+
+  async function handleStartQ3YoloScenario() {
+    if (emergencyStopRef.current) return;
+    await loadDemoTile("P-c25-r03", "q3");
     sceneRef.current?.startQ3YoloScenario(pipelineSpeed);
+  }
+
+  /** 유분 시연: 기름 라벨 4건이 있는 우현 S-c76-r07 좌상(q1) 구역.
+   *  B0 탈지(와이퍼) → C2 CAM-2(UV) 유분 재검사 → E1 판정까지 보인다. */
+  const OIL_DEMO = { tileId: "S-c76-r07", unit: "q1" as const };
+  async function handleStartOilDemo() {
+    if (emergencyStopRef.current) return;
+    if (pipelineStatus?.running) handleStopFullPipeline();
+    await loadDemoTile(OIL_DEMO.tileId, OIL_DEMO.unit);
+    sceneRef.current?.startFullPipeline(
+      pipelineSpeed,
+      undefined,
+      `${workCellId(OIL_DEMO.tileId, OIL_DEMO.unit)} 유분 탈지 시연`,
+    );
   }
 
   useEffect(() => {
@@ -873,7 +917,6 @@ export function RobotSimView({
   // 사용 중 공구 카드
   const activeToolCard = (() => {
               const tool = END_EFFECTOR_CATALOG.find((t) => t.id === activeToolId);
-              const slot = TOOL_RACK_SLOTS.find((t) => t.toolId === activeToolId);
               const rev = activeToolId === "08_multi_inspector" ? sample.revolver : undefined;
               const wip = activeToolId === "09_solvent_wiper" ? sample.wiper : undefined;
               return (
@@ -883,7 +926,7 @@ export function RobotSimView({
                   <strong>
                     {rev
                       ? `${rev.activeSlot} ${INSP_SHORT_NAMES[rev.activeSlot]}`
-                      : `${slot ? `T${slot.slotNo} ` : ""}${tool ? (SHORT_TOOL_NAMES[tool.id] ?? tool.name_ko) : "펜"}`}
+                      : `${tool ? (SHORT_TOOL_NAMES[tool.id] ?? tool.name_ko) : "펜"}`}
                   </strong>
                   {rev ? (
                     <span className="mc-active-tool-sub">
@@ -962,6 +1005,17 @@ export function RobotSimView({
                         className="mc-menu-item"
                         onClick={() => {
                           setDemoMenuOpen(false);
+                          void handleStartOilDemo();
+                        }}
+                        title="우현 S-c76-r07 좌상 구역(기름 4건): B0 탈지 → C2 UV 유분 재검사 → E1 판정"
+                      >
+                        <Droplet size={12} /> 유분 탈지 시연 ({workCellId(OIL_DEMO.tileId, OIL_DEMO.unit)})
+                      </button>
+                      <button
+                        type="button"
+                        className="mc-menu-item"
+                        onClick={() => {
+                          setDemoMenuOpen(false);
                           void handleStartQ3YoloScenario();
                         }}
                         title="P-c25-r03 좌하판(Q3) YOLO 완벽 인지 → 회색 나철영역 전용 전공정 시연"
@@ -984,14 +1038,25 @@ export function RobotSimView({
                         className="mc-menu-item"
                         onClick={() => {
                           setDemoMenuOpen(false);
+                          const fr = document.querySelector<HTMLIFrameElement>("iframe.kcs-iframe");
+                          fr?.contentWindow?.postMessage({ type: "parent:stationDemo", on: !stationDemoOn }, "*");
+                        }}
+                        title="스테이션(칸 4열) 경로를 따라 블라스팅 → 세척 → 검사 → 국부 보수 → 도장을 작업 단위마다 차례로 시연"
+                      >
+                        {stationDemoOn ? <Pause size={12} /> : <Play size={12} />}
+                        {stationDemoOn ? "경로 시연 멈춤" : "경로대로 작업 시연"}
+                      </button>
+                      <button
+                        type="button"
+                        className="mc-menu-item"
+                        onClick={() => {
+                          setDemoMenuOpen(false);
                           setManualMode(false);
                           setAutoplay(false);
-                          if (quadrantRef.current === "q3" || pipelineStatus?.quadrant === "q3") {
-                            handleQuadrantChange("q3");
-                            setWorkedQuadrants({ q3: true });
-                          } else {
-                            handleQuadrantChange("full");
-                          }
+                          // 지금 작업 구역(칸의 4분의 1)만 끝까지
+                          const unit = quadrantRef.current === "full" ? "q1" : quadrantRef.current;
+                          handleQuadrantChange(unit);
+                          setWorkedQuadrants((prev) => ({ ...prev, [unit]: true }));
                           sceneRef.current?.fastForwardPipelineToEnd();
                         }}
                         title="전공정 완료 후 최종 작업 결과물 즉시 확인"
@@ -1185,7 +1250,6 @@ export function RobotSimView({
             </div>
 
             <div className="mc-head-right">
-
               <button
                 type="button"
                 className="mc-btn mc-btn-icon"
@@ -1276,7 +1340,7 @@ export function RobotSimView({
           <div className="mc-tool-dock" title="ATC 퀵체인지 공구 전환 (오른쪽 거치대에서 자동 교체)">
             <span className="mc-dock-label">ATC</span>
             <div className="mc-dock-items">
-              {/* #8 검사는 태블릿 왼쪽 장비 버튼(또는 '사용 중 공구' 카드)에서 고르므로 여기엔 두지 않는다 */}
+              {/* 검사기는 태블릿 왼쪽 장비 버튼(또는 '사용 중 공구' 카드)에서 고르므로 여기엔 두지 않는다 */}
               {END_EFFECTOR_CATALOG.filter((tool) => tool.id !== "08_multi_inspector").map((tool) => {
                 const active = tool.id === activeToolId;
                 const tierCls =

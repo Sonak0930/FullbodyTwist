@@ -634,7 +634,7 @@ const TOOL_TWEAKS: Record<string, (k: string, r: FxRecipe) => void> = {
     r.scratch = (r.scratch ?? 0) * 0.6;
     if (k === "brushed_alu") r.knurl = 1;
   },
-  // T1 니들 스케일러: 진동·타격으로 심하게 닳고, 슬래그 가루
+  // T2 니들 스케일러: 진동·타격으로 심하게 닳고, 슬래그 가루
   "01_needle_scaler": (k, r) => {
     r.wear = (r.wear ?? 0) * 1.7;
     r.scratch = (r.scratch ?? 0) * 1.5;
@@ -643,7 +643,7 @@ const TOOL_TWEAKS: Record<string, (k: string, r: FxRecipe) => void> = {
     r.dustColor = 0x6b625a;
     if (k === "brushed_alu") r.knurl = 1;
   },
-  // T2 디스크 그라인더: 연마 분진, 가드 긁힘
+  // T3 디스크 그라인더: 연마 분진, 가드 긁힘
   "02_disc_grinder": (k, r) => {
     r.wear = (r.wear ?? 0) * 1.4;
     r.scratch = (r.scratch ?? 0) * 1.6;
@@ -651,7 +651,7 @@ const TOOL_TWEAKS: Record<string, (k: string, r: FxRecipe) => void> = {
     r.dustColor = GRIND_DUST;
     if (k === "brushed_alu") r.knurl = 1;
   },
-  // T3 와이어 컵 브러시: 녹 가루, 빨간 컵 칠 벗겨짐
+  // T4 와이어 컵 브러시: 녹 가루, 빨간 컵 칠 벗겨짐
   "03_power_wire_brush": (k, r) => {
     r.wear = (r.wear ?? 0) * (k === "safety_red" ? 2.0 : 1.3);
     r.scratch = (r.scratch ?? 0) * 1.6;
@@ -659,14 +659,14 @@ const TOOL_TWEAKS: Record<string, (k: string, r: FxRecipe) => void> = {
     r.dustColor = 0x6e4a33;
     if (k === "brushed_alu") r.knurl = 1;
   },
-  // T4 블라스팅 노즐: 그릿에 모래분사된 듯 무광 + 그릿 먼지
+  // T5 블라스팅 노즐: 그릿에 모래분사된 듯 무광 + 그릿 먼지
   "04_blasting_nozzle": (_k, r) => {
     r.wear = (r.wear ?? 0) * 1.2;
     r.dust = 0.8;
     r.dustColor = BLAST_GRIT;
     r.grime = (r.grime ?? 0) * 0.8;
   },
-  // T5 진공 노즐: 투명 하우징 안팎 분진
+  // T6 진공 노즐: 투명 하우징 안팎 분진
   "05_vacuum_air_nozzle": (k, r) => {
     r.dust = k === "vacuum_clear" ? 0.65 : 0.55;
     r.dustColor = BLAST_GRIT;

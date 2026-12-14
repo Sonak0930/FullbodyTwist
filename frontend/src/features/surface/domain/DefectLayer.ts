@@ -58,6 +58,8 @@ function thresholdFor(cls: string): number {
 
 /** 기름으로 볼 수 있는 색 차이 상한 (이보다 크게 다르면 도막·홈·녹 같은 다른 것) */
 const OIL_MAX_DIFF = 75;
+/** 기름 라벨인데 사진에서 잡힌 기름 픽셀이 이보다 적으면 상자 안에 옅은 기름막을 깐다 */
+const OIL_MIN_PX = 40;
 
 function makeCanvas(w: number, h: number): HTMLCanvasElement {
   const c = document.createElement("canvas");
@@ -177,6 +179,35 @@ export function buildDefectLayers(base: BaseSurfaceData, defects: DefectLike[], 
       if (added.length) {
         x0 = gx0; y0 = gy0; x1 = gx1; y1 = gy1;
         rects.set(d.id, [x0, y0, x1, y1]);
+      }
+    }
+    // 사진에서 기름막이 거의 안 보이는 기름 라벨: 픽셀이 없으면 처음 닿자마자 '제거됨'이 된다.
+    // 라벨 상자 안 타원에 옅은 기름막(바탕보다 조금 어둡고 가장자리로 갈수록 옅음)을 깔아 실제로 닦아야 없어지게 한다.
+    if (d.cls === "oil" && n < OIL_MIN_PX) {
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      const rx = Math.max(1, (x1 - x0) / 2), ry = Math.max(1, (y1 - y0) / 2);
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const i = y * w + x;
+          if (owner[i] !== -1) continue;
+          const q = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
+          // 가장자리를 불규칙하게 (얼룩처럼): 위치 해시로 ±15 %
+          const jag = ((((x * 2654435761) ^ (y * 40503)) >>> 0) % 1000) / 1000;
+          if (q > 0.85 + 0.3 * jag) continue;
+          const o = i * 4;
+          const k = 0.82 + 0.1 * q; // 가운데가 더 어두움
+          owner[i] = d.id;
+          n++;
+          layerImg.data[o] = src[o] * k;
+          layerImg.data[o + 1] = src[o + 1] * k;
+          layerImg.data[o + 2] = src[o + 2] * (k - 0.02);
+          layerImg.data[o + 3] = 255;
+          // clean = 사진 그대로 (닦으면 원래 판이 보인다)
+          revealImg.data[o] = src[o];
+          revealImg.data[o + 1] = src[o + 1];
+          revealImg.data[o + 2] = src[o + 2];
+          revealImg.data[o + 3] = 0;
+        }
       }
     }
     total.set(d.id, n);

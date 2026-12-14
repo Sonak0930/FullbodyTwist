@@ -5,6 +5,7 @@
 export type { RectMm, BareSteelZoneSpec, RawTileDefect, ActiveDefect, MotionSegment, PipelineStage, PipelineStatus, StageTask } from "./pipeline/types";
 export { TOOLS_FOR_DEFECT, PHYSICAL_REMOVAL, PASSES_TO_REMOVE, removalFactor, canToolRemove, maskBoxes, protectedDefectBoxes, mapDefectToTool } from "./pipeline/decision";
 export { prepareActiveDefects } from "./pipeline/detection";
-export { PARTIAL_REMOVAL, TOOL_BAND_R_MM, setDefectHitListener, stampRemovalMarks, eraseDefectsAlongStroke, eraseOilDefectsInstant } from "./pipeline/execution";
+export { PARTIAL_REMOVAL, TOOL_BAND_R_MM, setDefectHitListener, stampRemovalMarks, eraseDefectsAlongStroke, eraseOilDefectsInstant, applyContamSample } from "./pipeline/execution";
 export type { DefectHit, KnockSeg } from "./pipeline/execution";
+export { buildDegreaseSegments } from "./pipeline/planning";
 export { P_C25_R03_Q3_ZONE, buildFullProcessStages, buildP_c25_r03_Q3YoloStages } from "./pipeline/stages";
