@@ -3,11 +3,12 @@
                              [--measure salt=120,oil=1,blast_fail=1,pinholes=0]
 """
 import argparse
+from datetime import datetime
 
 from .supervisor import Supervisor, DEFAULT_TILES
 from .nodes.detection import DetectionNode
 from .nodes.decision import DecisionNode
-from .nodes.gate import GateNode, StubSensor
+from .nodes.gate import GateNode, DeviceSensor, StubSensor
 from .nodes.control import ControlNode, StubArm, SO101Arm
 from .nodes.inspection import Gauge, DEFAULTS as MEASURE_DEFAULTS
 from .backend_link import BackendLink
@@ -27,8 +28,10 @@ def main():
     ap.add_argument('--weights', help='가중치 직접 지정 (주면 --detect 무시). 예: cv/weights/roboflow_v3.pt')
     ap.add_argument('--conf', type=float, default=0.25)
     ap.add_argument('--no-rules', action='store_true', help='규칙 기반(spatter 블랍·색 분할) 박스 끄기')
-    ap.add_argument('--temp', type=float, default=22.0)
-    ap.add_argument('--humidity', type=float, default=55.0)
+    # 환경: 기본은 현장 장치 온습도 센서(device/env_sensor, 지금은 기상청 거제 작년 이날·이 시각 날씨). --temp/--humidity 를 주면 그 값으로 고정
+    ap.add_argument('--temp', type=float, default=None)
+    ap.add_argument('--humidity', type=float, default=None)
+    ap.add_argument('--env-at', default=None, help='센서 기준 시각 고정 (예 2026-12-14T13). 없으면 지금 시각')
     ap.add_argument('--arm', choices=['stub', 'sim', 'real'], default='stub',
                     help='stub: 기록만 / sim: 가상 SO-101 / real: 실물 SO-101 (--port 필요)')
     ap.add_argument('--port', help='실물 SO-101 포트 (예: COM5)')
@@ -55,7 +58,10 @@ def main():
         capture_after=render,
         detector=DetectionNode(a.detect, weights=a.weights, conf=min(a.conf, 0.2), rules=not a.no_rules),
         decision=DecisionNode(min_conf=a.conf),
-        gate=GateNode(StubSensor(a.temp, a.humidity)),
+        gate=GateNode(
+            StubSensor(22.0 if a.temp is None else a.temp, 55.0 if a.humidity is None else a.humidity)
+            if a.temp is not None or a.humidity is not None
+            else DeviceSensor(datetime.fromisoformat(a.env_at) if a.env_at else None)),
         control=ControlNode(arm),
         max_attempts=a.max_attempts,
         pass_pct=a.pass_pct,

@@ -22,7 +22,9 @@ MM_PER_PX = SCREEN_W / SCREEN_PX[0]          # 0.24825
 BODY_D, BODY_H, NEAR = 323.0, 19.0, 41.6      # 태블릿 깊이, 두께, 회전축→본체 모서리
 BEZEL = (BODY_D - SCREEN_H) / 2
 WORK_OX = (SCREEN_W - 300.0) / 2             # 88.32
-WORK_OY = 120.0 - (NEAR + BEZEL)             # 50.95
+WORK_OY = (SCREEN_H - 200.0) / 2             # 34.06: 작업 영역을 화면 세로 가운데에 (12-15, 대시보드 태블릿 화면과 같게).
+                                             # 예전 120 - (NEAR + BEZEL) = 50.95 (작업 영역 시작 = 어깨 회전축에서 120 mm)
+WORK_NEAR = NEAR + BEZEL + WORK_OY            # 어깨 회전축 → 작업 영역 로봇 쪽 끝 (mm), 103.1
 FILM_Z = BODY_H + 0.2                         # 보호필름 윗면 높이
 
 
@@ -92,15 +94,13 @@ class Tablet:
 
     def work_to_robot(self, bx, by, dz=0.0) -> np.ndarray:
         """작업 영역 (bx, by) mm, 필름 위 높이 dz(법선 방향, mm) → 로봇 좌표 mm."""
-        sc_cx = PAN_X + 220.0
         dz = dz + height_offset(self.z, bx, by)
-        p = np.array([sc_cx - 100.0 + by, bx - 150.0, FILM_Z + dz, 1.0])
+        p = np.array([PAN_X + WORK_NEAR + by, bx - 150.0, FILM_Z + dz, 1.0])
         return (self._M() @ p)[:3]
 
     def robot_to_work(self, p):
         q = np.linalg.solve(self._M(), np.append(np.asarray(p, float), 1.0))
-        sc_cx = PAN_X + 220.0
-        return q[1] + 150.0, q[0] - (sc_cx - 100.0), q[2] - FILM_Z
+        return q[1] + 150.0, q[0] - (PAN_X + WORK_NEAR), q[2] - FILM_Z
 
     def px_to_robot(self, px, py, dz=0.0):
         return self.work_to_robot(*self.screen.px_to_work(px, py), dz)

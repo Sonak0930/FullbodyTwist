@@ -5,7 +5,7 @@
   waypoints [(x, y, tool_on), ...]  이미지 정규화 좌표 (0~1)
     ① x × 300, y × 200 → 태블릿 작업 영역 mm (헤드 카메라 화면을 1:10으로 깐 영역, 외판 3.0 × 2.0 m)
     ② tool_on=True 로 이어진 점들 = 획 하나 (공구를 누르고 긋기), tool_on=False = 공구를 든 이동
-    ③ 단계 공구 → SO-101 목업 툴 칸 (select_tool: 태블릿 화면의 툴 칸을 펜으로 눌러 교체)
+    ③ 단계 공구 → 태블릿 공구 칸 T1~T8 (contract.json rack, 대시보드 태블릿 화면과 같은 칸)을 펜으로 눌러 교체
     ④ so101_control.ArmController.draw(획들) → IK → 관절 궤적 → 백엔드 실행
 
 팔: StubArm(기록만) | SO101Arm(backend='sim' 가상 팔 / 'real' 실물 SO-101, LeRobot)
@@ -21,21 +21,22 @@ from ..schema import RobotResult
 SIM_TO_REAL = Path(__file__).resolve().parents[3] / 'Sim-to-Real'
 WORK_MM = (300.0, 200.0)          # 태블릿 작업 영역 (so101_control ControlConfig.work_w, work_h)
 
-# 우리 공구 → SO-101 목업 툴 칸 (so101_control.weld_tools.TOOLS). None = 목업에 해당 툴 없음 → 실행 생략
-TOOL_MAP = {
-    'chipping_hammer': 'needle_scaler',   # 슬래그 치핑 (흐름도는 치핑 해머, 목업은 니들 스케일러)
-    'scraper_grinder': 'scraper',         # 스패터 긁기
-    'disc_grinder': 'disc_grinder',       # 비드 연삭
-    'power_brush': 'disc_grinder',        # 목업에 파워 브러시 칸 없음 → 디스크 그라인더로 대신
-    'disc_sander': 'disc_grinder',        # 목업에 디스크 샌더 칸 없음 → 디스크 그라인더로 대신
-    'blast_nozzle': None,                 # 블라스팅은 SO-101 목업 범위 밖
-    'vacuum_nozzle': None,                # ② 청소·③ 도장·④ 터치업 공구도 아직 목업 칸이 없음 → 실행 생략
-    'water_jet': None,
-    'solvent_wiper': None,
-    'stripe_brush': None,
-    'airless_spray': None,
-    'touch_up_brush': None,
-}
+TOOL_BUTTONS_JSON = SIM_TO_REAL / 'sim_local' / 'tool_buttons.json'
+TOOL_TAP_S = 0.3                  # 공구 칸을 누르고 있는 시간 (so101_control.weld_tools 와 같음)
+
+
+def rack_table():
+    """수퍼바이저 공구 → (칸 번호, 칸 자리 mm). 칸 번호는 contract.json rack (대시보드 태블릿 T1~T8과 같은 순서),
+    칸 자리는 tool_buttons.json 의 같은 id 칸. 공구 칸이 없는 공구(water_jet)는 빠진다."""
+    from ..contract import load, rack_slot, _items
+    c = load()
+    rects = {s['id']: tuple(map(float, s['rect'])) for s in json.loads(TOOL_BUTTONS_JSON.read_text(encoding='utf-8'))['slots']}
+    out = {}
+    for tool in _items(c['tools']):
+        n = rack_slot(c, tool)
+        if n is not None and n in rects:
+            out[tool] = (n, rects[n])
+    return out
 
 
 class StubArm:
@@ -83,7 +84,9 @@ class SO101Arm:
         from so101_control.controller import ArmController, ControlConfig
         from so101_control.backends import SimBackend, LeRobotBackend, JointMap
         from so101_control.frames import Tablet
-        from so101_control.weld_tools import WeldArmTools
+        from so101_control.controller import Plan
+        from so101_control.kinematics import HOME
+        self._Plan, self._HOME = Plan, HOME
 
         cfg, tablet = ControlConfig(), Tablet()
         if backend == 'sim':
@@ -106,27 +109,56 @@ class SO101Arm:
             raise ValueError(f'backend 는 sim 또는 real: {backend}')
         self.backend_name, self.speed, self.log = backend, speed, log
         self.ctrl = ArmController(backend=be, tablet=tablet, config=cfg)
-        self.tools = WeldArmTools(self.ctrl, start_tool=None)   # 툴 교체(select_tool)만 빌려 쓴다
+        self.rack = rack_table()                                 # 공구 → (칸 번호, 칸 자리)
+        self.slot = None                                         # 지금 고른 칸 번호
         self.history = []                                       # 작업별 실행 결과 (result.json 기록용)
 
+    def tap_slot(self, n):
+        """공구 칸 n 위로 가서 펜으로 눌렀다 떼고 기본 자세로 (so101_control.weld_tools.select_tool 과 같은 동작)"""
+        c, Plan, HOME = self.ctrl, self._Plan, self._HOME
+        x0, y0, x1, y1 = self.rack_rects[n]
+
+        def mk():
+            p = Plan()
+            bx, by, lift = (x0 + x1) / 2, (y0 + y1) / 2, c.cfg.lift_mm
+            if getattr(c, 'aim', None):          # 실물: 3점 맞추기(reg)로 태블릿 밀림 고침
+                bx, by = c.aim((bx, by))
+            q_up = c.solve(bx, by, lift, c.q, outside=True)
+            seg = c._joint_move(c.q, q_up, c.t); p.add(f'tool_change:T{n}', False, seg); t, q = seg[-1]
+            seg = c._line([(bx, by, lift), (bx, by, c.cfg.hover_mm)], c.cfg.descend_speed, q, t, outside=True); p.add(f'tool_tap:T{n}', False, seg); t, q = seg[-1]
+            seg = c._line([(bx, by, c.cfg.hover_mm), (bx, by, -c.cfg.press_mm)], c.cfg.approach_speed * 2, q, t, outside=True); p.add(f'tool_tap:T{n}', True, seg); t, q = seg[-1]
+            k = max(1, int(TOOL_TAP_S * c.cfg.rate_hz))
+            p.add(f'tool_tap:T{n}', True, [(t + (i + 1) / c.cfg.rate_hz, q.copy()) for i in range(k)]); t = t + k / c.cfg.rate_hz
+            seg = c._line([(bx, by, -c.cfg.press_mm), (bx, by, lift)], c.cfg.descend_speed, q, t, outside=True); p.add(f'tool:T{n}', False, seg); t, q = seg[-1]
+            seg = c._joint_move(q, HOME, t); p.add(f'tool:T{n}', False, seg)
+            return p
+        return c._run(mk, f'select_tool T{n}')
+
+    @property
+    def rack_rects(self):
+        return {n: r for n, r in self.rack.values()}
+
     def execute(self, planned, on_state=None):
-        t, tool = planned.task, TOOL_MAP.get(planned.task.tool)
-        rec = dict(task=t.id, stage=t.stage, tool=t.tool, arm_tool=tool)
-        if tool is None:
-            rec.update(ok=True, skipped=True, note=f'{t.tool}: SO-101 목업에 해당 툴 없음 → 실행 생략')
+        t = planned.task
+        slot = self.rack.get(t.tool)
+        rec = dict(task=t.id, stage=t.stage, tool=t.tool, slot=slot and slot[0])
+        if slot is None:
+            rec.update(ok=True, skipped=True, note=f'{t.tool}: 태블릿 공구 칸 없음 → 실행 생략')
             self.history.append(rec)
             return RobotResult(t.id, True, 0.0, rec['note'])
+        n = slot[0]
         strokes = to_strokes(planned.waypoints)
         sec = 0.0
-        if self.tools.tool != tool:                              # 단계가 바뀌면 공구 교체
-            r = self.tools.call('select_tool', {'tool': tool})
+        if self.slot != n:                                       # 공구가 바뀌면 그 칸을 눌러 교체
+            r = self.tap_slot(n)
             sec += float(r.get('duration_s') or 0)
             if not r.get('ok'):
-                rec.update(ok=False, error=f"공구 교체 실패: {r.get('error')}")
+                rec.update(ok=False, error=f"공구 교체(T{n}) 실패: {r.get('error')}")
                 self.history.append(rec)
                 return RobotResult(t.id, False, round(sec, 2), rec['error'])
+            self.slot = n
         if on_state:
-            on_state(dict(task_id=t.id, strokes=len(strokes), tool=tool))
+            on_state(dict(task_id=t.id, strokes=len(strokes), tool=t.tool, slot=n))
         r = self.ctrl.draw(strokes, self.speed)                  # 경로 그대로 실행 (전체 IK 계획 후, 문제없을 때만 움직임)
         sec += float(r.get('duration_s') or 0)
         rec.update(ok=bool(r.get('ok')), strokes=len(strokes), draw_mm=float(r.get('draw_mm') or 0),

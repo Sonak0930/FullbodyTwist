@@ -1467,8 +1467,8 @@ let PL = plateA;
 // and the screen spans 69.0–337.2 mm out from the pan axis.
 // Work-area coordinates (bx 0–300 sideways, by 0–200 outwards) are unchanged; the film surface is 19 mm above the table.
 const KV = { flip: 1, bodyW: 0.546, bodyD: 0.323, bodyH: 0.019, scrW: 476.64, scrH: 268.11, px: 1920, near: 0.0416 };   // near = body edge from the pan axis: base (triangles, not just vertices, swept over the whole pan range) reaches 40.6 mm below the 19 mm top, plus 1 mm gap
-KV.bezelD = (KV.bodyD - KV.scrH / 1000) / 2; KV.ox = (KV.scrW - 300) / 2; KV.oy = 120 - (KV.near * 1000 + KV.bezelD * 1000);   // work-area origin inside the screen, mm
-const SC = { on: false, running: false, abort: false, cx: PAN.x + 0.22, ztop: KV.bodyH + 0.0002, GW: Math.round(KV.scrW * 2), GH: Math.round(KV.scrH * 2) };   // grid covers the whole screen, 2 px/mm
+KV.bezelD = (KV.bodyD - KV.scrH / 1000) / 2; KV.ox = (KV.scrW - 300) / 2; KV.oy = (KV.scrH - 200) / 2;   // work-area origin inside the screen, mm: 화면 세로 가운데 (12-15, 예전 120 - (near + bezel) = 50.96). so101_control/frames.py WORK_OY 와 같게
+const SC = { on: false, running: false, abort: false, cx: PAN.x + KV.near + KV.bezelD + KV.oy / 1000 + 0.1, ztop: KV.bodyH + 0.0002, GW: Math.round(KV.scrW * 2), GH: Math.round(KV.scrH * 2) };   // grid covers the whole screen, 2 px/mm
 const scBoard = new THREE.Group(); scBoard.visible = false; root.add(scBoard);
 // canvases: work-area photo, film marks (marker lines, tape), the whole screen (photo + ArUco), and the camera view of the work area
 const mkCv = (w = SC.GW, h = SC.GH) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };

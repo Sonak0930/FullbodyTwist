@@ -3,7 +3,8 @@
 PSPC 조건: 상대습도 85% 이하, 강판 표면온도 ≥ 이슬점 + 3°C. (기온 5~40°C는 일반 도료 사용 범위)
 조건 미달이면 흐름도의 "작업 대기 · 제습 / 가열"로 간다.
 KY-015(DHT11)에는 표면온도가 없으므로 값이 없으면 기온으로 대신한다.
-센서 연동(MQTT) 전에는 StubSensor를 쓴다.
+센서 값은 현장 장치(device/env_sensor)에서 받는다: DeviceSensor. 지금 장치는 기상청 날씨를 내보내는 가짜 센서.
+값을 직접 정하고 싶으면 StubSensor(기온, 습도).
 """
 import math
 
@@ -26,9 +27,24 @@ class StubSensor:
         return EnvReading(self.temp_c, self.humidity, source='stub')
 
 
+class DeviceSensor:
+    """현장 장치의 온습도 센서 값을 받는다 (device/env_sensor). 실물이면 MQTT 구독 자리.
+    지금 장치는 기상청 거제 작년 이날·이 시각 날씨를 내보내는 가짜 센서(Ky015Sim)다.
+    at: 기준 시각을 고정할 때 (시연용)"""
+
+    def __init__(self, at=None):
+        from device.env_sensor import Ky015Sim
+        self.dev = Ky015Sim(at)
+
+    def read(self):
+        m = self.dev.read()
+        return EnvReading(m['temp_c'], m['humidity'], surface_temp_c=m['surface_temp_c'],
+                          source=f"{m['sensor']} ({m['source']})")
+
+
 class GateNode:
     def __init__(self, sensor=None, limits=None):
-        self.sensor = sensor or StubSensor()
+        self.sensor = sensor or DeviceSensor()
         self.limits = {**LIMITS, **(limits or {})}
 
     def check(self, r):

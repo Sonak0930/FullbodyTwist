@@ -54,7 +54,7 @@
 <script>
 'use strict';
 // ================= settings =================
-const DEF = { SW: 476.64, SH: 268.11, OX: 88.32, OY: 50.96, Do: 50, Auto: true, PR: 37, PA: -90, AX: 150, AY: -120, Th: 0.02, G: 8, Seed: 1, Rot: false, Mouse: true };
+const DEF = { SW: 476.64, SH: 268.11, OX: 88.32, OY: 34.06, Do: 50, Auto: true, PR: 37, PA: -90, AX: 150, AY: -120, Th: 0.02, G: 8, Seed: 1, Rot: false, Mouse: true };
 const EMBED = /[?&]embed=1/.test(location.search);
 let S = Object.assign({}, DEF);
 try { const t = JSON.parse(localStorage.getItem('so101tab3') || 'null'); if (t && !EMBED) { if (t.OY === 55.26 || t.OY === 65.76 || t.OY === 56.46 || t.OY === 53.46 || t.OY === 52.46) t.OY = DEF.OY; Object.assign(S, t); } } catch (e) {}   // saved before the Kamvas 22 Plus switch: move the origin with the screen

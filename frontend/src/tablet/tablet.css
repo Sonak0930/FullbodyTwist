@@ -246,7 +246,7 @@ body,
   user-select: text;
 }
 
-/* Exact 300x200 mm work area centered on 476.64x268.11 mm Kamvas */
+/* 300x200 mm work area on 476.64x268.11 mm Kamvas (실제 자리는 TabletApp stageGeo가 inline으로 정함) */
 .tablet-work-zone {
   position: absolute;
   left: 18.5297%;

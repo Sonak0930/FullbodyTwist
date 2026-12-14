@@ -15,7 +15,7 @@ import argparse, json, sys, threading, time, urllib.request
 
 VID = 0x256C
 SW, SH = 476.64, 268.11          # 화면 크기 mm (so101_control/frames.py, tablet_weld.html 과 같음)
-OX, OY = 88.32, 50.96            # 작업 영역 원점 (tablet_weld.html DEF)
+OX, OY = 88.32, 34.06            # 작업 영역 원점 (tablet_weld.html DEF, 12-15 화면 세로 가운데로)
 
 
 def s8(v):

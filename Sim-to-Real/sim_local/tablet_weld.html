@@ -51,7 +51,7 @@
 <script>
 'use strict';
 // ================= 설정 (예전 tablet.html 의 화면 크기·원점 값을 그대로 이어받음) =================
-const DEF = { SW: 476.64, SH: 268.11, OX: 88.32, OY: 50.96, Th: 0.02, Rot: true, Mouse: true };
+const DEF = { SW: 476.64, SH: 268.11, OX: 88.32, OY: 34.06, Th: 0.02, Rot: true, Mouse: true };
 const F = ['SW', 'SH', 'OX', 'OY', 'Th'];
 let S = Object.assign({}, DEF);
 try { const o = JSON.parse(localStorage.getItem('so101tab3') || 'null'); if (o) F.concat(['Rot']).forEach(k => { if (o[k] !== undefined) S[k] = o[k]; }); } catch (e) {}

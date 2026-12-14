@@ -28,6 +28,15 @@ def web_tool(contract, tool):
     return _items(contract['tools']).get(tool)
 
 
+def rack_slot(contract, tool):
+    """수퍼바이저 공구 이름 → 태블릿 공구 칸 번호 1~8 (칸이 없으면 None)."""
+    web = web_tool(contract, tool)
+    for n, t in _items(contract.get('rack', {})).items():
+        if t == web:
+            return int(n)
+    return None
+
+
 def web_stages(contract, stage):
     """수퍼바이저 단계 id → 웹 단계 key 목록."""
     s = _items(contract['stages']).get(stage)

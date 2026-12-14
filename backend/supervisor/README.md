@@ -24,7 +24,8 @@ python -m backend.supervisor.run cv\pipeline\data\ref_human\images\deck_02.png
 | `--no-sim-depth` | 시뮬레이션 깊이 끄기 (깊이 없이 실행) | 켬 |
 | `--conf` | 모델 박스 최소 신뢰도 | 0.25 |
 | `--no-rules` | 규칙 기반 박스(spatter 블랍·색 분할) 끄기 | 켬 |
-| `--temp`, `--humidity` | 가짜 온습도 센서 값 (°C, %RH) | 22, 55 |
+| `--temp`, `--humidity` | 온습도를 이 값으로 고정 (°C, %RH). 하나만 주면 나머지는 22 / 55 | 없음 → 장치 센서 값 |
+| `--env-at` | 장치 센서의 기준 시각 고정 (예 `2026-12-14T13`). 가짜 센서는 기상청 거제(294) 2025년 데이터에서 같은 월·일·시 값을 냄 (08~17시만 있어 그 밖은 가까운 끝 시각) | 지금 시각 |
 | `--arm` | `stub` 기록만 / `sim` 가상 SO-101 / `real` 실물 SO-101 | stub |
 | `--port` | 실물 SO-101 포트 (`--arm real`일 때, 예 `COM5`) | 없음 |
 | `--arm-speed` | 공구를 누른 채 긋는 속도 (mm/s) | 20 |
@@ -173,7 +174,7 @@ output/
 |---|---|---|---|
 | `detection.py` (`DetectionNode`) | 객체 탐지 | 탐지 방식 3가지(`labels` 정답 / `base` YOLO-World 그대로 / `finetune` 셀 라벨로 학습)를 한곳에. YOLO는 `cv/pipeline/core/autolabel.label_image()`로 돌려 `Detection` 목록으로 표준화 | 동작 |
 | `decision.py` (`DecisionNode`) | 작업 판단 노드 | 흐름도 판단 노드 규칙. 결함·측정값 → 공구·경로 종류 결정 | 동작 |
-| `gate.py` (`GateNode`) | 환경 조건 노드 (Gate) | 습도·이슬점으로 블라스팅·도장 허가/대기 | 동작 (센서는 스텁) |
+| `gate.py` (`GateNode`) | 환경 조건 노드 (Gate) | 습도·이슬점으로 블라스팅·도장 허가/대기 | 동작 (센서 값은 `device/env_sensor` 가짜 센서: 기상청 거제 작년 같은 날·시각 날씨) |
 | `planning.py` (`PlanningNode`) | 작업 경로 설정 | 작업별 경로 생성(웹 시연과 같은 규칙), 작업 순서 결정 | 동작 |
 | `joints.py` | (작업 경로 설정의 일부) | 판 사진에서 이음부 띠·땜질 사각형 찾기 (블라스팅·분진·스프레이 범위). 웹 `JointBands.ts`를 옮김 | 동작 (렌더 그림 색 기준) |
 | `control.py` (`ControlNode`) | 로봇암 제어 (Control) | planning.py 경로를 SO-101 동작으로 바꿔 실행 | 가상 팔로 확인, 실물 미확인 |
@@ -240,7 +241,7 @@ output/
 ## 환경 조건 (`gate.py`)
 
 PSPC 기준: 상대습도 ≤ 85%, 강판 표면온도 ≥ 이슬점 + 3°C (기온 5~40°C도 확인).
-KY-015에는 표면온도가 없어 기온으로 대신한다. 지금은 `StubSensor`, MQTT 연동 시 `read()`만 구현한 센서 클래스로 바꾼다.
+KY-015에는 표면온도가 없어 기온으로 대신한다. 지금은 `DeviceSensor`가 `device/env_sensor`(가짜 KY-015: 기상청 거제 294 관측소 2025년 같은 월·일·시 값)를 읽는다. `--temp`/`--humidity`를 주면 `StubSensor` 고정값. MQTT 연동 시 `read()`만 구현한 센서 클래스로 바꾼다.
 
 ## 로봇암 제어 (`control.py`)
 

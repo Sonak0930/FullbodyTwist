@@ -26,6 +26,18 @@
     "touch_up_brush": "07_airless_spray_gun"
   },
 
+  "rack": {
+    "_about": "태블릿 화면 오른쪽 공구 칸 번호(T1~T8) → 웹 공구 id. 대시보드 태블릿 화면(TOOL_RACK_SLOTS)과 같은 순서. 칸 자리(작업 영역 mm)는 Sim-to-Real/sim_local/tool_buttons.json 의 같은 id 칸. 로봇팔(control.py)은 이 칸을 펜으로 눌러 공구를 바꾼다",
+    "1": "09_solvent_wiper",
+    "2": "01_needle_scaler",
+    "3": "02_disc_grinder",
+    "4": "03_power_wire_brush",
+    "5": "04_blasting_nozzle",
+    "6": "05_vacuum_air_nozzle",
+    "7": "06_pressure_fed_stripe_brush",
+    "8": "07_airless_spray_gun"
+  },
+
   "stages": {
     "_about": "수퍼바이저 단계 id → 흐름도 노드와 웹 단계 key (웹은 검사·환경 단계를 따로 둠). supervisor=false 는 웹에만 있는 단계",
     "0_degrease":    { "flow": "B0", "web": ["b0_degrease"], "supervisor": false },

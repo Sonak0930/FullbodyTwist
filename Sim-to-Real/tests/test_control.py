@@ -2,7 +2,7 @@
 import os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from so101_control.frames import Tablet, ScreenMapper, FILM_Z
+from so101_control.frames import Tablet, ScreenMapper, FILM_Z, PAN_X, WORK_NEAR
 from so101_control.kinematics import Arm, HOME
 from so101_control.controller import ArmController, ControlConfig
 from so101_control.tools import ArmTools
@@ -19,8 +19,10 @@ def test_screen_roundtrip():
 
 def test_tablet_matches_simulator_scRoot():
     t = Tablet()
-    # 시뮬레이터 scRoot(0,0): x = 258.8 - 100, y = -150, z = 19.2
-    assert np.allclose(t.work_to_robot(0, 0), [158.8, -150, FILM_Z])
+    # 시뮬레이터 scRoot(0,0): x = SC.cx - 100 = 어깨 회전축 + (NEAR + BEZEL + WORK_OY), y = -150, z = 19.2
+    # 12-15 작업 영역을 화면 세로 가운데로 옮겨 158.8 → 141.9
+    assert np.allclose(t.work_to_robot(0, 0), [PAN_X + WORK_NEAR, -150, FILM_Z])
+    assert abs(PAN_X + WORK_NEAR - 141.9) < 0.1
     for tilt in (0, 30):
         t = Tablet(tilt=tilt, dist=20, side=-10)
         p = t.work_to_robot(120, 70, 5)

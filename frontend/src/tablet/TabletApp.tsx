@@ -1,16 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { retouchedTileUrl } from "../features/surface/infrastructure/retouchTile";
 import {
-  ChevronLeft,
-  ChevronRight,
-  Eraser,
-  Eye,
-  EyeOff,
-  Maximize2,
-  Radio,
-  RotateCw,
-} from "lucide-react";
-import {
   DEFAULT_FASTAPI_URL,
   FastAPIClient,
   createRobotWebSocket,
@@ -294,16 +284,16 @@ export function TabletApp() {
   const isEmbed = params.get("embed") === "1";
   const stageGeo: StageGeometry = isEmbed
     ? { scrW: 478, scrH: 206, ox: 89, oy: 3 } // 왼쪽 검사 장비 버튼(−86..−2 mm) 자리만큼 작업판을 오른쪽으로
-    : { scrW: 476.64, scrH: 268.11, ox: (476.64 - KV_WORK_W) / 2, oy: (268.11 - KV_WORK_H) / 2 };
+    : // 실물 Kamvas: 작업판을 화면 가운데에. 로봇팔 기준값(Sim-to-Real so101_control/frames.py WORK_OX·WORK_OY)도 같은 자리라
+      // 팔이 누르는 공구 칸 T1~T8이 이 화면의 칸과 겹친다
+      { scrW: 476.64, scrH: 268.11, ox: (476.64 - KV_WORK_W) / 2, oy: (268.11 - KV_WORK_H) / 2 };
 
   const initialTool = normalizeToolId(params.get("tool")) ?? "06_pressure_fed_stripe_brush";
   const initialTile = params.get("tile")?.trim() || "P-c25-r03";
   const initialRot = params.get("rot") === "180" || params.get("rot") === "1";
-  const initialClean = isEmbed || params.get("clean") === "1";
   const initialApi = params.get("api")?.trim() || DEFAULT_FASTAPI_URL;
   const initialWs = params.get("ws")?.trim() || deriveWsUrl(initialApi);
 
-  const [tileList, setTileList] = useState<string[]>([initialTile]);
   const [tileMap, setTileMap] = useState<Record<string, RenderedTileEntry>>({});
   const [tileId, setTileId] = useState<string>(initialTile);
   const [customSurfaceUrl, setCustomSurfaceUrl] = useState<string | null>(null);
@@ -315,15 +305,13 @@ export function TabletApp() {
   const [shipSide, setShipSide] = useState<"P" | "S">("P");
   const [activeToolId, setActiveToolId] = useState<string>(initialTool);
   const [rot180, setRot180] = useState<boolean>(initialRot);
-  const [hudHidden, setHudHidden] = useState<boolean>(initialClean);
-  const [dashSynced, setDashSynced] = useState<boolean>(false);
+  const [, setDashSynced] = useState<boolean>(false);
 
   const [apiEnabled, setApiEnabled] = useState<boolean>(Boolean(params.get("api") || params.get("ws")));
-  const [apiPopoverOpen, setApiPopoverOpen] = useState<boolean>(false);
   const [fastapiUrl, setFastapiUrl] = useState<string>(initialApi);
   const [wsUrl, setWsUrl] = useState<string>(initialWs);
-  const [wsConnected, setWsConnected] = useState<boolean>(false);
-  const [wsError, setWsError] = useState<string>("");
+  const [, setWsConnected] = useState<boolean>(false);
+  const [, setWsError] = useState<string>("");
   const [cursorMm, setCursorMm] = useState<[number, number] | null>(null);
   const [cursorContact, setCursorContact] = useState<boolean>(false);
   const [estopActive, setEstopActive] = useState<boolean>(false);
@@ -600,7 +588,6 @@ export function TabletApp() {
       .then((r) => (r.ok ? r.json() : null))
       .then((data: RenderedTileManifest | null) => {
         if (!alive || !data) return;
-        if (data.orderedReachable?.length) setTileList(data.orderedReachable);
         if (data.tiles) setTileMap(data.tiles);
         if (!params.get("tile") && data.defaultTile) {
           setTileId((prev) => (prev === initialTile ? data.defaultTile : prev));
@@ -966,33 +953,6 @@ export function TabletApp() {
     syncBusRef.current?.post({ type: "tool_change", source: "tablet", toolId: INSPECTOR_TOOL_ID, insp });
   }
 
-  function handleChangeTile(nextTileId: string) {
-    baseSurfaceRef.current = null;
-    setTileId(nextTileId);
-    setCustomSurfaceUrl(null);
-    clearWorkCanvas(false);
-    syncBusRef.current?.post({
-      type: "scene_state",
-      source: "tablet",
-      tileId: nextTileId,
-    });
-  }
-
-  function handleStepTile(delta: number) {
-    if (!tileList.length) return;
-    const idx = tileList.indexOf(tileId);
-    const nextIdx = idx < 0 ? 0 : (idx + delta + tileList.length) % tileList.length;
-    handleChangeTile(tileList[nextIdx]);
-  }
-
-  function toggleFullscreen() {
-    if (!document.fullscreenElement) {
-      void document.documentElement.requestFullscreen?.().catch(() => {});
-    } else {
-      void document.exitFullscreen?.().catch(() => {});
-    }
-  }
-
   // 둘레 셀 목록과 자리(무대 % 단위). 사용자 판 사진을 쓸 때는 둘레를 모르니 그리지 않는다
   const neighborTiles = useMemo(() => {
     const m = /^([PS])-c(\d+)-r(\d+)$/.exec(tileId);
@@ -1053,142 +1013,9 @@ export function TabletApp() {
 
   return (
     <div className={`tablet-viewport ${isEmbed ? "embed" : ""}`}>
-      {hudHidden && !isEmbed && (
-        <button
-          type="button"
-          className="tablet-btn tablet-hud-restore"
-          onClick={() => setHudHidden(false)}
-          title="상단 제어바 표시"
-        >
-          <Eye size={12} /> HUD
-        </button>
-      )}
-
       <div className={`tablet-stage ${isEmbed ? "embed" : ""} ${rot180 ? "rot180" : ""}`}>
-        {!hudHidden && (
-          <header className="tablet-hud">
-            <div className="tablet-hud-left">
-              <span className="tablet-brand">
-                <span className="tablet-brand-dot" />
-                KAMVAS 22 PLUS
-              </span>
-
-              <button
-                type="button"
-                className="tablet-btn"
-                onClick={() => handleStepTile(-1)}
-                title="이전 렌더링 타일"
-              >
-                <ChevronLeft size={12} />
-              </button>
-              <select
-                className="tablet-select"
-                value={tileList.includes(tileId) ? tileId : tileList[0] ?? tileId}
-                onChange={(e) => handleChangeTile(e.target.value)}
-                title="렌더링된 선박 외판 타일 선택"
-              >
-                {tileList.map((tid) => (
-                  <option key={tid} value={tid}>
-                    {tid} {tileMap[tid] ? `(${tileMap[tid].weld_m}m)` : ""}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className="tablet-btn"
-                onClick={() => handleStepTile(1)}
-                title="다음 렌더링 타일"
-              >
-                <ChevronRight size={12} />
-              </button>
-
-              <span className={`tablet-pill ${dashSynced ? "ok" : ""}`}>
-                {dashSynced ? "3D 대시보드 연동 ON" : "단독 대기 중"}
-              </span>
-            </div>
-
-            <div className="tablet-hud-right">
-              <button
-                type="button"
-                className={`tablet-btn ${apiEnabled ? "active" : ""}`}
-                onClick={() => setApiPopoverOpen((o) => !o)}
-                title="외부 FastAPI WebSocket / REST 동기화 설정"
-              >
-                <Radio size={12} />
-                {apiEnabled ? (wsConnected ? "API LIVE" : wsError ? "API ERR" : "API 연결중") : "외부 API"}
-              </button>
-              <button
-                type="button"
-                className="tablet-btn"
-                onClick={() => clearWorkCanvas(true)}
-                title="작업 흔적 지우기 (3D 화면도 초기화)"
-              >
-                <Eraser size={12} /> 초기화
-              </button>
-              <button
-                type="button"
-                className={`tablet-btn ${rot180 ? "active" : ""}`}
-                onClick={() => setRot180((r) => !r)}
-                title="Kamvas 180도 거꾸로 배치 반전"
-              >
-                <RotateCw size={12} /> 180°
-              </button>
-              <button
-                type="button"
-                className="tablet-btn"
-                onClick={toggleFullscreen}
-                title="전체화면 전환 (Kamvas 모니터용)"
-              >
-                <Maximize2 size={12} /> 전체화면
-              </button>
-              <button
-                type="button"
-                className="tablet-btn"
-                onClick={() => setHudHidden(true)}
-                title="작업 영역만 보기 (HUD 숨김)"
-              >
-                <EyeOff size={12} />
-              </button>
-            </div>
-          </header>
-        )}
-
-        {apiPopoverOpen && !hudHidden && (
-          <div className="tablet-api-pop">
-            <label>
-              FastAPI Base URL
-              <input
-                value={fastapiUrl}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setFastapiUrl(val);
-                  setWsUrl(deriveWsUrl(val));
-                }}
-              />
-            </label>
-            <label>
-              WebSocket URL (/ws/robot)
-              <input value={wsUrl} onChange={(e) => setWsUrl(e.target.value)} />
-            </label>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
-              <button
-                type="button"
-                className={`tablet-btn ${apiEnabled ? "active" : ""}`}
-                onClick={() => setApiEnabled((v) => !v)}
-              >
-                {apiEnabled ? "연결 중지" : "외부 API 연결"}
-              </button>
-              <button
-                type="button"
-                className="tablet-btn"
-                onClick={() => setApiPopoverOpen(false)}
-              >
-                닫기
-              </button>
-            </div>
-          </div>
-        )}
-
+        {/* 위쪽 제어바 없음: 실물 Kamvas에는 팔이 누르는 화면(작업판·공구 칸·검사 장비 칸)만 띄운다.
+            칸·초기화·연결은 대시보드가 맡고, 뒤집기는 주소 ?rot=180, 전체화면은 F11 */}
         {/* 둘레 셀: 지금 셀(예: P-c25-r03) 주변 판을 같은 축척으로 흐릿하게 이어 붙인다.
             c+1 = 오른쪽, r+1 = 아래 (판 사진 가장자리가 이어지는 방향으로 확인함).
             2× 구역 보기에서는 같은 셀의 나머지 부분도 둘레에 보인다 */}
