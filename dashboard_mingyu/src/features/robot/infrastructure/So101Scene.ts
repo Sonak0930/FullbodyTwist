@@ -263,8 +263,8 @@ const RELIEF_VIS = 1.0;
 const RELIEF_SEG_X = 600;
 const RELIEF_SEG_Y = 400;
 
-/** 팔 외관: "industrial" = 건메탈 측판·각형 베이스 산업용 껍데기 (IndustrialArmBuilder), "so101" = 원래 출력물·서보 STL */
-const ARM_SKIN: "industrial" | "so101" = "industrial";
+/** 팔 외관: "so101" = 원래 출력물·서보 STL (민규 결정 2026-12-14), "industrial" = 건메탈 산업용 껍데기 (IndustrialArmBuilder) */
+const ARM_SKIN: "industrial" | "so101" = "so101";
 
 const TIP: [number, number, number] = [-0.0079, -0.000218, -0.0981274];
 
