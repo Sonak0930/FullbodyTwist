@@ -1,0 +1,56 @@
+{
+ "format": "hull-tile-render-v7",
+ "side": "P",
+ "window_m": {
+  "x": [
+   216.75,
+   219.72
+  ],
+  "s": [
+   18.9,
+   21.0
+  ]
+ },
+ "tile_mm": [
+  2970,
+  2100
+ ],
+ "map_px": [
+  2392,
+  1692
+ ],
+ "weld_m": 0,
+ "jig_grind_arcs": [],
+ "labels": [
+  {
+   "cls": "oil",
+   "source": "drip",
+   "box_mm": [
+    494,
+    87,
+    520,
+    336
+   ]
+  },
+  {
+   "cls": "oil",
+   "source": "drip",
+   "box_mm": [
+    2077,
+    795,
+    2121,
+    989
+   ]
+  },
+  {
+   "cls": "oil",
+   "source": "smear",
+   "box_mm": [
+    2042,
+    1707,
+    2139,
+    1771
+   ]
+  }
+ ]
+}

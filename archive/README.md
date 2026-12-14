@@ -11,6 +11,7 @@
 | `brushset_test/` | 표면처리 시뮬레이터 최신판 (PBR 높이장, 공구·탈지·자동 데모, `시뮬레이터.bat`으로 실행) | 2026-12-14 | `dashboard_mingyu`의 표면 작업 시뮬레이션으로 대체 |
 | `surface-prep-sim/` | 위 시뮬레이터의 옛 버전 (텍스처 jpg가 없어 그대로는 실행 안 됨) | 2026-12-14 | `brushset_test`로 대체됨 |
 | `erection_weld_images/` | 선체 참고 사진 9장(일부 비상업 라이선스, README에 출처) + ambientCG PBR 금속·녹 텍스처 | 2026-12-14 | 이 텍스처를 쓰던 `brushset_test`·`surface-prep-sim`을 함께 보관 |
+| `dashboard_web/` | React + Three.js 3D 관제 대시보드 (첫 버전) | 2026-12-14 | `dashboard_mingyu`로 대체. 슈퍼바이저 `--render`도 `dashboard_mingyu/render.html`(개발 서버 5174)로 옮김 |
 | `hello.txt` | 저장소 연결 확인용 빈 파일 | 2026-12-14 | 쓰지 않음 |
 
 옮길 때 이 경로를 가리키던 링크도 함께 고쳤다: `docs/presentation.html` (당시 `Report/`), `archive/coating-env-check/README.md`, `archive/study model(weld defect only)/README.md`.

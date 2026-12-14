@@ -7,7 +7,7 @@
 ## 1. 실행 방법
 
 ```powershell
-cd c:\Users\samsung\Desktop\bessa\dashboard_web
+cd dashboard_mingyu
 npm run dev
 ```
 
