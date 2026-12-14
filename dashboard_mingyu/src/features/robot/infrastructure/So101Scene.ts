@@ -14,6 +14,7 @@ import {
 import {
   resetSurfaceWork,
   surfaceHeightMap,
+  takeGrindRemoved,
   applyToolSurfaceStroke,
   extractBaseSurfaceData,
   setDftHeatmap,
@@ -695,6 +696,8 @@ export class So101Scene {
   private followTip = false;
   private lastTipSpeedMmS = 0;
   private lastSpinRpm = 0;
+  /** 그라인더가 1초에 깎아 내는 양 (부드럽게 따라감) → 불꽃 양 */
+  private grindRate = 0;
   private lastWorkPos: [number, number] = [152, 100];
   private readonly tmpFollowDelta = new V3();
 
@@ -4209,6 +4212,8 @@ export class So101Scene {
     }
     this.lastSpinRpm = spinRpm;
 
+    const grindNow = takeGrindRemoved();
+    if (dt > 0) this.grindRate += (grindNow / dt - this.grindRate) * Math.min(1, dt * 6);
     const zOff = this.toolEffects.update({
       dt,
       now,
@@ -4219,6 +4224,7 @@ export class So101Scene {
       tipRoot: p,
       hasDustUnderTip: now - this.lastVacuumDustMs < 260,
       sparkDirRoot: this.grinderSparkDirRoot(),
+      grindRate: this.grindRate,
     });
     if (activeGrp) {
       activeGrp.position.z = zOff;

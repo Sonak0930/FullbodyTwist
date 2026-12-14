@@ -35,6 +35,8 @@ export interface ToolEffectsUpdateParams {
   hasDustUnderTip?: boolean;
   /** 그라인더 스파크가 튀는 방향(로봇 좌표, 수평 단위벡터) = 닿는 날의 접선 방향. 없으면 보호커버 앞쪽 */
   sparkDirRoot?: THREE.Vector3;
+  /** 그라인더가 1초에 깎아 내는 양 (깊이 mm × 판 mm²). 주면 불꽃 수·불빛을 이 값에 맞춘다 */
+  grindRate?: number;
 }
 
 export interface ToolDebugMetrics {
@@ -524,7 +526,10 @@ export class ToolEffectsManager {
     if (toolId === "02_disc_grinder" && touching) {
       this.sparkLight.color.setHex(0xffb454);
       this.sparkLight.position.set(tipRoot.x, tipRoot.y, this.plateZ + 0.014);
-      this.sparkLight.intensity = 0.25 + 0.25 * Math.random();
+      // 깎이는 양이 많을수록 불빛이 세다 (도막·비드를 갈 때 많고, 맨 강판을 문지를 때는 적음)
+      const gr = params.grindRate;
+      const k = gr === undefined ? 1 : Math.min(1.3, 0.15 + gr / 35);
+      this.sparkLight.intensity = (0.25 + 0.25 * Math.random()) * k;
     } else if (toolId === "08_multi_inspector" && touching) {
       const modeIdx = Math.floor(now / 700) % 3;
       this.sparkLight.color.setHex(modeIdx === 0 ? 0x38bdf8 : modeIdx === 1 ? 0xa855f7 : 0xff3b30);
@@ -539,7 +544,12 @@ export class ToolEffectsManager {
       this.tmpToolToRoot.copy(this.tmpRootInv).multiply(activeGrp.matrixWorld);
       this.tmpDirMat.setFromMatrix4(this.tmpToolToRoot);
 
-      this.accumSpawn += dt * 120 * s;
+      // 그라인더 불꽃 수 = 깎인 양에 비례 + 접촉만으로 조금 (brushset_test: vol × 90 + dt × 40 × 압력)
+      const spawnPerSec =
+        toolId === "02_disc_grinder" && params.grindRate !== undefined
+          ? Math.min(400, 10 + params.grindRate * 5)
+          : 120;
+      this.accumSpawn += dt * spawnPerSec * s;
       const emitN = Math.floor(this.accumSpawn);
       this.accumSpawn -= emitN;
 

@@ -1620,6 +1620,14 @@ const GRIND = {
 
 const grindStates = new WeakMap<BaseSurfaceData, GrindState>();
 
+/** 마지막으로 가져간 뒤 그라인더가 깎아 낸 양 (깊이 mm × 판 mm²). 불꽃 양을 깎인 양에 맞출 때 쓴다 (brushset_test: 불꽃 수 = 깎인 부피 × 90 + 접촉 시간) */
+let grindRemovedAcc = 0;
+export function takeGrindRemoved(): number {
+  const v = grindRemovedAcc;
+  grindRemovedAcc = 0;
+  return v;
+}
+
 function grindStateOf(base: BaseSurfaceData): GrindState {
   let st = grindStates.get(base);
   if (st) return st;
@@ -1901,6 +1909,8 @@ function applyGrinderDepthStroke(
     }
   }
   ctx.putImageData(img, rx0 - 1, ry0 - 1);
+
+  grindRemovedAcc += removedSum / (pxPerMm * pxPerMm);
 
   // 3) 연삭 분진이 날이 튀는 방향으로 날아가 표면에 다시 묻는다
   if (params.dustCtx && removedSum > 0) {
