@@ -2,8 +2,7 @@ import { AlertTriangle } from "lucide-react";
 import type { DataSourceMode } from "../../../types";
 import type { TelemetryState } from "../types";
 import { KpiCards } from "./KpiCards";
-import { ProcessProgressChart } from "./ProcessProgressChart";
-import { InspectionScoreChart } from "./InspectionScoreChart";
+import { ProgressTree } from "./ProgressTree";
 import { FlowProcessTable } from "./FlowProcessTable";
 import { WorkLogTable } from "./WorkLogTable";
 import "../telemetry.css";
@@ -18,7 +17,7 @@ interface TelemetryViewProps {
 
 /** 텔레메트리 탭 화면 전체. 배치만 하고 각 칸은 하위 컴포넌트가 그린다. */
 export function TelemetryView({ dataSource, telemetry, onSwitchDemo }: TelemetryViewProps) {
-  const { progress, results, error, refresh } = telemetry;
+  const { progress, results, reviewsRaw, error, refresh } = telemetry;
 
   if (!progress || !results) {
     return (
@@ -47,10 +46,13 @@ export function TelemetryView({ dataSource, telemetry, onSwitchDemo }: Telemetry
 
       <KpiCards progress={progress} results={results} />
 
-      <div className="charts-grid">
-        <ProcessProgressChart progress={progress} onRefresh={refresh} />
-        <InspectionScoreChart inspections={results.inspections} />
-      </div>
+      <ProgressTree
+        dataSource={dataSource}
+        progressRaw={progress.raw}
+        resultsRaw={results.raw}
+        reviewsRaw={reviewsRaw}
+        onRefresh={refresh}
+      />
 
       <FlowProcessTable progress={progress} />
 

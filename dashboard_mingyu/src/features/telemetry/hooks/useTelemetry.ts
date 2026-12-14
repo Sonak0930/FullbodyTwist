@@ -9,6 +9,7 @@ export const TELEMETRY_REFRESH_MS = 2000;
 export function useTelemetry({ dataSource, fastapiUrl, autoRefresh }: TelemetryOptions): TelemetryState {
   const [progress, setProgress] = useState<ProgressData | null>(() => demoSnapshot(0).progress);
   const [results, setResults] = useState<ResultsData | null>(() => demoSnapshot(0).results);
+  const [reviewsRaw, setReviewsRaw] = useState<unknown>(null);
   const [error, setError] = useState("");
   const demoTick = useRef(0);
 
@@ -18,6 +19,7 @@ export function useTelemetry({ dataSource, fastapiUrl, autoRefresh }: TelemetryO
       const snap = await loadTelemetry(dataSource, fastapiUrl, demoTick.current);
       setProgress(snap.progress);
       setResults(snap.results);
+      setReviewsRaw(snap.reviewsRaw);
       setError("");
     } catch (err) {
       setError(`FastAPI(${fastapiUrl}) 조회 실패: ${err instanceof Error ? err.message : String(err)}`);
@@ -35,5 +37,5 @@ export function useTelemetry({ dataSource, fastapiUrl, autoRefresh }: TelemetryO
 
   const refreshNow = useCallback(() => void refresh(), [refresh]);
 
-  return { progress, results, error, refresh: refreshNow };
+  return { progress, results, reviewsRaw, error, refresh: refreshNow };
 }

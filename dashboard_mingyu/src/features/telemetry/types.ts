@@ -70,6 +70,8 @@ export interface TelemetryState {
   results: ResultsData | null;
   /** 마지막 조회 실패 메시지 (없으면 "") */
   error: string;
+  /** GET /reviews?status=all 원본 (진행률 트리의 관리자 확인 줄). DEMO 이거나 못 받으면 null */
+  reviewsRaw?: unknown;
   /** 즉시 한 번 다시 조회 */
   refresh: () => void;
 }
