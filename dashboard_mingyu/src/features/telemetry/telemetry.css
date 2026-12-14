@@ -344,8 +344,8 @@ input[type="date"] {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #e76624;
-  box-shadow: 0 0 0 3px rgba(231, 102, 36, 0.25);
+  background: #fb923c;
+  box-shadow: 0 0 0 3px rgba(251, 146, 60, 0.25);
 }
 .flow-dot.review { background: #d28e05; box-shadow: 0 0 0 3px rgba(210, 142, 5, 0.25); }
 .flow-dot.wait { background: #c9a86a; box-shadow: 0 0 0 3px rgba(201, 168, 106, 0.25); }
@@ -353,12 +353,13 @@ input[type="date"] {
 .flow-legend { display: flex; flex-wrap: wrap; gap: 1rem; font-size: 12px; color: var(--text-muted, #94a3b8); margin-bottom: 0.5rem; }
 .flow-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
 .flow-legend .sw { width: 14px; height: 10px; border-radius: 2px; border: 2px solid; display: inline-block; }
-.flow-legend .sw.cur { border-color: #e76624; background: #fff3ea; }
-.flow-legend .sw.done { border-color: #5f9a68; background: #dff0e2; }
-.flow-legend .sw.wait { border-color: #c9a86a; background: #fdf6e9; }
-.flow-legend .sw.review { border-color: #d28e05; background: #fff6dc; }
+.flow-legend .sw.cur { border-color: #fb923c; background: #3d200d; }
+.flow-legend .sw.done { border-color: #10b981; background: #12351f; }
+.flow-legend .sw.wait { border-color: #fbbf24; background: #3a2d10; }
+.flow-legend .sw.review { border-color: #f59e0b; background: #3d3008; }
 .flow-svg {
-  background: #fbfbfb;
+  background: #0a1018;
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 12px;
   max-height: 760px;

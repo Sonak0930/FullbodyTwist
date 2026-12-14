@@ -1,6 +1,6 @@
 /**
  * 텔레메트리: 보호도장 작업 흐름도 (Mermaid) 에 지금 단계 불 켜기.
- * - 흐름도는 처음 한 번만 그린다 (mermaid · ELK 는 이 칸을 열 때 불러옴).
+ * - 흐름도는 처음 한 번만 그린다 (mermaid 는 이 칸을 열 때 불러와 코드 읽기에만 쓰고, 그림은 flow/gridLayout.ts 의 격자 배치).
  * - 백엔드 /status 의 current_step(판단 기록 마지막 줄)으로 지금 칸·지난 칸을 칠한다.
  * - 색만으로 구분하지 않게 위에 글로도 "지금: …" 을 쓴다.
  */
@@ -8,31 +8,27 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { GitBranch, RefreshCw } from "lucide-react";
 import { BackendClient, stageName, type BStatus } from "../api/backendClient";
 import { FLOW_MMD, KIND_LABEL, flowStateOf } from "../flow/coatingFlow";
+import { buildGridSvg } from "../flow/gridLayout";
 
 const POLL_MS = 3000;
 
 let mermaidReady: Promise<typeof import("mermaid").default> | null = null;
 function loadMermaid() {
   if (!mermaidReady) {
-    mermaidReady = (async () => {
-      const [{ default: mermaid }, { default: elkLayouts }] = await Promise.all([
-        import("mermaid"),
-        import("@mermaid-js/layout-elk"),
-      ]);
-      mermaid.registerLayoutLoaders(elkLayouts);
-      mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "default" });
+    mermaidReady = import("mermaid").then(({ default: mermaid }) => {
+      mermaid.initialize({ startOnLoad: false, securityLevel: "strict" });
       return mermaid;
-    })();
+    });
   }
   return mermaidReady;
 }
 
-/** 칸 색: mermaid 가 classDef 를 id 선택자 + !important 로 넣어서, 모양 요소에 직접 important 로 덮는다 */
+/** 지금 상태 칸 색 (어두운 화면용). 모양 요소에 직접 important 로 넣는다 */
 const PAINT: Record<string, { fill: string; stroke: string; width?: string }> = {
-  done: { fill: "#dff0e2", stroke: "#5f9a68" },
-  current: { fill: "#fff3ea", stroke: "#e76624", width: "3.5px" },
-  wait: { fill: "#fdf6e9", stroke: "#c9a86a", width: "3.5px" },
-  review: { fill: "#fff6dc", stroke: "#d28e05", width: "3.5px" },
+  done: { fill: "#12351f", stroke: "#10b981" },
+  current: { fill: "#3d200d", stroke: "#fb923c", width: "3.5px" },
+  wait: { fill: "#3a2d10", stroke: "#fbbf24", width: "3.5px" },
+  review: { fill: "#3d3008", stroke: "#f59e0b", width: "3.5px" },
 };
 function paint(g: SVGGElement, kind: keyof typeof PAINT | null) {
   g.querySelectorAll<SVGElement>("rect, polygon, path, circle").forEach((el) => {
@@ -70,8 +66,8 @@ export function FlowChartPanel({ baseUrl }: { baseUrl: string }) {
   useEffect(() => {
     let alive = true;
     loadMermaid()
-      .then((mermaid) => mermaid.render(`coatflow-${Date.now()}`, FLOW_MMD))
-      .then(({ svg }) => {
+      .then((mermaid) => buildGridSvg(mermaid, FLOW_MMD))
+      .then((svg) => {
         if (!alive || !boxRef.current) return;
         boxRef.current.innerHTML = svg;
         const el = boxRef.current.querySelector("svg");
