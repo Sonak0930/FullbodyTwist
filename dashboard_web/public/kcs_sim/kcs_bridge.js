@@ -218,28 +218,33 @@ function buildHullAtlasOverlay(K, atlasData) {
 }
 
 // ---------- 다음 작업 경로 (src/lib/workPath.ts 와 같은 규칙) ----------
-// 구역(블록 × 현측) 안에서 레일 방향(col)으로만 나아가고, 열 안에서는 높이 지그재그. 선저 칸 제외. 블록 끝나면 다음 블록.
+// 레일 정지 스테이션(칸 열 4개 ≈ 12 m) 단위, 선미 → 선수. 스테이션 안에서는 공정별 연속(블라스팅 → 세척 → 검사 → 국부 보수(결함 칸) → 도장),
+// 칸 순서는 열마다 세로 지그재그(붐 선회축 없음). 선저 칸 제외. 롤백: bessa\_backup_station_path_20261212\kcs_bridge.js
 const NEXT_PATH = true; // 롤백: false
-function blockOrder(tiles, side, block) {
-  const mine = tiles.filter((t) => t.side === side && t.block === block && t.reach !== "bottom");
-  const cols = [...new Set(mine.map((t) => t.col))].sort((a, b) => a - b);
+const STATION_COLS = 4;
+const stationIndex = (col) => Math.floor(col / STATION_COLS);
+function stationOrder(tiles, side, index) {
+  const mine = tiles.filter((t) => t.side === side && t.reach !== "bottom" && stationIndex(t.col) === index);
+  // 붐 선회축이 없어 열이 바뀌면 대차가 움직이므로 열마다 세로 지그재그 (선회축 생기면 ROW_ZIGZAG = true)
+  const ROW_ZIGZAG = false, kA = ROW_ZIGZAG ? "row" : "col", kB = ROW_ZIGZAG ? "col" : "row";
+  const lines = [...new Set(mine.map((t) => t[kA]))].sort((a, b) => a - b);
   const out = [];
-  cols.forEach((c, i) => out.push(...mine.filter((t) => t.col === c).sort((a, b) => (i % 2 === 0 ? a.row - b.row : b.row - a.row))));
+  lines.forEach((v, i) => out.push(...mine.filter((t) => t[kA] === v).sort((a, b) => (i % 2 === 0 ? a[kB] - b[kB] : b[kB] - a[kB]))));
   return out;
 }
 function nextWorkCells(tiles, cur, n = 5) {
   if (!cur) return [];
-  const out = [];
-  let order = blockOrder(tiles, cur.side, cur.block), i = order.findIndex((t) => t.id === cur.id), guard = 0;
-  while (out.length < n && guard++ < 6) {
-    out.push(...order.slice(i + 1, i + 1 + (n - out.length)));
-    if (out.length >= n || !order.length) break;
-    const maxCol = Math.max(...order.map((t) => t.col));
-    const nb = tiles.find((t) => t.side === cur.side && t.col === maxCol + 1 && t.row === cur.row);
-    if (!nb) break;
-    order = blockOrder(tiles, nb.side, nb.block); i = -1;
-  }
-  return out;
+  const order = stationOrder(tiles, cur.side, stationIndex(cur.col));
+  const i = order.findIndex((t) => t.id === cur.id);
+  return i < 0 ? [] : order.slice(i + 1, i + 1 + n);
+}
+function labelTexture(THREE, text) {
+  const c = document.createElement("canvas"); c.width = 512; c.height = 128;
+  const x = c.getContext("2d");
+  x.fillStyle = "rgba(4,47,58,0.92)"; x.fillRect(0, 0, 512, 128);
+  x.lineWidth = 8; x.strokeStyle = "#7cf7ff"; x.strokeRect(4, 4, 504, 120);
+  x.fillStyle = "#e6fdff"; x.font = "bold 58px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(text, 256, 68);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 let pathGroup = null;
 const numTex = {};
@@ -261,6 +266,50 @@ function renderNextPath(tile) {
   if (!tile) { K.req(); return; }
   const nx = nextWorkCells(K.tiles(), tile, 5);
   const ctr = (t, off) => (K.evalTilePoint ? K.evalTilePoint(t, 0.5, 0.5, off) : t.c.map((v, j) => v + t.n[j] * off));
+  const ctrUV = (t, u, v, off) => (K.evalTilePoint ? K.evalTilePoint(t, u, v, off) : t.c.map((w, j) => w + t.n[j] * off));
+  // 스테이션 구역: 칸을 옅게 덮고, 구역 전체 지그재그 경로를 흐리게, 결함 많은 칸(국부 보수 대상)은 빨간 테, 레일 정지 위치 표시
+  const sIdx = stationIndex(tile.col), sCells = stationOrder(K.tiles(), tile.side, sIdx);
+  if (sCells.length) {
+    const fp = [];
+    const q = (t, k, off) => { const p = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => ctrUV(t, 0.5 + (u - 0.5) * k, 0.5 + (v - 0.5) * k, off)); return [...p[0], ...p[1], ...p[2], ...p[0], ...p[2], ...p[3]]; };
+    for (const t of sCells) fp.push(...q(t, 0.96, 0.25));
+    const fg = new THREE.BufferGeometry(); fg.setAttribute("position", new THREE.Float32BufferAttribute(fp, 3));
+    const fill = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ color: 0x7cf7ff, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
+    fill.renderOrder = 18; pathGroup.add(fill);
+    // 스테이션 바깥 경계선
+    const inSt = new Set(sCells.map((t) => t.col + ":" + t.row)), ep = [];
+    const E = [[[0, 0], [1, 0], 0, -1], [[1, 0], [1, 1], 1, 0], [[1, 1], [0, 1], 0, 1], [[0, 1], [0, 0], -1, 0]];
+    for (const t of sCells) for (const [a, b, dc, dr] of E) if (!inSt.has((t.col + dc) + ":" + (t.row + dr))) ep.push(...ctrUV(t, a[0], a[1], 0.3), ...ctrUV(t, b[0], b[1], 0.3));
+    const eg = new THREE.BufferGeometry(); eg.setAttribute("position", new THREE.Float32BufferAttribute(ep, 3));
+    const edge = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({ color: 0x7cf7ff, depthTest: false, transparent: true }));
+    edge.renderOrder = 19; pathGroup.add(edge);
+    const all = new THREE.Line(new THREE.BufferGeometry().setFromPoints(sCells.map((t) => new THREE.Vector3(...ctr(t, 0.3)))),
+      new THREE.LineBasicMaterial({ color: 0x7cf7ff, transparent: true, opacity: 0.35, depthTest: false }));
+    all.renderOrder = 19; pathGroup.add(all);
+    if (K.contamScore) {
+      const sc = sCells.map((t) => K.contamScore(t));
+      const cut = Math.max(6, [...sc].sort((a, b) => b - a)[Math.floor(sc.length * 0.15)] ?? 99);
+      const rp = [];
+      sCells.forEach((t, i) => { if (sc[i] >= cut) rp.push(...q(t, 0.8, 0.32)); });
+      if (rp.length) {
+        const rg = new THREE.BufferGeometry(); rg.setAttribute("position", new THREE.Float32BufferAttribute(rp, 3));
+        const red = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xff4d3d, opacity: 0.45, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true }));
+        red.renderOrder = 20; pathGroup.add(red);
+      }
+    }
+    const xs = sCells.map((t) => ctr(t, 0)[0]), xm = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const zs = Math.sign(tile.c[2] || -1), floorY = -1.6 + 0.15, railZ = 24 * zs;
+    const lowest = sCells.reduce((m, t) => (ctr(t, 0)[1] < ctr(m, 0)[1] ? t : m), sCells[0]);
+    const lp = ctr(lowest, 0.3);
+    const beam = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(xm, floorY, railZ), new THREE.Vector3(xm, lp[1], lp[2])]),
+      new THREE.LineDashedMaterial({ color: 0xffd43b, dashSize: 0.6, gapSize: 0.4, depthTest: false, transparent: true }));
+    beam.computeLineDistances(); beam.renderOrder = 20; pathGroup.add(beam);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.2, 1.7, 40), new THREE.MeshBasicMaterial({ color: 0xffd43b, side: THREE.DoubleSide, depthTest: false, transparent: true }));
+    ring.rotation.x = -Math.PI / 2; ring.position.set(xm, floorY, railZ); ring.renderOrder = 21; pathGroup.add(ring);
+    const maxCol = Math.max(...K.tiles().filter((t) => t.side === tile.side).map((t) => t.col));
+    const lab = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTexture(THREE, `레일 정지 S${sIdx + 1}/${stationIndex(maxCol) + 1}`), depthTest: false, transparent: true }));
+    lab.position.set(xm, floorY + 3.2, railZ); lab.scale.set(8, 2, 1); lab.renderOrder = 22; pathGroup.add(lab);
+  }
   const pts = [tile, ...nx].map((t) => new THREE.Vector3(...ctr(t, 0.35)));
   if (pts.length > 1) {
     const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
