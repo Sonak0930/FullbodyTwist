@@ -91,6 +91,13 @@ export function RobotSimView({
   const lastSyncedTileIdRef = useRef("");
   const [camPreset, setCamPreset] = useState<CameraPreset>("orbit");
   const [demoMenuOpen, setDemoMenuOpen] = useState(false);
+  // 경로대로 작업 시연: 선박 화면(kcs_sim/station_path.js)이 스테이션 경로를 따라 칸을 차례로 작업한다
+  const [stationDemoOn, setStationDemoOn] = useState(false);
+  useEffect(() => {
+    const onMsg = (ev: MessageEvent) => { if (ev.data?.type === "kcs:stationDemo") setStationDemoOn(Boolean(ev.data.running)); };
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, []);
   const [demoMenuPos, setDemoMenuPos] = useState({ left: 0, top: 0 });
   const [activeToolId, setActiveToolId] = useState("06_pressure_fed_stripe_brush");
   const activeToolIdRef = useRef(activeToolId);
@@ -581,6 +588,17 @@ export function RobotSimView({
     );
   }
 
+  // 경로 시연이 작업 단위(칸의 1/4)를 옮기면 태블릿·카드도 같은 단위로
+  const quadChangeRef = useRef<(q: WorkQuadrant) => void>(() => {});
+  quadChangeRef.current = (q) => handleQuadrantChange(q);
+  useEffect(() => {
+    const onMsg = (ev: MessageEvent) => {
+      const q = ev.data?.type === "kcs:quadrant" ? ev.data.quadrant : null;
+      if (q === "q1" || q === "q2" || q === "q3" || q === "q4") quadChangeRef.current(q);
+    };
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, []);
   function handleQuadrantChange(next: WorkQuadrant) {
     quadrantRef.current = next;
     setQuadrant(next);
@@ -901,6 +919,19 @@ export function RobotSimView({
                         title="P-c25-r03 좌하판(Q3) YOLO 완벽 인지 → 회색 나철영역 전용 전공정 시연"
                       >
                         <Crosshair size={12} /> 좌하 YOLO 시연
+                      </button>
+                      <button
+                        type="button"
+                        className="mc-menu-item"
+                        onClick={() => {
+                          setDemoMenuOpen(false);
+                          const fr = document.querySelector<HTMLIFrameElement>("iframe.kcs-iframe");
+                          fr?.contentWindow?.postMessage({ type: "parent:stationDemo", on: !stationDemoOn }, "*");
+                        }}
+                        title="스테이션(칸 4열) 경로를 따라 블라스팅 → 세척 → 검사 → 국부 보수 → 도장을 작업 단위마다 차례로 시연"
+                      >
+                        {stationDemoOn ? <Pause size={12} /> : <Play size={12} />}
+                        {stationDemoOn ? "경로 시연 멈춤" : "경로대로 작업 시연"}
                       </button>
                       <button
                         type="button"

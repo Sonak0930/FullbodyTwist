@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { QUADRANT_META, type WorkQuadrant } from "../../../shared/infrastructure/tabletSync";
+import { nextWorkCells, nextWorkUnits } from "../domain/workPath";
 
 /**
  * 작업 위치 카드 (dashboard_mingyu 기준으로 다시 만듦, 2026-12-14).
  * - 선체 선: VESSEL LOCATOR와 같은 작업 칸 데이터(public/kcs_sim/kcs_tiles.json)의 칸 모서리.
  * - 시점 고정: 작업 칸이 있는 현측을 3/4 위에서 (배 길이 약 1/3이 카드 폭).
  * - 지금 칸(P/S-cXX-rYY)은 주황 + 같은 열·줄 십자 띠 + 블록 태그, 작업 현측 외판 면은 옅게 칠한다.
- * - 칸 안 구역(tl/tr/bl/br = 좌상·우상·좌하·우하)은 오른쪽 위 2×2 표시로 보여 준다 (셀 이름 P-c25-r03-bl 규칙).
+ * - 칸 안 구역(tl/tr/bl/br = 좌상·우상·좌하·우하)은 오른쪽 위 2×2 표시로 보여 준다 (작업 단위 이름 P-U050-07 = 현 c25-r03 좌하, workCellId).
  * - 다음 칸: VESSEL LOCATOR ▶ 버튼과 같은 순서(rendered_tiles/manifest.json 의 orderedReachable)로 3칸.
  * 롤백: bessa\_backup_mingyu_workloc_flow_20261214\HoloShipMap.tsx
  */
@@ -20,6 +21,7 @@ interface TileRec {
   corners: [number, number, number][];
   block?: string;
   z?: number;
+  reach?: string;
   x?: [number, number];
   girth?: [number, number];
 }
@@ -29,7 +31,7 @@ function loadTiles(): Promise<TileRec[]> {
   if (!tilesCache) {
     tilesCache = fetch("/kcs_sim/kcs_tiles.json")
       .then((r) => (r.ok ? r.json() : []))
-      .then((all: TileRec[]) => all.map(({ id, side, row, col, corners, block, z, x, girth }) => ({ id, side, row, col, corners, block, z, x, girth })))
+      .then((all: TileRec[]) => all.map(({ id, side, row, col, corners, block, z, x, girth, reach }) => ({ id, side, row, col, corners, block, z, x, girth, reach })))
       .catch(() => []);
   }
   return tilesCache;
@@ -102,6 +104,12 @@ export function HoloShipMap({
     tileRef.current = tileId;
     setActiveRef.current?.(tileId);
   }, [tileId]);
+  // 작업 단위(칸의 1/4)가 바뀌면 다음 단위 경로를 다시 그린다
+  const quadRef = useRef<string>(quadrant);
+  useEffect(() => {
+    quadRef.current = quadrant;
+    setActiveRef.current?.(tileRef.current);
+  }, [quadrant]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -247,9 +255,19 @@ export function HoloShipMap({
         labelRef.current.style.display = variant === "f" ? "none" : "";
       }
       // 다음 칸: VESSEL LOCATOR ▶ 순서
+      // 스테이션 경로(칸 4열, 열마다 세로 지그재그)를 먼저 쓰고, 스테이션 끝이면 예전 렌더 순서로 채운다
       const i0 = order.indexOf(t.id);
-      const nx: TileRec[] = [];
-      if (order.length) {
+      // 작업 단위 기준 (칸의 1/4): 같은 스테이션 안 다음 단위들
+      const units = nextWorkUnits(tiles, t.id, quadRef.current, NEXT_N);
+      const UV: Record<string, number[]> = { q1: [0, 0, 0.5, 0.5], q2: [0.5, 0, 1, 0.5], q3: [0, 0.5, 0.5, 1], q4: [0.5, 0.5, 1, 1] };
+      const bil = (c: [number, number, number][], u: number, v: number): [number, number, number] =>
+        [0, 1, 2].map((j) => (c[0][j] * (1 - u) + c[1][j] * u) * (1 - v) + (c[3][j] * (1 - u) + c[2][j] * u) * v) as [number, number, number];
+      const unitRecs: TileRec[] = units.map((un) => {
+        const b = UV[un.q], c = un.tile.corners;
+        return { ...un.tile, id: un.id, corners: [bil(c, b[0], b[1]), bil(c, b[2], b[1]), bil(c, b[2], b[3]), bil(c, b[0], b[3])] };
+      });
+      const nx: TileRec[] = unitRecs.length ? unitRecs : nextWorkCells(tiles, t.id, NEXT_N);
+      if (!nx.length && order.length) {
         for (let k = 1; nx.length < NEXT_N && k < order.length; k++) {
           const o = byId.get(order[((i0 < 0 ? -1 : i0) + k) % order.length]);
           if (o && o.id !== t.id) nx.push(o);
@@ -257,7 +275,8 @@ export function HoloShipMap({
       }
       nextPos.length = 0;
       const np: number[] = [];
-      const pts = [new THREE.Vector3(cx, cy, cz + out)];
+      const qb = UV[quadRef.current], cu = qb ? bil(t.corners, (qb[0] + qb[2]) / 2, (qb[1] + qb[3]) / 2) : null;
+      const pts = [cu ? new THREE.Vector3(cu[0], cu[1], cu[2] + out) : new THREE.Vector3(cx, cy, cz + out)];
       for (const o of nx) {
         const oc = center(o);
         np.push(...quad(o.corners, 1.15, oc.x, oc.y, oc.z));
@@ -269,7 +288,7 @@ export function HoloShipMap({
       swap(path, new THREE.BufferGeometry().setFromPoints(pts));
       path.computeLineDistances();
       all.forEach((o) => (o.visible = true));
-      path.visible = nextFill.visible = nx.length > 0 && variant !== "f";
+      path.visible = nextFill.visible = nx.length > 0;
       if (variant === "f") { beacon.visible = false; band.visible = false; face.visible = false; glow.scale.setScalar(5); fillMat.opacity = 0.6; }
       setInfo({ side: t.side, block: t.block, z: t.z, x: t.x });
       setNextIds(nx.map((o) => o.id));

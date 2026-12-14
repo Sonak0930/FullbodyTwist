@@ -428,6 +428,8 @@ export function ShipContextPane({
     };
   }, [moreOpen]);
   const [aoOn, setAoOn] = useState(() => localStorage.getItem("kcs-ao") !== "0");
+  // 예상 이동경로(스테이션 구역·지그재그 경로·다음 칸 번호·국부 보수 칸·레일 정지 표시) 켜고 끄기. kcs_sim/station_path.js 가 같은 키를 읽는다
+  const [pathOn, setPathOn] = useState(() => localStorage.getItem("kcs-path") !== "0");
   const projRef = useRef({ mode: projMode, fov: projFov });
   projRef.current = { mode: projMode, fov: projFov };
 
@@ -643,6 +645,19 @@ export function ShipContextPane({
             title="주변광 차폐(AO): 구석·틈·맞닿은 곳을 어둡게. 화면이 버벅이면 끄세요"
           >
             AO
+          </button>
+          <button
+            type="button"
+            className={`mc-btn ${pathOn ? "active" : ""}`}
+            onClick={() => {
+              const next = !pathOn;
+              setPathOn(next);
+              localStorage.setItem("kcs-path", next ? "1" : "0");
+              postToSim({ type: "parent:setPathVisible", on: next });
+            }}
+            title="예상 이동경로: 스테이션 구역, 지그재그 경로, 다음 칸 번호, 국부 보수 칸, 레일 정지 표시"
+          >
+            예상 이동경로
           </button>
           <div className="mc-time-ctrl" title="도크 햇빛 시각 (06:00 ~ 19:00)">
             <Sun size={11} className="text-warn" />
