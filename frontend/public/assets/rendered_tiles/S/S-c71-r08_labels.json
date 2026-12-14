@@ -1,0 +1,166 @@
+{
+ "format": "hull-tile-render-v7",
+ "side": "S",
+ "window_m": {
+  "x": [
+   204.87,
+   207.84
+  ],
+  "s": [
+   16.8,
+   18.900000000000002
+  ]
+ },
+ "tile_mm": [
+  2970,
+  2100
+ ],
+ "map_px": [
+  2392,
+  1692
+ ],
+ "weld_m": 0.38,
+ "jig_grind_arcs": [],
+ "labels": [
+  {
+   "cls": "excess_weld",
+   "box_mm": [
+    2791,
+    1417,
+    2846,
+    1453
+   ],
+   "nominal_mm": 56.2,
+   "src": "bead\\0055_20.png"
+  },
+  {
+   "cls": "slag",
+   "kind": "residual",
+   "box_mm": [
+    2588,
+    1402,
+    2630,
+    1430
+   ]
+  },
+  {
+   "cls": "slag",
+   "kind": "residual",
+   "box_mm": [
+    2606,
+    1429,
+    2630,
+    1450
+   ]
+  },
+  {
+   "cls": "slag",
+   "box_mm": [
+    2802,
+    1438,
+    2840,
+    1468
+   ],
+   "nominal_mm": 45.4,
+   "src": "slag\\0110_33.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2835,
+    1485,
+    2846,
+    1496
+   ],
+   "nominal_mm": 23.0,
+   "src": "spatter\\0044_38.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2903,
+    1492,
+    2912,
+    1500
+   ],
+   "nominal_mm": 25.2,
+   "src": "spatter\\0027_33.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2600,
+    1512,
+    2611,
+    1523
+   ],
+   "nominal_mm": 28.1,
+   "src": "spatter\\0059_25.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2796,
+    1474,
+    2810,
+    1491
+   ],
+   "nominal_mm": 35.3,
+   "src": "spatter\\0022_26.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2843,
+    1548,
+    2855,
+    1558
+   ],
+   "nominal_mm": 34.6,
+   "src": "spatter\\0015_29.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2879,
+    1466,
+    2889,
+    1474
+   ],
+   "nominal_mm": 27.4,
+   "src": "spatter\\0102_21.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2779,
+    1504,
+    2791,
+    1511
+   ],
+   "nominal_mm": 33.1,
+   "src": "spatter\\0022_32.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2831,
+    1455,
+    2841,
+    1469
+   ],
+   "nominal_mm": 33.8,
+   "src": "spatter\\0090_20.png"
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    2825,
+    1045,
+    2969,
+    1152
+   ],
+   "n": 6
+  }
+ ]
+}
