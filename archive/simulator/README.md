@@ -15,7 +15,7 @@
 ### 2. 이 폴더 받기
 ```bash
 git clone -b simulator https://github.com/Sonak0930/FullbodyTwist.git
-cd FullbodyTwist/simulator
+cd FullbodyTwist/archive/simulator
 ```
 (git 이 없으면 GitHub 화면에서 브랜치를 `simulator` 로 바꾸고 **Code → Download ZIP** 후 압축 풀기)
 
