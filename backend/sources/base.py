@@ -20,6 +20,19 @@ import db
 STATE_KEYS = ("t", "goal_joint", "actual_joint", "goal_pen", "actual_pen", "track_err_mm", "pen_gap_mm",
               "load", "temp", "volt", "current_ma", "moving", "estop", "link_status")
 
+# 모터는 ID 1~5 (관절 5개)만 기록한다. robot_link 는 그리퍼(ID 6)까지 6개를 보내므로 받는 쪽에서 앞 5개만 남긴다
+N_JOINTS = 5
+LIST_KEYS = ("goal_joint", "actual_joint", "load", "temp")
+
+
+def trim_joints(s: dict) -> dict:
+    """로봇 상태의 관절별 목록(goal/actual 관절, 부하, 온도)을 앞 5개로 자른 사본을 돌려준다."""
+    s = dict(s)
+    for k in LIST_KEYS:
+        if isinstance(s.get(k), (list, tuple)):
+            s[k] = list(s[k])[:N_JOINTS]
+    return s
+
 
 class RobotSource(Protocol):
     def read(self) -> dict | None: ...

@@ -37,4 +37,8 @@ npm run dev
 
 ## 슈퍼바이저 작업 후 영상 렌더 (`render.html`)
 
-`render.html` (`src/render/main.ts`)은 화면용 페이지가 아니라 슈퍼바이저(`supervisor/`)가 `--render` 옵션으로 부르는 렌더 전용 페이지다. 슈퍼바이저의 공구 경로(판 mm)를 `src/three/SurfaceWorkRenderer.ts`로 판 이미지에 그려 돌려준다. `SurfaceWorkRenderer.ts`를 고치면 슈퍼바이저 결과 영상도 같이 바뀐다. 자세한 내용은 `supervisor/README.md`의 '작업 후 영상 렌더'.
+`render.html` (`src/render/main.ts`)은 화면용 페이지가 아니라 슈퍼바이저(`supervisor/`)가 `--render` 옵션으로 부르는 렌더 전용 페이지다. 슈퍼바이저의 공구 경로(판 mm)를 `src/features/surface/infrastructure/SurfaceWorkRenderer.ts`로 판 이미지에 그려 돌려준다. `SurfaceWorkRenderer.ts`를 고치면 슈퍼바이저 결과 영상도 같이 바뀐다. 자세한 내용은 `supervisor/README.md`의 '작업 후 영상 렌더'.
+
+## 코드 구조
+
+`src/MODULES.md` 참고: 도메인별 모듈(vessel · surface · tooling · robot · telemetry · qa-report)과 공유 커널(shared), 층(domain · application · infrastructure · ui).

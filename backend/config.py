@@ -1,7 +1,9 @@
 """설정 한 곳에 모으기.
 
 팀원 코드가 준비되면 여기 스위치 두 개만 바꾸면 된다.
-  ROBOT_SOURCE   : fake (내장 가짜 세계) | sim_server (팀원 서버, 개발용) | ingest (robot.py 가 /ingest/robot_state 로 보냄)
+  ROBOT_SOURCE   : fake (내장 가짜 세계) | sim_server (팀원 서버를 기록기가 폴링, 개발용)
+                 | sim_ws (백엔드가 팀원 서버 WebSocket /ws/robot 을 직접 구독. 모터 5개 goal/actual)
+                 | ingest (다른 프로그램이 /ingest/robot_state 로 보냄)
   PROCESS_SOURCE : fake (내장 가짜 세계) | result_files (공정 결과 파일, 팀원 시험용) | ingest (슈퍼바이저가 /ingest 로 보냄)
   실물 작업은 둘 다 ingest. 그러면 기록기(recorder.py)는 할 일이 없고 FastAPI 가 받아서 저장한다.
 

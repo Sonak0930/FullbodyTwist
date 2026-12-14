@@ -75,7 +75,7 @@ def robot_history(run_id: int | None = None, t_from: str | None = None, t_to: st
 
 @router.get("/steps")
 def steps(run_id: int | None = None, cell_id: str | None = None, stage: str | None = None):
-    """판단 기록: 무엇을, 어떤 순서로, 왜. stage(1_slag …)로 단계 하나만 볼 수 있다."""
+    """판단 기록: 무엇을, 어떤 순서로, 왜. stage(B1_slag …)로 단계 하나만 볼 수 있다."""
     rows = db.query_steps(run_id=run_id, cell_id=cell_id, stage=stage)
     return {"count": len(rows), "items": rows}
 

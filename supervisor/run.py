@@ -1,5 +1,5 @@
 """실행: 저장소 루트에서
-    python -m supervisor.run <이미지> [--tile S-c40-r03] [--depth 깊이.png] [--arm sim] [--humidity 90] [--fail 0,3] [--conf 0.25]
+    python -m supervisor.run <이미지> [--backend http://localhost:8010] [--tile S-c40-r03] [--depth 깊이.png] [--arm sim] [--humidity 90] [--fail 0,3] [--conf 0.25]
                              [--measure salt=120,oil=1,blast_fail=1,pinholes=0]
 """
 import argparse
@@ -10,6 +10,7 @@ from .nodes.decision import DecisionNode
 from .nodes.gate import GateNode, StubSensor
 from .nodes.control import ControlNode, StubArm, SO101Arm
 from .nodes.inspection import Gauge, DEFAULTS as MEASURE_DEFAULTS
+from .backend_link import BackendLink
 
 
 def main():
@@ -33,6 +34,8 @@ def main():
     ap.add_argument('--max-attempts', type=int, default=5, help='한 단계 최대 작업 횟수, 넘으면 일시 중단 후 관리자 확인 요청')
     ap.add_argument('--pass-pct', type=float, default=10.0, help='남은 결함 비율(%%)이 이 값 이하면 done')
     ap.add_argument('--measure', default='', help='모의 측정 초기값 덮어쓰기 k=v 쉼표 구분. 키: ' + ', '.join(MEASURE_DEFAULTS))
+    ap.add_argument('--backend', help='노드 기록을 보낼 백엔드 주소 (예: http://localhost:8010). 없으면 안 보냄')
+    ap.add_argument('--no-backend-images', action='store_true', help='백엔드에 사진은 보내지 않기')
     a = ap.parse_args()
 
     fail = [int(x) for x in a.fail.split(',') if x.strip()]
@@ -47,6 +50,7 @@ def main():
         tiles=None if a.no_tiles else a.tiles,
         sim_depth=not a.no_sim_depth,
         gauge=Gauge(**_kv(a.measure)),
+        backend=BackendLink(a.backend, send_images=not a.no_backend_images) if a.backend else None,
     )
     try:
         depth = None

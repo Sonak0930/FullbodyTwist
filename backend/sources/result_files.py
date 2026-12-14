@@ -10,20 +10,20 @@ data/results/run_0017.json
           "motion_model": "nn-v2", "started_at": "2026-12-10T10:15:00.000",
           "ended_at": "2026-12-10T10:24:00.000", "result": "통과", "conditions_passed": 1, "conditions_total": 1},
   "steps": [{"node": "검출", "t": "...", "reason": "스패터 103개",
-             "found_counts": {"1_slag": 0, "2_spatter": 103, "3_bead": 0, "5_primer_rust": 0, "6_blast": 0}},
-            {"node": "작업판단", "stage": "2_spatter", "attempt": 1, "decision": "예", "t": "...",
+             "found_counts": {"B1_slag": 0, "B2_spatter": 103, "B3_bead": 0, "B5_primer_rust": 0, "B6_blast": null}},
+            {"node": "작업판단", "stage": "B2_spatter", "attempt": 1, "decision": "예", "t": "...",
              "reason": "스패터 103개 검출", "confidence": 0.91},
-            {"node": "작업", "stage": "2_spatter", "attempt": 1, "order_in_stage": 1, "tool": "스크레이퍼",
+            {"node": "작업", "stage": "B2_spatter", "attempt": 1, "order_in_stage": 1, "tool": "스크레이퍼",
              "path_type": "점", "decision": "예", "t": "..."}],
-  "env": [{"stage": "2_spatter", "attempt": 1, "temp_c": 21.5, "humidity": 62, "surface_temp_c": 22.0,
+  "env": [{"stage": "B2_spatter", "attempt": 1, "temp_c": 21.5, "humidity": 62, "surface_temp_c": 22.0,
            "dew_point": 13.9, "ok": true, "source": "stub", "t": "..."}],
-  "inspections": [{"stage": "2_spatter", "attempt": 1, "passed": false, "defect_type": "스패터",
-                   "found_count": 103, "left_count": 12, "left_pct": 11.7, "pass_pct": 10, "t": "..."},
-                  {"stage": "2_spatter", "attempt": 2, "passed": true, "defect_type": "스패터",
-                   "found_count": 103, "left_count": 0, "left_pct": 0, "pass_pct": 10, "t": "..."}],
-  "images": [{"stage": "0_scan", "kind": "before", "attempt": 1, "path": "run_0017/scan.jpg", "mime": "image/jpeg"},
-             {"stage": "2_spatter", "kind": "after", "attempt": 1, "path": "run_0017/spatter_1.png"},
-             {"stage": "2_spatter", "kind": "after", "attempt": 2, "path": "run_0017/spatter_2.png"}]
+  "inspections": [{"stage": "B2_spatter", "attempt": 1, "passed": false, "defect_type": "스패터",
+                   "found_count": 103, "left_count": 12, "left_pct": 11.7, "pass_percentage": 10, "t": "..."},
+                  {"stage": "B2_spatter", "attempt": 2, "passed": true, "defect_type": "스패터",
+                   "found_count": 103, "left_count": 0, "left_pct": 0, "pass_percentage": 10, "t": "..."}],
+  "images": [{"stage": "A_scan", "kind": "before", "attempt": 1, "path": "run_0017/scan.jpg", "mime": "image/jpeg"},
+             {"stage": "B2_spatter", "kind": "after", "attempt": 1, "path": "run_0017/spatter_1.png"},
+             {"stage": "B2_spatter", "kind": "after", "attempt": 2, "path": "run_0017/spatter_2.png"}]
   (images.kind: before / after / depth / path(작업 경로) / annotated(검출 표시))
   (found_counts: 검출 때 단계별 결함 수. 0 = 대상 없음, null = 개수 없는 공정. 시간 기준 진행률에 쓴다)
 }
@@ -35,6 +35,18 @@ from pathlib import Path
 
 import config
 import db
+
+
+# 옛 이름(1_slag …, pass_pct)으로 쓴 파일도 받는다
+def _legacy(d: dict) -> dict:
+    d = dict(d)
+    if "pass_pct" in d:
+        d["pass_percentage"] = d.pop("pass_pct")
+    if d.get("stage") in db.LEGACY_STAGES:
+        d["stage"] = db.LEGACY_STAGES[d["stage"]]
+    if isinstance(d.get("found_counts"), dict):
+        d["found_counts"] = {db.LEGACY_STAGES.get(k, k): v for k, v in d["found_counts"].items()}
+    return d
 
 
 # 결과 파일 폴더를 지켜보다가 새 JSON 을 DB 에 넣는 공정 기록 담당
@@ -69,14 +81,14 @@ class ResultFileSource:
                               conditions_total=r.get("conditions_total"), started_at=r.get("started_at"))
         # 판단 → steps 표, 검사 → inspections 표
         for s in d.get("steps", []):
-            db.add_step(run_id, **s)
+            db.add_step(run_id, **_legacy(s))
         for i in d.get("inspections", []):
-            db.add_inspection(run_id, **i)
+            db.add_inspection(run_id, **_legacy(i))
         # 환경 측정 → env_readings 표
         for e in d.get("env", []):
-            db.add_env(run_id, **e)
+            db.add_env(run_id, **_legacy(e))
         # 사진: 파일에 적힌 경로의 그림을 읽어 images 표에
-        for im in d.get("images", []):
+        for im in map(_legacy, d.get("images", [])):
             data = (f.parent / im.pop("path")).read_bytes()
             db.add_image(run_id, data=data, **im)
         # 끝난 시각이 있으면 작업을 마감한다

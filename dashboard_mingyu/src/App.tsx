@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { BarChart3, Bot, MessageSquare, OctagonAlert, RotateCcw, Settings, ShieldAlert, Ship, Tablet } from "lucide-react";
-import type { AppSettings, ProgressData, ResultsData } from "./types";
-import { DEFAULT_FASTAPI_URL, DEFAULT_OLLAMA_URL, FastAPIClient, deriveWsUrl } from "./api/client";
-import { getDemoProgress, getDemoResults } from "./api/mockData";
-import { RobotSimView } from "./components/RobotSimView";
-import { MonitoringView } from "./components/MonitoringView";
-import { QaReportView } from "./components/QaReportView";
-import { SettingsDrawer } from "./components/SettingsDrawer";
+import type { AppSettings } from "./app/settings";
+import { DEFAULT_FASTAPI_URL, DEFAULT_OLLAMA_URL, FastAPIClient, deriveWsUrl } from "./shared/infrastructure/apiClient";
+import { RobotSimView } from "./features/robot";
+import { TelemetryView, useTelemetry } from "./features/telemetry";
+import { QaReportView } from "./features/qa-report";
+import { SettingsDrawer } from "./app/SettingsDrawer";
 
 // control = 선박 전체를 보는 3D 관제, sim = 태블릿 위 로봇팔 모사 실험. 둘은 같은 화면(RobotSimView)의 두 보기다
 type ActiveTab = "control" | "sim" | "monitoring" | "qa";
@@ -24,10 +23,6 @@ export function App() {
     ollamaModel: "qwen2.5:7b",
   }));
 
-  const [demoTick, setDemoTick] = useState(0);
-  const [progress, setProgress] = useState<ProgressData | null>(() => getDemoProgress(0));
-  const [results, setResults] = useState<ResultsData | null>(() => getDemoResults(0));
-  const [fetchErr, setFetchErr] = useState("");
   const [emergencyStop, setEmergencyStop] = useState(false);
   const [estopAt, setEstopAt] = useState("");
   const [estopBackendMsg, setEstopBackendMsg] = useState("");
@@ -63,39 +58,13 @@ export function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [triggerEmergencyStop]);
 
-  const fetchMonitoring = useCallback(async () => {
-    if (settings.dataSource === "demo") {
-      setDemoTick((t) => {
-        const next = t + 1;
-        setProgress(getDemoProgress(next));
-        setResults(getDemoResults(next));
-        return next;
-      });
-      setFetchErr("");
-      return;
-    }
-
-    const client = new FastAPIClient(settings.fastapiUrl);
-    try {
-      const [p, r] = await Promise.all([client.getProgress(), client.getResults()]);
-      setProgress(p);
-      setResults(r);
-      setFetchErr("");
-    } catch (err) {
-      setFetchErr(
-        `FastAPI(${settings.fastapiUrl}) 조회 실패: ${err instanceof Error ? err.message : String(err)}`
-      );
-    }
-  }, [settings.dataSource, settings.fastapiUrl]);
-
-  useEffect(() => {
-    void fetchMonitoring();
-    if (!settings.autoRefresh) return;
-    const id = window.setInterval(() => {
-      void fetchMonitoring();
-    }, 2000);
-    return () => window.clearInterval(id);
-  }, [fetchMonitoring, settings.autoRefresh, demoTick === -1]);
+  // 텔레메트리(2초 주기 /progress·/results)는 features/telemetry 가 맡는다. 여기선 값만 읽는다.
+  const telemetry = useTelemetry({
+    dataSource: settings.dataSource,
+    fastapiUrl: settings.fastapiUrl,
+    autoRefresh: settings.autoRefresh,
+  });
+  const { progress, results } = telemetry;
 
   const env = progress?.environment;
   const gatePass = env?.gate_ok;
@@ -272,12 +241,9 @@ export function App() {
           />
         </div>
         {tab === "monitoring" && (
-          <MonitoringView
+          <TelemetryView
             dataSource={settings.dataSource}
-            progress={progress}
-            results={results}
-            error={fetchErr}
-            onRefresh={() => void fetchMonitoring()}
+            telemetry={telemetry}
             onSwitchDemo={() => setSettings((s) => ({ ...s, dataSource: "demo" }))}
           />
         )}

@@ -18,8 +18,8 @@ import {
   extractBaseSurfaceData,
   surfaceHeightMap,
   type BaseSurfaceData,
-} from "../three/SurfaceWorkRenderer";
-import { grindRimFor } from "../three/toolCatalog";
+} from "../features/surface/infrastructure/SurfaceWorkRenderer";
+import { grindRimFor } from "../features/tooling/domain/toolCatalog";
 
 const PLATE_W = 300;
 const PLATE_H = 200;

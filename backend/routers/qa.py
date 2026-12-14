@@ -22,9 +22,7 @@ from routers import env, ingest, monitor, qa, sim
 
 router = APIRouter(tags=["Q&A"])
 
-STAGE_NAMES = {"0_scan": "환경인식", "1_slag": "슬래그", "2_spatter": "스패터", "3_bead": "비드",
-               "4_edge": "모서리", "5_primer_rust": "녹·도막 손상", "6_blast": "블라스팅", "7_dust": "분진",
-               "8_salt": "유분·염분", "9_primer": "1차도장"}
+STAGE_NAMES = db.STAGE_NAMES
 DETAIL_RUNS = 5        # 작업이 이보다 많으면 판단 기록(steps)은 빼고 요약만 넣는다 (글이 너무 길어짐)
 MAX_RUNS = 50          # 한 번에 넣는 작업 수 상한 (최근 것부터)
 MAX_ITEMS = 60         # 목록을 돌려주는 함수가 한 번에 주는 줄 수 상한
@@ -33,7 +31,10 @@ WEEKDAYS = "월화수목금토일"
 
 GLOSSARY = """용어:
 - 작업(run) = 격자 칸 하나를 처리한 1회. 결과: 진행중/확인대기/환경대기/통과/실패/중단/기록 끊김
-- 단계(stage) = 1_slag(슬래그) → 2_spatter(스패터) → 3_bead(비드) → 5_primer_rust(녹·도막 손상) → 6_blast(블라스팅)
+- 단계(stage) = 작업 흐름도 순서: ① 표면처리 B1_slag(슬래그) → B2_spatter(스패터) → B3_bead(비드) → B4_edge(모서리)
+  → B5_primer_rust(프라이머 손상·녹) → BE_blast_env(블라스팅 환경 확인) → B6_blast(블라스팅) → Q1_blast_check(청정도·조도 검사)
+  ② 청소 C1_dust(분진) → C2_oil_salt(유분·염분) ③ 도장 D0_paint_env(도장 환경 확인) → D1_coat(층별 도장)
+  ④ 검사 E1_surface(표면) → E2_dft(도막 두께) → E3_defect(도장 결함) → E4_judge(판정, 2회차부터는 E5 재작업)
 - 회차(attempt) = 1 은 첫 작업, 2 이상은 재작업. 한 단계 최대 5회, 그래도 미달이면 관리자 확인
 - 판단 기록(step) 노드: 칸확인/검출/작업판단/환경검사/작업/검사/관리자확인/종료. '이유'가 그 판단을 한 까닭
 - 검사 합격 = 남은 결함 비율(%) ≤ 기준(%) 또는 남은 결함 0
@@ -97,7 +98,7 @@ def _run_lines(r: dict, detail: bool, avg: dict) -> list[str]:
     for i in db.query_results(run_id=rid):
         left = "-" if i["left_pct"] is None else f"{i['left_pct']:.0f}%"
         out.append(f"  검사 {_hm(i['t'])} {_st(i['stage'])} {i['attempt']}회차: {i['defect_type'] or '공정'}"
-                   f" {i['found_count']}개 중 {i['left_count']}개 남음({left}), 기준 {i['pass_pct']}%"
+                   f" {i['found_count']}개 중 {i['left_count']}개 남음({left}), 기준 {i['pass_percentage']}%"
                    f" → {'합격' if i['passed'] else '불합격'}")
     env = db.query_env(run_id=rid)
     if not detail and env:
@@ -232,7 +233,8 @@ def t_inspections(date=None, run_id=None, cell_id=None, stage=None, passed=None)
     rows = db.query_results(date=date, run_id=_int(run_id), cell_id=cell_id, stage=stage, passed=passed)
     items = [{"run_id": i["run_id"], "cell_id": i["cell_id"], "t": i["t"][:19], "stage": _st(i["stage"]),
               "attempt": i["attempt"], "defect_type": i["defect_type"], "found_count": i["found_count"],
-              "left_count": i["left_count"], "left_pct": i["left_pct"], "pass_pct": i["pass_pct"],
+              "left_count": i["left_count"], "left_pct": i["left_pct"], "pass_percentage": i["pass_percentage"],
+              "detail": i["detail"],
               "passed": bool(i["passed"])} for i in rows[-MAX_ITEMS:]]
     return {"count": len(rows), "passed": sum(i["passed"] for i in rows), "shown": len(items), "items": items}
 
@@ -257,7 +259,7 @@ def t_env_readings(date=None, date_from=None, date_to=None, run_id=None) -> dict
 def t_reviews(status="all", run_id=None) -> dict:
     rows = db.list_reviews(status=status or "all", run_id=_int(run_id))
     keep = ("review_id", "run_id", "cell_id", "stage", "attempt", "found_count", "left_count", "left_pct",
-            "pass_pct", "reason", "status", "answer", "note", "requested_at", "answered_at")   # answered_by(이름)는 뺀다
+            "pass_percentage", "reason", "status", "answer", "note", "requested_at", "answered_at")   # answered_by(이름)는 뺀다
     return {"count": len(rows), "items": [{k: v[k] for k in keep} for v in rows[-MAX_ITEMS:]]}
 
 

@@ -1,13 +1,14 @@
 """가짜 세계: 팀원 코드 없이도 기록기·API·화면을 돌려보기 위한 개발용 출처.
 
-보호도장 작업 흐름도(환경인식 → ① 표면처리 → ② 청소 → ③ 1차 프라이머 도장)와 로봇팔을 함께 흉내낸다.
-기록 모양은 슈퍼바이저 약속(김민규 제안)에 맞춘다.
-  - 작업(run) 1개 = 격자 칸 1개. 단계마다 "작업판단 → (환경검사 → 작업 → 검사) 회차 반복"
-  - 검사 합격 = 남은 비율(left_pct) ≤ 10% 또는 남은 결함 0. 5회 해도 미달이면 관리자 확인(확인대기)
-  - 환경검사는 가짜 온습도 센서(env_stub: 기상청 거제 그 달 범위 안에서 비슷한 값)로.
-    습도·온도·이슬점이 안 맞으면 환경대기 → 잠시 뒤 다시 잰다
+시뮬레이터 작업 흐름도 16칸(환경인식 → ① 표면처리 B1~B5·BE·B6·Q1 → ② 청소 C1~C2 → ③ 도장 D0~D1
+→ ④ 검사 E1~E4, 불합격이면 E5 재작업)과 로봇팔을 함께 흉내낸다. 기록 모양은 슈퍼바이저 약속(김민규 제안)에 맞춘다.
+  - 작업(run) 1개 = 격자 칸 1개. 결함 단계는 "작업판단 → (작업 → 검사) 회차 반복"
+  - 검사 합격 = 남은 비율(left_pct) ≤ 10%(pass_percentage) 또는 남은 결함 0. 5회 해도 미달이면 관리자 확인(확인대기)
+  - 환경 확인은 흐름도대로 BE(블라스팅 전)·D0(도장 전) 두 곳. 가짜 온습도 센서(env_stub: 기상청 거제 그 달
+    범위 안에서 비슷한 값)로 재고, 습도·이슬점이 안 맞으면 환경대기 → 잠시 뒤 다시 잰다
+  - Q1(청정도·조도)이 떨어지면 B6 재블라스팅 → Q1 다시. E1~E3 측정 결과로 E4 판정, 미달이면 E5 재작업(E4 2회차~)
   - 로봇 상태: goal(목표)과 actual(실제)이 숨은 오차만큼 어긋난다 → 두 모드 시험 가능
-  - 사진: 환경인식(0_scan) before·depth·annotated + 회차마다 path·after + 1차 도장 뒤 기록 1장
+  - 사진: 환경인식(A_scan) before·depth·annotated + 회차마다 path·after + 검사·도장 뒤 after 1장
 
 팀원 코드가 준비되면 config 의 ROBOT_SOURCE, PROCESS_SOURCE 를 바꾸면 이 파일은 안 쓰인다.
 runs.source 는 'fake' 로 남으므로 실물 통계와 섞이지 않는다.
@@ -30,38 +31,56 @@ LIFT_DZ = 20.0                    # 들었을 때 높이
 HOME = (150.0, 100.0, 30.0)       # 태블릿 좌표 (mm): 300 x 200
 BRUSH_MM = 10.0
 
-# 흐름도의 단계 (순서대로). stage 는 슈퍼바이저 단계 ID.
-#   1·2·3·5·6 은 슈퍼바이저 목록, 4_edge·7_dust·8_salt 는 흐름도 범위를 채우려고 이 파일에서 붙인 이름
+# 흐름도의 단계 (순서대로). stage 는 db.STAGES 의 단계 ID. kind 로 흐름이 갈린다
+#   defect: 대상이 있으면 작업 → 검사 회차 반복 (남은 비율로 합격)
+#   gate:   환경 확인만 (BE, D0)          check: 로봇이 측정만 하고 결과 기록 (Q1, E1~E3)
+#   coat:   층별 도장 (D1)                 judge: E1~E3 결과로 판정, 미달이면 E5 재작업 회차 (E4)
 #   found: 처음 찾는 결함(대상) 수 범위 / present: 이 칸에 처리 대상이 있을 확률 / whole: 칸 전체 작업
 #   yolo: YOLO 로 찾는 결함이면 True (confidence 를 남김). 아니면 OpenCV 규칙이라 NULL
 STAGES = [
-    dict(stage="1_slag", name="슬래그", defect="슬래그", tool="치핑 해머(니들 스케일러)", path_type="면",
-         unit="개", found=(4, 15), present=0.7, yolo=True),
-    dict(stage="2_spatter", name="스패터", defect="스패터", tool="스크레이퍼", path_type="점",
+    dict(stage="B1_slag", kind="defect", name="슬래그", defect="슬래그", tool="치핑 해머(니들 스케일러)",
+         path_type="면", unit="개", found=(4, 15), present=0.7, yolo=True),
+    dict(stage="B2_spatter", kind="defect", name="스패터", defect="스패터", tool="스크레이퍼", path_type="점",
          unit="개", found=(20, 110), present=0.7, yolo=True),
-    dict(stage="3_bead", name="비드", defect="비드 돌출", tool="디스크 그라인더", path_type="선",
+    dict(stage="B3_bead", kind="defect", name="비드", defect="비드 돌출", tool="디스크 그라인더", path_type="선",
          unit="개", found=(2, 8), present=0.6, yolo=True),
-    dict(stage="4_edge", name="모서리 라운딩", defect=None, tool="디스크 그라인더", path_type="선",
+    dict(stage="B4_edge", kind="defect", name="모서리 라운딩", defect=None, tool="에지 툴", path_type="선",
          unit="곳", found=(1, 4), present=0.5),
-    dict(stage="5_primer_rust", name="녹·도막 손상", defect="녹·도막 손상", tool="파워 브러시", path_type="면",
-         unit="개", found=(3, 12), present=0.5, yolo=True),
-    dict(stage="6_blast", name="블라스팅", defect=None, tool="블라스트 노즐", path_type="면",
+    dict(stage="B5_primer_rust", kind="defect", name="프라이머 손상·녹", defect="녹·도막 손상", tool="파워 브러시",
+         path_type="선", unit="개", found=(3, 12), present=0.5, yolo=True),
+    dict(stage="BE_blast_env", kind="gate", name="블라스팅 환경 확인", present=1.0),
+    dict(stage="B6_blast", kind="defect", name="블라스팅", defect=None, tool="블라스트 노즐", path_type="면",
          unit="구역", found=(24, 24), present=1.0, whole=True),
-    dict(stage="7_dust", name="분진 제거", defect=None, tool="진공 흡입 노즐", path_type="면",
+    dict(stage="Q1_blast_check", kind="check", name="청정도·조도 검사", tool="조도 측정기", path_type="점",
+         points=5, present=1.0),
+    dict(stage="C1_dust", kind="defect", name="연마재·분진 제거", defect=None, tool="진공 흡입 노즐", path_type="면",
          unit="구역", found=(6, 12), present=0.9, whole=True),
-    dict(stage="8_salt", name="유분·염분 제거", defect=None, tool="용제 와이핑", path_type="점",
+    dict(stage="C2_oil_salt", kind="defect", name="유분·염분 제거", defect=None, tool="용제 와이핑", path_type="점",
          unit="곳", found=(2, 6), present=0.4),
+    dict(stage="D0_paint_env", kind="gate", name="도장 환경 확인", present=1.0),
+    dict(stage="D1_coat", kind="coat", name="층별 도장", present=1.0),
+    dict(stage="E1_surface", kind="check", name="표면 상태 확인", defect="미도장부·오염", tool="검사 카메라",
+         path_type="면", unit="곳", present=1.0),
+    dict(stage="E2_dft", kind="check", name="도막 두께 측정", defect="도막 두께 미달", tool="도막 두께계",
+         path_type="점", points=10, unit="점", present=1.0),
+    dict(stage="E3_defect", kind="check", name="도장 결함 판별", defect="도장 결함", tool="검사 카메라",
+         path_type="면", unit="곳", present=1.0),
+    dict(stage="E4_judge", kind="judge", name="품질 판정·재작업", defect=None, tool="붓·롤러", path_type="점",
+         unit="곳", present=1.0),
 ]
-PAINT = "9_primer"                   # 1차 프라이머 도장 (검사 반복 없음)
+NDFT_UM = 320                        # 도막 두께 기준 (밸러스트 탱크 PSPC 320 μm). 90/10 규칙으로 판정
+COAT_LAYERS = 2                      # 최소 스트라이프 2회 · 스프레이 2회
+Q1_FAIL = 0.15                       # 청정도·조도 미달 확률 (→ 재블라스팅)
 MAX_ATTEMPT = 5                      # 단계 하나를 이만큼 해도 미달이면 관리자 확인 요청
 STUBBORN = 0.06                      # 단계가 잘 안 지워질 확률 (→ 관리자 확인까지 감)
+IDX = {s["stage"]: i for i, s in enumerate(STAGES)}
 ENV_WAIT_SEC = 15.0                  # 환경대기 뒤 다시 재기까지
 
 # 작업할 격자 칸들 (차례대로 하나씩 작업). 태블릿 한 장 = 칸 하나로 본다
 # 태블릿 크기와 위치 숫자는 fake_world.py 안에만 있음
 # 다른 파일(db.py, routers, recorder)은 이 숫자를 사용하지 않는 상태
 CELLS = ["S-c40-r03", "S-c41-r03", "S-c40-r04", "S-c41-r04"]
-TABLET = (10, 10, 290, 190)          # 전체 면 작업(블라스팅·분진·도장) 범위 (mm)
+TABLET = (10, 10, 290, 190)          # 전체 면 작업(블라스팅·분진·도장·검사 촬영) 범위 (mm)
 
 
 # ------------------------------------------------------------------ 그림 (PNG, 외부 라이브러리 없이)
@@ -147,11 +166,11 @@ class FakeWorld:
         self.temp = [29.0, 31.0, 30.5, 28.5, 27.5]
         self.run_id: int | None = None
         self.cell: str | None = None          # 지금 작업 중인 격자 칸
-        self.passed = 0                       # 이번 작업에서 합격(또는 관리자 통과 처리)한 단계 수
+        self.passed: set = set()              # 이번 작업에서 합격(또는 관리자 통과 처리)한 단계들
         self.todo: dict = {}                  # 이번 칸에서 처리할 단계들 (stage ID → 상태)
         self.stage_i = 0                      # STAGES 중 다음에 판단할 순번
         self.conf = None                      # 이번 칸 YOLO 신뢰도 평균
-        self.paint: list = []
+        self.last_env: dict | None = None     # 직전 환경 측정값 (BE·D0 검사 결과에 남김)
         self.env_wait = False                 # 환경대기 중인지
         self.env = EnvStub(seed=seed)         # 가짜 온습도 센서 (기상청 거제 그 달 범위 안에서 비슷한 값)
         self.review: dict | None = None       # 답을 기다리는 관리자 확인 요청
@@ -256,17 +275,19 @@ class FakeWorld:
     def _plan_run(self) -> None:
         r = self.rng
         self.cell = CELLS[self.runs_done % len(CELLS)]
-        self.passed, self.stage_i, self.env_wait, self.review = 0, 0, False, None
+        self.passed, self.stage_i, self.env_wait, self.review = set(), 0, False, None
         self.conf = round(r.uniform(0.82, 0.97), 2)
         self.todo = {}
         for s in STAGES:
-            if r.random() < s["present"]:
+            if r.random() >= s["present"]:
+                continue
+            st = dict(s, att=0, paths={})
+            if s["kind"] == "defect":
                 found = r.randint(*s["found"])
                 boxes = [TABLET] if s.get("whole") else [self._random_box() for _ in range(r.randint(1, 3))]
-                st = dict(s, found=found, left=found, boxes=boxes, stubborn=r.random() < STUBBORN, paths={})
+                st.update(found=found, left=found, boxes=boxes, stubborn=r.random() < STUBBORN)
                 st["paths"][1] = self._paths(st, found)
-                self.todo[s["stage"]] = st
-        self.paint = self._paint_paths()
+            self.todo[s["stage"]] = st
         self.actions += [("call", self._start), ("wait", 1.0), ("call", self._detect), ("call", self._next_stage)]
 
     # 지금 하던 일 바로 앞에 새 할 일들을 끼워 넣는다 (진행하면서 정해지는 흐름용)
@@ -310,12 +331,6 @@ class FakeWorld:
         pts.append((last[0], last[1], LIFT_DZ))
         return pts
 
-    # 1차 프라이머 도장의 두 작업(스트라이프 코팅, 스프레이 도장)과 각 펜 경로
-    def _paint_paths(self) -> list[tuple]:
-        works = (("스트라이프 코팅", "붓·롤러", "선", "모서리·용접부 선행 도장"),
-                 ("스프레이 도장", "에어리스 스프레이", "면", "프라이머 전면 도장"))
-        return [(work, tool, pt, why, self._path(pt, TABLET, 0, wide=True)) for work, tool, pt, why in works]
-
     # ---------- 흐름 ----------
     # 칸확인: 작업 시작을 runs 표에 기록
     def _start(self) -> None:
@@ -325,19 +340,21 @@ class FakeWorld:
         self._step("칸확인", reason=f"{self.cell} 작업 시작")
 
     # 검출(환경인식): 칸 전체 사진 3장(before·depth·annotated) → 단계별 결함 수(found_counts, 대상 없으면 0)
-    #   9_primer(도장)는 결함이 아니라 이 목록에 없다 → 진행률은 도장을 시작할 때 그 평균 시간을 더한다
+    #   결함이 아닌 단계(환경 확인·검사·도장·판정)는 null = 개수 없는 공정 → 진행률은 그 단계 평균 시간으로
     def _detect(self) -> None:
-        defects = [st for st in self.todo.values() if st["defect"]]
+        defects = [st for st in self.todo.values() if st["kind"] == "defect" and st["defect"]]
         dens = min(1.0, 0.15 * len(defects))
         boxes = [b for st in defects for b in st["boxes"]]
-        self._image("0_scan", "before", 1, defect_image(self.rng, dens))
-        self._image("0_scan", "depth", 1, depth_image())
-        self._image("0_scan", "annotated", 1, defect_image(self.rng, dens, boxes))
-        found = ", ".join(f"{st['name']} {st['found']}{st['unit']}" for st in self.todo.values()) or "대상 없음"
-        counts = {s["stage"]: (self.todo[s["stage"]]["found"] if s["stage"] in self.todo else 0) for s in STAGES}
+        self._image(db.SCAN_STAGE, "before", 1, defect_image(self.rng, dens))
+        self._image(db.SCAN_STAGE, "depth", 1, depth_image())
+        self._image(db.SCAN_STAGE, "annotated", 1, defect_image(self.rng, dens, boxes))
+        work = [st for st in self.todo.values() if st["kind"] == "defect"]
+        found = ", ".join(f"{st['name']} {st['found']}{st['unit']}" for st in work) or "대상 없음"
+        counts = {s["stage"]: ((self.todo[s["stage"]]["found"] if s["stage"] in self.todo else 0)
+                               if s["kind"] == "defect" else None) for s in STAGES}
         self._step("검출", confidence=self.conf, reason=found, found_counts=counts)
 
-    # 작업판단: 다음 단계로. 대상이 없으면 "아니오"로 넘어가고, 있으면 1회차를 시작한다. 다 끝나면 도장
+    # 작업판단: 다음 단계로. 대상이 없으면 "아니오"로 넘어가고, 있으면 kind 에 맞는 흐름을 시작한다. 다 끝나면 종료
     def _next_stage(self) -> None:
         while self.stage_i < len(STAGES):
             s = STAGES[self.stage_i]
@@ -346,13 +363,35 @@ class FakeWorld:
             if st is None:
                 self._step("작업판단", stage=s["stage"], decision="아니오", reason=f"{s['name']} 대상 없음 → 다음 단계")
                 continue
-            self._step("작업판단", stage=st["stage"], attempt=1, tool=st["tool"], path_type=st["path_type"],
-                       decision="예", confidence=self.conf if st.get("yolo") else None,
-                       reason=f"{st['name']} {st['found']}{st['unit']} 검출 → {st['path_type']} 작업 "
-                              f"(대상 {len(st['paths'][1])}곳, 가까운 순)")
-            self._front(self._attempt(st, 1))
+            kind = st["kind"]
+            if kind == "defect":
+                self._step("작업판단", stage=st["stage"], attempt=1, tool=st["tool"], path_type=st["path_type"],
+                           decision="예", confidence=self.conf if st.get("yolo") else None,
+                           reason=f"{st['name']} {st['found']}{st['unit']} 검출 → {st['path_type']} 작업 "
+                                  f"(대상 {len(st['paths'][1])}곳, 가까운 순)")
+                self._front(self._attempt(st, 1))
+            elif kind == "gate":
+                self._step("작업판단", stage=st["stage"], attempt=1, decision="예",
+                           reason=f"{st['name']}: 습도 ≤ 85% · 강판 ≥ 이슬점 + 3℃ 확인")
+                self._front([("call", lambda st=st: self._env_check(st["stage"], 1, then=lambda: self._gate_ok(st)))])
+            elif kind == "check":
+                if st["att"] == 0:
+                    self._step("작업판단", stage=st["stage"], attempt=1, tool=st["tool"], path_type=st["path_type"],
+                               decision="예", reason=f"{st['name']} 시작")
+                self._front(self._check(st, st["att"] + 1))
+            elif kind == "coat":
+                self._step("작업판단", stage=st["stage"], attempt=1, decision="예",
+                           reason=f"남은 도장 층 {COAT_LAYERS}층 (스트라이프 {COAT_LAYERS}회 · 스프레이 {COAT_LAYERS}회)")
+                self._front(self._coat_actions(st))
+            else:                                             # judge (E4)
+                self._front([("call", lambda st=st: self._judge(st))])
             return
-        self._front(self._paint_actions())
+        self._front([("move", HOME), ("call", lambda: self._finish("통과"))])
+
+    # 단계 하나 합격 처리 후 다음 단계로
+    def _stage_ok(self, st: dict) -> None:
+        self.passed.add(st["stage"])
+        self._front([("call", self._next_stage)])
 
     # 한 회차의 할 일: 환경검사 → 대상마다 작업(가까운 순) → 경로 그림 → 검사
     def _attempt(self, st: dict, att: int) -> list:
@@ -360,11 +399,14 @@ class FakeWorld:
         here = (self.goal[0], self.goal[1])
         todo = sorted(st["paths"][att], key=lambda bp: math.dist(here, ((bp[0][0] + bp[0][2]) / 2,
                                                                          (bp[0][1] + bp[0][3]) / 2)))
-        acts = [("call", lambda: self._env_check(sid, att))]
+        st["att"] = att
+        acts = []
         for k, (_, pts) in enumerate(todo, start=1):
             acts.append(("call", lambda k=k: self._step(
-                "작업", stage=sid, attempt=att, order_in_stage=k, tool=st["tool"], path_type=st["path_type"],
-                decision="예", reason=f"{st['name']} {k}번째 대상 · {att}회차")))
+                "작업", stage=sid, attempt=att, order_in_stage=k, tool=st.get("rework_tool", st["tool"]),
+                path_type=st["path_type"], decision="예",
+                reason=f"{st['name']} {k}번째 대상 · {att}회차" + (" (E5 재작업: 국소 연마 → 터치업)"
+                                                                 if st["kind"] == "judge" else ""))))
             acts += [("move", wp) for wp in pts]
         all_pts = [wp for _, pts in todo for wp in pts]
         acts += [("call", lambda: self._image(sid, "path", att, path_image(all_pts))),
@@ -373,7 +415,8 @@ class FakeWorld:
         return acts
 
     # 환경검사: 가짜 온습도 센서 값을 읽어 저장. 안 되면 환경대기 → 잠시 뒤 다시 잰다 (값은 직전과 비슷하게 이어짐)
-    def _env_check(self, sid: str, att: int) -> None:
+    #   되면 then() 을 부른다
+    def _env_check(self, sid: str, att: int, then) -> None:
         v = self.env.read()
         t_c, rh, dp, surface, ok, reasons = (v["temp_c"], v["humidity"], v["dew_point"], v["surface_temp_c"],
                                              v["ok"], v["reasons"])
@@ -382,13 +425,122 @@ class FakeWorld:
         self._step("환경검사", stage=sid, attempt=att, decision="예" if ok else "아니오",
                    reason=(f"기온 {t_c:g}℃ · 습도 {rh:g}% · 표면 {surface:g}℃ · 이슬점 {dp:g}℃ → 작업 가능" if ok
                            else " / ".join(reasons) + " → 환경대기"))
-        if ok and self.env_wait:
-            db.set_run_status(self.run_id, "진행중")
-            self.env_wait = False
-        elif not ok:
+        self.last_env = v
+        if ok:
+            if self.env_wait:
+                db.set_run_status(self.run_id, "진행중")
+                self.env_wait = False
+            then()
+        else:
             db.set_run_status(self.run_id, "환경대기")
             self.env_wait = True
-            self._front([("wait", ENV_WAIT_SEC), ("call", lambda: self._env_check(sid, att))])
+            self._front([("wait", ENV_WAIT_SEC), ("call", lambda: self._env_check(sid, att, then))])
+
+    # 환경 확인 단계(BE·D0) 합격: 검사 결과 1줄 (측정값은 detail) → 다음 단계
+    def _gate_ok(self, st: dict) -> None:
+        v = self.last_env
+        db.add_inspection(self.run_id, st["stage"], 1, True, t=db.now_iso(self.clock),
+                          detail={"humidity": v["humidity"], "surface_temp_c": v["surface_temp_c"],
+                                  "dew_point": v["dew_point"]})
+        self._step("검사", stage=st["stage"], attempt=1, decision="예", reason=f"{st['name']} 통과 → 다음 단계")
+        self._stage_ok(st)
+
+    # 측정 단계(Q1·E1~E3)의 한 회차: 측정 이동 → 측정값 → 검사 결과
+    def _check(self, st: dict, att: int) -> list:
+        st["att"] = att
+        pts = self._path(st["path_type"], TABLET, st.get("points", 5), wide=True)
+        return [("call", lambda: self._step("작업", stage=st["stage"], attempt=att, order_in_stage=1, tool=st["tool"],
+                                            path_type=st["path_type"], decision="예",
+                                            reason=f"{st['name']} 측정 · {att}회차")),
+                *[("move", wp) for wp in pts],
+                ("wait", 0.5),
+                ("call", lambda: self._check_result(st, att))]
+
+    # 측정 결과를 만들어 기록. Q1 은 미달이면 재블라스팅, E1~E3 은 결과만 남기고 E4 에서 판정
+    def _check_result(self, st: dict, att: int) -> None:
+        r, sid = self.rng, st["stage"]
+        if sid == "Q1_blast_check":
+            bad = r.random() < Q1_FAIL and att < MAX_ATTEMPT
+            sa = "Sa 2" if bad and r.random() < 0.5 else r.choice(["Sa 2½", "Sa 2½", "Sa 3"])
+            rough = round(r.uniform(22, 29) if bad and sa != "Sa 2" else r.uniform(35, 70), 1)
+            passed = sa != "Sa 2" and 30 <= rough <= 75
+            detail, found = {"sa": sa, "roughness_um": rough}, None
+            why = f"청정도 {sa} · 조도 {rough:g} μm (기준 Sa 2½ 이상 · 30–75 μm)"
+        elif sid == "E2_dft":
+            dft = [round(r.gauss(NDFT_UM * 1.12, 28)) for _ in range(st["points"])]
+            low = sum(1 for x in dft if x < NDFT_UM)
+            passed = low <= len(dft) * 0.1 and min(dft) >= NDFT_UM * 0.9      # 90/10 규칙
+            found = 0 if passed else low
+            detail = {"dft_um": dft, "ndft_um": NDFT_UM, "below_ndft": low}
+            why = f"DFT {len(dft)}점 중 {low}점 < {NDFT_UM} μm, 최소 {min(dft)} μm (90/10 규칙)"
+        else:                                                    # E1 표면, E3 결함
+            found = r.choices((0, 1, 2), weights=(0.75, 0.17, 0.08))[0]
+            passed = found == 0
+            kinds = ("미도장부", "오염") if sid == "E1_surface" else ("핀홀", "흘러내림", "들뜸", "과도막")
+            detail = {"found": [r.choice(kinds) for _ in range(found)]}
+            why = f"{st['name']}: {', '.join(detail['found']) or '이상 없음'}"
+        st["found"] = found or 0
+        self._image(sid, "after", att, defect_image(r, 0.1 * (found or 0)))
+        db.add_inspection(self.run_id, sid, att, passed, defect_type=st.get("defect") if found else None,
+                          found_count=found, left_count=found, t=db.now_iso(self.clock), detail=detail)
+        if sid == "Q1_blast_check" and not passed:
+            self._step("검사", stage=sid, attempt=att, decision="아니오", reason=f"{why} → 재블라스팅")
+            self._reblast()
+            return
+        self._step("검사", stage=sid, attempt=att, decision="예" if passed else "아니오",
+                   reason=why + (" → 다음 단계" if passed else " → E4 판정으로 넘김"))
+        if passed:
+            self.passed.add(sid)
+        self._front([("call", self._next_stage)])
+
+    # Q1 미달: B6 블라스팅을 한 회차 더 (칸 전체) → 합격하면 Q1 을 다시 잰다
+    def _reblast(self) -> None:
+        b6 = self.todo["B6_blast"]
+        b6.update(left=b6["found"], stubborn=False)
+        self.stage_i = IDX["Q1_blast_check"]                   # B6 합격 뒤 _next_stage 가 Q1 로 돌아온다
+        self._front(self._rework(b6, b6["att"] + 1))
+
+    # 층별 도장 (D1): 층마다 스트라이프 코팅(선) → 스프레이 도장(면) → 경화 대기. 검사 결과 1줄 → 다음 단계
+    def _coat_actions(self, st: dict) -> list:
+        works = (("스트라이프 코팅", "붓·롤러", "선", "모서리·용접부·스캘럽·슬롯 선행 도장"),
+                 ("스프레이 도장", "에어리스 스프레이", "면", "전면 도장"))
+        acts, k = [], 0
+        for layer in range(1, COAT_LAYERS + 1):
+            for work, tool, pt, why in works:
+                k += 1
+                acts.append(("call", lambda k=k, work=work, tool=tool, pt=pt, why=why, layer=layer: self._step(
+                    "작업", stage=st["stage"], attempt=1, order_in_stage=k, tool=tool, path_type=pt, decision="예",
+                    reason=f"{layer}층 {work}: {why}")))
+                acts += [("move", wp) for wp in self._path(pt, TABLET, 0, wide=True)]
+            acts.append(("wait", 2.0))                              # 경화 후 다음 층
+        acts += [("call", lambda: self._image(st["stage"], "after", 1, defect_image(self.rng, 0))),
+                 ("call", lambda: self._coat_done(st))]
+        return acts
+
+    def _coat_done(self, st: dict) -> None:
+        db.add_inspection(self.run_id, st["stage"], 1, True, t=db.now_iso(self.clock),
+                          detail={"layers": COAT_LAYERS, "stripe": COAT_LAYERS, "spray": COAT_LAYERS})
+        self._step("검사", stage=st["stage"], attempt=1, decision="예",
+                   reason=f"{COAT_LAYERS}층 도장 완료 (남은 층 없음) → 검사로")
+        self._stage_ok(st)
+
+    # 품질 판정 (E4): E1~E3 에서 찾은 미달 수로 1회차 판정. 미달이면 E5 재작업 = E4 2회차부터 작업 → 검사
+    def _judge(self, st: dict) -> None:
+        found = sum(self.todo[s]["found"] for s in ("E1_surface", "E2_dft", "E3_defect") if s in self.todo)
+        self._step("작업판단", stage=st["stage"], attempt=1, decision="예",
+                   reason=f"E1~E3 미달 {found}곳 → 품질 판정")
+        st.update(att=1, found=found, left=found, stubborn=False, boxes=[self._random_box() for _ in range(max(found, 1))],
+                  rework_tool="디스크 샌더")
+        pct = db.left_pct_of(found, found)
+        passed = found == 0
+        db.add_inspection(self.run_id, st["stage"], 1, passed, found_count=found, left_count=found, left_pct=pct,
+                          t=db.now_iso(self.clock), defect_type=None)
+        self._step("검사", stage=st["stage"], attempt=1, decision="예" if passed else "아니오",
+                   reason="품질 판정 합격 → 작업 완료" if passed else f"미달 {found}곳 → E5 재작업 (2회차)")
+        if passed:
+            self._stage_ok(st)
+        else:
+            self._front(self._rework(st, 2))
 
     # 검사: 남은 결함 수 → 사진(after) → 검사 결과 → 합격이면 다음 단계, 아니면 재작업 또는 관리자 확인
     def _inspect(self, st: dict, att: int) -> None:
@@ -400,15 +552,15 @@ class FakeWorld:
         passed = db.is_pass(left, pct)
         self._image(st["stage"], "after", att, defect_image(r, left / st["found"]))
         db.add_inspection(self.run_id, st["stage"], att, passed, defect_type=st["defect"], found_count=st["found"],
-                          left_count=left, left_pct=pct, pass_pct=db.PASS_PCT, t=db.now_iso(self.clock))
+                          left_count=left, left_pct=pct, pass_percentage=db.PASS_PCT, t=db.now_iso(self.clock),
+                          detail={"coverage_pct": round(100 - pct, 1)} if st.get("whole") else None)
         then = ("합격 → 다음 단계" if passed else
                 f"재작업 ({att + 1}회차)" if att < MAX_ATTEMPT else "관리자 확인 요청")
         self._step("검사", stage=st["stage"], attempt=att, decision="예" if passed else "아니오",
                    reason=f"{st['name']} {st['found']}{st['unit']} 중 {left}{st['unit']} 남음 {pct:g}% "
                           f"{'≤' if passed else '>'} 기준 {db.PASS_PCT:g}% → {then}")
         if passed:
-            self.passed += 1
-            self._front([("call", self._next_stage)])
+            self._stage_ok(st)
         elif att >= MAX_ATTEMPT:
             self._request_review(st, att, pct)
         else:
@@ -423,7 +575,7 @@ class FakeWorld:
     def _request_review(self, st: dict, att: int, pct: float) -> None:
         reason = f"{att}회 작업 후에도 남은 비율 {pct:g}% > 기준 {db.PASS_PCT:g}%"
         rid = db.add_review(self.run_id, st["stage"], att, reason, cell_id=self.cell, found_count=st["found"],
-                            left_count=st["left"], left_pct=pct, pass_pct=db.PASS_PCT,
+                            left_count=st["left"], left_pct=pct, pass_percentage=db.PASS_PCT,
                             requested_at=db.now_iso(self.clock))
         db.set_run_status(self.run_id, "확인대기")
         self._step("관리자확인", stage=st["stage"], attempt=att, reason=f"{reason} → 관리자 확인 요청 ({rid}번)")
@@ -456,31 +608,16 @@ class FakeWorld:
             return
         db.set_run_status(self.run_id, "진행중")
         if rv["answer"] == "accept":
-            self.passed += 1
-            self._front([("call", self._next_stage)])
+            self._stage_ok(st)
         else:
             self._front(self._rework(st, att + 1))
 
-    # 1차 프라이머 도장: 환경검사 → 스트라이프 코팅(선) → 스프레이 도장(면) → 기록 사진 1장 → 종료
-    def _paint_actions(self) -> list:
-        acts = [("call", lambda: self._env_check(PAINT, 1))]
-        for k, (work, tool, pt, why, pts) in enumerate(self.paint, start=1):
-            acts.append(("call", lambda k=k, work=work, tool=tool, pt=pt, why=why: self._step(
-                "작업", stage=PAINT, attempt=1, order_in_stage=k, tool=tool, path_type=pt, decision="예",
-                reason=f"{work}: {why}")))
-            acts += [("move", wp) for wp in pts]
-        acts += [("wait", 1.0),
-                 ("call", lambda: self._image(PAINT, "after", 1, defect_image(self.rng, 0))),
-                 ("move", HOME),
-                 ("call", lambda: self._finish("통과"))]
-        return acts
-
     # 종료: 합격한 단계 수로 runs 표를 마감하고, 다음 작업까지 쉰다
     def _finish(self, result: str) -> None:
-        why = {"통과": f"단계 {self.passed}개 통과 · 1차 프라이머 도장 완료",
+        why = {"통과": f"단계 {len(self.passed)}/{len(self.todo)}개 합격 · 품질 판정 합격 → 작업 완료",
                "중단": "관리자 abort → 이 칸 작업 종료"}.get(result, result)
         self._step("종료", reason=why)
-        db.end_run(self.run_id, result, self.passed, db.now_iso(self.clock))
+        db.end_run(self.run_id, result, len(self.passed), db.now_iso(self.clock))
         self.run_id, self.todo = None, {}
         self.runs_done += 1
         self.next_run_at = self.t_sim + self.idle_sec
