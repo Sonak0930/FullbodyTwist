@@ -13,4 +13,4 @@
 | `erection_weld_images/` | 선체 참고 사진 9장(일부 비상업 라이선스, README에 출처) + ambientCG PBR 금속·녹 텍스처 | 2026-12-14 | 이 텍스처를 쓰던 `brushset_test`·`surface-prep-sim`을 함께 보관 |
 | `hello.txt` | 저장소 연결 확인용 빈 파일 | 2026-12-14 | 쓰지 않음 |
 
-옮길 때 이 경로를 가리키던 링크도 함께 고쳤다: `Report/presentation.html`, `archive/coating-env-check/README.md`, `archive/study model(weld defect only)/README.md`.
+옮길 때 이 경로를 가리키던 링크도 함께 고쳤다: `docs/presentation.html` (당시 `Report/`), `archive/coating-env-check/README.md`, `archive/study model(weld defect only)/README.md`.
