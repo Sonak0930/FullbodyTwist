@@ -126,7 +126,7 @@ export function ReviewInbox({ baseUrl }: { baseUrl: string }) {
     setAskBusy(true);
     const ctx = `[확인 요청 ${r.review_id}번: ${title(r)}, 처음 ${r.found_count ?? "-"} → 남음 ${r.left_count ?? "-"}, 사유: ${r.reason ?? "-"}] `;
     try {
-      const res = await client.post<{ answer: string; used_llm?: boolean; llm_error?: string }>("/qa", { question: ctx + q, history: [] }, 60000);
+      const res = await client.post<{ answer: string; used_llm?: boolean; llm_error?: string }>("/qa", { question: ctx + q, history: [] }, 180000);
       const a = res.used_llm === false ? `답을 못 받았어요. (${res.llm_error ?? "이유 모름"})` : res.answer;
       setAsked((m) => ({ ...m, [r.review_id]: { q, a } }));
       setAskText("");
