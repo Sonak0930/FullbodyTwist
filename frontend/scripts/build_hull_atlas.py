@@ -257,6 +257,22 @@ def make_base_arr(layout_ps_path: Path) -> np.ndarray:
     return add_continuous_paint_detail(base_arr, layout_ps_path.parent / "pbr")
 
 
+def regrade_base_paint(base_arr: np.ndarray) -> np.ndarray:
+    """Areas no render covers (bulb, stem, stern) show the base layout paint. Move its red and
+    blue to the same hull-wide paint colours the normalised renders use, so they read as one."""
+    from normalize_tiles import PAINT
+    out = base_arr.copy()
+    r, g, b = base_arr[..., 0], base_arr[..., 1], base_arr[..., 2]
+    for name, m in (("red", (r > b + 40) & (r > g + 40)), ("blue", (b > r + 25) & (b > g + 10))):
+        if m.sum() < 1000:
+            continue
+        med = np.median(base_arr[m][:: max(1, int(m.sum() // 200000))], axis=0)
+        d = np.linalg.norm(base_arr - med, axis=-1)
+        w = np.exp(-((d / 60.0) ** 2))[..., None]
+        out += w * (PAINT[name] - med)
+    return np.clip(out, 0.0, 255.0)
+
+
 def cell_rect(meta: dict, side: str) -> tuple[int, int, int, int] | None:
     wm = meta.get("window_m")
     if not wm or "x" not in wm or "s" not in wm:
@@ -280,6 +296,8 @@ def build_seamless_hull_wrap(tiles_root: Path, layout_ps_path: Path) -> dict | N
     # cells already normalised at full resolution (normalize_tiles.py): paste them as they are,
     # so the 3D hull and the tablet show exactly the same picture
     pre_normalized = (tiles_root / ".normalized").is_file()
+    if pre_normalized:
+        base_arr = regrade_base_paint(base_arr)
     out_arr = base_arr.copy()
     cov = np.zeros((WRAP_H, WRAP_W), dtype=bool)
     half_h = WRAP_H // 2
@@ -318,7 +336,11 @@ def build_seamless_hull_wrap(tiles_root: Path, layout_ps_path: Path) -> dict | N
                 resized = tim.convert("RGB").resize((tw, th), Image.Resampling.LANCZOS)
             tile_arr = np.array(resized, dtype=np.float32)
             if pre_normalized:
-                out_arr[iy0:iy1, ix0:ix1] = tile_arr
+                # render background outside the hull (flat dark grey wedges at the bow/stern cells)
+                # -> keep the base paint there
+                bg = ((tile_arr.max(-1) - tile_arr.min(-1)) < 10) & (tile_arr.mean(-1) < 80)
+                bg = _box_blur(bg.astype(np.float32), 2)[..., None] > 0.3
+                out_arr[iy0:iy1, ix0:ix1] = np.where(bg, base_arr[iy0:iy1, ix0:ix1], tile_arr)
             else:
                 deglared = deglare_tile(tile_arr, base_arr[iy0:iy1, ix0:ix1])
                 toned = match_tile_tone(deglared, base_arr[iy0:iy1, ix0:ix1])

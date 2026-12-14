@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { buildIndustrialArm } from './industrial_arm.js';
+const ARM_SKIN = 'industrial';   // 'so101'이면 원래 출력물·서보 STL
 const K = window.KCS; if (!K) throw new Error('KCS viewer not found');
 const $ = id => document.getElementById(id), PI = Math.PI, V3 = THREE.Vector3, D = 180 / PI;
 const LIFT = K.LIFT, RAIL = 24, GAUGE = 6, RAILTOP = 0.25 + 0.105, MAST0 = 1.75, SECT = 3.0, NSEC = 10, MASTW = 2.4, MASTOFF = -(MASTW - 1.6) / 2;   // 2.4 m 보강 마스트: 선체 쪽 면(z 0.7)은 그대로 두고 뒤·옆으로만 키움 → 붐·헤드 기구학 불변
@@ -685,8 +687,9 @@ function syncRack() { for (const id of Object.keys(rackCollar)) { const on = id 
     rackCollar[id].color.setHex(on ? 0xf59e0b : 0x26303d); rackCollar[id].emissive.setHex(on ? 0x7a4a05 : 0x000000);
     if (rackLed[id]) rackLed[id].color.setHex(on ? 0x334155 : 0x10b981) } K.req() }
 (async () => {
-  try { const parts = await (await fetch('robot/so101_parts.json')).json(), geos = {};
-    for (const [l, k, xyz, rpy] of VIS) { geos[k] ??= toGeo(parts[k]); const m = mesh(geos[k], k.startsWith('sts') ? mat.armS : mat.armP, link[l]); m.position.set(...xyz); m.rotation.set(rpy[0], rpy[1], rpy[2], 'ZYX') }
+  try { if (ARM_SKIN === 'industrial') buildIndustrialArm(link);   // 건메탈 측판·각형 베이스 산업용 외관 (관절·치수는 SO-101 그대로)
+    else { const parts = await (await fetch('robot/so101_parts.json')).json(), geos = {};
+    for (const [l, k, xyz, rpy] of VIS) { geos[k] ??= toGeo(parts[k]); const m = mesh(geos[k], k.startsWith('sts') ? mat.armS : mat.armP, link[l]); m.position.set(...xyz); m.rotation.set(rpy[0], rpy[1], rpy[2], 'ZYX') } }
     path = (await (await fetch('robot/arm_path.json')).json()).q; K.req() } catch (e) { $('rb-state').textContent = '작업 팔 파일을 불러오지 못했어요: ' + e.message }
   try {
     const resp = await fetch('/assets/end_effectors.json');

@@ -489,7 +489,7 @@ function initSamsungShipyard() {
   const goliathDarkBoxes = [];
   const goliathCabins = [];
   const goliathCables = [];
-  const goliathBeacons = [];
+  const obstLights = []; // 항공 장애표시등 위치 (거더 윗면 양 끝)
 
   // 골리앗 윗부분 (실사 사진 기준 재모델링):
   //  · 하나의 깊은 상자형 주거더(폭 9 m, 높이 9 m), 양 끝은 아래가 짧은 사다리꼴로 깎임
@@ -529,8 +529,8 @@ function initSamsungShipyard() {
     addStatic(new THREE.PlaneGeometry(SIGN_HALF * 2, 5.2), samsungSignMat, cx + G_HALF_W + 0.2, 80.6, 0, 0, Math.PI / 2);
     // 끝단 경광등
     for (const dz of [-G_HALF_L + 1, G_HALF_L - 1]) {
-      goliathDarkBoxes.push({ x: cx, y: G_TOP + 0.6, z: dz, sx: 0.22, sy: 1.2, sz: 0.22 });
-      goliathBeacons.push({ x: cx, y: G_TOP + 1.9, z: dz });
+      // 항공 장애표시등 (중광도형, 렌즈 지름 약 0.28 m): 받침판 + 짧은 파이프 기둥 + 회색 하우징 + 빨간 렌즈 + 위 뚜껑
+      obstLights.push({ x: cx, z: dz });
     }
 
     // 2. 윗면 점검 통로(그레이팅) + 바깥 난간 (기둥 2 m 간격, 손잡이·중간대)
@@ -665,7 +665,16 @@ function initSamsungShipyard() {
     emissiveIntensity: 1.2,
     roughness: 0.3,
   });
-  addInstanced(new THREE.SphereGeometry(0.7, 10, 8), beaconMat, goliathBeacons);
+  {
+    const y0 = G_TOP; // 거더 윗면
+    const at = (list, dy) => list.map((o) => ({ x: o.x, y: y0 + dy, z: o.z }));
+    const lightHousingMat = new THREE.MeshStandardMaterial({ color: 0x8a9096, roughness: 0.5, metalness: 0.6 });
+    addInstanced(new THREE.BoxGeometry(0.36, 0.03, 0.36), darkSteelMat, at(obstLights, 0.015)); // 받침판
+    addInstanced(new THREE.CylinderGeometry(0.045, 0.045, 0.55, 10), darkSteelMat, at(obstLights, 0.03 + 0.275), yard, true); // 파이프 기둥
+    addInstanced(new THREE.CylinderGeometry(0.16, 0.13, 0.1, 18), lightHousingMat, at(obstLights, 0.58 + 0.05), yard, true); // 아래 하우징
+    addInstanced(new THREE.CylinderGeometry(0.13, 0.14, 0.22, 18), beaconMat, at(obstLights, 0.68 + 0.11)); // 빨간 렌즈
+    addInstanced(new THREE.CylinderGeometry(0.06, 0.15, 0.06, 18), lightHousingMat, at(obstLights, 0.9 + 0.03)); // 위 뚜껑
+  }
 
   // ---------- 7. Dockside Jib Cranes (×4) — Flush Aligned & Zero-Overlap ----------
   const jibBoomList = [];

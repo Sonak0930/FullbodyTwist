@@ -3,6 +3,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { applyDeviceSurfaceFX, applyToolSurfaceFX } from "../../tooling/infrastructure/ToolSurfaceFX";
 import { ToolEffectsManager } from "../../tooling/infrastructure/ToolEffects";
+import { buildIndustrialArm } from "./IndustrialArmBuilder";
 import {
   buildMultiInspectorTool,
   buildOverheadSensorGantry,
@@ -274,6 +275,9 @@ const DWELL_MS = 100;
 const RELIEF_VIS = 1.0;
 const RELIEF_SEG_X = 600;
 const RELIEF_SEG_Y = 400;
+
+/** 팔 외관: "industrial" = 건메탈 측판·각형 베이스 산업용 껍데기 (IndustrialArmBuilder), "so101" = 원래 출력물·서보 STL */
+const ARM_SKIN: "industrial" | "so101" = "industrial";
 
 const TIP: [number, number, number] = [-0.0079, -0.000218, -0.0981274];
 
@@ -827,6 +831,16 @@ export class So101Scene {
     this.effBack = new THREE.Object3D();
 
     this.buildKinematicChain();
+    if (ARM_SKIN === "industrial") {
+      buildIndustrialArm({
+        base: this.linkMap.base,
+        shoulder: this.linkMap.shoulder,
+        upper_arm: this.linkMap.upper_arm,
+        lower_arm: this.linkMap.lower_arm,
+        wrist: this.linkMap.wrist,
+      });
+      for (const pm of this.primMeshes) pm.visible = false;
+    }
 
     // Dynamic tablet canvases (2 px/mm across active screen)
     const gw = Math.round(KV.scrW * 2);
@@ -1186,6 +1200,9 @@ export class So101Scene {
     let kitLoaded = false;
 
     try {
+      if (ARM_SKIN === "industrial") {
+        meshesLoaded = true;
+      } else {
       const resp = await fetch("/assets/parts.json");
       if (resp.ok && !this.disposed) {
         const pack = (await resp.json()) as Record<string, QuantizedMeshData>;
@@ -1214,6 +1231,7 @@ export class So101Scene {
           meshesLoaded = true;
           for (const pm of this.primMeshes) pm.visible = false;
         }
+      }
       }
     } catch {
       // Fallback primitives remain visible
@@ -1383,7 +1401,9 @@ export class So101Scene {
         meshesLoaded,
         kitLoaded,
         message: meshesLoaded
-          ? "SO-101 실제 CAD 모델(parts.json · kits.json) 적용 완료"
+          ? ARM_SKIN === "industrial"
+            ? "산업용 외관 팔 (SO-101 관절 그대로) 적용 완료"
+            : "SO-101 실제 CAD 모델(parts.json · kits.json) 적용 완료"
           : "CAD 로딩 실패 — 기본 링크 모델 표시 중",
       });
     }
