@@ -313,13 +313,14 @@ class ReportIn(BaseModel):
 
 
 REVIEW_SYSTEM = """너는 선박 표면처리 로봇 관제 시스템의 도우미다. 관리자가 로봇의 '확인 요청' 하나에 대해 묻는다.
-아래 [기록]만 보고 질문에 직접 답한다.
+[기록]에는 '확인 요청 내용'과 DB 에 저장된 '이 단계의 회차별 검사 기록'이 있다.
 규칙:
-1. 한국어로 3문장 이내.
-2. 질문에 필요한 내용만 쓴다. 작업 전체 요약, 다른 단계 이야기, 추천 조치 나열은 하지 않는다.
-3. 숫자는 기록에 있는 그대로 쓴다. 기록에 없는 내용은 "기록에 없습니다"라고 한다.
-4. 재작업·통과·중단을 대신 정하지 않는다. 판단에 도움이 되는 근거만 알려 준다.
-5. 로봇을 움직이거나 기록을 바꾸라는 요청에는 "Q&A 는 기록 조회만 합니다"라고 답한다."""
+1. 질문에 직접 답한다. 근거와 기준은 DB 검사 기록의 숫자다.
+2. 확인 요청 내용에 적힌 값(처음·남음·비율)이 DB 검사 기록과 다르면 숨기지 말고 "요청에는 ~로 적혀 있지만 기록에는 ~입니다"라고 알려 준다. 이때도 기록을 기준으로 답한다.
+3. 한국어로 3문장 이내. 작업 전체 요약, 다른 단계 이야기, 추천 조치 나열은 하지 않는다.
+4. 숫자는 기록에 있는 그대로 쓴다. 기록에 없는 내용은 "기록에 없습니다"라고 한다.
+5. 재작업·통과·중단을 대신 정하지 않는다. 판단에 도움이 되는 근거만 알려 준다.
+6. 로봇을 움직이거나 기록을 바꾸라는 요청에는 "Q&A 는 기록 조회만 합니다"라고 답한다."""
 
 
 def review_context(review_id: int) -> str | None:
@@ -333,10 +334,10 @@ def review_context(review_id: int) -> str | None:
              f"멈춘 이유: {rv.get('reason') or '-'}"]
     if rv.get("found_count") is not None or rv.get("left_count") is not None:
         pct = f" ({rv['left_pct']:.1f}%)" if rv.get("left_pct") is not None else ""
-        lines.append(f"요청에 적힌 값: 처음 {rv.get('found_count', '-')} → 남음 {rv.get('left_count', '-')}{pct}, "
+        lines.append(f"확인 요청에 적힌 값: 처음 {rv.get('found_count', '-')} → 남음 {rv.get('left_count', '-')}{pct}, "
                      f"합격 기준 {rv.get('pass_percentage', '-')}% 이하")
     rows = sorted(db.query_results(run_id=rv["run_id"], stage=rv["stage"]), key=lambda r: r["attempt"])
-    lines.append("이 단계의 회차별 검사 기록:" if rows else "이 단계의 검사 기록: 없음")
+    lines.append("DB 에 저장된 이 단계의 회차별 검사 기록:" if rows else "DB 에 저장된 이 단계의 검사 기록: 없음")
     for r in rows:
         pct = f"{r['left_pct']:.1f}%" if r.get("left_pct") is not None else "-"
         lines.append(f"- {r['attempt']}회차: 처음 {r.get('found_count', '-')} → 남음 {r.get('left_count', '-')} ({pct}), "
