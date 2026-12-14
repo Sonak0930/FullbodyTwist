@@ -47,7 +47,7 @@ STAGE_COLORS = {'1_slag': (255, 0, 255), '2_spatter': (0, 255, 255), '3_bead': (
 
 TILE_RE = re.compile(r'([PS])-c(\d+)-r(\d+)')
 # 외판 칸 목록 (구획은 이미 나뉘어 있다고 가정). 칸 하나 = 태블릿 한 화면 = 외판 2.97 × 2.10 m
-DEFAULT_TILES = Path(__file__).resolve().parent.parent / 'Sim-to-Real' / 'sim_local' / 'hull' / 'kcs_tiles.json'
+DEFAULT_TILES = Path(__file__).resolve().parents[2] / 'Sim-to-Real' / 'sim_local' / 'hull' / 'kcs_tiles.json'
 TILE_KEYS = {'id': 'id', 'side': 'side', 'col': 'col', 'row': 'row', 'block': 'block', 'x': 'x_m', 'girth': 'girth_m',
              'z': 'z_m', 'reach': 'reach', 'flat_dev_m': 'flat_dev_m', 'butt': 'butt', 'seam': 'seam'}
 _catalogs = {}

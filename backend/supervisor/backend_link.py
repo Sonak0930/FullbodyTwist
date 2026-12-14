@@ -2,7 +2,7 @@
 
 슈퍼바이저가 노드를 하나 지날 때마다(칸 확인 · 검출 · 작업 판단 · 환경 검사 · 작업 · 검사 · 관리자 확인 · 종료)
 백엔드에 한 줄씩 보낸다. 백엔드가 꺼져 있거나 거절해도 슈퍼바이저는 멈추지 않는다 (경고만 찍고 계속).
-  python -m supervisor.run 사진.jpg --backend http://localhost:8010
+  python -m backend.supervisor.run 사진.jpg --backend http://localhost:8010
 
 이름 바꾸기는 전부 이 파일에만 둔다:
   단계  슈퍼바이저 1_slag …   → 백엔드 흐름도 단계 ID B1_slag … (db.STAGES)

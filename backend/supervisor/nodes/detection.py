@@ -5,7 +5,7 @@ YOLO(Roboflow 가중치) + spatter 블랍·색 분할 규칙. 결과를 Detectio
 import sys
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / 'cv' / 'pipeline'))
 
 from core.autolabel import label_image, get_model  # noqa: E402

@@ -12,7 +12,7 @@
 저장소 루트에서:
 
 ```powershell
-python -m supervisor.run pipeline\data\ref_human\images\deck_02.png
+python -m backend.supervisor.run cv\pipeline\data\ref_human\images\deck_02.png
 ```
 
 | 옵션 | 뜻 | 기본값 |
@@ -37,7 +37,7 @@ python -m supervisor.run pipeline\data\ref_human\images\deck_02.png
 새 가중치(Roboflow 라벨링 → 학습한 `best.pt` 등)는 `--weights`로 경로를 직접 준다. 파일 위치는 자유.
 
 ```powershell
-python -m supervisor.run pipeline\data\ref_human\images\deck_02.png --weights "D:\경로\best.pt"
+python -m backend.supervisor.run cv\pipeline\data\ref_human\images\deck_02.png --weights "D:\경로\best.pt"
 ```
 
 지정하지 않으면 `cv/pipeline/core/common.py`의 `DEFAULT_WEIGHTS`(`cv/weights/roboflow_v3.pt`)를 쓴다. 이 파일은 pipeline 자동 라벨도 쓰므로 덮어쓰지 않는다.
@@ -310,6 +310,7 @@ KY-015에는 표면온도가 없어 기온으로 대신한다. 지금은 `StubSe
 
 | 날짜 | 내용 |
 |---|---|
+| 2026-12-14 | 폴더를 `supervisor/` → `backend/supervisor/`로 옮김 (아키텍처 그림대로 백엔드 아래). 실행은 저장소 루트에서 `python -m backend.supervisor.run`. 백엔드 API 서버와는 여전히 따로 실행 |
 | 2026-12-14 | `pipeline/` → `cv/pipeline/`, 기본 가중치 → `cv/weights/roboflow_v3.pt` (detection.py import 경로 변경) |
 | 2026-12-14 | 기본 가중치 위치 변경: `study model(weld defect only)/weights/` → `pipeline/weights/roboflow_v3.pt` (study model 폴더를 `archive/`로 옮김) |
 | 2026-12-11 | 노드 이름을 아키텍처 그림 박스에 맞춤: `environment.py`→`gate.py`(`GateNode`), `robot.py`→`control.py`(`ControlNode`), `measurement.py`를 `inspection.py`에 합침(`Gauge`). `Supervisor` 인자도 `gate`·`control`·`gauge`로 |

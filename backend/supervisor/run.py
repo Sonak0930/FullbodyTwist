@@ -1,5 +1,5 @@
 """실행: 저장소 루트에서
-    python -m supervisor.run <이미지> [--backend http://localhost:8010] [--tile S-c40-r03] [--depth 깊이.png] [--arm sim] [--humidity 90] [--fail 0,3] [--conf 0.25]
+    python -m backend.supervisor.run <이미지> [--backend http://localhost:8010] [--tile S-c40-r03] [--depth 깊이.png] [--arm sim] [--humidity 90] [--fail 0,3] [--conf 0.25]
                              [--measure salt=120,oil=1,blast_fail=1,pinholes=0]
 """
 import argparse

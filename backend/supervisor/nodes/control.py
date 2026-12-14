@@ -18,7 +18,7 @@ from pathlib import Path
 
 from ..schema import RobotResult
 
-SIM_TO_REAL = Path(__file__).resolve().parents[2] / 'Sim-to-Real'
+SIM_TO_REAL = Path(__file__).resolve().parents[3] / 'Sim-to-Real'
 WORK_MM = (300.0, 200.0)          # 태블릿 작업 영역 (so101_control ControlConfig.work_w, work_h)
 
 # 우리 공구 → SO-101 목업 툴 칸 (so101_control.weld_tools.TOOLS). None = 목업에 해당 툴 없음 → 실행 생략
