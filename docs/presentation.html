@@ -1,0 +1,1571 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>발표자료 · 16:9 Presentation</title>
+  <style>
+    @font-face {
+      font-family: "Noto Sans KR Local";
+      src: url("fonts/NotoSansKR.ttf") format("truetype");
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: #e9edef;
+      color: #172d3b;
+      font-family: "Noto Sans KR Local", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    }
+
+    [hidden] { display: none !important; }
+
+    /* 워크스페이스: 왼쪽 썸네일 + 가운데 16:9 캔버스 + 아래 가로 대시보드 */
+    .workspace {
+      --dash-h: clamp(230px, 34vh, 340px);
+      display: grid;
+      grid-template-columns: 190px minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) var(--dash-h);
+      grid-template-areas: 'thumbnails canvas' 'thumbnails dashboard';
+      height: 100vh;
+    }
+    .workspace.dash-off {
+      grid-template-rows: minmax(0, 1fr) !important;
+      grid-template-areas: 'thumbnails canvas' !important;
+    }
+    .workspace.dash-off .dashboard { display: none !important; }
+
+    /* 왼쪽 슬라이드 썸네일 패널 (16:9 비율) */
+    .thumbnail-panel {
+      grid-area: thumbnails;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      min-width: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 22px 12px;
+      background: #f5f8f7;
+      border-right: 1px solid #d9e2e3;
+    }
+    .thumbnail-heading {
+      margin: 0 0 18px 4px;
+      color: #526c70;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .page-list {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+      margin: 0;
+      min-width: 0;
+    }
+    .thumbnail-button {
+      min-width: 0;
+      max-width: 100%;
+      width: 100%;
+      overflow: hidden;
+      padding: 6px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: #526c70;
+      cursor: pointer;
+      font: 12px "Noto Sans KR Local", "Malgun Gothic", sans-serif;
+    }
+    .thumbnail-button:hover { background: #e8f1ef; }
+    /* 끌어서 순서 바꾸기 */
+    .thumbnail-button { user-select: none; -webkit-user-select: none; }
+    .thumbnail-button.dragging { opacity: .35; }
+    .reset-order { margin-left: 8px; padding: 1px 8px; border: 1px solid #9dbfbb; border-radius: 999px; background: #fff; color: #174f50; font: 700 11px "Noto Sans KR Local", "Malgun Gothic", sans-serif; cursor: pointer; }
+    .reset-order:hover { background: #e3efed; }
+    .thumbnail-button.drop-before { box-shadow: 0 -4px 0 #1f6fd1; }
+    .thumbnail-button.drop-after { box-shadow: 0 4px 0 #1f6fd1; }
+    .page-list.horizontal .thumbnail-button.drop-before { box-shadow: -4px 0 0 #1f6fd1; }
+    .page-list.horizontal .thumbnail-button.drop-after { box-shadow: 4px 0 0 #1f6fd1; }
+    .thumbnail-button[aria-current="page"] {
+      background: #e3efed;
+      border-color: #9dbfbb;
+      color: #174f50;
+    }
+    .thumbnail-window {
+      position: relative;
+      display: block;
+      width: 144px;
+      height: 81px;
+      margin: 0 auto 8px;
+      overflow: hidden;
+      background: white;
+      box-shadow: 0 2px 9px rgba(30, 50, 55, .14);
+      text-align: left;
+    }
+    .thumbnail-window .sheet {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1280px;
+      height: 720px;
+      min-height: 0;
+      margin: 0;
+      transform: scale(0.1125);
+      transform-origin: top left;
+      zoom: 1 !important;
+      box-shadow: none;
+      pointer-events: none;
+    }
+    .thumbnail-label {
+      display: block;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* 우측 상단 대시보드 토글 버튼 */
+    .dash-toggle {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 50;
+      padding: 5px 10px;
+      border: 1px solid #c9d5d8;
+      border-radius: 7px;
+      background: #fff;
+      color: #172d3b;
+      font: 600 12px "Noto Sans KR Local", "Malgun Gothic", sans-serif;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+    }
+    .dash-toggle:hover { background: #eef3f4; }
+
+    /* 슬라이드 노트 패널 (PowerPoint 노트 보기처럼 슬라이드 아래에 가로로 배치)
+       윗줄: 탭 · 슬라이드 제목 · 저장/인쇄  /  아랫줄: 노트(원문) 전체 폭 */
+    .dashboard {
+      grid-area: dashboard;
+      min-height: 0;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: auto minmax(140px, 1fr) auto;
+      grid-template-rows: auto minmax(0, 1fr);
+      grid-template-areas:
+        'tabs name bottom'
+        'panel panel panel';
+      gap: 8px 14px;
+      align-items: center;
+      overflow: hidden;
+      padding: 8px 16px 12px;
+      background: #f3f5f6;
+      border-top: 1px solid #d3dcdf;
+    }
+    .dashboard-head { display: none; }
+    .dashboard-mark {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: #1f5362;
+      color: white;
+      font-family: Georgia, serif;
+      font-size: 21px;
+    }
+    .dashboard h2 { margin: 0; font-size: 16px; letter-spacing: -.04em; }
+    .dashboard-head p { margin: 4px 0 0; color: #7a8e92; font-size: 11px; }
+    .dashboard-section { margin: 0 0 23px; }
+    .dashboard .page-name-section { grid-area: name; display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; }
+    .dashboard .page-name-section .section-label { flex: none; margin: 0; color: #6a8383; font-weight: 600; }
+    .dashboard .page-name-section input { padding: 5px 9px; border-radius: 6px; font-size: 12px; }
+    .dashboard-tabs {
+      grid-area: tabs;
+      display: flex;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 8px;
+      background: #e3e9ea;
+    }
+    .dashboard .dashboard-tab {
+      flex: none;
+      min-width: 0;
+      padding: 5px 11px;
+      border: 0;
+      background: transparent;
+      color: #6a8383;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .dashboard .dashboard-tab[aria-selected="true"] {
+      background: white;
+      color: #1d5661;
+      box-shadow: 0 1px 4px rgba(30, 55, 56, .1);
+    }
+    .dashboard-panel { grid-area: panel; align-self: stretch; min-height: 0; min-width: 0; margin: 0; overflow-y: auto; }
+    .dashboard-panel.source-panel:not([hidden]),
+    #panelGlobal { display: flex; flex-direction: column; overflow: hidden; }
+    .dashboard-panel .text-box { display: flex; flex: 1; min-height: 0; }
+    .dashboard .dashboard-panel textarea { flex: 1; height: 100%; min-height: 0; resize: none; }
+    .dashboard-panel > .section-label { display: none; }
+    .dashboard-bottom { grid-area: bottom; display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .section-label { display: block; margin: 0 0 8px; color: #3b5961; font-size: 12px; font-weight: 700; }
+    .dashboard textarea {
+      display: block;
+      width: 100%;
+      min-height: 0;
+      height: 100%;
+      padding: 10px 44px 10px 14px;
+      resize: none;
+      border: 1px solid #dde4e6;
+      border-radius: 6px;
+      background: white;
+      color: #293f46;
+      font: 10.5px/1.65 "Noto Sans KR Local", "Malgun Gothic", sans-serif;
+    }
+    /* 슬라이드 노트 3단 (한글 '단 설정'처럼 왼쪽 단부터 채우고, 넘치면 오른쪽으로 단이 이어짐) */
+    .note-columns {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      padding: 10px 44px 10px 14px;
+      columns: 3 200px;
+      column-gap: 28px;
+      column-rule: 1px solid #e3e9ea;
+      column-fill: auto;
+      overflow-x: auto;
+      overflow-y: hidden;
+      border: 1px solid #dde4e6;
+      border-radius: 6px;
+      background: white;
+      color: #293f46;
+      font: 10.5px/1.65 "Noto Sans KR Local", "Malgun Gothic", sans-serif;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      outline: none;
+    }
+    .note-columns:focus { box-shadow: 0 0 0 2px #a0c8ca; }
+    .note-columns:empty::before { content: attr(data-placeholder); color: #9aabad; }
+    .dashboard textarea:focus { outline: 2px solid #a0c8ca; outline-offset: 1px; }
+    .dashboard input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #d9e4e4;
+      border-radius: 8px;
+      color: #293f46;
+      font: 13px "Noto Sans KR Local", "Malgun Gothic", sans-serif;
+    }
+    .dashboard input:focus { outline: 2px solid #a0c8ca; outline-offset: 1px; }
+    .text-box { position: relative; }
+    .dashboard .copy-button {
+      position: absolute;
+      top: 7px;
+      right: 8px;
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      padding: 5px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: #617a7d;
+    }
+    .dashboard .copy-button:hover { background: transparent; color: #1f5362; }
+    .dashboard .copy-button svg { width: 17px; height: 17px; }
+    .image-sources { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+    .image-source {
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr);
+      gap: 10px;
+      padding: 9px;
+      border: 1px solid #d9e4e4;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .image-source img {
+      width: 64px;
+      height: 64px;
+      object-fit: contain;
+      border-radius: 4px;
+      background: #f1f5f6;
+    }
+    .image-source-info {
+      min-width: 0;
+      font-size: 11px;
+      line-height: 1.5;
+      color: #637b80;
+      overflow-wrap: anywhere;
+    }
+    .image-source-info strong { display: block; margin-bottom: 3px; color: #29464d; font-size: 12px; }
+    .image-source-info a { color: #245e8a; }
+    .image-source-empty {
+      padding: 11px;
+      border: 1px dashed #d9e4e4;
+      border-radius: 8px;
+      color: #899b9d;
+      font-size: 11px;
+    }
+    .storage-state { color: #527e72; font-size: 11px; line-height: 1.5; white-space: nowrap; }
+    .dashboard-actions { display: flex; gap: 6px; margin: 0; }
+    .dashboard button {
+      flex: none;
+      padding: 5px 10px;
+      white-space: nowrap;
+      border: 1px solid #d5e2e1;
+      border-radius: 7px;
+      background: white;
+      color: #31535a;
+      font: 600 12px "Noto Sans KR Local", "Malgun Gothic", sans-serif;
+      cursor: pointer;
+    }
+    .dashboard button:hover { background: #edf5f3; }
+    .dashboard .print-button { background: #1f5362; border-color: #1f5362; color: white; }
+    .dashboard .print-button:hover { background: #174551; }
+
+    /* 가운데 16:9 슬라이드 캔버스 */
+    .canvas {
+      grid-area: canvas;
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    /* 16:9 슬라이드 시트 (1280 x 720 = 338.67mm x 190.5mm) */
+    .sheet {
+      position: relative;
+      flex: none;
+      width: 1280px;
+      height: 720px;
+      aspect-ratio: 16 / 9;
+      margin: auto;
+      padding: 48px 64px 40px;
+      background: white;
+      color: #1b2a3f;
+      box-shadow: 0 8px 35px rgba(25, 42, 52, .14);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .sheet, .sheet * {
+      font-family: "Noto Sans KR Local", "Malgun Gothic", sans-serif !important;
+    }
+    .sheet h1, .sheet h2, .sheet h3 { color: #123c80; }
+    .sheet a { color: #174a9b; overflow-wrap: anywhere; }
+
+    /* 공통 슬라이드 스타일 토큰 (삼성중공업 청색 계열) */
+    .topline { width: 72px; height: 4px; background: #174a9b; }
+    .eyebrow { margin: 16px 0 0; color: #3364a6; font-size: 13px; font-weight: 700; letter-spacing: .16em; }
+    .rule { width: 100%; height: 1px; background: #b7cbe3; }
+    .sheet table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.5; }
+    .sheet th, .sheet td { padding: 10px 14px; border: 1px solid #bfcee0; vertical-align: middle; }
+    .sheet th { background: #eaf1fa; color: #163f79; font-weight: 700; }
+    .sheet .slide-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #8b9da1;
+      font-size: 12px;
+    }
+
+    /* 표지·간지용 확장 클래스 */
+    .cover-sheet, .divider-sheet {
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+    .cover-sheet .cover-background,
+    .divider-sheet .divider-background {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .divider-sheet .divider-background { filter: grayscale(100%); opacity: .45; }
+    .cover-sheet > :not(.cover-background),
+    .divider-sheet > :not(.divider-background) { position: relative; z-index: 1; }
+
+    .page-placeholder { color: #748b90; font-size: 18px; line-height: 1.8; justify-content: center; }
+    .page-placeholder h1 { margin: 20px 0 12px; font-size: 36px; }
+
+    /* 화면 줌 (자동 맞춤 * 사용자 Ctrl+휠 줌) */
+    @media screen {
+      .canvas > .sheet {
+        zoom: calc(var(--fit-zoom, 1) * var(--doc-zoom, 1));
+      }
+    }
+
+    /* 그림 확대 모달 */
+    @media screen {
+      .canvas figure img { cursor: zoom-in; }
+    }
+    #figZoom {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      background: rgba(15, 25, 35, .86);
+      overflow: auto;
+      cursor: zoom-out;
+    }
+    #figZoom.on { display: block; }
+    #figZoom .fz-wrap {
+      min-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 24px 24px;
+      box-sizing: border-box;
+    }
+    #figZoom img {
+      display: block;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, .4);
+      max-width: 96vw;
+      max-height: calc(100vh - 80px);
+      cursor: zoom-in;
+    }
+    #figZoom.full .fz-wrap { display: block; width: max-content; margin: 0 auto; }
+    #figZoom.full img { max-width: none; max-height: none; width: var(--fz-w); cursor: zoom-out; }
+    #figZoom .fz-bar {
+      position: fixed;
+      top: 10px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      color: #fff;
+      font: 13px/1.4 sans-serif;
+      pointer-events: none;
+      opacity: .85;
+    }
+    #figZoom .fz-x {
+      position: fixed;
+      top: 8px;
+      right: 14px;
+      width: 40px;
+      height: 40px;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .15);
+      color: #fff;
+      font-size: 24px;
+      line-height: 40px;
+      cursor: pointer;
+    }
+
+    /* 인쇄 / PDF (16:9 와이드스크린) */
+    @page { size: 338.67mm 190.5mm; margin: 0; }
+    @media print {
+      html, body { width: 338.67mm; background: white; }
+      .workspace { display: block; min-height: 0; }
+      .dashboard, .thumbnail-panel, .dash-toggle, .page-placeholder, #figZoom { display: none !important; }
+      .canvas { display: block; height: auto; padding: 0; overflow: visible; }
+      .sheet {
+        width: 338.67mm;
+        height: 190.5mm;
+        min-height: 0;
+        margin: 0;
+        zoom: 1 !important;
+        box-shadow: none;
+        break-after: page;
+        page-break-after: always;
+      }
+      .sheet[hidden]:not(.page-placeholder) { display: flex !important; }
+      .sheet:last-of-type { break-after: auto; page-break-after: auto; }
+    }
+
+    /* 반응형 브레이크포인트 */
+    @media screen and (max-width: 1100px) {
+      .workspace,
+      .workspace.dash-off { grid-template-columns: 150px minmax(0, 1fr) !important; }
+      .thumbnail-window { width: 112px; height: 63px; }
+      .thumbnail-window .sheet { transform: scale(0.0875); }
+      /* 좁은 화면: 윗줄 탭·버튼, 둘째 줄 슬라이드 제목, 아래 노트 */
+      .dashboard {
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-rows: auto auto minmax(0, 1fr);
+        grid-template-areas: 'tabs bottom' 'name name' 'panel panel';
+      }
+      .dashboard-bottom { justify-self: end; }
+      .storage-state { display: none; }
+    }
+    @media screen and (max-width: 600px) {
+      .workspace { display: flex; flex-direction: column; height: auto; }
+      .thumbnail-panel { position: static; height: auto; padding: 12px; }
+      .page-list { display: flex; overflow-x: auto; }
+      .thumbnail-button { flex: 0 0 130px; }
+      .canvas { height: 60vh; padding: 12px; }
+      .dashboard { height: 45vh; }
+    }
+  
+/* === DECK STYLE START (생성됨) === */
+.deck { padding: 44px 60px 26px; color: #1b2a3f; }
+.deck .hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; flex: none; }
+.deck .tag { margin: 0; color: #3364a6; font-size: 13px; font-weight: 700; letter-spacing: .14em; }
+.deck .ttl { margin: 8px 0 0; color: #0f2f66; font-size: 34px; line-height: 1.28; font-weight: 800; letter-spacing: -.025em; }
+.deck .ttl em { font-style: normal; color: #1f6fd1; }
+.deck .sub { margin: 8px 0 0; color: #4a5d75; font-size: 17px; line-height: 1.5; }
+.deck .body { flex: 1; min-height: 0; margin-top: 22px; display: flex; gap: 26px; }
+.deck .col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.deck .grow { flex: 1; }
+.deck .steps { display: flex; gap: 5px; flex: none; margin-top: 2px; }
+.deck .steps span { padding: 5px 10px; border-radius: 999px; background: #eef3f9; color: #8597ad; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.deck .steps span.on { background: #174a9b; color: #fff; }
+.deck .card { border: 1px solid #d6e1ef; border-radius: 14px; padding: 16px 20px; background: #fff; }
+.deck .card.tint { background: #f4f8fd; border-color: #dbe6f4; }
+.deck .card h3 { margin: 0 0 8px; color: #123c80; font-size: 19px; font-weight: 800; }
+.deck .card p { margin: 0; font-size: 15px; line-height: 1.55; color: #33475e; }
+.deck .num-badge { display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 8px; border-radius: 50%; background: #174a9b; color: #fff; font-size: 14px; font-weight: 800; vertical-align: 2px; }
+.deck ul.dots { margin: 0; padding: 0; list-style: none; }
+.deck ul.dots li { position: relative; padding-left: 16px; margin: 6px 0; font-size: 15px; line-height: 1.5; color: #33475e; }
+.deck ul.dots li::before { content: ''; position: absolute; left: 2px; top: .62em; width: 6px; height: 6px; border-radius: 50%; background: #3f7bd0; }
+.deck .key { flex: none; margin-top: 16px; padding: 14px 22px; border-radius: 12px; background: #0f2f66; color: #fff; font-size: 19px; font-weight: 700; line-height: 1.45; }
+.deck .key em { font-style: normal; color: #9cc8ff; }
+.deck .todo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 14px; border: 2px dashed #9fb6d6; border-radius: 12px; background: #f5f8fc; color: #5a7398; font-size: 14px; line-height: 1.5; text-align: center; }
+.deck .todo b { color: #2d5ea3; font-size: 12px; letter-spacing: .12em; }
+.deck .fill { padding: 0 6px; border-radius: 4px; background: #fff1c2; color: #8a6400; font-weight: 700; }
+.deck .src { flex: none; margin-top: 8px; color: #97a6b8; font-size: 11px; line-height: 1.4; }
+.deck .foot { flex: none; margin-top: 12px; padding-top: 10px; display: flex; justify-content: space-between; border-top: 1px solid #e3eaf3; color: #9aa9b8; font-size: 12px; }
+.deck .ph { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
+.deck .fig { position: relative; margin: 0; overflow: hidden; border-radius: 10px; background: #eef2f7; }
+.deck .fig img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.deck .fig figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 10px 6px; background: linear-gradient(transparent, rgba(10, 25, 50, .78)); color: #fff; font-size: 13px; font-weight: 700; }
+.deck table.tb { width: 100%; border-collapse: collapse; font-size: 15px; }
+.deck table.tb th, .deck table.tb td { padding: 8px 12px; border: 0; border-bottom: 1px solid #e1e8f2; text-align: left; }
+.deck table.tb th { background: transparent; color: #6a7d95; font-size: 12px; letter-spacing: .08em; }
+.deck table.tb td:first-child { color: #33475e; }
+.deck table.tb td:last-child { color: #123c80; font-weight: 700; }
+.deck .arrow { color: #8fb0dd; font-weight: 800; }
+
+/* 표지 */
+.deck-cover { padding: 40px 64px 34px; background: #0b1a30 url('img/sim_hull.png') center / cover no-repeat; }
+.deck-cover .cover-video { object-position: center; }
+.thumbnail-window .deck-cover .cover-video { display: none; }
+.deck-cover .cv-shade { position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(6, 18, 40, .92) 0%, rgba(6, 18, 40, .8) 38%, rgba(6, 18, 40, .28) 66%, rgba(6, 18, 40, .06) 100%),
+              linear-gradient(0deg, rgba(6, 18, 40, .7) 0%, rgba(6, 18, 40, 0) 26%); }
+.deck-cover .cv-bgnote { position: absolute; right: 24px; bottom: 18px; padding: 6px 12px; border: 1.5px dashed rgba(255, 255, 255, .6); border-radius: 8px; background: rgba(6, 18, 40, .45); color: #e3edf9; font-size: 12px; line-height: 1.5; text-align: right; }
+.deck-cover .cv-bgnote b { color: #ffe08a; }
+.deck-cover .cv-top { display: flex; align-items: center; justify-content: space-between; }
+.deck-cover .cv-brand { display: flex; align-items: center; gap: 14px; color: #fff; font-size: 15px; font-weight: 700; }
+.deck-cover .cv-brand img { height: 32px; }
+    .deck-cover .cv-team .cv-stage { margin-bottom: 10px; color: #8ec5ff; font-size: 16px; font-weight: 800; }
+    .deck-cover .cv-brand span { padding-left: 16px; border-left: 1px solid rgba(255, 255, 255, .45); line-height: 24px; font-weight: 500; }
+.deck-cover .cv-badge { padding: 6px 14px; border: 1px solid rgba(255, 255, 255, .5); border-radius: 999px; background: rgba(23, 74, 155, .85); color: #fff; font-size: 13px; font-weight: 700; letter-spacing: .06em; }
+.deck-cover .cv-main { margin-top: 170px; width: 700px; }
+.deck-cover .hook1 { margin: 0; color: #d3e1f3; font-size: 28px; font-weight: 500; }
+.deck-cover .hook2 { margin: 12px 0 0; color: #fff; font-size: 44px; line-height: 1.3; font-weight: 800; letter-spacing: -.03em; text-shadow: 0 2px 12px rgba(0, 0, 0, .35); }
+.deck-cover .hook2 em { font-style: normal; color: #8ec5ff; }
+.deck-cover .cv-title { width: 700px; }
+    .deck-cover .cv-title::before { content: ""; display: block; width: 72px; height: 5px; margin-bottom: 24px; border-radius: 3px; background: #8ec5ff; }
+    .deck-cover .cv-keys { display: flex; gap: 10px; margin-top: 30px; }
+    .deck-cover .cv-keys span { padding: 7px 16px; border: 1px solid rgba(142, 197, 255, .55); border-radius: 999px; background: rgba(13, 34, 66, .45); color: #d3e1f3; font-size: 15px; font-weight: 600; }
+.deck-cover .sheet h1, .deck-cover .cv-title h1 { margin: 0; color: #fff; font-size: 42px; line-height: 1.35; font-weight: 800; }
+.deck-cover .cv-title p { margin: 16px 0 0; color: #b9cbe2; font-size: 17px; }
+.deck-cover .cv-team { margin-top: auto; color: #fff; font-size: 14px; line-height: 1.7; text-shadow: 0 1px 3px rgba(5, 25, 60, .5); }
+.deck-cover .cv-team b { display: inline-block; width: 70px; color: #bcd6ff; }
+
+/* 통계 */
+.deck .chartcard { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 14px 6px; border: 1px solid #dfe6ee; border-radius: 14px; background: #fff; }
+.deck .chartcard .ct { font-size: 16px; font-weight: 800; color: #1b2a3f; }
+.deck .chartcard .cs { font-size: 12.5px; color: #5d7290; margin-top: 2px; }
+.deck .chartcard svg { flex: 1; min-height: 0; display: block; }
+.deck .stat.sm { gap: 4px; padding: 10px 14px; flex-direction: column; align-items: flex-start; }
+.deck .stat.sm .n { width: auto; font-size: 32px; }
+.deck .stat.sm .n small { font-size: 17px; }
+.deck .stat.sm .t { font-size: 14.5px; }
+.deck .stat.sm .d { font-size: 12px; margin-top: 1px; }
+.deck .stat { display: flex; align-items: center; gap: 22px; padding: 14px 20px; border-radius: 14px; background: #f4f8fd; }
+.deck .stat .n { flex: none; width: 210px; color: #174a9b; font-size: 46px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
+.deck .stat .n small { font-size: 22px; font-weight: 700; }
+.deck .stat .t { font-size: 18px; font-weight: 700; color: #1b2a3f; }
+.deck .stat .d { margin-top: 3px; font-size: 14px; color: #5d7290; }
+
+/* 썸네일 그리드 */
+.deck .thumbs { display: grid; gap: 10px; }
+.deck .thumbs .fig { aspect-ratio: 1 / 1; }
+
+/* 점·선·면 */
+.deck .pla { display: grid; grid-template-columns: 74px 1fr; gap: 14px; align-items: center; padding: 12px 16px; border: 1px solid #d6e1ef; border-radius: 12px; }
+.deck .pla svg { width: 74px; height: 56px; }
+.deck .pla h4 { margin: 0; color: #123c80; font-size: 17px; }
+.deck .pla p { margin: 3px 0 0; font-size: 14px; color: #4a5d75; line-height: 1.45; }
+
+/* 체인 */
+.deck .chain { display: flex; align-items: stretch; gap: 6px; }
+.deck .chain .node { flex: 1; padding: 12px 8px; border-radius: 12px; background: #f4f8fd; border: 1px solid #dbe6f4; text-align: center; }
+.deck .chain .node .no { color: #7c93b3; font-size: 12px; font-weight: 700; }
+.deck .chain .node .nm { margin-top: 4px; color: #0f2f66; font-size: 15px; font-weight: 800; line-height: 1.3; }
+.deck .chain .node .cr { margin-top: 6px; color: #1f6fd1; font-size: 20px; font-weight: 800; }
+.deck .chain .node.dark { background: #174a9b; border-color: #174a9b; }
+.deck .chain .node.dark .nm, .deck .chain .node.dark .cr, .deck .chain .node.dark .no { color: #fff; }
+.deck .chain .sep { display: flex; align-items: center; color: #8fb0dd; font-weight: 800; }
+
+/* 클릭 스텝: [data-stepper] 안에서 클릭할 때마다 [data-step] 단계와 [data-step-photo] 사진이 하나씩 넘어감 */
+.deck .step-photos { position: relative; flex: 1; min-width: 0; border-radius: 12px; overflow: hidden; background: #eef2f7; cursor: pointer; }
+.deck [data-step-photo] { position: absolute; inset: 0; opacity: 0; transition: opacity .35s ease; pointer-events: none; }
+.deck [data-step-photo].show { opacity: 1; }
+.deck [data-step-photo] > .todo { height: 100%; box-sizing: border-box; font-size: 17px; }
+.deck [data-step-photo] > .todo b { font-size: 15px; }
+.deck [data-step-photo] img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.deck [data-step-photo] .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 16px; background: linear-gradient(transparent, rgba(10, 30, 60, .72)); color: #fff; font-size: 15px; font-weight: 700; }
+.deck .step-count { position: absolute; top: 12px; right: 12px; z-index: 2; padding: 3px 10px; border-radius: 999px; background: rgba(15, 47, 102, .82); color: #fff; font-size: 12px; font-weight: 800; }
+.deck .chain .node[data-step] { cursor: pointer; transition: opacity .25s, background-color .25s, border-color .25s; }
+.deck .chain .node[data-step].later { opacity: .42; }
+.deck .chain .node[data-step].cur { background: #174a9b; border-color: #174a9b; }
+.deck .chain .node[data-step].cur .no, .deck .chain .node[data-step].cur .nm { color: #fff; }
+.deck .chain .node[data-step].done .no::after { content: '  ✓'; color: #1f6fd1; }
+.deck .chain .node[data-step].plan { border-style: dashed; border-color: #9fb6d6; }
+.deck .chain .node[data-step].plan.done .no::after { content: ''; }
+.deck .chain .node[data-step].plan.cur { background: #5d7290; border-color: #5d7290; border-style: dashed; }
+
+/* 상태 칸반 */
+.deck .kb { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; flex: 1; min-height: 0; }
+.deck .kb .card h3 { display: flex; align-items: center; gap: 8px; font-size: 17px; }
+.deck .kb .card h3 i { width: 12px; height: 12px; border-radius: 50%; }
+/* === DECK STYLE END === */
+  </style>
+  <script>
+    // 저장소(localStorage)가 막힌 환경에서도 페이지가 멈추지 않게 메모리로 대체한다.
+    try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); } catch {
+      const m = new Map();
+      const store = {
+        getItem: k => m.has(k) ? m.get(k) : null,
+        setItem: (k, v) => { m.set(k, String(v)); },
+        removeItem: k => { m.delete(k); },
+        clear: () => m.clear(),
+        key: i => [...m.keys()][i] ?? null,
+        get length() { return m.size; }
+      };
+      try { Object.defineProperty(window, 'localStorage', { value: store, configurable: true }); } catch {}
+    }
+  </script>
+</head>
+<body>
+  <div class="workspace dash-off">
+    <aside class="thumbnail-panel" aria-label="슬라이드 미리보기">
+      <p class="thumbnail-heading">슬라이드 <button id="resetOrder" class="reset-order" type="button" hidden title="끌어서 바꾼 순서를 버리고 파일에 적힌 순서로 되돌립니다">원래 순서로</button></p>
+      <nav id="pageList" class="page-list" aria-label="슬라이드 선택"></nav>
+    </aside>
+
+    <button type="button" class="dash-toggle" id="dashToggle" aria-controls="dashPanel" aria-expanded="false">노트 보기</button>
+
+    <aside class="dashboard" id="dashPanel" aria-label="작업 대시보드">
+      <div class="dashboard-head">
+        <div class="dashboard-mark">P</div>
+        <div>
+          <h2>발표자료 작업 대시보드</h2>
+          <p>슬라이드별 원문과 작업 기록</p>
+        </div>
+      </div>
+
+      <div class="dashboard-tabs" role="tablist" aria-label="대시보드 내용">
+        <button class="dashboard-tab" id="tabScript" type="button" role="tab" aria-selected="false" aria-controls="panelScript" tabindex="-1">스크립트</button>
+        <button class="dashboard-tab" id="tabSource" type="button" role="tab" aria-selected="true" aria-controls="panelSource">슬라이드 노트</button>
+        <button class="dashboard-tab" id="tabTodo" type="button" role="tab" aria-selected="false" aria-controls="panelTodo" tabindex="-1">미반영 항목</button>
+        <button class="dashboard-tab" id="tabGlobal" type="button" role="tab" aria-selected="false" aria-controls="panelGlobal" tabindex="-1">전체 요청사항</button>
+        <button class="dashboard-tab" id="tabImages" type="button" role="tab" aria-selected="false" aria-controls="panelImages" tabindex="-1">이미지</button>
+      </div>
+
+      <section class="dashboard-section dashboard-panel source-panel" id="panelSource" role="tabpanel" aria-labelledby="tabSource">
+        <label class="section-label" for="source">슬라이드별 원문 · 요청사항</label>
+        <div class="text-box">
+          <!-- 실제 저장값은 숨긴 textarea에 두고, 화면에서는 3단으로 흐르는 편집 영역을 보여준다 -->
+          <textarea id="source" spellcheck="false" hidden aria-hidden="true" tabindex="-1"></textarea>
+          <div id="sourceCols" class="note-columns" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="슬라이드 노트 (발표 대본 · 요청사항)" data-placeholder="여기에 슬라이드 노트(발표 대본 · 요청사항)를 입력하세요."></div>
+          <button id="copySource" class="copy-button" type="button" title="원문과 요청사항 복사" aria-label="원문과 요청사항 복사">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="8" y="8" width="12" height="12" rx="2"></rect>
+              <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path>
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <section class="dashboard-section dashboard-panel source-panel" id="panelScript" role="tabpanel" aria-labelledby="tabScript" hidden="">
+        <label class="section-label" for="script">이 슬라이드의 예상 발표 스크립트와 시간</label>
+        <div class="text-box">
+          <textarea id="script" spellcheck="false" hidden aria-hidden="true" tabindex="-1"></textarea>
+          <div id="scriptCols" class="note-columns" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="이 슬라이드의 발표 스크립트" data-placeholder="예상 발표 스크립트를 적어 주세요."></div>
+        </div>
+      </section>
+
+      <section class="dashboard-section dashboard-panel source-panel" id="panelTodo" role="tabpanel" aria-labelledby="tabTodo" hidden="">
+        <label class="section-label" for="todo">이 슬라이드에 아직 반영하지 않은 메모</label>
+        <div class="text-box">
+          <textarea id="todo" spellcheck="false" hidden aria-hidden="true" tabindex="-1"></textarea>
+          <div id="todoCols" class="note-columns" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="이 슬라이드의 미반영 항목" data-placeholder="나중에 고치고 싶은 것을 적어 두세요. 슬라이드마다 따로 저장됩니다."></div>
+        </div>
+      </section>
+
+      <section class="dashboard-section dashboard-panel" id="panelImages" role="tabpanel" aria-labelledby="tabImages" hidden="">
+        <span class="section-label">이 슬라이드의 이미지</span>
+        <div id="imageSources" class="image-sources" aria-live="polite"></div>
+      </section>
+
+      <section class="dashboard-section dashboard-panel" id="panelGlobal" role="tabpanel" aria-labelledby="tabGlobal" hidden="">
+        <label class="section-label" for="globalRequests">발표자료 전체 요청사항</label>
+        <div class="text-box">
+          <!-- 기본 요청사항(발표 전략)은 이 textarea에 두고, 화면에는 아래 3단 편집 영역을 보여준다 -->
+          <textarea id="globalRequests" class="global-requests" spellcheck="false" hidden aria-hidden="true" tabindex="-1"># 발표자료 전체 요청사항
+
+## 1. 발표 목적과 핵심 메시지
+- 15분 중간발표(최종발표 아님). 목적은 진행 상황 공유와 멘토 피드백 확보.
+- 한 줄 메시지: "보호도장 로봇은 이미 있다. 우리는 그 로봇들에게 순서와 판단을 주는 '현장 반장(Supervisor)'을 만든다."
+- '현장 반장' 비유를 표지부터 마지막 장까지 같은 말로 쓴다.
+
+## 2. 구성과 시간 배분 (18장 · 15분)
+- 1 표지 · 훅 (1분): 표지 배경에서 시연 영상(실사처럼 가공한 시뮬레이션)이 재생되는 동안 3~5초 멈춤 → 질문 "로봇은 이미 칠할 줄 압니다. 그런데 무엇을, 어떤 순서로, 다시 칠할지는 누가 정할까요?"
+- 2~7 WHY · 이게 뭐고 왜 하나 (약 3~4분)
+  - 2 인력난: 숫자는 54.5% 하나만 강조
+  - 3 자동화 현황: 조선 3사가 여러 분야를 자동화 중이거나 계획
+  - 4 왜 보호도장인가: 이어지는 공정과 판단 필요 · 현직 프로님 설명회(도장은 자동화가 어렵다) + 강의 실습(도장·용접 불량 데이터 판별 경험)
+  - 5 로봇은 있지만 두뇌가 없다: 설명회에서 본 RX센터·생산기능연구소 사례 → 추가 조사로 유형 정리(선체 부착형 / 지상 지지형) → 로봇마다 한 공정만 담당 → 우리의 답: 인식 · 제어 · 수퍼바이징
+  - 6 공정 4단계: 표면처리 → 청소 → 도장 → 검사, 못 미치면 재작업
+  - 7 적용 시나리오: 3개 중 선체 외판 진행 중
+- 8~17 HOW · 어떻게 하고 있나 (약 10분)
+  - 8 태블릿 위의 조선소(실제 ↔ 모사 대응) → 9 하드웨어 → 10 전체 구조 → 11 데이터 → 12 검출 · 점선면 → 13 제어 → 14 Supervisor 규칙 → 15 FSM → 16 검사 · 관제 → 17 데모
+- 18 NEXT (1분): 완료 / 진행 중 / 남은 일, 최종 시연 계획, 멘토님께 드릴 질문 2개
+
+## 3. 스토리 원칙
+- WHY는 "현장이 말했고(설명회) → 우리가 해봤고(강의 실습) → 그래서 조사했다(사례 · 유형)" 흐름으로 이어간다.
+- HOW는 실험 장치(8 태블릿 · 9 하드웨어)를 먼저 보여준 뒤 10번 아키텍처 그림을 지도로 쓰고, 9번과 11~17번 오른쪽 위 진행 표시(하드웨어 · 인식 · 제어 · Supervisor · 검사·관제 · 데모)로 지금 위치를 보여준다.
+- 핵심 슬라이드는 14번: "AI는 제안하고, 규칙이 허가합니다."
+- 점 · 선 · 면 분류를 인식 → 도구 선택 → 경로 → 완료율 검사까지 공통 언어로 쓴다.
+- 중간발표이므로 한 일과 할 일을 정직하게 구분한다.
+- 수치 · 사진 · 영상이 없으면 임의로 채우지 않고 비워 둔다. 설명용 예시 수치는 슬라이드에 '예시'라고 적는다.
+- 시뮬레이터 수치(완료 기준 등)는 실제 산업 품질 기준이 아님을 밝힌다.
+- 데모는 녹화본을 준비하고, 라이브는 여유가 있을 때만 한다.
+
+## 4. 디자인 원칙
+- 16:9 (1280 × 720) 슬라이드, 글꼴 Noto Sans KR.
+- 삼성중공업 청색 계열: 기본 #174a9b, 제목 #0f2f66, 강조 #1f6fd1, 연한 배경 #f4f8fd.
+- 제목은 문장형 헤드라인으로 쓰고 핵심어만 강조색으로 표시한다.
+- 한 장에 메시지 하나. 보고서 표는 그대로 옮기지 않고 핵심 행 2~5개나 그림으로 바꾼다.
+- 장의 결론은 하단 남색 메시지 바에 한 문장으로 쓴다.
+- 하단 푸터: 왼쪽 팀명 · 발표명, 오른쪽 쪽번호(n / 18).
+- 넣을 사진 · 영상은 점선 칸, 채울 텍스트 · 수치는 노란 칸으로 표시한다.
+- 출처는 슬라이드 하단에 작은 글씨로 적는다.
+- 이미지는 img 폴더 상대경로를 쓰고, 보고서와 같은 이미지를 재사용한다.
+
+## 5. 작업 규칙
+- 보고서(report.html)는 수정하지 않는다. 내용 출처로만 쓴다.
+- 슬라이드 노트에는 말할 것 · 시간 · 발표자 · 채울 것을 적는다.
+- 발표자 분담 제안: 김민규(표지~8, 17) · 차재민(10~11) · 배성우 · 박재홍(12, 9) · 박재홍 · 김민규(13~15). 교대는 2~3명 이내로 줄인다.</textarea>
+          <div id="globalCols" class="note-columns" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="발표자료 전체 요청사항" data-placeholder="발표자료 전체 공통 요청사항을 입력하세요."></div>
+          <button id="copyGlobal" class="copy-button" type="button" title="전체 요청사항 복사" aria-label="전체 요청사항 복사">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="8" y="8" width="12" height="12" rx="2"></rect>
+              <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path>
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <div class="dashboard-bottom">
+        <div id="storageState" class="storage-state" role="status">브라우저에 자동 저장</div>
+        <div class="dashboard-actions">
+          <button id="downloadNotes" type="button">기록 다운로드</button>
+          <button class="print-button" id="printCover" type="button">슬라이드 인쇄 / PDF</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="canvas">
+      <section class="sheet page-placeholder" id="pagePlaceholder" hidden="">
+        <div class="topline"></div>
+        <p class="eyebrow">SLIDE PLANNING</p>
+        <h1 id="placeholderTitle"></h1>
+      </section>
+    </div>
+  </div>
+
+  <!-- 슬라이드 데이터: 새 슬라이드를 추가할 때 이 배열에 항목을 추가합니다. -->
+  <script type="application/json" id="slideData">[
+  {
+    "id": "p01-cover",
+    "title": "표지 · 훅",
+    "className": "deck deck-cover cover-sheet",
+    "html": "\n<video class=\"cover-background cover-video\" src=\"video/cover_demo.mp4?v=2\" poster=\"img/sim_hull.png\" autoplay muted loop playsinline preload=\"auto\" aria-label=\"SO-101 보호도장 시연 영상\"><\/video>\n<div class=\"cv-shade\"><\/div>\n<div class=\"cv-top\">\n  <div class=\"cv-brand\"><img src=\"img/삼성중공업_로고_official_white.png\" alt=\"삼성중공업\" data-image-origin=\"삼성중공업 공식 홈페이지 (samsungshi.com)\"><span>스마트조선소 AI 전문가 양성과정<\/span><\/div>\n<\/div>\n<div class=\"cv-main\">\n  <div class=\"cv-title\">\n    <h1>선박 보호도장 공정을 위한<br>Physical AI Orchestration 연구<\/h1>\n    <p>A Study on Physical AI Orchestration for Ship Protective Coating Processes<\/p>\n    <div class=\"cv-keys\"><span>로봇암 제어<\/span><span>컴퓨터 비전<\/span><span>작업 오케스트레이션<\/span><\/div>\n  <\/div>\n<\/div>\n<div class=\"cv-team\">\n  <div class=\"cv-stage\">3rd Project · 중간발표<\/div>\n  <div><b>Team<\/b>온몸비틀기 — 김민규(팀장) · 박재홍 · 배성우 · 차재민<\/div>\n  <div><b>Advisor<\/b>이경용(강사) · 이근우(멘토) · 안대영(멘토)　<b>Date<\/b>2026.12<\/div>\n<\/div>\n",
+    "script": "⏱ 50초 · 0:00 ~ 0:50\n\n(영상을 3~5초 말없이 보여준다)\n\n안녕하세요, 팀 온비입니다.\n(웃으며) 온비는 '온몸비틀기'의 줄임말인데요, 이름만 들으면 요가 동아리 같죠? 저희가 비트는 건 몸이 아니라 로봇팔 관절이에요.\n\n로봇이 칠하는 건, 이제 되거든요. 그런데 뭘, 어떤 순서로, 어디를 다시 칠할지는 누가 정할까요?\n\n(2초 멈춤)\n\n저희는 바로 그 '누가'를 만들고 있어요.\n선박 보호도장 공정을 위한 Physical AI Orchestration 연구고요, 팀원은 김민규, 박재홍, 배성우, 차재민입니다.",
+    "source": "# 1. 표지 · 훅 (50초)\n\n## 흐름\n1. 표지가 뜨면 배경에서 시연 영상이 재생됨 → 3~5초 말없이 영상을 보여주기\n2. 인사 + 아이스브레이킹 (5초)\n   - \"안녕하세요, 팀 온비입니다.\"\n   - \"온비는 '온몸비틀기'의 줄임말인데요, 이름만 들으면 요가 동아리 같죠? 저희가 비트는 건 몸이 아니라 로봇팔 관절이에요.\"\n   - 가볍게 웃고 바로 넘어가기 (반응을 기다리지 않기)\n3. 질문 던지기\n   - \"로봇은 이미 칠할 줄 압니다. 그런데 무엇을, 어떤 순서로, 다시 칠할지는 누가 정할까요?\"\n4. \"저희는 그 '누가'를 만들고 있습니다.\" → 제목·팀 소개 한 줄\n\n## 메모\n- 질문 뒤에 2초 정도 멈추기\n- 팀원 소개는 이름만 (역할은 각자 맡은 파트에서)\n\n## 배경 영상\n- video/cover_demo.mp4: 외판 작업 시뮬레이터(dashboard_web/public/kcs_sim)에서 녹화한 16초 반복 영상 (1920×1080, 소리 없음)\n- 마스트 로봇이 옆 칸으로 이동했다가 돌아옴. 카메라가 로봇을 따라가서 승강장치(마스트)는 늘 화면 오른쪽 여백 가운데(가로 78%)에 있음\n- 영상이 재생되지 않으면 img/sim_hull.png 가 대신 보임\n"
+  },
+  {
+    "id": "p02-why-labor",
+    "title": "왜 ① 인력난",
+    "className": "deck",
+    "html": "<div class=\"hd\"><div><p class=\"tag\">WHY · 01<\/p><h2 class=\"ttl\">일감은 넘치는데, <em>일할 사람이 없습니다<\/em><\/h2><p class=\"sub\">조선 3사는 3년 치 이상의 일감을 확보했지만, 현장 인력은 10년 전의 70% 수준입니다.<\/p><\/div><\/div>\n<div class=\"body\">\n  <div class=\"col grow\">\n    <div class=\"chartcard\">\n      <div class=\"ct\">일감은 돌아왔는데, 사람은 돌아오지 않았습니다<\/div>\n      <div class=\"cs\">2014년 = 100 기준 지수 (최근 10년) · 일감 = 수주잔량(CGT, 상위 9개사) · 사람 = 선박 및 보트 건조업 종사자(전국사업체조사)<\/div>\n      <svg viewBox=\"0 0 830 322\" width=\"100%\" height=\"100%\" font-family=\"Noto Sans KR Local, Malgun Gothic, sans-serif\" role=\"img\" aria-label=\"2014~2024 수주잔량과 조선업 종사자 지수 추이 (2014=100)\"><polygon points=\"475.8,132.1 537.2,63.6 598.6,58.1 660.0,73.7 660.0,182.3 598.6,192.6 537.2,200.3 475.8,205.9\" fill=\"#e6eefb\"/><line x1=\"46\" y1=\"242.3\" x2=\"668\" y2=\"242.3\" stroke=\"#e8edf3\" stroke-width=\"1\"/><text x=\"38\" y=\"246.3\" text-anchor=\"end\" font-size=\"11\" fill=\"#7d8fa6\">50<\/text><line x1=\"46\" y1=\"167.9\" x2=\"668\" y2=\"167.9\" stroke=\"#e8edf3\" stroke-width=\"1\"/><text x=\"38\" y=\"171.9\" text-anchor=\"end\" font-size=\"11\" fill=\"#7d8fa6\">75<\/text><line x1=\"46\" y1=\"93.5\" x2=\"668\" y2=\"93.5\" stroke=\"#9fb0c6\" stroke-width=\"1\" stroke-dasharray=\"4 4\"/><text x=\"38\" y=\"97.5\" text-anchor=\"end\" font-size=\"11\" fill=\"#7d8fa6\">100<\/text><line x1=\"46\" y1=\"32\" x2=\"46\" y2=\"294\" stroke=\"#c9d4e2\"/><line x1=\"46\" y1=\"294\" x2=\"668\" y2=\"294\" stroke=\"#c9d4e2\"/><text x=\"38\" y=\"298\" text-anchor=\"end\" font-size=\"11\" fill=\"#7d8fa6\">0<\/text><rect x=\"36\" y=\"279\" width=\"20\" height=\"11\" fill=\"#fff\"/><path d=\"M37,286 q4.5,-6 9,0 t9,0\" fill=\"none\" stroke=\"#7d8fa6\" stroke-width=\"1.4\"/><path d=\"M37,286 q4.5,-6 9,0 t9,0\" transform=\"translate(0,5)\" fill=\"none\" stroke=\"#7d8fa6\" stroke-width=\"1.4\"/><text x=\"38\" y=\"22\" text-anchor=\"end\" font-size=\"11\" fill=\"#7d8fa6\">지수<\/text><text x=\"353.0\" y=\"87.5\" text-anchor=\"middle\" font-size=\"11\" fill=\"#7d8fa6\">2014년 수준 = 100<\/text><text x=\"46.0\" y=\"314\" text-anchor=\"middle\" font-size=\"11.5\" fill=\"#7d8fa6\">2014<\/text><line x1=\"46.0\" y1=\"294\" x2=\"46.0\" y2=\"298\" stroke=\"#c9d4e2\"/><text x=\"107.4\" y=\"314\" text-anchor=\"middle\" font-size=\"11.5\" fill=\"#7d8fa6\">2015<\/text><line x1=\"107.4\" y1=\"294\" x2=\"107.4\" y2=\"298\" stroke=\"#c9d4e2\"/><text x=\"168.8\" y=\"314\" text-anchor=\"middle\" font-size=\"11.5\" fill=\"#7d8fa6\">2016<\/text><line x1=\"168.8\" y1=\"294\" x2=\"168.8\" y2=\"298\" stroke=\"#c9d4e2\"/><text x=\"230.2\" y=\"314\" text-anchor=\"middle\" font-size=\"11.5\" fill=\"#7d8fa6\">2017<\/text><line x1=\"230.2\" y1=\"294\" x2=\"230.2\" y2=\"298\" stroke=\"#c9d4e2\"/><text x=\"291.6\" y=\"314\" text-anchor=\"middle\" font-size=\"11.5\" fill=\"#7d8fa6\">2018<\/text><line x1=\"291.6\" y1=\"294\" x2=\"291.6\" y2=\"298\" stroke=\"#c9d4e2\"/><text x=\"353.0\" y=\"314\" text-anchor=\"middle\" font-size=\"11.5\" fill=\"#7d8fa6\">2019<\/text><line x1=\"353.0\" y1=\"294\" x2=\"353.0\" y2=\"298\" stroke=\"#c9d4e2\"/><text x=\"414.4\" y=\"314\" text-anchor=\"middle\" font-size=\"11.5\" fill=\"#7d8fa6\">2020<\/text><line x1=\"414.4\" y1=\"294\" x2=\"414.4\" y2=\"298\" stroke=\"#c9d4e2\"/><text x=\"475.8\" y=\"314\" text-anchor=\"middle\" font-size=\"11.5\" fill=\"#7d8fa6\">2021<\/text><line x1=\"475.8\" y1=\"294\" x2=\"475.8\" y2=\"298\" stroke=\"#c9d4e2\"/><text x=\"537.2\" y=\"314\" text-anchor=\"middle\" font-size=\"11.5\" fill=\"#7d8fa6\">2022<\/text><line x1=\"537.2\" y1=\"294\" x2=\"537.2\" y2=\"298\" stroke=\"#c9d4e2\"/><text x=\"598.6\" y=\"314\" text-anchor=\"middle\" font-size=\"11.5\" fill=\"#7d8fa6\">2023<\/text><line x1=\"598.6\" y1=\"294\" x2=\"598.6\" y2=\"298\" stroke=\"#c9d4e2\"/><text x=\"660.0\" y=\"314\" text-anchor=\"middle\" font-size=\"11.5\" fill=\"#7d8fa6\">2024<\/text><line x1=\"660.0\" y1=\"294\" x2=\"660.0\" y2=\"298\" stroke=\"#c9d4e2\"/><polyline points=\"46.0,93.5 107.4,116.5 168.8,211.8 230.2,235.8 291.6,193.0 353.0,192.2 414.4,195.3 475.8,132.1 537.2,63.6 598.6,58.1 660.0,73.7\" fill=\"none\" stroke=\"#1f5fbf\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><polyline points=\"46.0,93.5 107.4,97.5 168.8,141.5 230.2,162.6 291.6,189.2 353.0,189.8 414.4,202.5 475.8,205.9 537.2,200.3 598.6,192.6 660.0,182.3\" fill=\"none\" stroke=\"#d1495b\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><g><title>2014년 수주잔량 3,485만CGT (지수 100)<\/title><circle cx=\"46.0\" cy=\"93.5\" r=\"11\" fill=\"transparent\"/><circle cx=\"46.0\" cy=\"93.5\" r=\"4\" fill=\"#1f5fbf\" stroke=\"#fff\" stroke-width=\"2\"/><\/g><g><title>2015년 수주잔량 3,216만CGT (지수 92)<\/title><circle cx=\"107.4\" cy=\"116.5\" r=\"11\" fill=\"transparent\"/><circle cx=\"107.4\" cy=\"116.5\" r=\"4\" fill=\"#1f5fbf\" stroke=\"#fff\" stroke-width=\"2\"/><\/g><g><title>2016년 수주잔량 2,099만CGT (지수 60)<\/title><circle cx=\"168.8\" cy=\"211.8\" r=\"11\" fill=\"transparent\"/><circle cx=\"168.8\" cy=\"211.8\" r=\"4\" fill=\"#1f5fbf\" stroke=\"#fff\" stroke-width=\"2\"/><\/g><g><title>2017년 수주잔량 1,818만CGT (지수 52)<\/title><circle cx=\"230.2\" cy=\"235.8\" r=\"11\" fill=\"transparent\"/><circle cx=\"230.2\" cy=\"235.8\" r=\"4\" fill=\"#1f5fbf\" stroke=\"#fff\" stroke-width=\"2\"/><\/g><g><title>2018년 수주잔량 2,320만CGT (지수 67)<\/title><circle cx=\"291.6\" cy=\"193.0\" r=\"11\" fill=\"transparent\"/><circle cx=\"291.6\" cy=\"193.0\" r=\"4\" fill=\"#1f5fbf\" stroke=\"#fff\" stroke-width=\"2\"/><\/g><g><title>2019년 수주잔량 2,329만CGT (지수 67)<\/title><circle cx=\"353.0\" cy=\"192.2\" r=\"11\" fill=\"transparent\"/><circle cx=\"353.0\" cy=\"192.2\" r=\"4\" fill=\"#1f5fbf\" stroke=\"#fff\" stroke-width=\"2\"/><\/g><g><title>2020년 수주잔량 2,293만CGT (지수 66)<\/title><circle cx=\"414.4\" cy=\"195.3\" r=\"11\" fill=\"transparent\"/><circle cx=\"414.4\" cy=\"195.3\" r=\"4\" fill=\"#1f5fbf\" stroke=\"#fff\" stroke-width=\"2\"/><\/g><g><title>2021년 수주잔량 3,033만CGT (지수 87)<\/title><circle cx=\"475.8\" cy=\"132.1\" r=\"11\" fill=\"transparent\"/><circle cx=\"475.8\" cy=\"132.1\" r=\"4\" fill=\"#1f5fbf\" stroke=\"#fff\" stroke-width=\"2\"/><\/g><g><title>2022년 수주잔량 3,836만CGT (지수 110)<\/title><circle cx=\"537.2\" cy=\"63.6\" r=\"11\" fill=\"transparent\"/><circle cx=\"537.2\" cy=\"63.6\" r=\"4\" fill=\"#1f5fbf\" stroke=\"#fff\" stroke-width=\"2\"/><\/g><g><title>2023년 수주잔량 3,900만CGT (지수 112)<\/title><circle cx=\"598.6\" cy=\"58.1\" r=\"11\" fill=\"transparent\"/><circle cx=\"598.6\" cy=\"58.1\" r=\"4\" fill=\"#1f5fbf\" stroke=\"#fff\" stroke-width=\"2\"/><\/g><g><title>2024년 수주잔량 3,718만CGT (지수 107)<\/title><circle cx=\"660.0\" cy=\"73.7\" r=\"11\" fill=\"transparent\"/><circle cx=\"660.0\" cy=\"73.7\" r=\"4\" fill=\"#1f5fbf\" stroke=\"#fff\" stroke-width=\"2\"/><\/g><g><title>2014년 종사자 157,084명 (지수 100)<\/title><circle cx=\"46.0\" cy=\"93.5\" r=\"11\" fill=\"transparent\"/><circle cx=\"46.0\" cy=\"93.5\" r=\"4\" fill=\"#d1495b\" stroke=\"#fff\" stroke-width=\"2\"/><\/g><g><title>2015년 종사자 154,999명 (지수 99)<\/title><circle cx=\"107.4\" cy=\"97.5\" r=\"11\" fill=\"transparent\"/><circle cx=\"107.4\" cy=\"97.5\" r=\"4\" fill=\"#d1495b\" stroke=\"#fff\" stroke-width=\"2\"/><\/g><g><title>2016년 종사자 131,745명 (지수 84)<\/title><circle cx=\"168.8\" cy=\"141.5\" r=\"11\" fill=\"transparent\"/><circle cx=\"168.8\" cy=\"141.5\" r=\"4\" fill=\"#d1495b\" stroke=\"#fff\" stroke-width=\"2\"/><\/g><g><title>2017년 종사자 120,622명 (지수 77)<\/title><circle cx=\"230.2\" cy=\"162.6\" r=\"11\" fill=\"transparent\"/><circle cx=\"230.2\" cy=\"162.6\" r=\"4\" fill=\"#d1495b\" stroke=\"#fff\" stroke-width=\"2\"/><\/g><g><title>2018년 종사자 106,544명 (지수 68)<\/title><circle cx=\"291.6\" cy=\"189.2\" r=\"11\" fill=\"transparent\"/><circle cx=\"291.6\" cy=\"189.2\" r=\"4\" fill=\"#d1495b\" stroke=\"#fff\" stroke-width=\"2\"/><\/g><g><title>2019년 종사자 106,242명 (지수 68)<\/title><circle cx=\"353.0\" cy=\"189.8\" r=\"11\" fill=\"transparent\"/><circle cx=\"353.0\" cy=\"189.8\" r=\"4\" fill=\"#d1495b\" stroke=\"#fff\" stroke-width=\"2\"/><\/g><g><title>2020년 종사자 99,526명 (지수 63)<\/title><circle cx=\"414.4\" cy=\"202.5\" r=\"11\" fill=\"transparent\"/><circle cx=\"414.4\" cy=\"202.5\" r=\"4\" fill=\"#d1495b\" stroke=\"#fff\" stroke-width=\"2\"/><\/g><g><title>2021년 종사자 97,769명 (지수 62)<\/title><circle cx=\"475.8\" cy=\"205.9\" r=\"11\" fill=\"transparent\"/><circle cx=\"475.8\" cy=\"205.9\" r=\"4\" fill=\"#d1495b\" stroke=\"#fff\" stroke-width=\"2\"/><\/g><g><title>2022년 종사자 100,691명 (지수 64)<\/title><circle cx=\"537.2\" cy=\"200.3\" r=\"11\" fill=\"transparent\"/><circle cx=\"537.2\" cy=\"200.3\" r=\"4\" fill=\"#d1495b\" stroke=\"#fff\" stroke-width=\"2\"/><\/g><g><title>2023년 종사자 104,753명 (지수 67)<\/title><circle cx=\"598.6\" cy=\"192.6\" r=\"11\" fill=\"transparent\"/><circle cx=\"598.6\" cy=\"192.6\" r=\"4\" fill=\"#d1495b\" stroke=\"#fff\" stroke-width=\"2\"/><\/g><g><title>2024년 종사자 110,209명 (지수 70)<\/title><circle cx=\"660.0\" cy=\"182.3\" r=\"11\" fill=\"transparent\"/><circle cx=\"660.0\" cy=\"182.3\" r=\"4\" fill=\"#d1495b\" stroke=\"#fff\" stroke-width=\"2\"/><\/g><text x=\"672.0\" y=\"71.7\" font-size=\"15\" font-weight=\"800\" fill=\"#0f2f66\">일감 107<\/text><text x=\"672.0\" y=\"89.7\" font-size=\"11.5\" fill=\"#33475e\">수주잔량 3,485 → 3,718만CGT<\/text><text x=\"672.0\" y=\"184.3\" font-size=\"15\" font-weight=\"800\" fill=\"#0f2f66\">사람 70<\/text><text x=\"672.0\" y=\"202.3\" font-size=\"11.5\" fill=\"#33475e\">15.7만 → 11.0만 명<\/text><text x=\"567.9\" y=\"128.6\" dominant-baseline=\"central\" text-anchor=\"middle\" font-size=\"16\" font-weight=\"800\" fill=\"#174a9b\">돌아오지 않은 사람<\/text><text x=\"230.2\" y=\"254.2\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"700\" fill=\"#33475e\">2016~17 수주 절벽<\/text><line x1=\"48\" y1=\"16\" x2=\"70\" y2=\"16\" stroke=\"#1f5fbf\" stroke-width=\"2.5\"/><circle cx=\"59\" cy=\"16\" r=\"4\" fill=\"#1f5fbf\" stroke=\"#fff\" stroke-width=\"2\"/><text x=\"78\" y=\"20\" font-size=\"12\" fill=\"#33475e\">일감 (수주잔량)<\/text><line x1=\"188\" y1=\"16\" x2=\"210\" y2=\"16\" stroke=\"#d1495b\" stroke-width=\"2.5\"/><circle cx=\"199\" cy=\"16\" r=\"4\" fill=\"#d1495b\" stroke=\"#fff\" stroke-width=\"2\"/><text x=\"218\" y=\"20\" font-size=\"12\" fill=\"#33475e\">사람 (선박 건조업 종사자)<\/text><\/svg>\n    <\/div>\n  <\/div>\n  <div class=\"col\" style=\"width:290px\">\n    <div class=\"stat sm\" style=\"flex:1;justify-content:center\"><div class=\"n\">1.2<small>만 명+<\/small><\/div><div><div class=\"t\">매년 부족한 생산인력<\/div><div class=\"d\">업계 연평균 부족 전망<\/div><\/div><\/div>\n    <div class=\"stat sm\" style=\"flex:1.9;justify-content:center;align-items:stretch;min-height:0\"><div style=\"font-size:15.5px;font-weight:800;color:#174a9b;line-height:1.35\">더 뽑기도, 키우기도 어렵습니다<\/div><div style=\"margin-top:6px;padding-left:12px;border-left:3px solid #1f5fbf\"><div class=\"t\">인구 감소<\/div><div class=\"d\">거제 24.8만(2014) → 22.8만(2026) −8%<\/div><\/div><div style=\"margin-top:6px;padding-left:12px;border-left:3px solid #1f5fbf\"><div class=\"t\">인건비 상승<\/div><div class=\"d\">최저임금 5,210→9,860원 (2014→24) +89%<\/div><\/div><div style=\"margin-top:6px;padding-left:12px;border-left:3px solid #1f5fbf\"><div class=\"t\">안전관리 부담 증가<\/div><div class=\"d\">3사 각 3천억 원+ 투입(2023)<br>중대재해법에 이어 산안법 과징금(2026)<\/div><\/div><\/div>\n  <\/div>\n<\/div>\n<div class=\"key\">사람을 더 구하는 것만으로는 버틸 수 없습니다 → <em>로봇·AI 자동화<\/em>, 나아가 <em>Physical AI<\/em>가 필요합니다.<\/div>\n<p class=\"src\">출처: e-나라지표 조선산업 동향(한국조선협회 통계), KOSIS 전국사업체조사(2020년부터 등록기반), CEO스코어데일리(2024), 이투데이(2024), 아주경제(2024), EBN(2026) 산업안전보건법 개정, 뉴데일리(2024), KOSIS 주민등록인구(거제시, 2026.11), 최저임금위원회(2014·2024)<\/p>\n<div class=\"foot\"><span>온몸비틀기 · 선박 보호도장 Physical AI Orchestration · 중간발표<\/span><span>2 / 18<\/span><\/div>",
+    "script": "⏱ 45초 · 0:50 ~ 1:35\n\n요즘 조선업, 일은 넘치는데 사람이 없어요.\n그래프를 보시면요, 2014년을 100으로 놨을 때 일감은 뚝 떨어졌다가 다시 107까지 올라왔거든요. 그런데 사람은 70에서 못 돌아왔어요.\n해마다 1만 2천 명 넘게 모자라고요.\n더 뽑자니 지방 인구는 줄고, 인건비는 오르고, 안전 부담까지 커졌죠.\n그래서 로봇·AI 자동화, 그리고 Physical AI가 필요한 거예요.",
+    "source": "# 2. 왜 ① 인력난 (45초)\n\n## 말할 것\n- 10년 전(2014년)을 100으로 놓으면: 2016~17년 수주 절벽을 지나 일감(파란 선)은 107로 돌아옴 (3,485 → 3,718만CGT)\n- 사람(빨간 선)은 70 (15.7만 → 11.0만 명) → 색칠한 간격이 돌아오지 않은 사람\n- 매년 1.2만 명 이상 부족한데, 더 뽑기도 키우기도 어려움: 지방 중심 인구 감소 · 인건비 상승 · 안전관리 부담 증가\n- 안전관리: 중대재해처벌법에 이어 2026년 10월 산안법 개정 국회 통과 (1년에 3명 이상 사망 시 영업이익 5% 이내 과징금). 한화오션 상시 안전예산 3,212억(2023) → 3,500억(2024) → 2025·2026년 3,800·4,000억 계획\n- 인구: 거제 주민등록인구 248,287명(2014년 말) → 228,375명(2026년 11월), −8%. 정점은 257,183명(2016년 말), 정점 대비 −11%. 인건비: 최저임금 5,210원(2014) → 9,860원(2024), +89%. 조선업 임금이 아니라 전 산업 최저임금. 보조: 협력사 임금 인상률 6.02%(2022) → 7.51%(2023, 아주경제)\n- 그래서 로봇·AI 자동화와 Physical AI가 주목받고 있다\n\n## 메모\n- 그래프의 벌어진 간격(가운데 음영 구간) 하나만 짚고 넘어가기\n- 종사자는 KOSIS 전국사업체조사 '선박 및 보트 건조업' 전국 값. 2020년부터 조사 방식이 등록기반으로 바뀜(2020년 구방식 96,168 / 새 방식 99,526)\n- 세로축은 0~40 구간을 물결표로 생략\n- 질문 대비(2010년대 초반): 2010년 1인당 일감(335CGT)은 2024년(337CGT)과 비슷했음. 2014~2016년에는 207~222CGT\n- 질문 대비: 업계에서 자주 쓰는 협회 수치(협력사 포함)는 20.3만(2014) → 9.3만(2022), 54% 감소. 집계 범위가 달라 숫자가 다름\n- 그래프는 두 선 모두 2024년까지(종사자 KOSIS 최신). 일감 2025년 값은 3,533만CGT\n\n## 데이터\n| 연도 | 수주잔량(만CGT) | 종사자(명) |\n|---|---|---|\n| 2010 | 4,455 | 133,049 |\n| 2011 | 3,866 | 144,273 |\n| 2012 | 3,145 | 140,210 |\n| 2013 | 3,549 | 150,289 |\n| 2014 | 3,485 | 157,084 |\n| 2015 | 3,216 | 154,999 |\n| 2016 | 2,099 | 131,745 |\n| 2017 | 1,818 | 120,622 |\n| 2018 | 2,320 | 106,544 |\n| 2019 | 2,329 | 106,242 |\n| 2020 | 2,293 | 99,526 |\n| 2021 | 3,033 | 97,769 |\n| 2022 | 3,836 | 100,691 |\n| 2023 | 3,900 | 104,753 |\n| 2024 | 3,718 | 110,209 |\n"
+  },
+  {
+    "id": "p02b-why-outfield",
+    "title": "왜 ② 자동화 현황",
+    "className": "deck",
+    "html": "<div class=\"hd\"><div><p class=\"tag\">WHY · 02<\/p><h2 class=\"ttl\">조선 3사는 <em>이미 여러 분야<\/em>에 로봇·AI를 쓰고 있습니다<\/h2><p class=\"sub\">절단부터 용접, 배관, 도장, 생산관리까지 — 현장에 적용했거나 계획하고 있습니다.<\/p><\/div><\/div>\n<div class=\"body\" style=\"display:block;margin-top:18px\"><table style=\"width:100%;border-collapse:collapse;table-layout:fixed;font-size:15px;color:#33475e\"><colgroup><col style=\"width:150px\"><col><col><col><\/colgroup><thead><tr><th style=\"border:1px solid #0f2f66;background:#0f2f66;color:#fff;padding:10px 14px;font-size:16px\">분야<\/th><th style=\"border:1px solid #0f2f66;background:#0f2f66;color:#fff;padding:10px 14px;font-size:16px\">삼성중공업<\/th><th style=\"border:1px solid #0f2f66;background:#0f2f66;color:#fff;padding:10px 14px;font-size:16px\">HD현대<\/th><th style=\"border:1px solid #0f2f66;background:#0f2f66;color:#fff;padding:10px 14px;font-size:16px\">한화오션<\/th><\/tr><\/thead><tbody><tr><th style=\"border:1px solid #dbe6f4;background:#f4f8fd;color:#123c80;padding:11px 14px;text-align:left;font-size:14px\">절단·가공<\/th><td style=\"border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55\"><span style=\"display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#174a9b;color:#fff;font-size:11px;font-weight:800;white-space:nowrap\">적용<\/span>형강절단 로봇 24시간 운영<\/td><td style=\"border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55\"><span style=\"display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#fff;color:#174a9b;font-size:11px;font-weight:800;white-space:nowrap\">계획<\/span>머신러닝 기반 가공 실행계획<\/td><td style=\"border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55\"><span style=\"display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#fff;color:#174a9b;font-size:11px;font-weight:800;white-space:nowrap\">계획<\/span>가공 로봇 기술 개발<\/td><\/tr><tr><th style=\"border:1px solid #dbe6f4;background:#f4f8fd;color:#123c80;padding:11px 14px;text-align:left;font-size:14px\">용접<\/th><td style=\"border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55\"><span style=\"display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#174a9b;color:#fff;font-size:11px;font-weight:800;white-space:nowrap\">적용<\/span>블록 내부 자율이동 AI 용접로봇<\/td><td style=\"border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55\"><span style=\"display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#174a9b;color:#fff;font-size:11px;font-weight:800;white-space:nowrap\">적용<\/span>협동로봇 용접<br><span style=\"display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#fff;color:#174a9b;font-size:11px;font-weight:800;white-space:nowrap\">계획<\/span>AI 기반 용접 시스템<br><span style=\"display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#fff;color:#174a9b;font-size:11px;font-weight:800;white-space:nowrap\">계획<\/span>옥외작업용 협동로봇<\/td><td style=\"border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55\"><span style=\"display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#174a9b;color:#fff;font-size:11px;font-weight:800;white-space:nowrap\">적용<\/span>갠트리 용접로봇<br><span style=\"display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#174a9b;color:#fff;font-size:11px;font-weight:800;white-space:nowrap\">적용<\/span>탑재 용접로봇<\/td><\/tr><tr><th style=\"border:1px solid #dbe6f4;background:#f4f8fd;color:#123c80;padding:11px 14px;text-align:left;font-size:14px\">배관<\/th><td style=\"border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55\"><span style=\"display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#174a9b;color:#fff;font-size:11px;font-weight:800;white-space:nowrap\">적용<\/span>로봇 기반 PIPE ROBOFAB<\/td><td style=\"border:1px solid #dbe6f4;padding:11px 14px;color:#a9b6c6;text-align:center\">—<\/td><td style=\"border:1px solid #dbe6f4;padding:11px 14px;color:#a9b6c6;text-align:center\">—<\/td><\/tr><tr><th style=\"border:1px solid #dbe6f4;background:#fdf0e3;color:#b4560f;padding:11px 14px;text-align:left;font-size:14px\">도장·블라스팅<\/th><td style=\"border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55\"><span style=\"display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#174a9b;color:#fff;font-size:11px;font-weight:800;white-space:nowrap\">적용<\/span>블록 하부 자동화 시스템<br><span style=\"display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#fff;color:#174a9b;font-size:11px;font-weight:800;white-space:nowrap\">계획<\/span>내외부 블라스팅 무인화<\/td><td style=\"border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55\"><span style=\"display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#fff;color:#174a9b;font-size:11px;font-weight:800;white-space:nowrap\">계획<\/span>선행도장 도장 로봇<\/td><td style=\"border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55\"><span style=\"display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#fff;color:#174a9b;font-size:11px;font-weight:800;white-space:nowrap\">계획<\/span>도장 로봇 기술 개발<\/td><\/tr><tr><th style=\"border:1px solid #dbe6f4;background:#f4f8fd;color:#123c80;padding:11px 14px;text-align:left;font-size:14px\">생산계획·관리<\/th><td style=\"border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55\"><span style=\"display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#fff;color:#174a9b;font-size:11px;font-weight:800;white-space:nowrap\">계획<\/span>AI 기반 생산계획<\/td><td style=\"border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55\"><span style=\"display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#fff;color:#174a9b;font-size:11px;font-weight:800;white-space:nowrap\">계획<\/span>AI 기반 자율 제조<\/td><td style=\"border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55\"><span style=\"display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#fff;color:#174a9b;font-size:11px;font-weight:800;white-space:nowrap\">계획<\/span>AI·디지털 트윈 생산관리<\/td><\/tr><\/tbody><\/table><\/div>\n<div class=\"key\"><em>로봇<\/em>과 <em>Physical AI<\/em>는 이미 조선소 여러 분야에서 쓰이고 있거나, 쓰일 예정입니다.<\/div>\n<p class=\"src\">출처: 삼성중공업 지속가능경영보고서 2024(19쪽)·2025(44쪽)·2026(31쪽), HD한국조선해양 지속가능경영보고서 2025(11·45·50쪽), 한화오션 지속가능경영보고서 2025(20·26쪽). — 는 확인한 자료에서 찾지 못한 항목입니다.<\/p>\n<div class=\"foot\"><span>온몸비틀기 · 선박 보호도장 Physical AI Orchestration · 중간발표<\/span><span>3 / 18<\/span><\/div>",
+    "script": "⏱ 35초 · 1:35 ~ 2:10\n\n사실 조선 3사는 벌써 많이 하고 있어요. 절단, 용접, 배관, 도장, 생산관리까지 로봇이랑 AI를 쓰고 있거나 쓸 계획이에요. 도장이랑 블라스팅도 세 곳 다 들어가 있고요.\n이렇게 로봇이랑 Physical AI는 이미 조선소 여러 분야에서 쓰이고 있거나, 곧 쓰일 예정이에요.",
+    "source": "# 3. 왜 ② 자동화 현황 (35초)\n\n## 말할 것\n- 조선 3사는 이미 여러 분야에 로봇·AI를 쓰고 있거나 계획하고 있습니다\n- 결론: 로봇과 Physical AI는 이미 조선소 여러 분야에서 쓰이고 있거나 쓰일 예정입니다\n- 절단·가공, 용접, 배관, 도장·블라스팅, 생산계획·관리\n- 그중 도장·블라스팅도 3사 모두 들어 있습니다\n- 그렇다면 이렇게 많은 자동화 중 왜 보호도장인가 → 다음 장\n\n## 메모\n- 로봇 자동화 = 정해 준 대로 움직임 / AI = 판단·예측 / Physical AI = 보고 판단해 직접 움직임. 섞어 말하지 않기\n- 결론 문장은 표의 로봇·AI 항목을 \"로봇과 Physical AI\"로 묶어 말한 것. \"어느 게 Physical AI냐\" 질문에는 블록 내부 자율이동 AI 용접로봇(삼성, 적용)처럼 보고 판단해 움직이는 항목을 예로 들기\n- 로봇 또는 AI가 근거에 명시된 항목만 표에 넣음\n- \"적용\"은 보고서가 성과·현장 적용으로 쓴 것, \"계획\"은 로드맵·개발 업무로 쓴 것\n- \"—\"는 없다는 뜻이 아니라 확인한 자료에서 못 찾았다는 뜻\n- 회사마다 범위와 기준이 달라 우열 비교는 하지 않기\n- HD현대 도장 로봇은 선행도장(블록 단계) 로드맵 2027~2030\n- 원문: docs/reference 폴더의 지속가능경영보고서 5개"
+  },
+  {
+    "id": "p03-why-coating",
+    "title": "왜 ③ 왜 보호도장인가",
+    "className": "deck",
+    "html": "<div class=\"hd\"><div><p class=\"tag\">WHY · 03<\/p><h2 class=\"ttl\">그 많은 자동화 중 <em>왜 보호도장<\/em>인가<\/h2><p class=\"sub\">보호도장은 한 가지 동작을 반복하는 일이 아니라, 네 공정을 순서대로 판단하며 잇는 일입니다.<\/p><\/div><\/div>\n<div class=\"body\">\n  <div class=\"card col grow\" style=\"flex-basis:0;gap:14px;padding:18px 24px\"><h3 style=\"margin:0\"><span class=\"num-badge\">1<\/span>현장에서 말합니다<\/h3><p><span style=\"display:inline-block;padding:3px 12px;border-radius:999px;background:#fff1c2;color:#8a6400;font-size:15px;font-weight:800\">현직 프로님 설명회<\/span><\/p><div style=\"font-size:21px;font-weight:800;line-height:1.4;color:#123c80\">“도장은 자동화가 특히 어려운 공정입니다.”<\/div><ul class=\"dots\"><li style=\"margin:9px 0;font-size:15.5px\"><b>복잡한 공정<\/b> — 네 단계가 이어지고 재작업<\/li><li style=\"margin:9px 0;font-size:15.5px\"><b>까다로운 규정<\/b> — IMO PSPC 검사·기록<\/li><li style=\"margin:9px 0;font-size:15.5px\"><b>어려운 접근<\/b> — 대형·비정형 구조물<\/li><\/ul><div style=\"display:flex;gap:10px;margin-top:auto\"><div style=\"flex:1;padding:10px 8px;border-radius:10px;background:#f4f8fd;text-align:center;line-height:1.4\"><div style=\"font-size:12px;color:#7d8fa6;font-weight:700\">위험<\/div><div style=\"font-size:17px;font-weight:800;color:#123c80\">화재·폭발·추락<\/div><div style=\"font-size:11px;color:#97a6b8\">삼성 2025 (용접·도장)<\/div><\/div><div style=\"flex:1;padding:10px 8px;border-radius:10px;background:#f4f8fd;text-align:center;line-height:1.4\"><div style=\"font-size:12px;color:#7d8fa6;font-weight:700\">자동화 난이도<\/div><div style=\"font-size:17px;font-weight:800;color:#123c80\">매우 높음<\/div><div style=\"font-size:11px;color:#97a6b8\">2022 전문위원 발표<\/div><\/div><div style=\"flex:1;padding:10px 8px;border-radius:10px;background:#f4f8fd;text-align:center;line-height:1.4\"><div style=\"font-size:12px;color:#7d8fa6;font-weight:700\">20대 도장공<\/div><div style=\"font-size:17px;font-weight:800;color:#123c80\">4.7%<\/div><div style=\"font-size:11px;color:#97a6b8\">2022 조선협회<\/div><\/div><\/div><\/div>\n  <div class=\"card col grow\" style=\"flex-basis:0;gap:18px;padding:18px 24px\"><h3 style=\"margin:0\"><span class=\"num-badge\">2<\/span>우리가 해봤습니다<\/h3><p><b>강의 실습<\/b>에서 도장·용접 <b>불량 데이터를 판별<\/b>하는 모델을 직접 다뤘습니다.<\/p><div class=\"thumbs\" style=\"grid-template-columns:repeat(4,1fr);margin:6px 0\">\n      <figure class=\"fig\" style=\"aspect-ratio:3/4\"><img src=\"img/ds_spatter.jpg\" alt=\"스패터\"><figcaption>스패터<\/figcaption><\/figure><figure class=\"fig\" style=\"aspect-ratio:3/4\"><img src=\"img/ds_bead.jpg\" alt=\"용접 비드\"><figcaption>용접 비드<\/figcaption><\/figure><figure class=\"fig\" style=\"aspect-ratio:3/4\"><img src=\"img/ds_rust.jpg\" alt=\"녹\"><figcaption>녹<\/figcaption><\/figure><figure class=\"fig\" style=\"aspect-ratio:3/4\"><img src=\"img/ds_slag.jpg\" alt=\"슬래그\"><figcaption>슬래그<\/figcaption><\/figure>\n    <\/div><ul class=\"dots\"><li style=\"margin:9px 0;font-size:15.5px\">불량을 <b>찾는 것<\/b>까지는 해봤습니다<\/li><li style=\"margin:9px 0;font-size:15.5px\">찾은 다음 <b>무엇을, 어떤 순서로 처리할지<\/b>까지 이어봅니다<\/li><\/ul><\/div>\n<\/div>\n<div class=\"key\">현장이 말한 어려움 × 우리가 가진 경험 = <em>선박 보호도장<\/em><\/div>\n<p class=\"src\">출처: 현직 프로 설명회, IMO PSPC(MSC.215(82)), 삼성중공업 지속가능경영보고서 2025(131쪽), 헬로티(2022.10), 서울경제(2022.12).<\/p>\n<div class=\"foot\"><span>온몸비틀기 · 선박 보호도장 Physical AI Orchestration · 중간발표<\/span><span>4 / 18<\/span><\/div>",
+    "script": "⏱ 55초 · 2:10 ~ 3:05\n\n그럼 이 많은 것 중에 왜 하필 보호도장이냐. 이유는 두 가지예요.\n첫 번째, 현장에서 직접 들었어요. 현직 프로님 설명회에서 도장은 자동화가 특히 어렵다고 하시더라고요. 공정은 복잡하지, 규정은 까다롭지, 구조물은 크고 울퉁불퉁해서 접근도 힘들거든요. 자료를 찾아봐도 위험하고, 자동화하기 어렵고, 젊은 사람은 적고요.\n두 번째, 저희가 해본 게 있어요. 수업에서 도장이랑 용접 불량을 가려내는 모델을 다뤄봤거든요. 찾는 건 해봤으니까, 이제 찾은 다음까지 가보자는 거죠.",
+    "source": "# 4. 왜 ③ 왜 보호도장인가 (55초)\n\n## 말할 것\n- 이렇게 많은 자동화 중 저희가 보호도장을 고른 이유는 두 가지\n- ① 현장에서 말합니다: 현직 프로님 설명회에서 \"도장은 자동화가 특히 어렵다\"는 이야기를 직접 들음\n  - 공정이 복잡하고 규정이 까다롭다 (IMO PSPC)\n  - 대형·비정형 구조물이라 접근이 어렵다\n  - 자료로도 확인: 위험하고, 자동화 난이도가 높고, 사람이 모자란다\n- ② 우리가 해봤습니다: 강의에서 불량 판별을 해봄\n  - \"찾는 것\"은 해봤으니 \"찾은 다음\"까지 이어보자\n\n## 메모\n- 따옴표 문장은 설명회 내용을 요약한 것. 실제 하신 말씀과 다르면 고치기\n- 20대 도장공 4.7%는 2022년 자료. 현재 수치처럼 말하지 않기\n- 삼성 보고서의 화재·폭발·추락 문장은 용접·도장을 함께 말한 것\n- 원문: https://www.hellot.net/mobile/article.html?no=72267 · https://www.sedaily.com/article/13554664 · https://www.etoday.co.kr/news/view/2622059"
+  },
+  {
+    "id": "p04-why-gap",
+    "title": "왜 ④ 로봇은 있지만",
+    "className": "deck",
+    "html": "<div class=\"hd\"><div><p class=\"tag\">WHY · 04<\/p><h2 class=\"ttl\">로봇은 많은데, <em>공정을 지휘하는 두뇌<\/em>는 안 보입니다<\/h2><p class=\"sub\">설명회에서 본 RX센터·생산기능연구소 사례에서 출발해, 표면작업 로봇 14건을 이동 방식별로 정리했습니다.<\/p><\/div><\/div>\n<div class=\"body\" style=\"margin-top:14px;gap:12px\">\n<div class=\"card col grow\" style=\"gap:6px;padding:12px 14px\"><div style=\"display:flex;gap:6px\"><figure class=\"fig\" style=\"height:188px;flex:1;min-width:0;background:#f4f8fd\"><img style=\"object-fit:cover;object-position:50% 44%\" src=\"img/선체부착형_로봇.png\" alt=\"선체 부착형 로봇\" data-image-origin=\"Gerotto\"><\/figure><\/div><h3 style=\"margin:2px 0 0;font-size:17px\">선체 부착형 <span style=\"font-size:12px;font-weight:700;color:#7d8fa6\">자석·진공<\/span><\/h3><div><div style=\"display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-top:1px solid #e8edf3;font-size:12.5px;line-height:1.35\"><b style=\"color:#123c80;min-width:0\">삼성중공업 진공 흡착 로봇<\/b><span style=\"color:#4a5d75;white-space:nowrap\">블라스팅 (2014)<\/span><\/div><div style=\"display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-top:1px solid #e8edf3;font-size:12.5px;line-height:1.35\"><b style=\"color:#123c80;min-width:0\">Gerotto 자석 크롤러<\/b><span style=\"color:#4a5d75;white-space:nowrap\">표면작업<\/span><\/div><div style=\"display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-top:1px solid #e8edf3;font-size:12.5px;line-height:1.35\"><b style=\"color:#123c80;min-width:0\">InterGroup HydroCat<\/b><span style=\"color:#4a5d75;white-space:nowrap\">수압 도막 제거<\/span><\/div><\/div><\/div><div class=\"card col grow\" style=\"gap:6px;padding:12px 14px\"><div style=\"display:flex;gap:6px\"><figure class=\"fig\" style=\"height:188px;flex:1;min-width:0;background:#f4f8fd\"><img style=\"object-fit:cover;object-position:50% 40%\" src=\"img/지상지지형_로봇.png\" alt=\"지상 지지형 로봇\" data-image-origin=\"Damen\"><\/figure><\/div><h3 style=\"margin:2px 0 0;font-size:17px\">지상 지지형 <span style=\"font-size:12px;font-weight:700;color:#7d8fa6\">플랫폼·붐·겐트리<\/span><\/h3><div><div style=\"display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-top:1px solid #e8edf3;font-size:12.5px;line-height:1.35\"><b style=\"color:#123c80;min-width:0\">Damen 고소작업대 로봇<\/b><span style=\"color:#4a5d75;white-space:nowrap\">블라스팅<\/span><\/div><div style=\"display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-top:1px solid #e8edf3;font-size:12.5px;line-height:1.35\"><b style=\"color:#123c80;min-width:0\">삼성중공업 블록 하부<\/b><span style=\"color:#4a5d75;white-space:nowrap\">도장·블라스팅<\/span><\/div><div style=\"display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-top:1px solid #e8edf3;font-size:12.5px;line-height:1.35\"><b style=\"color:#123c80;min-width:0\">이준호·진태석(2016)<\/b><span style=\"color:#4a5d75;white-space:nowrap\">블라스팅<\/span><\/div><div style=\"display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-top:1px solid #e8edf3;font-size:12.5px;line-height:1.35\"><b style=\"color:#123c80;min-width:0\">마젠타로보틱스 겐트리<\/b><span style=\"color:#4a5d75;white-space:nowrap\">도장 (시험)<\/span><\/div><div style=\"display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-top:1px solid #e8edf3;font-size:12.5px;line-height:1.35\"><b style=\"color:#123c80;min-width:0\">HII × GrayMatter<\/b><span style=\"color:#4a5d75;white-space:nowrap\">블라스팅·코팅·검사<\/span><\/div><\/div><\/div><div class=\"card col grow\" style=\"gap:6px;padding:12px 14px\"><div style=\"display:flex;gap:6px\"><figure class=\"fig\" style=\"height:188px;flex:1;min-width:0;background:#f4f8fd\"><img style=\"object-fit:cover;object-position:50% 50%\" src=\"img/spider_robot_didden30.png\" alt=\"거미형 4족 보행 로봇\" data-image-origin=\"서울경제, 2025\"><\/figure><\/div><h3 style=\"margin:2px 0 0;font-size:17px\">블록·탱크 내부형 <span style=\"font-size:12px;font-weight:700;color:#7d8fa6\">주행·보행·비행<\/span><\/h3><div><div style=\"display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-top:1px solid #e8edf3;font-size:12.5px;line-height:1.35\"><b style=\"color:#123c80;min-width:0\">STX 보강재 주행 도장기<\/b><span style=\"color:#4a5d75;white-space:nowrap\">도장 (시제품)<\/span><\/div><div style=\"display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-top:1px solid #e8edf3;font-size:12.5px;line-height:1.35\"><b style=\"color:#123c80;min-width:0\">SABRE<\/b><span style=\"color:#4a5d75;white-space:nowrap\">탱크 블라스팅<\/span><\/div><div style=\"display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-top:1px solid #e8edf3;font-size:12.5px;line-height:1.35\"><b style=\"color:#123c80;min-width:0\">Sponge-Jet RB3<\/b><span style=\"color:#4a5d75;white-space:nowrap\">원격 블라스팅<\/span><\/div><div style=\"display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-top:1px solid #e8edf3;font-size:12.5px;line-height:1.35\"><b style=\"color:#123c80;min-width:0\">Seaspan × CSR<\/b><span style=\"color:#4a5d75;white-space:nowrap\">표면처리·도장 (개발)<\/span><\/div><div style=\"display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-top:1px solid #e8edf3;font-size:12.5px;line-height:1.35\"><b style=\"color:#123c80;min-width:0\">4족 보행 로봇 (Hong 2022)<\/b><span style=\"color:#4a5d75;white-space:nowrap\">벽·천장 이동<\/span><\/div><div style=\"display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-top:1px solid #e8edf3;font-size:12.5px;line-height:1.35\"><b style=\"color:#123c80;min-width:0\">드론 (2023)<\/b><span style=\"color:#4a5d75;white-space:nowrap\">점검만<\/span><\/div><\/div><\/div>\n<\/div>\n<div class=\"key\" style=\"margin-top:12px\">전 과정을 지휘하는 사례는 못 찾았습니다 → 공정 <em>오케스트레이션<\/em>이 필요해 보입니다.<\/div>\n<p class=\"src\">출처: 각 업체·기관 자료, 삼성중공업 지속가능경영보고서 2025, 국내외 논문·보도(2008~2026). 업체 주장·개발 단계 포함, 상세 목록은 발표 노트.<\/p>\n<div class=\"foot\"><span>온몸비틀기 · 선박 보호도장 Physical AI Orchestration · 중간발표<\/span><span>5 / 18<\/span><\/div>",
+    "script": "⏱ 55초 · 3:05 ~ 4:00\n\n설명회에서 RX센터랑 생산기능연구소 로봇들을 보고, 저희도 한번 쭉 찾아봤어요. 표면작업 로봇이 14건 나왔고요.\n크게 보면 선체에 딱 붙는 것, 바닥에서 받쳐주는 것, 블록이나 탱크 안을 돌아다니는 것, 이렇게 세 가지예요.\n블라스팅하고, 칠하고, 점검하는 로봇은 이미 많아요. 그런데 검사 결과를 보고 \"다음엔 이거 해\" 하고 전체를 지휘하는 건 못 찾았거든요.\n그래서 공정 오케스트레이션이 필요하겠다고 본 거예요.",
+    "source": "# 5. 왜 ④ 로봇은 많은데 두뇌가 안 보인다 (55초)\n\n## 말할 것\n- 설명회에서 RX센터와 생산기능연구소의 여러 로봇 사례를 봤음\n- 추가 조사로 14건을 이동 방식별로 정리: 선체 부착형 / 지상 지지형 / 블록·탱크 내부형\n- 블라스팅·도장·점검 로봇은 이미 많습니다\n- 하지만 검사 결과를 보고 다음 작업을 정하는 전 과정 지휘 사례는 확인하지 못했습니다\n- 그래서 공정 오케스트레이션이 필요합니다. 이를 맡는 것이 \"현장 반장(Supervisor)\"입니다 → 인식·제어·수퍼바이징\n- 검증은 실제 로봇암을 쓸 수 있는 지상 지지형 기준\n\n## 메모\n- \"없다\"고 단정하지 않기. HII × GrayMatter는 블라스팅·코팅·검사를 함께 다루고, Seaspan × CSR은 표면처리+도장을 개발 중\n- 4족 보행 로봇 사진은 DIDEN 30(서울경제 2025), 표의 벽·천장 이동 실험은 Hong 외(2022) 로봇\n- 업체 수치(속도·절감률)는 주장이라 인용하지 않음\n- 조사 정리: archive/workflow-diagram/기존_도장_방식_조사.md\n- 출처 상세: Gerotto, Damen(2025), 데일리안(2014), InterGroup, 삼성중공업 지속가능경영보고서 2025, 이준호·진태석(2016), ZDNet Korea(2025), Maritime Executive, IFAC(2008), SABRE, Sponge-Jet, Marine Insight(2026), Hong 외(2022), arXiv 2311.03838, 서울경제(2025). 사진: Gerotto, Damen, 서울경제"
+  },
+  {
+    "id": "p04b-why-process",
+    "title": "왜 ⑤ 공정 4단계",
+    "className": "deck",
+    "html": "<div class=\"hd\"><div><p class=\"tag\">WHY · 05<\/p><h2 class=\"ttl\">보호도장은 크게 <em>네 단계<\/em>로 구성돼 있습니다<\/h2><p class=\"sub\">IMO 보호도장 성능 기준(PSPC)과 ABS 도장 지침을 바탕으로 공정을 조사해 정리했습니다.<\/p><\/div><\/div>\n<div class=\"body\" style=\"flex-direction:column;gap:8px;margin-top:8px\">\n  <figure class=\"fig\" style=\"flex:1;min-height:0;background:#fff\"><img style=\"object-fit:contain\" src=\"img/보호도장_공정흐름.png\" alt=\"보호도장 4단계: 표면처리, 청소, 도장, 검사 및 후속 조치\"><\/figure>\n<\/div>\n<p class=\"key\" style=\"margin-top:10px;padding:11px 22px\">공정을 이해하고 작업의 <em>순서 · 도구 · 사용법<\/em>을 판단할 <em>SUPERVISOR<\/em>가 필요합니다.<\/p>\n<p class=\"src\">출처: IMO MSC.215(82) PSPC(2006), ABS Marine Coatings(2017). 상세 작업 흐름도는 보고서 2.2.2절.<\/p>\n<div class=\"foot\"><span>온몸비틀기 · 선박 보호도장 Physical AI Orchestration · 중간발표<\/span><span>6 / 18<\/span><\/div>",
+    "script": "⏱ 35초 · 4:00 ~ 4:35\n\n보호도장은 크게 네 단계예요. 표면을 다듬고, 청소하고, 칠하고, 검사하죠.\n검사에서 걸리면 다시 해야 하고요.\n그러니까 공정을 알고, 뭘 먼저 할지, 어떤 도구를 어떻게 쓸지 정해주는 누군가가 필요해요. 그게 저희의 Supervisor, 현장 반장입니다.",
+    "source": "# 6. 왜 ⑤ 공정 4단계 (35초)\n\n## 말할 것\n- \"그럼 보호도장에는 어떤 공정이 있을까요?\"\n- 보호도장은 크게 네 단계: 표면처리 → 청소 → 도장 → 검사 및 후속 조치\n- 검사에서 못 미치면 다시 작업합니다\n- 그래서 공정을 이해하고 작업의 순서·도구·사용법을 판단할 Supervisor(현장 반장)가 필요합니다 → 다음 장\n\n## 메모\n- 통과 기준 수치를 물으면: archive/workflow-diagram/README.md 표 4 (PSPC, 주로 평형수 탱크 기준)\n- 조사 정리: archive/workflow-diagram/README.md"
+  },
+  {
+    "id": "p04c-why-scenario",
+    "title": "왜 ⑥ 적용 시나리오",
+    "className": "deck",
+    "html": "<div class=\"hd\"><div><p class=\"tag\">WHY · 06<\/p><h2 class=\"ttl\">세 가지 시나리오 중 <em>선체 외판<\/em>부터 진행하고 있습니다<\/h2><p class=\"sub\">도장 위치에 따라 시나리오를 나누고, 시나리오별 로봇 구성은 3D 시뮬레이터에서 먼저 정했습니다.<\/p><\/div><\/div>\n<div class=\"body\" style=\"gap:14px;margin-top:14px\">\n<div class=\"card col grow\" style=\"gap:10px;padding:12px;border:3px solid #174a9b;background:#f2f7ff\"><figure class=\"fig\" style=\"height:300px;background:#f4f8fd;position:relative\"><img style=\"object-fit:cover\" src=\"img/scenario1_dock.webp\" alt=\"① 선체 외판\"><div style=\"position:absolute;right:8px;bottom:8px;width:176px;border:2px solid #fff;border-radius:8px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.35);background:#0b1a30\"><img style=\"display:block;width:100%;height:99px;object-fit:cover\" src=\"img/sim_외판_로봇.jpg\" alt=\"3D 시뮬레이터의 외판 로봇\"><div style=\"padding:3px 6px;font-size:11.5px;font-weight:800;color:#fff;background:#174a9b\">3D 시뮬레이터 검증<\/div><\/div><\/figure><div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px\"><h3 style=\"margin:0;font-size:21px\">① 선체 외판<\/h3><span style=\"background:#174a9b;color:#fff;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:800\">진행 중<\/span><\/div><p style=\"margin:0;font-size:14.5px;line-height:1.5;color:#4a5d75\">승강 장치·붐·레일 + 로봇암<\/p><\/div><div class=\"card col grow\" style=\"gap:10px;padding:12px;border:1px solid #e1e8f2;opacity:.78\"><figure class=\"fig\" style=\"height:300px;background:#f4f8fd\"><img style=\"object-fit:cover\" src=\"img/scenario2_block.png\" alt=\"② 조립 블록\"><\/figure><div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px\"><h3 style=\"margin:0;font-size:21px\">② 조립 블록<\/h3><span style=\"background:#eef1f5;color:#6a7d95;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700\">확장 예정<\/span><\/div><p style=\"margin:0;font-size:14.5px;line-height:1.5;color:#4a5d75\">바퀴형 플랫폼·아웃트리거·소형 크레인 + 로봇암<\/p><\/div><div class=\"card col grow\" style=\"gap:10px;padding:12px;border:1px solid #e1e8f2;opacity:.78\"><figure class=\"fig\" style=\"height:300px;background:#f4f8fd\"><img style=\"object-fit:cover\" src=\"img/scenario3_ballast.webp\" alt=\"③ 발라스트 탱크\"><\/figure><div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px\"><h3 style=\"margin:0;font-size:21px\">③ 발라스트 탱크<\/h3><span style=\"background:#eef1f5;color:#6a7d95;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700\">확장 예정<\/span><\/div><p style=\"margin:0;font-size:14.5px;line-height:1.5;color:#4a5d75\">거미형 보행 로봇 + 로봇암<\/p><\/div>\n<\/div>\n<p class=\"key\">선체 외판의 로봇 구성은 <em>가상으로 정했고<\/em>, 이제 실물로 실험할 차례입니다.<\/p>\n<p class=\"src\">출처: 보고서 2.1절 적용 시나리오와 시나리오별 로봇 구성.<\/p>\n<div class=\"foot\"><span>온몸비틀기 · 선박 보호도장 Physical AI Orchestration · 중간발표<\/span><span>7 / 18<\/span><\/div>",
+    "script": "⏱ 25초 · 4:35 ~ 5:00\n\n도장하는 위치에 따라 시나리오는 세 개예요. 선체 외판, 조립 블록, 발라스트 탱크.\n지금은 선체 외판부터 하고 있고, 여기서 만든 구조를 나머지로 넓혀가려고 해요.\n외판에 쓸 로봇, 그러니까 승강장치에 붐 달고 레일 타는 구성은 3D 시뮬레이터에서 먼저 정했어요. 어느 칸까지 닿는지도 여기서 확인했고요.\n그런데 실제 배랑 이 장비로 바로 실험할 수는 없잖아요.",
+    "source": "# 7. 왜 ⑥ 적용 시나리오 (25초)\n\n## 말할 것\n- 도장 위치에 따라 선체 외판 / 조립 블록 / 발라스트 탱크 세 가지 시나리오\n- 지금은 선체 외판을 진행 중\n- 같은 Supervisor 구조를 나머지 두 곳으로 넓히는 것이 목표\n- 선체 외판의 로봇 구성(승강장치·붐·레일 + 로봇암)은 3D 시뮬레이터에서 정함: 어느 칸에 닿는지까지 미리 확인 (오른쪽 아래 작은 화면)\n- 넘어가는 말: \"그런데 실제 배와 이 장비로 바로 실험할 수는 없으니\" → 8번\n\n## 메모\n- 로봇 구성은 구상 단계의 설명. 실제로 만든 로봇이라고 말하지 않기\n- 선체 외판을 먼저 고른 이유를 물으면 답할 문장 정해 두기"
+  },
+  {
+    "id": "p05-why-sim",
+    "title": "HOW · 실험 환경",
+    "className": "deck",
+    "html": "<div class=\"hd\"><div><p class=\"tag\">HOW · 00<\/p><h2 class=\"ttl\">그래서 <em>태블릿 위에 조선소<\/em>를 만들었습니다<\/h2><p class=\"sub\">실제 선체와 산업용 공구 대신, 액정 태블릿 + 실제 로봇암 + 태블릿 펜으로 외판 시나리오를 하드웨어로 실험합니다.<\/p><\/div><\/div>\n<div class=\"body\" style=\"gap:18px;align-items:center;margin-top:10px\">\n<div class=\"col\" style=\"width:310px;gap:10px;align-items:center\"><svg viewBox=\"75 169 595 415\" preserveAspectRatio=\"xMidYMid meet\" style=\"width:275px;height:266px;display:block;overflow:hidden\" role=\"img\" aria-label=\"로봇암이 태블릿 위에 펜으로 작업\"><image href=\"img/초록_시스템개념.png\" x=\"0\" y=\"0\" width=\"1983\" height=\"793\"/><\/svg><p style=\"margin:0;font-size:15px;font-weight:800;color:#123c80\">태블릿 위의 조선소<\/p><\/div>\n<div class=\"grow\" style=\"border:1px solid #dbe5f2;border-radius:16px;padding:14px 18px 8px;background:#fff\"><table style=\"width:100%;border-collapse:collapse;font-size:17.5px;line-height:1.35\"><tr><th style=\"padding:22px 8px;border:0;border-bottom:1px solid #e1e8f2;text-align:center;padding-top:10px;padding-bottom:12px;background:transparent;font-size:14px;color:#174a9b\">모사 환경<\/th><th style=\"padding:22px 8px;border:0;border-bottom:1px solid #e1e8f2;text-align:center;padding-top:10px;padding-bottom:12px;background:transparent;width:34px\"><\/th><th style=\"padding:22px 8px;border:0;border-bottom:1px solid #e1e8f2;text-align:center;padding-top:10px;padding-bottom:12px;background:transparent;font-size:14px;color:#6a7d95\">실제 조선소<\/th><\/tr><tr><td style=\"padding:22px 8px;border:0;border-bottom:1px solid #e1e8f2;text-align:center;font-weight:800;color:#123c80;width:47%\">태블릿에 띄운 이미지<\/td><td style=\"padding:22px 8px;border:0;border-bottom:1px solid #e1e8f2;text-align:center;padding-left:0;padding-right:0;color:#9db8e0\">↔<\/td><td style=\"padding:22px 8px;border:0;border-bottom:1px solid #e1e8f2;text-align:center;color:#33475e;width:47%\">선체 · 선박 블록<\/td><\/tr><tr><td style=\"padding:22px 8px;border:0;border-bottom:1px solid #e1e8f2;text-align:center;font-weight:800;color:#123c80;width:47%\">작업별 디지털 브러시<\/td><td style=\"padding:22px 8px;border:0;border-bottom:1px solid #e1e8f2;text-align:center;padding-left:0;padding-right:0;color:#9db8e0\">↔<\/td><td style=\"padding:22px 8px;border:0;border-bottom:1px solid #e1e8f2;text-align:center;color:#33475e;width:47%\">산업용 공구<br><span style=\"font-size:12px;font-weight:400;color:#7d8fa6\">그라인더 · 블라스터 · 스프레이<\/span><\/td><\/tr><tr><td style=\"padding:22px 8px;border:0;border-bottom:1px solid #e1e8f2;text-align:center;font-weight:800;color:#123c80;width:47%\">펜 압력 · 펜 기울기<\/td><td style=\"padding:22px 8px;border:0;border-bottom:1px solid #e1e8f2;text-align:center;padding-left:0;padding-right:0;color:#9db8e0\">↔<\/td><td style=\"padding:22px 8px;border:0;border-bottom:1px solid #e1e8f2;text-align:center;color:#33475e;width:47%\">공구 접촉력 · 작업 각도<\/td><\/tr><tr><td style=\"padding:22px 8px;border:0;text-align:center;font-weight:800;color:#123c80;width:47%\">Supervisor 브러시 호출<\/td><td style=\"padding:22px 8px;border:0;text-align:center;padding-left:0;padding-right:0;color:#9db8e0\">↔<\/td><td style=\"padding:22px 8px;border:0;text-align:center;color:#33475e;width:47%\">공구 교환<\/td><\/tr><\/table><\/div>\n<div class=\"col\" style=\"width:310px;gap:10px;align-items:center\"><svg viewBox=\"1375 215 476 409\" preserveAspectRatio=\"xMidYMid meet\" style=\"width:310px;height:266px;display:block;overflow:hidden\" role=\"img\" aria-label=\"선체에 작업하는 로봇\"><image href=\"img/초록_시스템개념.png\" x=\"0\" y=\"0\" width=\"1983\" height=\"793\"/><\/svg><p style=\"margin:0;font-size:15px;font-weight:800;color:#123c80\">실제 조선소<\/p><\/div>\n<\/div>\n<p class=\"src\">※ 실제 공구 성능, 선체 곡면 대응, 표면 조도·도막 두께 측정은 후속 연구 범위입니다.<\/p>\n<div class=\"foot\"><span>온몸비틀기 · 선박 보호도장 Physical AI Orchestration · 중간발표<\/span><span>8 / 18<\/span><\/div>",
+    "script": "⏱ 35초 · 5:00 ~ 5:35\n\n그래서 태블릿 위에 조선소를 만들었어요.\n선체는 화면 속 이미지로, 공구는 디지털 브러시로, 누르는 힘은 펜 압력으로 바꾼 거예요. 로봇팔은 진짜로 움직이고요.\n그 진짜로 움직이는 로봇팔부터 보여드릴게요.",
+    "source": "# 8. HOW · 실험 환경 (35초)\n\n## 말할 것\n- 7번에서 가상으로 정한 외판 시나리오를 실물로 실험하는 방법\n- 실제 선체와 산업용 공구는 쓸 수 없으니, 태블릿 위에 조선소를 만들었다\n- 이미지와 공구는 디지털, 로봇의 경로·자세·펜 압력·기울기는 실제 하드웨어로 제어\n- 대응 관계 한두 개만 짚기: 공구 → 디지털 브러시, 접촉력 → 펜 압력\n- 넘어가는 말: \"진짜로 움직이는 로봇팔부터 보여드리겠습니다\" → 9번(하드웨어)\n"
+  },
+  {
+    "id": "p09-how-hw",
+    "title": "HOW · 하드웨어",
+    "className": "deck",
+    "html": "<div class=\"hd\"><div><p class=\"tag\">HOW · 01<\/p><h2 class=\"ttl\">로봇은 <em>직접 만들었습니다<\/em><\/h2><\/div><div class=\"steps\"><span class=\"on\">하드웨어<\/span><span>인식<\/span><span>제어<\/span><span>Supervisor<\/span><span>검사·관제<\/span><\/div><\/div>\n<div class=\"body\" data-stepper data-steps=\"7\">\n  <div class=\"step-photos\" title=\"클릭하면 다음 단계\">\n    <span class=\"step-count\">1 / 7<\/span>\n    <div data-step-photo=\"1\" class=\"show\" style=\"background:#fff\"><img src=\"img/STEP1_SO101_사례조사.svg?v=1\" alt=\"SO-101 GitHub 저장소와 SO-101 로봇팔 사진\" data-image-title=\"STEP 1 · SO-101 사례 조사\" data-image-origin=\"GitHub TheRobotStudio/SO-ARM100 화면 캡처 + README의 SO101_Follower 사진\" style=\"object-fit:contain\"><\/div>\n    <div data-step-photo=\"2\" style=\"background:#fff\"><img src=\"img/하드웨어_BOM_배송계획.svg?v=11\" alt=\"BOM 구성과 배송 일정\" data-image-title=\"BOM · 배송 일정\" data-image-origin=\"구매목록_정리.xlsx + AliExpress 상품 대표 사진\" style=\"object-fit:contain\"><\/div>\n    <div data-step-photo=\"3\"><div class=\"todo\"><b>사진 · STEP 3<\/b><span>End-effector · 지지대 CAD<\/span><\/div><\/div>\n    <div data-step-photo=\"4\" style=\"background:#fff\"><img src=\"img/STEP4_가상학습_시뮬레이터.svg?v=1\" alt=\"SO-101 로봇팔 시뮬레이터 화면\" data-image-title=\"STEP 4 · 가상 학습\" data-image-origin=\"SO-101 로봇팔 시뮬레이터 아티팩트 화면 캡처\" style=\"object-fit:contain\"><\/div>\n    <div data-step-photo=\"5\"><div class=\"todo\"><b>사진 · STEP 5<\/b><span>SO-101 Leader · Follower 조립 모습<\/span><\/div><\/div>\n    <div data-step-photo=\"6\"><div class=\"todo\"><b>사진 · STEP 6<\/b><span>실물 학습 장면<\/span><\/div><\/div>\n    <div data-step-photo=\"7\"><div class=\"todo\"><b>사진 · STEP 7<\/b><span>강화학습 계획 (예정)<\/span><\/div><\/div>\n  <\/div>\n  <div class=\"col\" style=\"width:400px;gap:8px\">\n    <div class=\"chain\" style=\"flex-direction:column;gap:6px\">\n      <div class=\"node cur\" data-step=\"1\" style=\"text-align:left;padding:7px 14px\"><div class=\"no\">STEP 1<\/div><div class=\"nm\">Case study · 오픈소스 SO-101 선정<\/div><\/div>\n      <div class=\"node later\" data-step=\"2\" style=\"text-align:left;padding:7px 14px\"><div class=\"no\">STEP 2<\/div><div class=\"nm\">전원부 설계 · 부하 계산 · BOM 부품 조달<\/div><\/div>\n      <div class=\"node later\" data-step=\"3\" style=\"text-align:left;padding:7px 14px\"><div class=\"no\">STEP 3<\/div><div class=\"nm\">End-effector · 지지대 설계<\/div><\/div>\n      <div class=\"node later\" data-step=\"4\" style=\"text-align:left;padding:7px 14px\"><div class=\"no\">STEP 4<\/div><div class=\"nm\">가상 학습<\/div><\/div>\n      <div class=\"node later\" data-step=\"5\" style=\"text-align:left;padding:7px 14px\"><div class=\"no\">STEP 5<\/div><div class=\"nm\">로봇 조립<\/div><\/div>\n      <div class=\"node later\" data-step=\"6\" style=\"text-align:left;padding:7px 14px\"><div class=\"no\">STEP 6<\/div><div class=\"nm\">실물 신경망 학습<\/div><\/div>\n      <div class=\"node later plan\" data-step=\"7\" style=\"text-align:left;padding:7px 14px\"><div class=\"no\">STEP 7<\/div><div class=\"nm\">동작 강화학습 (예정)<\/div><\/div>\n    <\/div>\n    <p style=\"margin:0;font-size:12.5px;color:#5d7290\">LeRobot SO-101 · OAK-D Lite · 액정 태블릿 · 라즈베리파이 · KY-015<\/p>\n  <\/div>\n<\/div>\n<div class=\"foot\"><span>온몸비틀기 · 선박 보호도장 Physical AI Orchestration · 중간발표<\/span><span>9 / 18<\/span><\/div>",
+    "script": "⏱ 50초 · 5:35 ~ 6:25\n\n로봇팔은 저희가 직접 만들었어요.\n먼저 사례를 찾아보다가 LeRobot SO-101이라는 오픈소스 설계를 골랐고요, 전원부 부하를 계산해서 필요한 부품을 정리하고 주문했어요. 11월 26일에 주문해서 12월 6일에 받았습니다.\n펜을 잡는 손끝이랑 지지대는 직접 설계했고, 조립 전에 가상 환경에서 먼저 학습을 해봤어요.\n조립한 다음에는 실물로 신경망을 학습시키고, 동작 강화학습은 다음 단계로 준비하고 있어요.\n이렇게 만든 장치들을 소프트웨어로 어떻게 엮었는지 볼게요.",
+    "source": "# 9. 하드웨어 (50초) — 발표: 박재홍 / 배성우\n\n## 말할 것 (STEP 7단계)\n1. Case study: 사례 조사 끝에 오픈소스 LeRobot SO-101 선정\n2. 전원부 설계 · 부하 계산 → BOM 정리 · 부품 조달 (11/26 주문 → 12/6 도착)\n3. End-effector · 지지대 설계 (태블릿 펜 장착, 접촉 충격 완충)\n4. 가상 학습 (조립 전 시뮬레이션)\n5. 로봇 조립 (Leader = 사람이 조종 / Follower = 따라 움직이는 작업 암)\n6. 실물 신경망 학습\n7. 동작 강화학습 (예정, 점선 칸)\n- 8번(태블릿 위의 조선소) 바로 다음 장: 실험 장치를 먼저 다 보여주고 소프트웨어로 넘어감\n- 넘어가는 말: \"이렇게 만든 장치들을 소프트웨어로 어떻게 엮었는지 보겠습니다\" → 10번(전체 구조)\n- 거제메이커센터(11/26 · 12/10)에서 3D 프린팅 · 레이저 커팅 — 어느 STEP에 넣을지 정해지면 반영\n\n## STEP 2 그림 (BOM · 배송 일정)\n- 출처: 구매목록_정리.xlsx (결제 금액 기준). 로봇팔 · 예비부품 4개 191,070원 + 엔드이펙터 부품 3개 9,441원 = 200,511원\n- 11/26(메이커센터 1차 날)에 7개 품목을 한 번에 주문, 해외 배송 기간을 감안해 12월 첫째 주까지 받도록 계획\n- 실제로 12/6에 도착해 그날 조립 시작 (계획한 12월 첫째 주 안에 도착)\n- 부품 사진은 각 AliExpress 상품 페이지의 대표 사진 (구매한 옵션과 수량은 다를 수 있음. 예: O링 사진은 여러 크기 묶음)\n\n## 진행 방법\n- 슬라이드를 클릭(또는 → · PageDown)할 때마다 STEP이 하나씩 넘어가고 왼쪽 큰 사진이 그 단계 사진으로 바뀜\n- STEP 7에서 → · PageDown을 한 번 더 누르면 다음 슬라이드로 (클릭은 STEP 7에서 멈춤)\n- 오른쪽 STEP 칸을 누르면 그 단계로 바로 이동, ← · PageUp은 한 단계 뒤로\n\n## 채울 것\n- 사진 4장: STEP 3(End-effector · 지지대 CAD), 5(조립 모습), 6(실물 학습 장면), 7(강화학습 계획)\n- 넣은 그림: STEP 1 img/STEP1_SO101_사례조사.svg (GitHub TheRobotStudio/SO-ARM100 화면 캡처 2026-12-13 · ★ 8.5k · Fork 798 + README의 SO101_Follower 사진), STEP 2 img/하드웨어_BOM_배송계획.svg, STEP 4 img/STEP4_가상학습_시뮬레이터.svg (SO-101 로봇팔 시뮬레이터 아티팩트 화면 캡처)\n- 사진을 넣을 때: data-step-photo=\"n\" 칸의 todo 상자를 <img src=\"img/파일명.jpg\" alt=\"…\"> 로 바꾸기 (아래 설명 줄을 원하면 <div class=\"cap\">…<\/div> 추가)\n"
+  },
+  {"id": "p09b-how-new", "title": "HOW · 시뮬레이션", "className": "deck", "html": "<div class=\"hd\"><div><p class=\"tag\">HOW · 시뮬레이션<\/p><h2 class=\"ttl\">시뮬레이터에서 <em>선체 한 칸<\/em>을 태블릿으로 옮깁니다<\/h2><\/div><div class=\"steps\"><span>하드웨어<\/span><span>인식<\/span><span>제어<\/span><span>Supervisor<\/span><span>검사·관제<\/span><\/div><\/div>\n<div class=\"body\" style=\"gap:18px\">\n  <figure class=\"fig\" style=\"width:560px;height:432px;flex:none\"><img src=\"img/sim_VESSEL_LOCATOR.svg?v=1\" alt=\"VESSEL LOCATOR — 선체 옆에서 작업 중인 로봇\" data-image-title=\"VESSEL LOCATOR\" data-image-origin=\"dashboard_web 시뮬레이터(localhost:5173) 화면 캡처 2026-12-13\"><figcaption>VESSEL LOCATOR — 선체 전체에서 지금 작업할 칸과 로봇 위치<\/figcaption><\/figure>\n  <div class=\"col grow\" style=\"gap:14px\">\n    <figure class=\"fig\" style=\"height:300px\"><img src=\"img/sim_TABLET_SURFACE.svg?v=1\" alt=\"TABLET SURFACE — 태블릿에 띄운 선체 표면과 공구 버튼\" data-image-title=\"TABLET SURFACE\" data-image-origin=\"dashboard_web tablet.html 화면 캡처 2026-12-13\"><figcaption>TABLET SURFACE — 고른 칸의 표면을 태블릿 작업영역(300×200 mm)에 표시<\/figcaption><\/figure>\n    <div class=\"chain\">\n      <div class=\"node\"><div class=\"nm\">선체에서<br>작업 칸 고르기<\/div><\/div><div class=\"sep\">›<\/div>\n      <div class=\"node\"><div class=\"nm\">태블릿에<br>표면 띄우기<\/div><\/div><div class=\"sep\">›<\/div>\n      <div class=\"node dark\"><div class=\"nm\">로봇팔이<br>펜으로 작업<\/div><\/div>\n    <\/div>\n  <\/div>\n<\/div>\n<div class=\"foot\"><span>온몸비틀기 · 선박 보호도장 Physical AI Orchestration · 중간발표<\/span><span>10 / 19<\/span><\/div>", "script": "⏱ 30초 (시간 배분 미정)\n\n이제 시뮬레이터예요.\n왼쪽이 선체 전체를 보여주는 화면이고요, 여기서 지금 작업할 칸을 골라요.\n그 칸의 표면이 오른쪽처럼 태블릿에 그대로 뜨고, 로봇팔이 그 위에서 펜으로 작업합니다.\n그럼 이 표면 이미지는 어떻게 만들었는지 볼게요.", "source": "# 10. HOW · 시뮬레이션 (30초, 시간 미정)\n\n## 말할 것\n- VESSEL LOCATOR: 선체 전체 3D 화면에서 작업할 칸(예: P-c25-r03)과 로봇 위치를 보여줌\n- TABLET SURFACE: 고른 칸의 표면을 태블릿 작업영역(300×200 mm)에 띄움 · 오른쪽은 공구 버튼(T1~T8)\n- 로봇팔은 이 태블릿 위에서 펜으로 작업 (8번 '태블릿 위의 조선소'와 연결)\n- 넘어가는 말: \"이 표면 이미지는 어떻게 만들었는지\" → 11번(데이터셋)\n\n## 그림\n- img/sim_VESSEL_LOCATOR.svg, img/sim_TABLET_SURFACE.svg: dashboard_web 시뮬레이터 화면 캡처(2026-12-13)\n\n## 채울 것\n- 발표자 · 시간 배분"},
+  {
+    "id": "p06-how-arch",
+    "title": "HOW · 전체 구조",
+    "className": "deck",
+    "html": "<div class=\"hd\"><div><p class=\"tag\">HOW · 02<\/p><h2 class=\"ttl\">보고 → 판단하고 → 움직이고 → <em>검사합니다<\/em><\/h2><p class=\"sub\" style=\"margin-bottom:0\">실험 장치(카메라 · 센서 · 로봇암)를 서버의 Supervisor와 관제 화면에 이렇게 연결했습니다.<\/p><\/div><\/div>\n<div class=\"body\" style=\"flex-direction:column;gap:0;margin-top:6px\">\n  <figure class=\"fig\" style=\"flex:1;min-height:0;background:#fff;border:0\"><img style=\"object-fit:contain\" src=\"img/시스템_아키텍처_발표.svg?v=10\" alt=\"Physical AI 오케스트레이션 시스템 아키텍처\"><\/figure>\n<\/div>\n<p class=\"src\" style=\"margin-top:4px\">보고서 그림 2(시스템 아키텍처)를 발표용 가로형으로 재배치 — 엔드포인트 · 세부 설명 · 범례는 생략 (그림을 누르면 확대)<\/p>\n<div class=\"foot\"><span>온몸비틀기 · 선박 보호도장 Physical AI Orchestration · 중간발표<\/span><span>10 / 18<\/span><\/div>",
+    "script": "⏱ 55초 · 6:25 ~ 7:20\n\n방금 본 장치들을 이렇게 연결했어요. 왼쪽이 카메라, 센서, 로봇팔 같은 장치들이고, 가운데가 서버, 오른쪽이 관제 화면이에요.\n가운데 왼쪽, 반장 부분만 따라가 보시면 돼요. 뭐가 있는지 찾고, 뭘 할지 정하고, 온습도 같은 조건을 확인하고, 길을 짜서 로봇을 움직인 다음에 검사해요.\n기준에 못 미치면요? 파란 되돌아가는 화살표를 따라 돌아가서 다시 합니다.\n그럼 하나씩 확대해 볼게요.",
+    "source": "# 10. HOW · 전체 구조 (55초)\n\n## 말할 것\n- 8~9번의 실험 장치(태블릿 · 로봇팔)를 소프트웨어로 잇는 구조라는 말로 시작\n- 왼쪽 현장 장치 → 가운데 백엔드 서버(Supervisor · API · 기록기 · 저장소) → 오른쪽 프론트엔드\n- 가운데 파이프라인이 핵심: 탐지 → 판단 → 조건 확인 → 경로 → 로봇 제어 → 검사\n- 검사에서 불합격이면 파란 되돌아가는 화살표를 따라 경로 설정에 돌아감\n- 글자가 작으니 필요하면 그림을 눌러 확대\n- 이 다음부터 이 그림을 하나씩 확대해서 보여드림 (오른쪽 위 진행 표시)\n\n## 요청사항\n- 팀 진행 상황에 맞게 블록 색을 완료/진행 중/예정으로 구분하면 17번과 연결이 쉬움\n"
+  },
+  {"id": "p07-how-data", "title": "HOW · 데이터셋 제작", "className": "deck", "html": "<div class=\"hd\"><div><p class=\"tag\">HOW · 03<\/p><h2 class=\"ttl\">선체 표면 데이터는 <em>사진 조각을 합성<\/em>해 만들었습니다<\/h2><\/div><div class=\"steps\"><span>하드웨어<\/span><span class=\"on\">인식<\/span><span>제어<\/span><span>Supervisor<\/span><span>검사·관제<\/span><\/div><\/div>\n<div class=\"body\" style=\"gap:18px\">\n  <figure class=\"fig\" style=\"width:640px;height:420px;flex:none;background:#fff\"><img src=\"img/데이터셋_제작_예시.svg?v=1\" alt=\"실사진 조각과 렌더링된 선체 한 칸, 자동 라벨 박스\" data-image-title=\"데이터셋 제작 예시\" data-image-origin=\"cutouts/ + rendered_tiles/P/P-c25-r03 (_tab.jpg, _labels.json)\" style=\"object-fit:contain\"><\/figure>\n  <div class=\"col grow\" style=\"gap:8px\">\n    <div class=\"chain\" style=\"flex-direction:column;gap:6px\">\n      <div class=\"node\" data-n=\"1\" style=\"text-align:left;padding:9px 14px\"><div class=\"no\">STEP 1<\/div><div class=\"nm\">선체를 칸으로 나누기<\/div><div style=\"font-size:12.5px;color:#5d7290;margin-top:2px\">KCS 선체 → 2.97 × 2.10 m 칸 2,316개<\/div><\/div>\n      <div class=\"node\" data-n=\"2\" style=\"text-align:left;padding:9px 14px\"><div class=\"no\">STEP 2<\/div><div class=\"nm\">실사진 조각 모으기<\/div><div style=\"font-size:12.5px;color:#5d7290;margin-top:2px\">용접 비드 601 · 슬래그 819 · 스패터 3,088조각<\/div><\/div>\n      <div class=\"node\" data-n=\"3\" style=\"text-align:left;padding:9px 14px\"><div class=\"no\">STEP 3<\/div><div class=\"nm\">칸마다 합성 · 렌더링<\/div><div style=\"font-size:12.5px;color:#5d7290;margin-top:2px\">Blender로 713칸 · 칸당 1196 × 846 이미지<\/div><\/div>\n      <div class=\"node\" data-n=\"4\" style=\"text-align:left;padding:9px 14px\"><div class=\"no\">STEP 4<\/div><div class=\"nm\">라벨 자동 저장<\/div><div style=\"font-size:12.5px;color:#5d7290;margin-top:2px\">박스 35,539개 · 8종 (렌더링할 때 위치 기록)<\/div><\/div>\n    <\/div>\n    <div class=\"card tint\" style=\"padding:10px 16px\"><p style=\"margin:0;font-size:14px\">→ 같은 이미지를 <b>3D 선체(VESSEL LOCATOR)<\/b>와 <b>태블릿(TABLET SURFACE)<\/b>에 그대로 씁니다<\/p><\/div>\n  <\/div>\n<\/div>\n<div class=\"foot\"><span>온몸비틀기 · 선박 보호도장 Physical AI Orchestration · 중간발표<\/span><span>11 / 19<\/span><\/div>", "script": "⏱ 50초 (시간 배분 미정)\n\n방금 본 선체 표면은 이렇게 만들었어요.\n먼저 선체를 가로 2.97미터, 세로 2.1미터짜리 칸 2,316개로 나눴고요,\n용접 비드, 슬래그, 스패터 같은 실제 사진에서 결함 부분만 오려낸 조각을 모았어요. 스패터만 3천 개가 넘습니다.\n이 조각들을 칸마다 합성해서 713칸을 렌더링했고, 렌더링하면서 어디에 뭘 붙였는지를 같이 저장해서 라벨 3만 5천 개가 자동으로 생겼어요.\n이 이미지가 그대로 3D 선체와 태블릿 화면에 쓰입니다.", "source": "# 11. HOW · 데이터셋 제작 (50초, 시간 미정)\n\n## 말할 것\n- STEP 1: KCS 선체를 2.97 × 2.10 m 칸 2,316개로 나눔 (좌현 P 1,158 · 우현 S 1,158) — Sim-to-Real/sim_local/hull/kcs_tiles.json\n- STEP 2: 실사진에서 결함만 오려낸 조각 — cutouts/ (bead 601 · slag 819 · spatter 3,088; 그 밖에 oil · white_rust · weld_line 폴더 있음)\n- STEP 3: 칸마다 조각을 합성해 렌더링 — 713칸 (P 540 · S 173), 이미지 1196 × 846\n- STEP 4: 렌더링할 때 붙인 위치를 mm 박스로 같이 저장 → 라벨 35,539개\n  - spatter 23,084 · slag 6,009 · white_rust 2,585 · lug_mark 1,377 · excess_weld 1,180 · oil 670 · marking 601 · no_work 33\n- 결과물은 dashboard_web/public/assets/rendered_tiles/ → scripts/build_hull_atlas.py가 아틀라스로 묶어 3D 선체와 태블릿에 사용\n- 그림 예시는 10번 화면과 같은 칸 P-c25-r03 (라벨 123개)\n\n## 확인 필요 (저장소에 근거 없음)\n- 렌더러 코드(Blender 스크립트)는 저장소에 없음. build_hull_atlas.py 안에 원본 경로 C:/Users/samsung/Desktop/hull_render/hull_plates/batch/out 과 \"Blender per-tile camera\" 문구만 있음\n- 2,316칸 중 713칸만 렌더링한 기준, oil · white_rust를 어떻게 만들었는지(라벨에 사진 조각 경로 없음)는 직접 보충\n- 이 라벨을 YOLO 학습에 썼다는 근거는 저장소에서 못 찾음 (pipeline/은 별도 5종 클래스) — 학습에 썼다고 말하지 않기\n\n## 이전 슬라이드 내용 (YOLO 결함 데이터 · 2026-12-13 교체 전)\n# 11. 인식 ① 데이터 (50초) — 발표: 차재민 / 김민규\n\n## 말할 것\n- 보호도장 작업 대상: 용접 비드, 스패터, 슬래그, 녹, 오일·그리스, 프라이머 손상 등\n- 현장 이미지 + 합성 데이터(Synthetic)로 부족한 데이터를 보강\n- Roboflow로 라벨링 (예: excess_weld · slag · spatter)\n- 학습 파이프라인(MLOps)으로 반복 학습\n\n## 채울 것\n- 데이터셋 규모(장 수, 클래스 수, 분할 비율)\n\n\n### 이전 스크립트\n⏱ 50초 · 7:20 ~ 8:10\n\n먼저 데이터예요. 저희가 처리할 대상은 용접 비드, 스패터, 슬래그, 녹, 기름때, 프라이머 손상 같은 것들이거든요.\n현장 사진만으로는 모자라서 합성 데이터로 채우고, Roboflow에서 라벨을 달았어요.\n지금 이미지는 [   ]장, 클래스는 [   ]개고요, 학습·검증·테스트는 [   ]로 나눴습니다.\n이걸 파이프라인으로 계속 다시 학습시켜요."},
+  {
+    "id": "p08-how-detect",
+    "title": "HOW · 인식 ② 검출 · 점선면",
+    "className": "deck",
+    "html": "<div class=\"hd\"><div><p class=\"tag\">HOW · 04<\/p><h2 class=\"ttl\">찾고, <em>형태를 나누고<\/em>, 양을 잽니다<\/h2><\/div><div class=\"steps\"><span>하드웨어<\/span><span class=\"on\">인식<\/span><span>제어<\/span><span>Supervisor<\/span><span>검사·관제<\/span><\/div><\/div>\n<div class=\"body\">\n  <div class=\"col grow\">\n    <div class=\"todo\" style=\"flex:1\"><b>넣을 자료 · YOLO 검출 결과 화면<\/b><span>작업 대상(비드·스패터·녹)과 보호 대상(플랜지·점검구)이<br>박스로 표시된 화면<\/span><\/div>\n    <div style=\"display:grid;grid-template-columns:repeat(3,1fr);gap:10px\">\n      <div class=\"card tint\" style=\"padding:10px 14px;text-align:center\"><p style=\"font-size:12px\">mAP50<\/p><p style=\"font-size:24px;font-weight:800;color:#174a9b\"><span class=\"fill\">0.__<\/span><\/p><\/div>\n      <div class=\"card tint\" style=\"padding:10px 14px;text-align:center\"><p style=\"font-size:12px\">Precision<\/p><p style=\"font-size:24px;font-weight:800;color:#174a9b\"><span class=\"fill\">0.__<\/span><\/p><\/div>\n      <div class=\"card tint\" style=\"padding:10px 14px;text-align:center\"><p style=\"font-size:12px\">Recall<\/p><p style=\"font-size:24px;font-weight:800;color:#174a9b\"><span class=\"fill\">0.__<\/span><\/p><\/div>\n    <\/div>\n  <\/div>\n  <div class=\"col\" style=\"width:480px;gap:10px\">\n    <div class=\"pla\"><svg viewBox=\"0 0 74 56\"><rect x=\"1\" y=\"1\" width=\"72\" height=\"54\" rx=\"8\" fill=\"#f4f8fd\"/><g fill=\"#1f6fd1\"><circle cx=\"18\" cy=\"18\" r=\"4\"/><circle cx=\"44\" cy=\"14\" r=\"4\"/><circle cx=\"30\" cy=\"36\" r=\"4\"/><circle cx=\"56\" cy=\"40\" r=\"4\"/><\/g><\/svg><div><h4>점 (Point) · 스패터<\/h4><p>개수 · 위치를 세고 → 하나씩 국소 작업<\/p><\/div><\/div>\n    <div class=\"pla\"><svg viewBox=\"0 0 74 56\"><rect x=\"1\" y=\"1\" width=\"72\" height=\"54\" rx=\"8\" fill=\"#f4f8fd\"/><path d=\"M8 42 C 22 10, 40 50, 66 14\" stroke=\"#1f6fd1\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><\/svg><div><h4>선 (Line) · 용접 비드, 모서리<\/h4><p>길이 · 형상을 재고 → 선을 따라 이동<\/p><\/div><\/div>\n    <div class=\"pla\"><svg viewBox=\"0 0 74 56\"><rect x=\"1\" y=\"1\" width=\"72\" height=\"54\" rx=\"8\" fill=\"#f4f8fd\"/><rect x=\"10\" y=\"10\" width=\"54\" height=\"36\" fill=\"#dbe8fb\"/><path d=\"M12 14 H62 V22 H12 V30 H62 V38 H12 V44\" stroke=\"#1f6fd1\" stroke-width=\"2.6\" fill=\"none\"/><\/svg><div><h4>면 (Area) · 녹, 블라스팅, 전체 도장<\/h4><p>면적을 재고 → 영역을 반복 주사<\/p><\/div><\/div>\n    <p style=\"margin:0;font-size:13px;color:#5d7290;line-height:1.5\">YOLO 검출 → OpenCV 후처리(윤곽 · 면적) → 좌표 변환 + 깊이 정보 → Supervisor로 전달. 같은 분류를 <b>도구 선택 · 경로 생성 · 완료율 검사<\/b>에 함께 씁니다.<\/p>\n  <\/div>\n<\/div>\n<div class=\"foot\"><span>온몸비틀기 · 선박 보호도장 Physical AI Orchestration · 중간발표<\/span><span>12 / 18<\/span><\/div>",
+    "script": "⏱ 55초 · 8:10 ~ 9:05\n\nYOLO로 두 가지를 찾아요. 작업해야 하는 것, 그리고 건드리면 안 되는 것.\n찾은 다음엔 점, 선, 면으로 나눠요. 스패터는 점이니까 개수를 세고, 용접 비드는 선이니까 길이를 재고, 녹은 면이니까 넓이를 재는 거죠.\n이 구분 하나로 도구 고르기, 로봇 경로, 완료율 검사까지 쭉 이어져요.\n지금 검출 성능은 [mAP50     / 측정 예정]이에요.",
+    "source": "# 12. 인식 ② 검출 · 점선면 (55초) — 발표: 차재민\n\n## 말할 것\n- YOLO로 작업 대상과 보호 대상을 찾는다\n- 찾은 대상은 점·선·면으로 분류 → 이게 이 연구의 공통 언어\n  - 점: 스패터 → 개수 / 선: 용접 비드 → 길이 / 면: 녹·블라스팅 → 면적\n- 이 분류가 그대로 도구 선택, 로봇 경로, 완료율 검사로 이어진다\n\n## 채울 것\n- 검출 결과 화면 캡처\n- 지표(mAP50, Precision, Recall). 아직 없으면 지표 칸을 지우고 \"측정 예정\"으로 바꾸기\n"
+  },
+  {
+    "id": "p10-how-control",
+    "title": "HOW · 로봇 제어",
+    "className": "deck",
+    "html": "<div class=\"hd\"><div><p class=\"tag\">HOW · 05<\/p><h2 class=\"ttl\">화면 속 좌표를 <em>로봇의 움직임<\/em>으로 바꿉니다<\/h2><\/div><div class=\"steps\"><span>하드웨어<\/span><span>인식<\/span><span class=\"on\">제어<\/span><span>Supervisor<\/span><span>검사·관제<\/span><\/div><\/div>\n<div class=\"body\" style=\"flex-direction:column;gap:16px\">\n  <div class=\"chain\">\n    <div class=\"node\"><div class=\"no\">입력<\/div><div class=\"nm\">카메라 픽셀 좌표<\/div><\/div><div class=\"sep\">›<\/div>\n    <div class=\"node\"><div class=\"no\">ArUco 마커 보정<\/div><div class=\"nm\">태블릿 작업 좌표<\/div><\/div><div class=\"sep\">›<\/div>\n    <div class=\"node\"><div class=\"no\">역기구학 (IK)<\/div><div class=\"nm\">관절 각도<\/div><\/div><div class=\"sep\">›<\/div>\n    <div class=\"node\"><div class=\"no\">Sim-to-Real 잔차 보정<\/div><div class=\"nm\">실제 로봇 오차 보정<\/div><\/div><div class=\"sep\">›<\/div>\n    <div class=\"node dark\"><div class=\"no\">출력<\/div><div class=\"nm\">펜 작업<\/div><\/div>\n  <\/div>\n  <div style=\"display:flex;gap:22px;flex:1;min-height:0\">\n    <div class=\"col\" style=\"width:480px;gap:10px\">\n      <p style=\"margin:0;color:#3364a6;font-size:13px;font-weight:700;letter-spacing:.1em\">제어하는 4가지 — 실제 공구의 무엇을 대신하나<\/p>\n      <table class=\"tb\">\n        <tr><th>로봇이 제어하는 것<\/th><th>실제 공구라면<\/th><\/tr>\n        <tr><td>펜 위치 · 경로<\/td><td>공구 이동 경로<\/td><\/tr>\n        <tr><td>이동 속도<\/td><td>공구 이송 속도<\/td><\/tr>\n        <tr><td>펜 압력<\/td><td>공구 접촉력<\/td><\/tr>\n        <tr><td>펜 기울기<\/td><td>공구 작업 각도<\/td><\/tr>\n      <\/table>\n      <div class=\"card tint\" style=\"padding:10px 16px\"><p>목표 위치 오차 <span class=\"fill\">± __ mm<\/span> · 경로 추종 오차 <span class=\"fill\">__ mm<\/span><\/p><\/div>\n    <\/div>\n    <div class=\"todo\" style=\"flex:1\"><b>넣을 자료 · 영상<\/b><span>로봇이 태블릿 위에서<br>점 → 선 → 면 경로를 따라 그리는 장면<\/span><\/div>\n  <\/div>\n<\/div>\n<div class=\"foot\"><span>온몸비틀기 · 선박 보호도장 Physical AI Orchestration · 중간발표<\/span><span>13 / 18<\/span><\/div>",
+    "script": "⏱ 55초 · 9:05 ~ 10:00\n\n카메라가 \"여기 있네\" 하고 본 걸, 로봇이 \"거기로 갈게\"로 바꿔야 하잖아요.\nArUco 마커로 카메라랑 태블릿 좌표를 맞추고, 역기구학으로 관절 각도를 계산해요. 시뮬레이션이랑 실제가 어긋나는 부분은 따로 보정하고요.\n로봇이 조절하는 건 위치, 속도, 누르는 힘, 기울기 이렇게 네 가지예요. 실제 공구를 다루는 거랑 똑같이 대응돼요.\n위치 오차는 [     / 측정 중]입니다.",
+    "source": "# 13. 로봇 제어 (55초) — 발표: 배성우 / 김민규\n\n## 말할 것\n- 카메라가 본 위치를 로봇이 갈 위치로 바꾸는 과정\n  - ArUco 마커로 카메라 ↔ 태블릿 좌표 보정\n  - 역기구학(IK)으로 관절 각도 계산\n  - 시뮬레이션과 실제 로봇의 차이는 잔차(Residual) 보정으로 줄임\n- 제어 대상 4가지: 위치·속도·압력·기울기 = 실제 공구의 경로·속도·접촉력·각도\n\n## 채울 것\n- 오차 수치 (아직 없으면 \"측정 중\"으로)\n- 점·선·면 작업 영상\n"
+  },
+  {
+    "id": "p11-how-rule",
+    "title": "HOW · Supervisor ① 규칙",
+    "className": "deck",
+    "html": "<div class=\"hd\"><div><p class=\"tag\">HOW · 06<\/p><h2 class=\"ttl\">반장의 규칙: <em>순서와 선행조건<\/em><\/h2><\/div><div class=\"steps\"><span>하드웨어<\/span><span>인식<\/span><span>제어<\/span><span class=\"on\">Supervisor<\/span><span>검사·관제<\/span><\/div><\/div>\n<div class=\"body\" style=\"flex-direction:column;gap:16px\">\n  <div>\n    <div class=\"chain\"><div class=\"node\"><div class=\"no\">0<\/div><div class=\"nm\">마스킹<\/div><div class=\"cr\">설정<\/div><\/div><div class=\"sep\">›<\/div><div class=\"node\"><div class=\"no\">1<\/div><div class=\"nm\">비드 · 스패터<br>제거<\/div><div class=\"cr\">98%<\/div><\/div><div class=\"sep\">›<\/div><div class=\"node\"><div class=\"no\">2<\/div><div class=\"nm\">녹 제거<\/div><div class=\"cr\">95%<\/div><\/div><div class=\"sep\">›<\/div><div class=\"node\"><div class=\"no\">3<\/div><div class=\"nm\">블라스팅<\/div><div class=\"cr\">95%<\/div><\/div><div class=\"sep\">›<\/div><div class=\"node\"><div class=\"no\">4<\/div><div class=\"nm\">분진 제거<\/div><div class=\"cr\">95%<\/div><\/div><div class=\"sep\">›<\/div><div class=\"node\"><div class=\"no\">5<\/div><div class=\"nm\">전처리 검사<\/div><div class=\"cr\">95%<\/div><\/div><div class=\"sep\">›<\/div><div class=\"node\"><div class=\"no\">6<\/div><div class=\"nm\">스트라이프<br>코팅<\/div><div class=\"cr\">90%<\/div><\/div><div class=\"sep\">›<\/div><div class=\"node\"><div class=\"no\">7<\/div><div class=\"nm\">프라이머<br>도장<\/div><div class=\"cr\">95%<\/div><\/div><\/div>\n    <p style=\"margin:6px 0 0;font-size:12px;color:#8a9bb0\">숫자 = 다음 공정으로 넘어가기 위한 완료 기준 (현재 시뮬레이터 설정값이며, 실제 산업 품질 기준이 아님)<\/p>\n  <\/div>\n  <div style=\"display:flex;gap:20px;flex:1;min-height:0\">\n    <div class=\"col grow\" style=\"gap:10px\">\n      <div class=\"card\" style=\"padding:12px 18px\"><h3 style=\"font-size:17px;margin:0 0 2px\">AI Agent<\/h3><p>대상과 작업량을 보고 <b>필요한 작업 · 우선순위<\/b>를 제안<\/p><\/div>\n      <div class=\"card\" style=\"padding:12px 18px\"><h3 style=\"font-size:17px;margin:0 0 2px\">Rule-based<\/h3><p>공정별 <b>선행조건 · 완료 기준<\/b>으로 실행을 허가하거나 막음<\/p><\/div>\n      <div class=\"card\" style=\"padding:12px 18px\"><h3 style=\"font-size:17px;margin:0 0 2px\">Tool Calling<\/h3><p>작업 모듈 · <b>커스텀 브러시<\/b> · 검사 기능을 호출<\/p><\/div>\n    <\/div>\n    <div class=\"col\" style=\"width:480px;gap:10px\">\n      <div class=\"key\" style=\"margin:0;font-size:24px;text-align:center;padding:22px\">AI는 <em>제안<\/em>하고, 규칙이 <em>허가<\/em>합니다.<\/div>\n      <div class=\"card tint\" style=\"padding:12px 18px\">\n        <ul class=\"dots\">\n          <li>녹이 없으면 → 녹 제거는 <b>건너뜀<\/b><\/li>\n          <li>블라스팅이 안 끝났으면 → 도장은 <b>실행 불가<\/b><\/li>\n          <li>보호 대상이 있으면 → 먼저 <b>마스킹<\/b><\/li>\n        <\/ul>\n      <\/div>\n    <\/div>\n  <\/div>\n<\/div>\n<div class=\"foot\"><span>온몸비틀기 · 선박 보호도장 Physical AI Orchestration · 중간발표<\/span><span>14 / 18<\/span><\/div>",
+    "script": "⏱ 1분 10초 · 10:00 ~ 11:10\n\n여기가 제일 중요해요. 반장한테는 규칙이 있거든요.\n마스킹부터 하고, 비드랑 스패터, 녹, 블라스팅, 분진 제거, 전처리 검사까지 통과해야 칠할 수 있어요. 화면의 숫자는 다음으로 넘어가는 기준인데, 저희 시뮬레이터에서 정한 값이지 실제 산업 기준은 아니에요.\n핵심은 이 한 줄이에요. \"AI는 제안하고, 규칙이 허가한다.\"\nAI가 판단했다고 로봇이 바로 움직이진 않아요. 녹이 없으면 녹 제거는 건너뛰고, 블라스팅이 안 끝났으면 도장은 아예 못 하고, 건드리면 안 되는 데가 있으면 먼저 가려요.",
+    "source": "# 14. Supervisor ① 규칙 (1분 10초) — 핵심 슬라이드\n\n## 말할 것\n- 대표 공정 0~7과 완료 기준\n- 핵심 메시지: \"AI는 제안하고, 규칙이 허가한다\"\n  - AI 판단이 바로 로봇 동작으로 이어지지 않음 → 안전\n- 예시 세 개로 설명: 녹 없으면 건너뜀 / 블라스팅 전 도장 불가 / 보호 대상은 먼저 마스킹\n\n## 메모\n- 완료 기준 숫자는 시뮬레이터 설정값임을 꼭 언급 (질문 대비)\n"
+  },
+  {
+    "id": "p12-how-fsm",
+    "title": "HOW · Supervisor ② FSM",
+    "className": "deck",
+    "html": "<div class=\"hd\"><div><p class=\"tag\">HOW · 07<\/p><h2 class=\"ttl\">실패하면 <em>다시 하고<\/em>, 위험하면 <em>멈춥니다<\/em><\/h2><\/div><div class=\"steps\"><span>하드웨어<\/span><span>인식<\/span><span>제어<\/span><span class=\"on\">Supervisor<\/span><span>검사·관제<\/span><\/div><\/div>\n<div class=\"body\">\n  <div style=\"width:700px;flex:none\">\n<svg viewBox=\"0 0 700 400\" width=\"100%\" height=\"100%\" font-family=\"Noto Sans KR Local, Malgun Gothic, sans-serif\">\n  <defs>\n    <marker id=\"fa\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0,0 L10,5 L0,10 z\" fill=\"#6f95cc\"/><\/marker>\n    <marker id=\"fr\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0,0 L10,5 L0,10 z\" fill=\"#d1495b\"/><\/marker>\n    <marker id=\"fg\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0,0 L10,5 L0,10 z\" fill=\"#2e9d6a\"/><\/marker>\n  <\/defs>\n  <g font-size=\"15\" font-weight=\"800\" text-anchor=\"middle\">\n    <rect x=\"10\" y=\"40\" width=\"120\" height=\"50\" rx=\"25\" fill=\"#eef2f7\" stroke=\"#b9c7d8\"/><text x=\"70\" y=\"70\" fill=\"#33475e\">Idle<\/text>\n    <rect x=\"175\" y=\"40\" width=\"140\" height=\"50\" rx=\"25\" fill=\"#fff\" stroke=\"#9db8e0\"/><text x=\"245\" y=\"65\" fill=\"#0f2f66\">Perception<\/text><text x=\"245\" y=\"82\" font-size=\"11\" font-weight=\"500\" fill=\"#6a7d95\">인식 · 작업량<\/text>\n    <rect x=\"360\" y=\"40\" width=\"140\" height=\"50\" rx=\"25\" fill=\"#fff\" stroke=\"#9db8e0\"/><text x=\"430\" y=\"65\" fill=\"#0f2f66\">Planning<\/text><text x=\"430\" y=\"82\" font-size=\"11\" font-weight=\"500\" fill=\"#6a7d95\">계획 · 도구 선택<\/text>\n    <rect x=\"545\" y=\"40\" width=\"140\" height=\"50\" rx=\"25\" fill=\"#174a9b\"/><text x=\"615\" y=\"65\" fill=\"#fff\">Execution<\/text><text x=\"615\" y=\"82\" font-size=\"11\" font-weight=\"500\" fill=\"#cfe0ff\">로봇 작업<\/text>\n    <rect x=\"545\" y=\"175\" width=\"140\" height=\"50\" rx=\"25\" fill=\"#fff\" stroke=\"#9db8e0\"/><text x=\"615\" y=\"200\" fill=\"#0f2f66\">Inspection<\/text><text x=\"615\" y=\"217\" font-size=\"11\" font-weight=\"500\" fill=\"#6a7d95\">품질 검사<\/text>\n    <rect x=\"360\" y=\"175\" width=\"140\" height=\"50\" rx=\"25\" fill=\"#fff4f5\" stroke=\"#e7a3ad\"/><text x=\"430\" y=\"200\" fill=\"#b23447\">Rework<\/text><text x=\"430\" y=\"217\" font-size=\"11\" font-weight=\"500\" fill=\"#b86a76\">재작업 계획<\/text>\n    <rect x=\"545\" y=\"310\" width=\"140\" height=\"50\" rx=\"25\" fill=\"#eefaf3\" stroke=\"#9fd6b9\"/><text x=\"615\" y=\"335\" fill=\"#22744f\">Completed<\/text><text x=\"615\" y=\"352\" font-size=\"11\" font-weight=\"500\" fill=\"#4e8f70\">공정 완료<\/text>\n    <rect x=\"175\" y=\"310\" width=\"140\" height=\"50\" rx=\"25\" fill=\"#3a4250\"/><text x=\"245\" y=\"335\" fill=\"#fff\">Hold<\/text><text x=\"245\" y=\"352\" font-size=\"11\" font-weight=\"500\" fill=\"#c9d1dc\">보류 · 사람 확인<\/text>\n  <\/g>\n  <g stroke=\"#6f95cc\" stroke-width=\"2\" fill=\"none\" marker-end=\"url(#fa)\">\n    <path d=\"M130 65 H172\"/><path d=\"M315 65 H357\"/><path d=\"M500 65 H542\"/><path d=\"M615 90 V172\"/>\n  <\/g>\n  <g font-size=\"12\" fill=\"#5d7290\" text-anchor=\"middle\">\n    <text x=\"151\" y=\"56\">요청<\/text><text x=\"336\" y=\"56\">인식 완료<\/text><text x=\"521\" y=\"56\">조건 충족<\/text><text x=\"655\" y=\"136\">작업 끝<\/text>\n  <\/g>\n  <path d=\"M545 200 H503\" stroke=\"#d1495b\" stroke-width=\"2\" fill=\"none\" marker-end=\"url(#fr)\"/>\n  <text x=\"524\" y=\"192\" font-size=\"12\" fill=\"#d1495b\" text-anchor=\"middle\">미달<\/text>\n  <path d=\"M430 175 V93\" stroke=\"#d1495b\" stroke-width=\"2\" fill=\"none\" marker-end=\"url(#fr)\"/>\n  <text x=\"440\" y=\"140\" font-size=\"12\" fill=\"#d1495b\">계획 수정<\/text>\n  <path d=\"M615 225 V307\" stroke=\"#2e9d6a\" stroke-width=\"2\" fill=\"none\" marker-end=\"url(#fg)\"/>\n  <text x=\"625\" y=\"270\" font-size=\"12\" fill=\"#2e9d6a\">통과<\/text>\n  <path d=\"M685 335 H695 V20 H430 V37\" stroke=\"#2e9d6a\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\" fill=\"none\" marker-end=\"url(#fg)\"/>\n  <text x=\"560\" y=\"14\" font-size=\"12\" fill=\"#2e9d6a\" text-anchor=\"middle\">다음 공정 있음 → Planning<\/text>\n\n  <path d=\"M360 225 L300 307\" stroke=\"#3a4250\" stroke-width=\"2\" fill=\"none\" marker-end=\"url(#fa)\"/>\n  <text x=\"250\" y=\"270\" font-size=\"12\" fill=\"#3a4250\">반복 실패 · 보호 대상 손상<\/text>\n  <text x=\"78\" y=\"240\" font-size=\"12\" fill=\"#2e9d6a\">전체 완료 → Idle<\/text>\n  <path d=\"M615 360 V388 H70 V93\" stroke=\"#2e9d6a\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\" fill=\"none\" marker-end=\"url(#fg)\"/>\n<\/svg><\/div>\n  <div class=\"col grow\" style=\"gap:10px\">\n    <p style=\"margin:0;color:#3364a6;font-size:13px;font-weight:700;letter-spacing:.1em\">예시 · 스트라이프 코팅<\/p>\n    <div class=\"card\" style=\"padding:10px 16px\"><p><b>Execution<\/b> — 모서리 · 용접선을 따라 선(Line) 작업<\/p><\/div>\n    <div class=\"card\" style=\"padding:10px 16px;border-color:#e7a3ad;background:#fff8f9\"><p><b>Inspection<\/b> — 도포율 82% <b style=\"color:#b23447\">&lt; 기준 90%<\/b><\/p><\/div>\n    <div class=\"card\" style=\"padding:10px 16px\"><p><b>Rework<\/b> — 덜 칠한 구간만 다시 계획<\/p><\/div>\n    <div class=\"card\" style=\"padding:10px 16px;border-color:#9fd6b9;background:#f3fbf6\"><p><b>Completed<\/b> — 93% 통과 → 프라이머 도장으로<\/p><\/div>\n    <p style=\"margin:2px 0 0;font-size:12px;color:#8a9bb0\">※ 수치는 설명용 예시입니다. 상태 전이 · 판단 근거는 DB에 기록되고 관제 화면에서 확인합니다.<\/p>\n  <\/div>\n<\/div>\n<div class=\"foot\"><span>온몸비틀기 · 선박 보호도장 Physical AI Orchestration · 중간발표<\/span><span>15 / 18<\/span><\/div>",
+    "script": "⏱ 55초 · 11:10 ~ 12:05\n\n반장은 \"지금 어디까지 했지?\"를 상태로 관리해요. 흔히 FSM이라고 하죠.\n보고, 계획하고, 작업하고, 검사해요. 검사 결과에 따라 통과, 다시 하기, 잠깐 멈춤으로 갈리고요. 위험하다 싶으면 멈추고 사람한테 물어봐요.\n예를 들면요, 모서리를 칠했는데 82%밖에 안 됐어요. 기준이 90%니까 덜 칠한 데만 다시 해서 93%로 통과. 이 숫자는 설명하려고 든 예시예요.",
+    "source": "# 15. Supervisor ② FSM (55초) — 발표: 박재홍 / 김민규\n\n## 말할 것\n- FSM(유한 상태 기계)으로 지금 무슨 상태인지, 다음으로 넘어가도 되는지를 관리\n- 기본 흐름: Idle → 인식 → 계획 → 실행 → 검사\n- 검사 결과에 따라 세 갈래: 통과(Completed) / 미달(Rework) / 위험(Hold)\n- 오른쪽 예시 하나만 따라가기: 스트라이프 코팅 82% → 재작업 → 93% 통과\n\n## 메모\n- 실제 시뮬레이터에서 나온 예시가 있으면 그 숫자로 바꾸기\n"
+  },
+  {
+    "id": "p13-how-monitor",
+    "title": "HOW · 검사 · 관제",
+    "className": "deck",
+    "html": "<div class=\"hd\"><div><p class=\"tag\">HOW · 08<\/p><h2 class=\"ttl\">결과는 <em>숫자로 검사<\/em>하고, 한 화면에서 봅니다<\/h2><\/div><div class=\"steps\"><span>하드웨어<\/span><span>인식<\/span><span>제어<\/span><span>Supervisor<\/span><span class=\"on\">검사·관제<\/span><\/div><\/div>\n<div class=\"body\">\n  <div class=\"col\" style=\"width:470px;gap:10px\">\n    <div class=\"pla\"><svg viewBox=\"0 0 74 56\"><rect x=\"1\" y=\"1\" width=\"72\" height=\"54\" rx=\"8\" fill=\"#f4f8fd\"/><g fill=\"#1f6fd1\"><circle cx=\"18\" cy=\"18\" r=\"4\"/><circle cx=\"44\" cy=\"14\" r=\"4\"/><circle cx=\"30\" cy=\"36\" r=\"4\"/><circle cx=\"56\" cy=\"40\" r=\"4\"/><\/g><\/svg><div><h4>점 완료율<\/h4><p>처리한 개수 ÷ 전체 개수 × 100<\/p><\/div><\/div>\n    <div class=\"pla\"><svg viewBox=\"0 0 74 56\"><rect x=\"1\" y=\"1\" width=\"72\" height=\"54\" rx=\"8\" fill=\"#f4f8fd\"/><path d=\"M8 42 C 22 10, 40 50, 66 14\" stroke=\"#1f6fd1\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><\/svg><div><h4>선 완료율<\/h4><p>처리한 길이 ÷ 전체 길이 × 100<\/p><\/div><\/div>\n    <div class=\"pla\"><svg viewBox=\"0 0 74 56\"><rect x=\"1\" y=\"1\" width=\"72\" height=\"54\" rx=\"8\" fill=\"#f4f8fd\"/><rect x=\"10\" y=\"10\" width=\"54\" height=\"36\" fill=\"#dbe8fb\"/><path d=\"M12 14 H62 V22 H12 V30 H62 V38 H12 V44\" stroke=\"#1f6fd1\" stroke-width=\"2.6\" fill=\"none\"/><\/svg><div><h4>면 완료율<\/h4><p>처리한 면적 ÷ 전체 면적 × 100<\/p><\/div><\/div>\n    <div class=\"card tint\" style=\"padding:10px 16px\"><p><b>공통 검사<\/b> — 보호 영역을 침범하지 않았는가?<\/p><\/div>\n  <\/div>\n  <div class=\"col grow\" style=\"gap:10px\">\n    <div class=\"todo\" style=\"flex:1\"><b>넣을 자료 · 관제 대시보드 화면<\/b><span>카메라 · 검출 결과 · 작업량 · Supervisor 판단 근거 ·<br>FSM 상태 · 진행률 · 검사 결과<\/span><\/div>\n    <div class=\"card\" style=\"padding:10px 16px\"><p><b>리포트 LLM<\/b> — 결과 JSON을 자연어 작업 보고서로 바꿔 줍니다 (읽기 전용, 제어에는 관여하지 않음)<\/p><\/div>\n  <\/div>\n<\/div>\n<div class=\"foot\"><span>온몸비틀기 · 선박 보호도장 Physical AI Orchestration · 중간발표<\/span><span>16 / 18<\/span><\/div>",
+    "script": "⏱ 50초 · 12:05 ~ 12:55\n\n검사도 점, 선, 면으로 해요. 몇 개 중에 몇 개, 길이 중에 얼마, 넓이 중에 얼마를 했는지 보는 거죠. 건드리면 안 되는 데를 침범했는지도 같이 보고요.\n관제 화면에서는 반장이 왜 그렇게 판단했는지, 지금 뭘 하는지, 얼마나 됐는지가 실시간으로 보여요.\nLLM은 결과를 보고서 글로 정리만 해요. 로봇한테는 손 안 댑니다.",
+    "source": "# 16. 검사 · 관제 (50초)\n\n## 말할 것\n- 검사도 점·선·면 기준으로 숫자화: 개수 / 길이 / 면적 비율\n- 공통으로 보호 영역 침범 여부 확인\n- 관제 화면에서 반장의 판단 근거와 상태를 실시간으로 확인\n- LLM은 결과를 보고서로 정리만 하고, 로봇 제어에는 관여하지 않음 (안전 설계)\n\n## 채울 것\n- 대시보드 캡처\n"
+  },
+  {
+    "id": "p15-status",
+    "title": "지금 여기 · 최종발표까지",
+    "className": "deck",
+    "html": "<div class=\"hd\"><div><p class=\"tag\">NEXT<\/p><h2 class=\"ttl\">지금 여기, 그리고 <em>최종발표까지<\/em><\/h2><\/div><\/div>\n<div class=\"body\" style=\"flex-direction:column;gap:14px\">\n  <div class=\"kb\">\n    <div class=\"card\"><h3><i style=\"background:#2e9d6a\"><\/i>완료<\/h3><ul class=\"dots\">\n      <li>도메인 · 사례 조사, 시스템 설계<\/li><li>SO-101 로봇암 확보 · 조립<\/li><li>시뮬레이터 (선체 외판 · 발라스트)<\/li><li>메이커센터 장비 사용 허가<\/li><li><span class=\"fill\">팀 확인 후 추가<\/span><\/li><\/ul><\/div>\n    <div class=\"card\"><h3><i style=\"background:#e0a100\"><\/i>진행 중<\/h3><ul class=\"dots\">\n      <li>YOLO 학습 · 전이학습<\/li><li>End-effector 제작<\/li><li>Supervisor 규칙 · FSM 구현<\/li><li>Sim-to-Real 보정<\/li><li><span class=\"fill\">팀 확인 후 수정<\/span><\/li><\/ul><\/div>\n    <div class=\"card\"><h3><i style=\"background:#9aa9b8\"><\/i>남은 일<\/h3><ul class=\"dots\">\n      <li>STEP 1 인식 성능 평가<\/li><li>STEP 2 로봇 · Supervisor 실험<\/li><li>통합 시연 · 성능 평가<\/li><li>OAK-D Lite 연동<\/li><li><span class=\"fill\">팀 확인 후 수정<\/span><\/li><\/ul><\/div>\n  <\/div>\n  <div style=\"display:flex;gap:16px\">\n    <div class=\"key\" style=\"margin:0;font-size:16px;flex:1;min-width:0\"><em>최종 시연<\/em> — 태블릿 위 선체 이미지 → 검출 · 작업량 → Supervisor 판단 → 실제 로봇 작업 → 검사 · 재작업, 전 과정을 대시보드로 실시간 확인<\/div>\n    <div class=\"card tint\" style=\"width:430px;flex:none;padding:12px 18px\"><h3 style=\"font-size:15px;margin:0 0 4px\">멘토님께 여쭙고 싶은 것<\/h3><p style=\"font-size:14px\">① <span class=\"fill\">　　　　　　　<\/span><br>② <span class=\"fill\">　　　　　　　<\/span><\/p><\/div>\n  <\/div>\n<\/div>\n<div class=\"foot\"><span>온몸비틀기 · 선박 보호도장 Physical AI Orchestration · 중간발표<\/span><span>18 / 18<\/span><\/div>",
+    "script": "⏱ 55초 · 14:05 ~ 15:00\n\n마지막으로, 저희가 지금 어디쯤인지 말씀드릴게요.\n조사, 설계, 로봇팔 확보, 시뮬레이터까지는 끝냈어요. 지금은 YOLO 학습, 손끝 장치 만들기, 반장 구현, 실제 로봇 보정을 하고 있고요.\n최종발표 때는 진짜 로봇으로, 찾는 것부터 다시 칠하는 것까지 쭉 보여드리겠습니다.\n멘토님들께 두 가지만 여쭤볼게요. [질문 ①] [질문 ②]\n들어주셔서 감사합니다.",
+    "source": "# 18. 지금 여기 · 최종발표까지 (55초)\n\n## 말할 것\n- 완료 / 진행 중 / 남은 일을 솔직하게\n- 최종발표에서는 실제 로봇으로 전 과정을 통합 시연할 예정\n- 마지막으로 멘토님께 구체적으로 피드백을 요청 (질문 2개)\n\n## 채울 것\n- 세 칸 모두 실제 진행 상황으로 수정 (지금 내용은 보고서 기준 추정)\n- 멘토님께 드릴 질문 2개\n"
+  }
+]</script>
+
+  <script>
+    (() => {
+      // 대시보드 토글 (report.html과 별도 키 사용)
+      const dashToggle = document.getElementById('dashToggle');
+      const workspace = document.querySelector('.workspace');
+      function setDashOff(off) {
+        workspace.classList.toggle('dash-off', off);
+        dashToggle.textContent = off ? '노트 보기' : '노트 숨기기';
+        dashToggle.setAttribute('aria-expanded', String(!off));
+        try { localStorage.setItem('presDashOff', off ? '1' : '0'); } catch {}
+        requestAnimationFrame(updateFitZoom);
+      }
+      dashToggle.addEventListener('click', () => setDashOff(!workspace.classList.contains('dash-off')));
+      // 노트 패널은 기본으로 열어 둔다 (사용자가 숨긴 경우에만 숨김 유지)
+      let initOff = false;
+      try { initOff = localStorage.getItem('presDashOff') === '1'; } catch {}
+      setDashOff(initOff);
+
+      // 대시보드 탭 전환
+      const dashboardTabs = [...document.querySelectorAll('.dashboard-tab')];
+      function activateTab(tab, focus = false) {
+        dashboardTabs.forEach(button => {
+          const selected = button === tab;
+          button.setAttribute('aria-selected', String(selected));
+          button.tabIndex = selected ? 0 : -1;
+          document.getElementById(button.getAttribute('aria-controls')).hidden = !selected;
+        });
+        if (focus) tab.focus();
+      }
+      dashboardTabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => activateTab(tab));
+        tab.addEventListener('keydown', event => {
+          let next = index;
+          if (event.key === 'ArrowRight') next = (index + 1) % dashboardTabs.length;
+          else if (event.key === 'ArrowLeft') next = (index + dashboardTabs.length - 1) % dashboardTabs.length;
+          else if (event.key === 'Home') next = 0;
+          else if (event.key === 'End') next = dashboardTabs.length - 1;
+          else return;
+          event.preventDefault();
+          activateTab(dashboardTabs[next], true);
+        });
+      });
+
+      const canvas = document.querySelector('.canvas');
+      const placeholder = document.getElementById('pagePlaceholder');
+      const list = document.getElementById('pageList');
+      const sourceInput = document.getElementById('source');
+      const sourceCols = document.getElementById('sourceCols');
+      const scriptInput = document.getElementById('script');
+      const scriptCols = document.getElementById('scriptCols');
+      const todoInput = document.getElementById('todo');
+      const todoCols = document.getElementById('todoCols');
+      const todoTab = document.getElementById('tabTodo');
+      const globalRequestsInput = document.getElementById('globalRequests');
+      const globalCols = document.getElementById('globalCols');
+      const status = document.getElementById('storageState');
+
+      const STORAGE_KEY = 'ship-presentation-slides-v1';
+      const GLOBAL_KEY = 'ship-presentation-global-v1';
+      const seedSlides = JSON.parse(document.getElementById('slideData').textContent);
+      const renderedPages = {};
+
+      // 각 슬라이드 DOM 생성
+      for (const slide of seedSlides) {
+        const sheet = document.createElement('section');
+        sheet.className = ('sheet ' + (slide.className || '')).trim();
+        sheet.id = slide.id;
+        sheet.hidden = true;
+        sheet.setAttribute('aria-label', slide.title || slide.id);
+        if (slide.html) sheet.innerHTML = slide.html;
+        canvas.insertBefore(sheet, placeholder);
+        renderedPages[slide.id] = sheet;
+      }
+
+      // 저장된 제목/원문 메타데이터 복원 (seedSlides의 id 목록과 동기화)
+      let pages = seedSlides.map(s => ({ id: s.id, title: s.title, source: s.source || '', todo: s.todo || '', script: s.script || '' }));
+      let selectedId = pages[0]?.id || '';
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && Array.isArray(saved.pages)) {
+          const savedMap = new Map(saved.pages.map(p => [p.id, p]));
+          pages = pages.map(p => {
+            const prev = savedMap.get(p.id);
+            if (!prev) return p;
+            return {
+              id: p.id,
+              title: typeof prev.title === 'string' && prev.title ? prev.title : p.title,
+              source: typeof prev.source === 'string' && prev.source ? prev.source : p.source,
+              todo: typeof prev.todo === 'string' ? prev.todo : p.todo,
+              script: typeof prev.script === 'string' ? prev.script : p.script
+            };
+          });
+          // 내비게이터에서 끌어서 바꾼 순서 복원 (새로 생긴 슬라이드는 파일 순서 자리에 끼움)
+          if (Array.isArray(saved.order) && saved.order.length) {
+            const rank = new Map(saved.order.map((id, i) => [id, i]));
+            const seedIndex = new Map(pages.map((p, i) => [p.id, i]));
+            const known = pages.filter(p => rank.has(p.id)).sort((a, b) => rank.get(a.id) - rank.get(b.id));
+            pages.filter(p => !rank.has(p.id)).forEach(p => known.splice(Math.min(seedIndex.get(p.id), known.length), 0, p));
+            pages = known;
+          }
+          if (saved.selectedId && pages.some(p => p.id === saved.selectedId)) {
+            selectedId = saved.selectedId;
+          }
+        }
+        const savedGlobal = localStorage.getItem(GLOBAL_KEY);
+        // 저장된 값이 비어 있으면 파일에 들어 있는 기본 요청사항(발표 전략)을 보여준다
+        if (typeof savedGlobal === 'string' && savedGlobal.trim()) globalRequestsInput.value = savedGlobal;
+      } catch {
+        status.textContent = '저장된 기록을 불러오지 못했습니다.';
+      }
+
+      // 파일에 들어 있는 기본값과 같은 내용은 저장하지 않는다.
+      // (파일의 노트·요청사항을 고쳤을 때 브라우저에 남은 예전 사본이 덮어쓰지 않도록)
+      const seedById = new Map(seedSlides.map(s => [s.id, s]));
+      const GLOBAL_SEED = globalRequestsInput.defaultValue;
+      function save() {
+        try {
+          const changed = pages.map(p => {
+            const s = seedById.get(p.id) || {};
+            return {
+              id: p.id,
+              title: p.title === s.title ? '' : p.title,
+              source: (p.source || '').trim() === (s.source || '').trim() ? '' : p.source,
+              todo: (p.todo || '') === (s.todo || '') ? null : p.todo,
+              script: (p.script || '').trim() === (s.script || '').trim() ? null : p.script
+            };
+          });
+          const order = pages.map(p => p.id);
+          const reordered = order.some((id, i) => id !== seedSlides[i]?.id);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(reordered ? { pages: changed, selectedId, order } : { pages: changed, selectedId }));
+          if (globalRequestsInput.value.trim() === GLOBAL_SEED.trim()) localStorage.removeItem(GLOBAL_KEY);
+          else localStorage.setItem(GLOBAL_KEY, globalRequestsInput.value);
+          status.textContent = '이 브라우저에 자동 저장됨';
+        } catch {
+          status.textContent = '자동 저장이 불가능합니다. 기록을 다운로드해 주세요.';
+        }
+      }
+
+      function current() {
+        return pages.find(p => p.id === selectedId) || pages[0];
+      }
+
+      function renderImageSources(pageId) {
+        const container = document.getElementById('imageSources');
+        container.replaceChildren();
+        const page = renderedPages[pageId];
+        const images = page ? [...page.querySelectorAll('img[src]')] : [];
+        if (!images.length) {
+          const empty = document.createElement('div');
+          empty.className = 'image-source-empty';
+          empty.textContent = '사용 중인 이미지가 없습니다.';
+          container.append(empty);
+          return;
+        }
+        images.forEach(image => {
+          const card = document.createElement('div');
+          card.className = 'image-source';
+          const preview = document.createElement('img');
+          preview.src = image.getAttribute('src');
+          preview.alt = '';
+          preview.loading = 'lazy';
+          const info = document.createElement('div');
+          info.className = 'image-source-info';
+          const name = document.createElement('strong');
+          name.textContent = image.dataset.imageTitle || image.alt || '이미지';
+          const path = document.createElement('div');
+          path.textContent = '파일: ' + image.getAttribute('src');
+          const origin = document.createElement('div');
+          origin.textContent = '출처: ' + (image.dataset.imageOrigin || 'HTML에 포함된 이미지');
+          info.append(name, path, origin);
+          if (image.dataset.imageUrl) {
+            try {
+              const url = new URL(image.dataset.imageUrl);
+              if (url.protocol === 'https:' || url.protocol === 'http:') {
+                const a = document.createElement('a');
+                a.href = url.href;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.textContent = '원본 주소 보기';
+                info.append(a);
+              }
+            } catch {}
+          }
+          card.append(preview, info);
+          container.append(card);
+        });
+      }
+
+      // 현재 순서대로 슬라이드 DOM(인쇄 순서)과 하단 쪽번호(n / 전체)를 맞춘다
+      function applyOrder() {
+        pages.forEach((page, index) => {
+          const sheet = renderedPages[page.id];
+          if (!sheet) return;
+          canvas.insertBefore(sheet, placeholder);
+          const num = [...sheet.querySelectorAll('.foot span')].find(el => /^\s*\d+\s*\/\s*\d+\s*$/.test(el.textContent));
+          if (num) num.textContent = (index + 1) + ' / ' + pages.length;
+        });
+      }
+
+      // 내비게이터에서 끌어서 순서 바꾸기 (포인터 이벤트: 마우스·터치·펜 공통)
+      let suppressClick = false;
+      list.addEventListener('dragstart', e => e.preventDefault()); // 썸네일 속 이미지의 기본 끌기 막기
+      function startDrag(event, button, id) {
+        if (event.button !== 0) return;
+        const startX = event.clientX, startY = event.clientY;
+        let dragging = false, target = null, side = null;
+        const onMove = e => {
+          if (!dragging) {
+            if (Math.hypot(e.clientX - startX, e.clientY - startY) < 6) return;
+            dragging = true;
+            button.classList.add('dragging');
+            document.body.style.cursor = 'grabbing';
+          }
+          e.preventDefault();
+          const hit = document.elementFromPoint(e.clientX, e.clientY);
+          const over = hit && hit.closest && hit.closest('#pageList .thumbnail-button');
+          clearDropMarks();
+          target = null;
+          if (over && over.dataset.pageId !== id) {
+            target = over.dataset.pageId;
+            side = dropSide(over, e);
+            over.classList.add('drop-' + side);
+          }
+          // 목록 끝 근처에서는 자동 스크롤
+          const lr = list.parentElement.getBoundingClientRect();
+          if (e.clientY < lr.top + 30) list.parentElement.scrollTop -= 12;
+          else if (e.clientY > lr.bottom - 30) list.parentElement.scrollTop += 12;
+        };
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
+          document.body.style.cursor = '';
+          button.classList.remove('dragging');
+          clearDropMarks();
+          if (!dragging) return;
+          suppressClick = true;
+          setTimeout(() => { suppressClick = false; }, 0);
+          if (target) movePage(id, target, side);
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+      }
+      function clearDropMarks() {
+        list.querySelectorAll('.drop-before, .drop-after').forEach(el => el.classList.remove('drop-before', 'drop-after'));
+      }
+      function dropSide(button, event) {
+        const r = button.getBoundingClientRect();
+        const horizontal = list.classList.contains('horizontal');
+        return horizontal ? (event.clientX < r.left + r.width / 2 ? 'before' : 'after')
+                          : (event.clientY < r.top + r.height / 2 ? 'before' : 'after');
+      }
+      function movePage(fromId, toId, side) {
+        if (fromId === toId) return;
+        const moving = pages.find(p => p.id === fromId);
+        if (!moving) return;
+        const rest = pages.filter(p => p.id !== fromId);
+        let at = rest.findIndex(p => p.id === toId);
+        if (at < 0) return;
+        if (side === 'after') at += 1;
+        rest.splice(at, 0, moving);
+        if (rest.every((p, i) => p.id === pages[i].id)) return;
+        pages = rest;
+        applyOrder();
+        renderList();
+        save();
+        status.textContent = '슬라이드 순서를 바꿨습니다 (이 브라우저에 저장됨)';
+      }
+
+      const resetOrderButton = document.getElementById('resetOrder');
+      resetOrderButton.addEventListener('click', () => {
+        const byId = new Map(pages.map(p => [p.id, p]));
+        pages = seedSlides.map(s => byId.get(s.id)).filter(Boolean);
+        applyOrder();
+        renderList();
+        save();
+        status.textContent = '파일에 적힌 순서로 되돌렸습니다';
+      });
+
+      function renderList() {
+        resetOrderButton.hidden = pages.every((p, i) => p.id === seedSlides[i]?.id);
+        list.replaceChildren();
+        const ls = getComputedStyle(list);
+        list.classList.toggle('horizontal', ls.display.includes('flex') && !ls.flexDirection.startsWith('column'));
+        const todoCount = pages.filter(p => (p.todo || '').trim()).length;
+        todoTab.textContent = todoCount ? '미반영 항목 (' + todoCount + ')' : '미반영 항목';
+        pages.forEach((page, index) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'thumbnail-button';
+          if (page.id === selectedId) button.setAttribute('aria-current', 'page');
+
+          const frame = document.createElement('span');
+          frame.className = 'thumbnail-window';
+          frame.setAttribute('aria-hidden', 'true');
+
+          const original = renderedPages[page.id] || placeholder;
+          const preview = original.cloneNode(true);
+          preview.hidden = false;
+          preview.dataset.thumbnailPage = original.id;
+          preview.removeAttribute('id');
+          preview.querySelectorAll('[id]').forEach(el => {
+            if (el.id === 'placeholderTitle') el.textContent = page.title.trim() || '제목 없는 슬라이드';
+            else el.removeAttribute('id');
+          });
+          frame.append(preview);
+
+          const label = document.createElement('span');
+          label.className = 'thumbnail-label';
+          label.textContent = (index + 1) + ' · ' + (page.title.trim() || '제목 없는 슬라이드');
+          button.title = label.textContent;
+          if ((page.todo || '').trim()) {
+            const dot = document.createElement('span');
+            dot.textContent = '● ';
+            dot.style.color = '#e0701b';
+            dot.title = '미반영 항목 있음';
+            label.prepend(dot);
+          }
+          button.append(frame, label);
+          button.dataset.pageId = page.id;
+          button.draggable = false;
+          button.title += ' — 끌어서 순서 바꾸기';
+          button.addEventListener('pointerdown', event => startDrag(event, button, page.id));
+          button.addEventListener('click', event => {
+            if (suppressClick) { suppressClick = false; event.preventDefault(); return; }
+            selectedId = page.id;
+            showPage();
+            canvas.scrollTop = 0;
+            save();
+          });
+          list.append(button);
+        });
+      }
+
+      // 클릭 스텝 슬라이드: [data-stepper] 안의 [data-step] 단계와 [data-step-photo] 사진을 하나씩 보여준다
+      function stepperOf(id) {
+        const sheet = renderedPages[id];
+        return sheet ? sheet.querySelector('[data-stepper]') : null;
+      }
+      function stepInfo(st) {
+        return { n: Number(st.dataset.current || 1), max: Number(st.dataset.steps) || st.querySelectorAll('[data-step]').length };
+      }
+      function setStep(st, n) {
+        const { max } = stepInfo(st);
+        n = Math.max(1, Math.min(max, n));
+        st.dataset.current = String(n);
+        st.querySelectorAll('[data-step]').forEach(el => {
+          const k = Number(el.dataset.step);
+          el.classList.toggle('done', k < n);
+          el.classList.toggle('cur', k === n);
+          el.classList.toggle('later', k > n);
+        });
+        st.querySelectorAll('[data-step-photo]').forEach(el => el.classList.toggle('show', Number(el.dataset.stepPhoto) === n));
+        const count = st.querySelector('.step-count');
+        if (count) count.textContent = n + ' / ' + max;
+      }
+      // 키보드 · 프레젠터 리모컨: 단계가 남아 있으면 슬라이드 대신 단계를 넘긴다
+      function stepBy(delta) {
+        const st = stepperOf(selectedId);
+        if (!st) return false;
+        const { n, max } = stepInfo(st);
+        if (n + delta < 1 || n + delta > max) return false;
+        setStep(st, n + delta);
+        return true;
+      }
+      canvas.addEventListener('click', event => {
+        const st = stepperOf(selectedId);
+        if (!st || !st.contains(event.target)) return;
+        const node = event.target.closest('[data-step]');
+        if (node) setStep(st, Number(node.dataset.step));
+        else stepBy(1);
+      });
+      window.addEventListener('beforeprint', () => {
+        Object.keys(renderedPages).forEach(id => { const st = stepperOf(id); if (st) setStep(st, stepInfo(st).max); });
+      });
+      let shownId = null;
+
+      function showPage() {
+        const page = current();
+        if (!page) return;
+        if (page.id !== shownId) {
+          // 앞으로 들어오면 첫 단계, 뒤로 돌아오면 마지막 단계부터
+          const st = stepperOf(page.id);
+          if (st) {
+            const from = pages.findIndex(p => p.id === shownId);
+            const to = pages.findIndex(p => p.id === page.id);
+            setStep(st, shownId && from > to ? stepInfo(st).max : 1);
+          }
+          shownId = page.id;
+        }
+        sourceInput.value = page.source;
+        sourceCols.textContent = page.source;
+        sourceCols.scrollLeft = 0;
+        scriptInput.value = page.script || '';
+        scriptCols.textContent = page.script || '';
+        scriptCols.scrollLeft = 0;
+        todoInput.value = page.todo || '';
+        todoCols.textContent = page.todo || '';
+        Object.entries(renderedPages).forEach(([id, element]) => {
+          element.hidden = page.id !== id;
+        });
+        placeholder.hidden = Boolean(renderedPages[page.id]);
+        document.getElementById('placeholderTitle').textContent = page.title.trim() || '제목 없는 슬라이드';
+        renderImageSources(page.id);
+        renderList();
+        window.dispatchEvent(new CustomEvent('presentation-slide', { detail: page.id }));
+      }
+
+      // 16:9 슬라이드를 현재 캔버스 크기에 자동 맞춤 (사이드 창에서도 잘리지 않음)
+      function updateFitZoom() {
+        const padX = 48;
+        const padY = 48;
+        const availW = Math.max(240, canvas.clientWidth - padX);
+        const availH = Math.max(135, canvas.clientHeight - padY);
+        const fit = Math.min(1, availW / 1280, availH / 720);
+        document.documentElement.style.setProperty('--fit-zoom', fit.toFixed(4));
+      }
+      new ResizeObserver(updateFitZoom).observe(canvas);
+      window.addEventListener('resize', updateFitZoom);
+      updateFitZoom();
+
+      // Ctrl + 휠 수동 확대/축소, Ctrl + 0 초기화
+      let docZoom = 1;
+      try { docZoom = parseFloat(localStorage.getItem('presDocZoom')) || 1; } catch {}
+      function applyDocZoom() {
+        document.documentElement.style.setProperty('--doc-zoom', docZoom);
+        try { localStorage.setItem('presDocZoom', String(docZoom)); } catch {}
+      }
+      applyDocZoom();
+
+      // 휠 슬라이드 전환 + Ctrl+휠 확대/축소
+      let wheelLocked = false;
+      let wheelResetTimer;
+      canvas.addEventListener('wheel', event => {
+        if (event.ctrlKey) {
+          event.preventDefault();
+          docZoom = Math.min(3, Math.max(0.4, Math.round((docZoom * (event.deltaY < 0 ? 1.1 : 1 / 1.1)) * 100) / 100));
+          applyDocZoom();
+          return;
+        }
+        if (event.metaKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+        const canScroll = event.deltaY > 0
+          ? canvas.scrollTop + canvas.clientHeight < canvas.scrollHeight - 2
+          : canvas.scrollTop > 2;
+        if (canScroll) return;
+        event.preventDefault();
+        clearTimeout(wheelResetTimer);
+        wheelResetTimer = setTimeout(() => { wheelLocked = false; }, 220);
+        if (wheelLocked || Math.abs(event.deltaY) < 2) return;
+        // 클릭 스텝 슬라이드는 휠도 단계를 먼저 넘긴다
+        if (stepBy(event.deltaY > 0 ? 1 : -1)) {
+          wheelLocked = true;
+          return;
+        }
+        const index = pages.findIndex(page => page.id === selectedId);
+        const next = Math.max(0, Math.min(pages.length - 1, index + (event.deltaY > 0 ? 1 : -1)));
+        wheelLocked = true;
+        if (next === index) return;
+        selectedId = pages[next].id;
+        showPage();
+        save();
+        canvas.scrollTop = event.deltaY > 0 ? 0 : canvas.scrollHeight;
+      }, { passive: false });
+
+      // 키보드 화살표 / PageUp·PageDown 슬라이드 전환 & Ctrl+0 줌 초기화
+      window.addEventListener('keydown', event => {
+        if (event.ctrlKey && event.key === '0') {
+          docZoom = 1;
+          applyDocZoom();
+          return;
+        }
+        const tag = document.activeElement && document.activeElement.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable) return;
+        const index = pages.findIndex(page => page.id === selectedId);
+        let delta = 0;
+        if (event.key === 'ArrowRight' || event.key === 'PageDown') delta = 1;
+        else if (event.key === 'ArrowLeft' || event.key === 'PageUp') delta = -1;
+        else return;
+        if (stepBy(delta)) {
+          event.preventDefault();
+          return;
+        }
+        const next = Math.max(0, Math.min(pages.length - 1, index + delta));
+        if (next !== index) {
+          event.preventDefault();
+          selectedId = pages[next].id;
+          showPage();
+          save();
+        }
+      });
+
+      // 제목 / 원문 / 전체 요청사항 입력 저장
+      sourceInput.addEventListener('input', () => {
+        const page = current();
+        if (!page) return;
+        page.source = sourceInput.value;
+        save();
+      });
+      globalRequestsInput.addEventListener('input', save);
+      scriptInput.addEventListener('input', () => {
+        const page = current();
+        if (!page) return;
+        page.script = scriptInput.value;
+        save();
+      });
+      todoInput.addEventListener('input', () => {
+        const page = current();
+        if (!page) return;
+        page.todo = todoInput.value.trim() ? todoInput.value : '';
+        renderList();
+        save();
+      });
+
+      // 3단 편집 영역(view) ↔ 숨긴 textarea(store) 연결. 저장 로직은 textarea 쪽을 그대로 사용한다.
+      function bindColumns(view, store) {
+        view.addEventListener('input', () => {
+          store.value = view.innerText;
+          store.dispatchEvent(new Event('input'));
+        });
+        // 붙여넣기는 서식 없이 텍스트만
+        view.addEventListener('paste', event => {
+          event.preventDefault();
+          const text = (event.clipboardData || window.clipboardData).getData('text/plain');
+          document.execCommand('insertText', false, text);
+        });
+        // 세로 휠은 가로(다음 단) 스크롤로
+        view.addEventListener('wheel', event => {
+          if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+          if (view.scrollWidth <= view.clientWidth) return;
+          event.preventDefault();
+          view.scrollLeft += event.deltaY;
+        }, { passive: false });
+      }
+      bindColumns(sourceCols, sourceInput);
+      bindColumns(scriptCols, scriptInput);
+      bindColumns(todoCols, todoInput);
+      bindColumns(globalCols, globalRequestsInput);
+      globalCols.textContent = globalRequestsInput.value;
+      const columnViews = new Map([[sourceInput, sourceCols], [globalRequestsInput, globalCols]]);
+
+      // 복사 버튼
+      async function copyText(textarea, okMsg) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(textarea.value);
+          } else if (columnViews.has(textarea)) {
+            const range = document.createRange();
+            range.selectNodeContents(columnViews.get(textarea));
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            const ok = document.execCommand('copy');
+            selection.removeAllRanges();
+            if (!ok) throw new Error('copy failed');
+          } else {
+            textarea.focus();
+            textarea.select();
+            if (!document.execCommand('copy')) throw new Error('copy failed');
+            textarea.setSelectionRange(0, 0);
+          }
+          status.textContent = okMsg;
+        } catch {
+          status.textContent = '복사하지 못했습니다. 텍스트를 선택해 Ctrl+C로 복사해 주세요.';
+        }
+      }
+      document.getElementById('copySource').addEventListener('click', () => copyText(sourceInput, '원문과 요청사항을 복사했습니다.'));
+      document.getElementById('copyGlobal').addEventListener('click', () => copyText(globalRequestsInput, '전체 요청사항을 복사했습니다.'));
+
+      // 기록 다운로드
+      document.getElementById('downloadNotes').addEventListener('click', () => {
+        const content = globalRequestsInput.value + '\n\n---\n\n' +
+          pages.map((page, index) => '# ' + (index + 1) + '. ' + (page.title.trim() || '제목 없는 슬라이드') + '\n\n' + ((page.script || '').trim() ? '## 스크립트\n' + page.script + '\n\n' : '') + page.source + ((page.todo || '').trim() ? '\n\n## 미반영 항목\n' + page.todo : '')).join('\n\n---\n\n') + '\n';
+        const url = URL.createObjectURL(new Blob([content], { type: 'text/markdown;charset=utf-8' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = '발표자료_작업기록.md';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      });
+
+      // 인쇄 / PDF
+      document.getElementById('printCover').addEventListener('click', () => window.print());
+
+      // 그림 클릭 확대 모달
+      const figBox = document.createElement('div');
+      figBox.id = 'figZoom';
+      figBox.innerHTML = '<div class="fz-bar">그림을 클릭하면 원래 크기로 확대 · 바깥 클릭 또는 Esc로 닫기</div><button class="fz-x" type="button" aria-label="닫기">×</button><div class="fz-wrap"><img alt=""></div>';
+      document.body.appendChild(figBox);
+      const figBig = figBox.querySelector('img');
+      function closeFig() {
+        figBox.classList.remove('on', 'full');
+        document.documentElement.style.overflow = '';
+      }
+      document.addEventListener('click', e => {
+        const im = e.target.closest && e.target.closest('.canvas figure img');
+        if (!im || e.target.closest('button')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        figBig.src = im.currentSrc || im.src;
+        figBig.alt = im.alt;
+        figBox.style.setProperty('--fz-w', Math.max(1600, im.naturalWidth || 0) + 'px');
+        figBox.classList.add('on');
+        figBox.classList.remove('full');
+        figBox.scrollTop = 0;
+        document.documentElement.style.overflow = 'hidden';
+      }, true);
+      figBox.addEventListener('click', e => {
+        if (e.target === figBig) {
+          figBox.classList.toggle('full');
+          if (figBox.classList.contains('full')) {
+            figBox.scrollLeft = (figBox.scrollWidth - figBox.clientWidth) * (e.clientX / innerWidth);
+            figBox.scrollTop = (figBox.scrollHeight - figBox.clientHeight) * (e.clientY / innerHeight);
+          }
+          return;
+        }
+        closeFig();
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && figBox.classList.contains('on')) closeFig();
+      });
+
+      window.presentationDeck = {
+        get pages() { return pages; },
+        get selectedId() { return selectedId; },
+        renderedPages,
+        show(id) {
+          if (pages.some(p => p.id === id)) {
+            selectedId = id;
+            showPage();
+            canvas.scrollTop = 0;
+            save();
+          }
+        }
+      };
+
+      applyOrder();
+      showPage();
+    })();
+  </script>
+</body>
+</html>

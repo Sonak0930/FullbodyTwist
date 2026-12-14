@@ -1,0 +1,118 @@
+{
+ "format": "hull-tile-render-v7",
+ "side": "S",
+ "window_m": {
+  "x": [
+   198.93,
+   201.9
+  ],
+  "s": [
+   12.6,
+   14.7
+  ]
+ },
+ "tile_mm": [
+  2970,
+  2100
+ ],
+ "map_px": [
+  2392,
+  1692
+ ],
+ "weld_m": 2.97,
+ "jig_grind_arcs": [],
+ "labels": [
+  {
+   "cls": "lug_mark",
+   "box_mm": [
+    110,
+    2085,
+    139,
+    2100
+   ],
+   "remnant": false
+  },
+  {
+   "cls": "lug_mark",
+   "box_mm": [
+    293,
+    2080,
+    347,
+    2100
+   ],
+   "remnant": false
+  },
+  {
+   "cls": "lug_mark",
+   "box_mm": [
+    698,
+    2099,
+    783,
+    2100
+   ],
+   "remnant": false
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    153,
+    2072,
+    161,
+    2083
+   ],
+   "nominal_mm": 31.7,
+   "src": "spatter\\0116_18.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    206,
+    2080,
+    221,
+    2100
+   ],
+   "nominal_mm": 40.3,
+   "src": "spatter\\0007_20.png"
+  },
+  {
+   "cls": "oil",
+   "source": "drip",
+   "box_mm": [
+    2274,
+    624,
+    2315,
+    1068
+   ]
+  },
+  {
+   "cls": "oil",
+   "source": "drip",
+   "box_mm": [
+    1203,
+    785,
+    1236,
+    1100
+   ]
+  },
+  {
+   "cls": "oil",
+   "source": "smear",
+   "box_mm": [
+    1553,
+    628,
+    1771,
+    762
+   ]
+  },
+  {
+   "cls": "marking",
+   "box_mm": [
+    366,
+    1987,
+    428,
+    2049
+   ],
+   "note": "check"
+  }
+ ]
+}
