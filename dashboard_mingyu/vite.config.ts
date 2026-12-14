@@ -10,6 +10,7 @@ export default defineConfig({
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
         tablet: fileURLToPath(new URL("./tablet.html", import.meta.url)),
         render: fileURLToPath(new URL("./render.html", import.meta.url)),
+        telemetry: fileURLToPath(new URL("./telemetry.html", import.meta.url)),
       },
     },
   },
