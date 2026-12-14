@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { BarChart3, Bot, MessageSquare, OctagonAlert, RotateCcw, Settings, ShieldAlert, Ship, Tablet } from "lucide-react";
-import type { AppSettings } from "./types";
-import { DEFAULT_FASTAPI_URL, DEFAULT_OLLAMA_URL, FastAPIClient, deriveWsUrl } from "./api/client";
-import { RobotSimView } from "./components/RobotSimView";
+import type { AppSettings } from "./app/settings";
+import { DEFAULT_FASTAPI_URL, DEFAULT_OLLAMA_URL, FastAPIClient, deriveWsUrl } from "./shared/infrastructure/apiClient";
+import { RobotSimView } from "./features/robot";
 import { TelemetryView, useTelemetry } from "./features/telemetry";
-import { QaReportView } from "./components/QaReportView";
-import { SettingsDrawer } from "./components/SettingsDrawer";
+import { QaReportView } from "./features/qa-report";
+import { SettingsDrawer } from "./app/SettingsDrawer";
 
 // control = 선박 전체를 보는 3D 관제, sim = 태블릿 위 로봇팔 모사 실험. 둘은 같은 화면(RobotSimView)의 두 보기다
 type ActiveTab = "control" | "sim" | "monitoring" | "qa";

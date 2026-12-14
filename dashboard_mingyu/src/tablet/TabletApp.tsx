@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { retouchedTileUrl } from "../utils/retouchTile";
+import { retouchedTileUrl } from "../features/surface/infrastructure/retouchTile";
 import {
   ChevronLeft,
   ChevronRight,
@@ -16,14 +16,14 @@ import {
   createRobotWebSocket,
   deriveWsUrl,
   normalizeToolId,
-} from "../api/client";
+} from "../shared/infrastructure/apiClient";
 import {
   applyDustLayerStroke,
   applyToolSurfaceStroke,
   extractBaseSurfaceData,
   type BaseSurfaceData,
   resetSurfaceWork,
-} from "../three/SurfaceWorkRenderer";
+} from "../features/surface/infrastructure/SurfaceWorkRenderer";
 import { TOOL_CONTACT_R_PLATE_MM,
   END_EFFECTOR_CATALOG,
   SHORT_TOOL_NAMES,
@@ -38,8 +38,8 @@ import { TOOL_CONTACT_R_PLATE_MM,
   REVOLVER_SLOTS,
   INSP_SHORT_NAMES,
   detectToolSlotInCoords,
-} from "../three/toolCatalog";
-import type { RevolverSlotId } from "../types";
+} from "../features/tooling/domain/toolCatalog";
+import type { RevolverSlotId } from "../features/robot/domain/types";
 import {
   LABEL_CLASS_META,
   QUADRANT_META,
@@ -52,7 +52,7 @@ import {
   plateToTabletMm,
   type TabletSyncBus,
   type WorkQuadrant,
-} from "../utils/tabletSync";
+} from "../shared/infrastructure/tabletSync";
 
 const KV_WORK_W = 300;
 const KV_WORK_H = 200;
