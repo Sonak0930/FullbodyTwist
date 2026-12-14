@@ -1,4 +1,5 @@
-"""팀원 sim_server 에서 로봇 상태를 받아오는 출처. (개발용. 실물은 robot.py 가 /ingest/robot_state 로 보냄)
+"""팀원 sim_server 에서 로봇 상태를 받아오는 출처 (GET /api/robot/state 폴링, 기록기 recorder.py 용).
+   실시간 구독(WebSocket /ws/robot)은 sources/sim_ws.py, 응답 모양 바꾸기(_normalize)는 둘이 같이 쓴다.
 
 ※ 참고 코드(sim_server.py 의 RobotLink.state()) 기준으로 짰다. 확정 전이라
    필드 이름이 바뀌면 이 파일의 _normalize() 만 고치면 된다.
@@ -15,6 +16,7 @@ from datetime import datetime
 import requests
 
 import config
+from sources.base import trim_joints
 
 
 class SimServerSource:
@@ -35,7 +37,7 @@ class SimServerSource:
         last = s.get("last") or {}
         servos = sorted((x for x in last.get("servos") or [] if x.get("id", 0) <= 5), key=lambda x: x["id"])
         ts = last.get("ts")
-        return {
+        return trim_joints({
             "t": datetime.fromtimestamp(ts).isoformat(timespec="milliseconds") if ts else None,
             "goal_joint": last.get("target"),          # 팔을 움직이는 프로그램이 보낼 때만 있음
             "actual_joint": last.get("q"),
@@ -50,4 +52,4 @@ class SimServerSource:
             "moving": int(any(x.get("moving") for x in servos)) if servos else None,
             "estop": int(bool(s.get("estop"))),
             "link_status": "connected" if last and s.get("status") == "connected" else "offline",
-        }
+        })

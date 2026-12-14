@@ -29,7 +29,7 @@ def make_sources():
     elif config.ROBOT_SOURCE == "sim_server":
         from sources.sim_server import SimServerSource
         robot = SimServerSource()
-    elif config.ROBOT_SOURCE == "ingest":
+    elif config.ROBOT_SOURCE in ("ingest", "sim_ws"):   # sim_ws 는 FastAPI(main.py)가 직접 구독해서 저장
         robot = None
     else:
         raise SystemExit(f"ROBOT_SOURCE 알 수 없음: {config.ROBOT_SOURCE}")

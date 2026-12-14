@@ -15,6 +15,7 @@ from fastapi.concurrency import run_in_threadpool
 
 import db
 from routers.sim import hub
+from sources.base import trim_joints
 
 router = APIRouter(tags=["공정 기록 받기 (POST)"])
 
@@ -120,7 +121,7 @@ async def ingest(kind: str, b: dict = Body(...)):
         _bad("detail", "JSON 객체 {이름: 값} 이어야 함")
 
     if kind == "robot_state":           # 받는 즉시 화면으로, 그다음 저장
-        s = dict(b)
+        s = trim_joints(b)              # 관절·부하·온도는 모터 ID 1~5 만 (그리퍼 6번째 값은 버림)
         s.setdefault("t", db.now_iso())
         if s.get("run_id") is None:
             s["run_id"] = await run_in_threadpool(db.open_run_id)

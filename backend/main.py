@@ -5,11 +5,13 @@ DB 에 쓰는 곳은 두 군데뿐: 공정 프로그램이 보내는 /ingest/{ki
 비상정지·따라가기 같은 명령은 화면이 로봇 쪽으로 직접 보낸다.
 Q&A(/qa, /report)는 DB 를 읽어 Gemini 로 답·보고서를 만든다 (조회만).
 """
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+import config
 import db
 from routers import env, ingest, monitor, qa, sim
 
@@ -17,7 +19,15 @@ from routers import env, ingest, monitor, qa, sim
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.init_db()          # 서버가 켜질 때 표가 없으면 만든다
+    task = None
+    if config.ROBOT_SOURCE == "sim_ws":   # 팀원 sim_server 의 /ws/robot 을 구독해서 모터 상태를 받는다
+        from sources.sim_ws import SimWsSubscriber
+        task = asyncio.create_task(SimWsSubscriber(publish=sim.hub.publish).run_forever())
     yield
+    if task:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
 
 
 app = FastAPI(title="선박 표면처리 로봇 · 백엔드", version="0.2.0", lifespan=lifespan)

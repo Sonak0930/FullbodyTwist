@@ -34,6 +34,7 @@ from .nodes.planning import PlanningNode
 from .nodes.control import ControlNode
 from .nodes.inspection import InspectionNode, Gauge
 from .depth import tile_depth, save_depth
+from .backend_link import NullLink
 
 OUT = Path(__file__).resolve().parent / 'output'
 COLORS = {'excess_weld': (0, 165, 255), 'slag': (255, 0, 255), 'spatter': (0, 255, 255),
@@ -122,7 +123,7 @@ def simulate_work(img, boxes):
 class Supervisor:
     def __init__(self, detector=None, decision=None, gate=None, planner=None, control=None, max_attempts=5,
                  pass_pct=10.0, tiles=DEFAULT_TILES, capture_after=None, on_review=None, sim_depth=True, gauge=None,
-                 log=print):
+                 backend=None, log=print):
         self.detect = detector or DetectionNode()
         self.decide = decision or DecisionNode()
         self.gate = gate or GateNode()
@@ -137,6 +138,7 @@ class Supervisor:
         self.capture_after = capture_after   # callable(stage, planned, current_img) -> 작업 후 영상 (실기 연동용)
         self.sim_depth = sim_depth           # 깊이를 안 주면 칸 목록의 3D 곡면·카메라로 깊이 지도를 만든다 (실제 카메라 없을 때)
         self.log = log
+        self.bk = backend or NullLink()      # 백엔드(FastAPI /ingest)로 노드 기록 보내기 (backend_link.BackendLink)
 
     def _ev(self, run, kind, **kw):
         e = dict(t=round(time.time() - self._t0, 3), kind=kind, **kw)
@@ -157,6 +159,7 @@ class Supervisor:
         img = imread(image_path)
         run = RunLog(run_id, str(image_path), tile=tile)
         self.measure.reset(tile)
+        self.bk.start(tile, detector=getattr(getattr(self.detect, 'weights', None), 'name', None))
         self._ev(run, 'tile', id=tile['id'] if tile else '없음', source=tile['source'] if tile else '-',
                  **({'block': tile.get('block'), 'reach': tile.get('reach')} if tile and tile.get('catalog') else {}))
 
@@ -171,6 +174,8 @@ class Supervisor:
         run.detections = [asdict(d) for d in dets]
         self._ev(run, 'detected', n=len(dets), by_cls=_count(d.cls for d in dets))
         dets0 = dets                                          # 처음 인식 결과 (스트라이프 코팅할 용접부 위치)
+        self.bk.detected(dets, {st: (None if st in MEASURED else len(self.decide.targets(st, dets)))
+                                for st, *_ in STAGES}, img)
 
         current, all_tasks, all_plans, halted = img, [], [], False
         for stage, flow_id, name, _ in STAGES:
@@ -187,6 +192,7 @@ class Supervisor:
                     self._ev(run, 'judge', stage=stage, result='기준 충족', **{k: v for k, v in info.items() if k != 'reasons'})
                 else:
                     self._ev(run, 'judge', stage=stage, result='대상 없음')
+                self.bk.judge(stage, 1, [], why='기준 충족' if measured else '대상 없음')
                 run.stages.append(summary)
                 continue
             for round_ in range(1, self.max_attempts + 1):
@@ -196,9 +202,14 @@ class Supervisor:
                 self._ev(run, 'judge', stage=stage, round=round_, tasks=len(tasks),
                          targets=sum(len(t.targets) for t in tasks), tools=sorted({t.tool for t in tasks}),
                          **({'why': '; '.join(self.measure.check(stage)[1]['reasons']) or '첫 회'} if measured else {}))
+                self.bk.judge(stage, round_, tasks,
+                              why=('; '.join(self.measure.check(stage)[1]['reasons']) or '첫 회') if measured else None)
                 allowed, run.env = self.gate(tasks)
+                if any(t.needs_env for t in tasks):                 # 환경 게이트를 탄 단계만 환경 기록
+                    self.bk.env(stage, round_, run.env)
                 if len(allowed) < len(tasks):
                     self._ev(run, 'env_wait', stage=stage, reasons=run.env['reasons'])
+                    self.bk.env_wait()
                     summary.update(result='blocked', rounds=round_)
                     halted = True
                     break
@@ -209,8 +220,10 @@ class Supervisor:
                 imwrite(rd / 'before.jpg', current)
                 imwrite(rd / 'path.jpg', draw_paths(current, plans, skip_blast=False))
                 _dump(rd / 'paths.json', plans)
-                for p in plans:
+                self.bk.image(stage, 'before', current, round_)
+                for i, p in enumerate(plans, 1):
                     r = self.control(p)
+                    self.bk.work(stage, round_, i, p, r)
                     self._ev(run, 'work', stage=stage, task=p.task.id, tool=p.task.tool, path=p.task.path_type,
                              points=len(p.waypoints), length=p.length, ok=r.ok, sec=r.duration_s,
                              **({'note': r.note} if r.note else {}))
@@ -230,6 +243,7 @@ class Supervisor:
                     passed = clean or (pct is not None and pct <= self.pass_pct)   # 비율 기준 판정
                     info = None
                 imwrite(rd / 'after.jpg', current)
+                self.bk.image(stage, 'after', current, round_)
                 (rd / 'inspect.json').write_text(json.dumps(
                     dict(stage=stage, flow_id=flow_id, round=round_, passed=passed, initial=initial,
                          remaining_count=len(left), remaining_pct=pct, pass_pct=self.pass_pct,
@@ -239,6 +253,7 @@ class Supervisor:
                          **({'measure': '; '.join(info['reasons']) or '기준 충족'} if measured else
                             {'remaining': f'{len(left)}/{initial}' + (f' ({pct}%)' if pct is not None else '')}))
                 summary.update(rounds=round_, remaining=len(left), remaining_pct=pct)
+                self.bk.inspect(stage, round_, passed, initial, len(left), pct, self.pass_pct, info if measured else None)
                 if passed:
                     for t in tasks:
                         t.status = 'done'
@@ -260,6 +275,7 @@ class Supervisor:
                                requested_at=datetime.now().isoformat(timespec='seconds'), status='pending')
                     (out / 'review_request.json').write_text(json.dumps(req, ensure_ascii=False, indent=1), encoding='utf-8')
                     self._ev(run, 'review', stage=stage, reason=req['reason'])
+                    req['backend_review_id'] = self.bk.review(req)   # 대시보드에서 답할 요청 번호 (백엔드 없으면 None)
                     if self.on_review:
                         self.on_review(req)
                     halted = True
@@ -283,6 +299,7 @@ class Supervisor:
         _dump(out / 'paths.json', all_plans)
         status = ('paused' if any(s['result'].startswith('paused') for s in run.stages) else
                   'blocked' if any(s['result'] == 'blocked' for s in run.stages) else 'done')
+        self.bk.finish(status, run.stages)
         with open(base / 'runs.jsonl', 'a', encoding='utf-8') as f:   # 칸별 실행 이력
             f.write(json.dumps(dict(run_id=run_id, dir=out.name, image=str(image_path), status=status,
                                     finished_at=datetime.now().isoformat(timespec='seconds'),
