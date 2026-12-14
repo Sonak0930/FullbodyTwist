@@ -496,6 +496,7 @@ function initSamsungShipyard() {
   //  · 거더 윗면: 양쪽 점검 통로(그레이팅) + 난간, 트롤리 레일, 한쪽 끝 기계실
   //  · 거더 아래에 매달린 트롤리 2대(회색 하우스, 운전실 창) + 트롤리마다 와이어 다발 2줄 → 훅 블록
   const G_TOP = 85.0, G_BOT = 76.0, G_HALF_W = 4.5, G_HALF_L = 68.0, G_TAPER = 9.0;
+  const SIGN_HALF = 23.0; // 로고 판 반폭 (46 m)
   const girderShape = new THREE.Shape();
   girderShape.moveTo(-G_HALF_L + G_TAPER, G_BOT);
   girderShape.lineTo(G_HALF_L - G_TAPER, G_BOT);
@@ -518,12 +519,14 @@ function initSamsungShipyard() {
     // 1. 주거더 (사다리꼴 끝단 상자형)
     addStatic(girderGeo, orangeGirderMat, cx, 0, 0, 0, 0, 0, yard, true);
     // 거더 옆면 보강 리브 (세로 스티프너, 5 m 간격)
+    // 로고 판(가운데 46 m) 뒤에는 리브를 두지 않는다: 리브 바깥면(4.66 m)과 로고 판(4.70 m)이 4 cm 차이라 멀리서 깜빡였음(z-fighting)
     for (let z = -G_HALF_L + G_TAPER + 2; z <= G_HALF_L - G_TAPER - 2; z += 5) {
+      if (Math.abs(z) < SIGN_HALF + 0.5) continue;
       for (const sx of [-1, 1]) goliathGirderOrange.push({ x: cx + sx * (G_HALF_W + 0.08), y: (G_TOP + G_BOT) / 2, z, sx: 0.16, sy: G_TOP - G_BOT - 0.4, sz: 0.35 });
     }
     // 기존 로고 판은 거더 옆면에 그대로
-    addStatic(new THREE.PlaneGeometry(46, 5.2), samsungSignMat, cx - G_HALF_W - 0.2, 80.6, 0, 0, -Math.PI / 2);
-    addStatic(new THREE.PlaneGeometry(46, 5.2), samsungSignMat, cx + G_HALF_W + 0.2, 80.6, 0, 0, Math.PI / 2);
+    addStatic(new THREE.PlaneGeometry(SIGN_HALF * 2, 5.2), samsungSignMat, cx - G_HALF_W - 0.2, 80.6, 0, 0, -Math.PI / 2);
+    addStatic(new THREE.PlaneGeometry(SIGN_HALF * 2, 5.2), samsungSignMat, cx + G_HALF_W + 0.2, 80.6, 0, 0, Math.PI / 2);
     // 끝단 경광등
     for (const dz of [-G_HALF_L + 1, G_HALF_L - 1]) {
       goliathDarkBoxes.push({ x: cx, y: G_TOP + 0.6, z: dz, sx: 0.22, sy: 1.2, sz: 0.22 });
@@ -548,7 +551,8 @@ function initSamsungShipyard() {
     goliathGirderOrange.push({ x: cx, y: G_TOP + 2.6, z: -57.0, sx: 5.6, sy: 5.2, sz: 10.0 });
     goliathWhiteBoxes.push({ x: cx, y: G_TOP + 5.5, z: -57.0, sx: 5.0, sy: 0.6, sz: 9.0 });
     goliathDarkBoxes.push({ x: cx + 1.2, y: G_TOP + 6.3, z: -55.0, sx: 1.6, sy: 1.0, sz: 1.6 });
-    goliathCabins.push({ x: cx + 2.82, y: G_TOP + 3.0, z: -57.0, sx: 0.06, sy: 1.4, sz: 6.0 });
+    // 창 유리 판은 벽에서 바깥면까지 15 cm 띄움 (5 cm였을 때 멀리서 벽과 깜빡임)
+    goliathCabins.push({ x: cx + 2.95, y: G_TOP + 3.0, z: -57.0, sx: 0.06, sy: 1.4, sz: 6.0 });
 
     // 4. 거더 아래 트롤리 레일 (하부 플랜지 양옆)
     for (const sx of [-1, 1]) goliathDarkBoxes.push({ x: cx + sx * 3.6, y: G_BOT - 0.2, z: 0, sx: 0.5, sy: 0.4, sz: (G_HALF_L - G_TAPER) * 2 - 2 });
@@ -563,10 +567,10 @@ function initSamsungShipyard() {
       goliathDarkBoxes.push({ x: cx, y: G_BOT - 5.8, z: tz, sx: 7.4, sy: 0.8, sz: 5.6 });
       // 운전실 (한쪽 옆에 매달린 유리창 캡)
       trolleyBoxes.push({ x: cx - 5.6, y: G_BOT - 4.2, z: tz + 1.5, sx: 2.6, sy: 2.6, sz: 3.0 });
-      goliathCabins.push({ x: cx - 6.92, y: G_BOT - 4.0, z: tz + 1.5, sx: 0.06, sy: 1.5, sz: 2.6 });
-      goliathCabins.push({ x: cx - 5.6, y: G_BOT - 4.0, z: tz + 3.02, sx: 2.2, sy: 1.5, sz: 0.06 });
+      goliathCabins.push({ x: cx - 7.05, y: G_BOT - 4.0, z: tz + 1.5, sx: 0.06, sy: 1.5, sz: 2.6 });
+      goliathCabins.push({ x: cx - 5.6, y: G_BOT - 4.0, z: tz + 3.15, sx: 2.2, sy: 1.5, sz: 0.06 });
       // 하우스 옆 창 띠
-      for (const sx of [-1, 1]) goliathCabins.push({ x: cx + sx * 4.32, y: G_BOT - 2.6, z: tz, sx: 0.06, sy: 0.8, sz: 5.4 });
+      for (const sx of [-1, 1]) goliathCabins.push({ x: cx + sx * 4.45, y: G_BOT - 2.6, z: tz, sx: 0.06, sy: 0.8, sz: 5.4 });
       // 와이어 다발 2줄 (줄마다 4가닥) → 훅 블록
       const yTop = G_BOT - 6.2;
       for (const bz of [-2.0, 2.0]) {

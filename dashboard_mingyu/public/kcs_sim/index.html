@@ -685,8 +685,10 @@ function buildComposer(){const w=view.clientWidth||800,h=view.clientHeight||600;
  gtao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:6,rings:2,samples:12});composer.addPass(gtao);composer.addPass(new OutputPass())}
 function setAO(on){aoOn=Boolean(on);localStorage.setItem('kcs-ao',aoOn?'1':'0');if(aoOn&&!composer)buildComposer();need=true}
 window.KCS.setAO=setAO;window.KCS.aoPass=()=>gtao;window.KCS.bench=(n=20)=>{const gl=R.getContext();gl.finish();const t=performance.now();for(let i=0;i<n;i++)draw();gl.finish();return +((performance.now()-t)/n).toFixed(1)};if(aoOn)buildComposer();
+/* 가까운 면(near)을 카메라 거리에 맞춰 밀어낸다: 0.1 m로 고정하면 300 m 밖에서 깊이 해상도가 약 5 cm라 크레인 판·리브가 깜빡였다(z-fighting) */
+function fitNear(){const n=THREE.MathUtils.clamp(cam.position.distanceTo(ctl.target)*0.008,0.1,2.5);if(Math.abs(n-cam.near)>cam.near*0.05){cam.near=n;cam.updateProjectionMatrix()}}
 function draw(){if(aoOn&&composer)composer.render();else R.render(scene,cam)}
-R.setAnimationLoop(()=>{unshiftCam();if(ctl.update())need=true;if(need){need=false;placeSkyShadow();shiftCam();draw()}else shiftCam();if(needInset&&sel>=0&&fillMesh){needInset=false;renderInset()}});
+R.setAnimationLoop(()=>{unshiftCam();if(ctl.update())need=true;if(need){need=false;fitNear();placeSkyShadow();shiftCam();draw()}else shiftCam();if(needInset&&sel>=0&&fillMesh){needInset=false;renderInset()}});
 legend();setTime(10);
 }
 </script>
