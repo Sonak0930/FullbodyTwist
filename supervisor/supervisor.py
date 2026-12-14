@@ -174,8 +174,8 @@ class Supervisor:
         run.detections = [asdict(d) for d in dets]
         self._ev(run, 'detected', n=len(dets), by_cls=_count(d.cls for d in dets))
         dets0 = dets                                          # 처음 인식 결과 (스트라이프 코팅할 용접부 위치)
-        self.bk.detected(dets, {st: (None if st in MEASURED else len(self.decide.targets(st, dets)))
-                                for st, *_ in STAGES}, img)
+        self.bk.detected(dets, {st: (None if st in MEASURED else sum(len(t.targets) for t in self.decide(st, dets)))
+                                for st, *_ in STAGES}, img)       # 단계별 결함 수 (아래 initial 과 같은 셈)
 
         current, all_tasks, all_plans, halted = img, [], [], False
         for stage, flow_id, name, _ in STAGES:
