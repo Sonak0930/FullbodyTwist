@@ -11,55 +11,15 @@ export type FSMState =
 export type DataSourceMode = "demo" | "fastapi";
 export type LLMEngineMode = "fastapi" | "ollama";
 
-export interface EnvironmentGate {
-  temperature_c: number | null;
-  humidity_rh: number | null;
-  steel_temp_c: number | null;
-  dew_point_c: number | null;
-  gate_ok: boolean | null;
-}
-
-export interface ProcessItem {
-  no: number;
-  name: string;
-  progress: number;
-  status: string;
-  target_criteria: string;
-}
-
-export interface ProgressData {
-  overall_progress: number;
-  current_step: string;
-  fsm_state: FSMState | string;
-  environment: EnvironmentGate;
-  processes: ProcessItem[];
-  raw: unknown;
-}
-
-export interface InspectionItem {
-  no: number;
-  process: string;
-  score: number;
-  threshold: number;
-  passed: boolean;
-  rework_count: number;
-  image_id: string;
-  timestamp: string;
-}
-
-export interface LogEntry {
-  timestamp: string;
-  level: string;
-  process: string;
-  fsm_state: string;
-  message: string;
-}
-
-export interface ResultsData {
-  inspections: InspectionItem[];
-  logs: LogEntry[];
-  raw: unknown;
-}
+// 텔레메트리(GET /progress · /results) 타입은 텔레메트리 모듈이 소유한다
+export type {
+  EnvironmentGate,
+  ProcessItem,
+  ProgressData,
+  InspectionItem,
+  LogEntry,
+  ResultsData,
+} from "./features/telemetry/types";
 
 export interface ZoneRect {
   label: string;
