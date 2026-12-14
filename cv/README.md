@@ -6,6 +6,7 @@
 |---|---|
 | `pipeline/` | 라벨링 → 학습 → 평가 → 재학습 웹앱과 CLI. 자동 초벌 라벨, 사람 검수, YOLO 학습, 클래스별 평가. 실행법은 `pipeline/README.md` |
 | `weights/` | 지금 쓰는 가중치. `roboflow_v3.pt`는 슈퍼바이저 탐지(`backend/supervisor/nodes/detection.py`)와 pipeline 자동 라벨의 기본값 |
+| `../dashboard_mingyu/public/assets/rendered_tiles/` | (다른 폴더) 대시보드 칸 사진 + 정답 라벨. `pipeline/cli.py tiles`로 학습 데이터 버전을 만든다 (결함 7종) |
 | `assets/cutouts/` | 결함별 컷아웃과 참고 사진 (데이터셋 만들 때 재료) |
 
 슈퍼바이저는 `pipeline/core/autolabel.py`의 `label_image()`를 가져다 쓴다. 이 파일이나 `core/common.py`의 경로를 바꾸면 슈퍼바이저도 같이 확인한다.

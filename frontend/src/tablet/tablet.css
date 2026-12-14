@@ -1,0 +1,641 @@
+@charset "UTF-8";
+
+:root {
+  --t-bg: #05070a;
+  --t-panel: rgba(13, 18, 26, 0.92);
+  --t-border: #253042;
+  --t-text: #e2e8f0;
+  --t-muted: #7f8ea3;
+  --t-accent: #f59e0b;
+  --t-cyan: #38bdf8;
+  --t-ok: #10b981;
+  --t-danger: #ef4444;
+  --t-font: "IBM Plex Sans KR", -apple-system, BlinkMacSystemFont, sans-serif;
+  --t-mono: "JetBrains Mono", Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html,
+body,
+#tablet-root {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--t-bg);
+  color: var(--t-text);
+  font-family: var(--t-font);
+  touch-action: none;
+}
+
+.tablet-viewport {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #040608;
+  position: relative;
+}
+
+/* Exact 1920x1080 / 476.64x268.11 mm Kamvas 22 Plus stage */
+.tablet-stage {
+  position: relative;
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+  background: #0a0f16;
+  box-shadow: 0 0 0 1px #17202e;
+  overflow: hidden;
+  transition: transform 0.25s ease;
+}
+
+.tablet-stage.rot180 {
+  transform: rotate(180deg);
+}
+
+.tablet-viewport.embed {
+  background: #080b10;
+  padding: 4px;
+}
+
+.tablet-stage.embed {
+  width: min(calc(100vw - 8px), calc((100vh - 8px) * 478 / 206));
+  height: min(calc(100vh - 8px), calc((100vw - 8px) * 206 / 478));
+  box-shadow: none;
+  background: transparent;
+}
+
+.tablet-stage.embed .slot-num {
+  font-size: clamp(9px, 2.2vw, 12px);
+}
+
+.tablet-stage.embed .slot-name {
+  font-size: clamp(7.5px, 1.55vw, 10px);
+}
+
+.tablet-stage.embed .slot-tier {
+  display: none;
+}
+
+/* Top margin bar strictly above the 300x200 mm work region (top < 12.7%) */
+.tablet-hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 11.4%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 18px;
+  background: rgba(9, 13, 19, 0.92);
+  border-bottom: 1px solid var(--t-border);
+  z-index: 20;
+}
+
+.tablet-hud-left,
+.tablet-hud-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tablet-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--t-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #f8fafc;
+}
+
+.tablet-brand-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--t-accent);
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.65);
+}
+
+.tablet-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 4px;
+  border: 1px solid var(--t-border);
+  background: #101722;
+  font-size: 11px;
+  color: var(--t-text);
+  font-family: var(--t-mono);
+  white-space: nowrap;
+}
+
+.tablet-pill.ok {
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #6ee7b7;
+}
+
+.tablet-pill.live {
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #7dd3fc;
+}
+
+.tablet-pill.err {
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
+
+.tablet-select {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 4px;
+  border: 1px solid var(--t-border);
+  background: #0e141e;
+  color: var(--t-text);
+  font-family: var(--t-mono);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.tablet-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 4px;
+  border: 1px solid var(--t-border);
+  background: #121a26;
+  color: var(--t-text);
+  font-size: 11px;
+  font-family: var(--t-font);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tablet-btn:hover {
+  background: #1a2434;
+  border-color: #364761;
+}
+
+.tablet-btn.active {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: var(--t-accent);
+  color: #fde68a;
+}
+
+.tablet-hud-restore {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  z-index: 30;
+  opacity: 0.42;
+  transition: opacity 0.15s ease;
+}
+
+.tablet-hud-restore:hover {
+  opacity: 1;
+}
+
+/* Optional API popover */
+.tablet-api-pop {
+  position: absolute;
+  top: 12.2%;
+  right: 18px;
+  width: 340px;
+  padding: 12px;
+  border-radius: 6px;
+  background: rgba(12, 17, 25, 0.97);
+  border: 1px solid var(--t-border);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tablet-api-pop label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--t-muted);
+}
+
+.tablet-api-pop input {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 4px;
+  border: 1px solid var(--t-border);
+  background: #070b10;
+  color: var(--t-text);
+  font-family: var(--t-mono);
+  font-size: 11px;
+  user-select: text;
+}
+
+/* Exact 300x200 mm work area centered on 476.64x268.11 mm Kamvas */
+.tablet-work-zone {
+  position: absolute;
+  left: 18.5297%;
+  top: 12.7019%;
+  width: 62.9406%;
+  height: 74.5962%;
+  background: #1e293b;
+  outline: 2px solid rgba(56, 189, 248, 0.72);
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.tablet-bg-img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  display: block;
+}
+
+.tablet-quad-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(245, 158, 11, 0.72);
+  color: #fde68a;
+  font-family: var(--t-mono);
+  font-size: 10px;
+  font-weight: 600;
+  pointer-events: none;
+  z-index: 8;
+}
+
+.tablet-work-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  display: block;
+}
+
+.tablet-lit-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: filter 0.14s linear;
+}
+
+.tablet-sun-tint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  transition: background 0.14s linear;
+}
+
+.tablet-reticle {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  margin-left: -10px;
+  margin-top: -10px;
+  border-radius: 50%;
+  border: 2px solid var(--t-cyan);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+  pointer-events: none;
+  z-index: 6;
+}
+
+.tablet-reticle.contact {
+  border-color: var(--t-accent);
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.9);
+  background: rgba(245, 158, 11, 0.22);
+}
+
+/* Right-margin exact tool_buttons.json slots (bx = 302..386 mm, by = 2..188 mm) */
+.tablet-slot-btn {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(71, 85, 105, 0.72);
+  background: rgba(15, 23, 36, 0.88);
+  color: #cbd5e1;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease, transform 0.08s ease;
+  z-index: 10;
+}
+
+.tablet-slot-btn:hover {
+  border-color: rgba(245, 158, 11, 0.7);
+  background: rgba(24, 34, 52, 0.94);
+}
+
+.tablet-slot-btn.active {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.2);
+  color: #fef3c7;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.45) inset;
+}
+
+.tablet-slot-btn.empty-slot {
+  border-style: dashed;
+  border-color: rgba(71, 85, 105, 0.42);
+  background: rgba(10, 15, 24, 0.45);
+  color: #475569;
+  cursor: default;
+}
+
+.slot-num {
+  font-family: var(--t-mono);
+  font-size: clamp(11px, 1.15vw, 15px);
+  font-weight: 700;
+  color: #f59e0b;
+}
+
+.slot-name {
+  font-size: clamp(9px, 0.82vw, 12px);
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.slot-tier {
+  font-family: var(--t-mono);
+  font-size: clamp(8px, 0.65vw, 10px);
+  color: var(--t-muted);
+}
+
+/* Bottom subtle status bar (below 87.3%) */
+.tablet-foot {
+  position: absolute;
+  left: 18.5297%;
+  right: 18.5297%;
+  bottom: 2.4%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--t-mono);
+  font-size: 11px;
+  color: var(--t-muted);
+  pointer-events: none;
+}
+
+.tablet-foot strong {
+  color: var(--t-text);
+  font-weight: 600;
+}
+
+.tablet-estop-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 22;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1.5px solid #ef4444;
+  background: rgba(127, 29, 29, 0.92);
+  color: #fee2e2;
+  font-family: var(--t-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  pointer-events: none;
+  box-shadow: 0 4px 16px rgba(239, 68, 68, 0.45);
+}
+
+/* 그라인더 커서(잘린 호 + 회전 표시)와 스파크 */
+.tablet-grinder-cursor {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  overflow: visible;
+  z-index: 6;
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.6));
+}
+
+.tablet-spark-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* 라벨 표시: 결함 바운딩 박스 */
+.tablet-label-box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid;
+  border-radius: 2px;
+  pointer-events: none;
+  min-width: 5px;
+  min-height: 5px;
+}
+.tablet-label-box.removed {
+  border-style: dashed;
+  opacity: 0.4;
+}
+.tablet-label-tag {
+  position: absolute;
+  left: -2px;
+  bottom: 100%;
+  padding: 1px 4px;
+  background: rgba(15, 23, 42, 0.9);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+
+
+/* ── 수납 칸: 3D 화면의 둥근 덮개 + 고리 + 상태등을 같은 치수 비율로 (칸 짧은 변 34 mm = 100cqmin) ── */
+.tablet-slot-btn,
+.tablet-slot-btn:hover,
+.tablet-slot-btn.active,
+.tablet-slot-btn.empty-slot {
+  container-type: size;
+  border-radius: 0;
+  /* 칸 자신의 값에는 cqmin을 못 쓴다 (자기 크기 기준이 아니라 바깥 기준으로 계산됨) */
+  /* 칸마다 틀을 그리지 않는다: 틀은 패널(.tablet-rack-panel) 하나가 맡는다 */
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  gap: 2px;
+  padding: 0;
+  overflow: visible;
+}
+.tablet-slot-btn.empty-slot {
+  border-color: rgba(100, 116, 139, 0.4);
+}
+/* 덮개(반지름 15.5 mm 원판) + 고리(바깥지름 37.8 mm, 굵기 4 mm) */
+.tablet-slot-btn::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 94cqmin;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #1e2734;
+  border: 9cqmin solid #3a4657;
+  box-shadow: inset 0 0 0 0.6cqmin rgba(8, 12, 20, 0.55);
+  z-index: 0;
+  transition: border-color 0.12s ease;
+}
+.tablet-slot-btn:hover:not(.empty-slot):not(:disabled)::before {
+  border-color: #56657b;
+}
+/* 선택된 칸: 고리가 주황 (3D 화면도 같다) */
+.tablet-slot-btn.active::before {
+  border-color: #f59e0b;
+}
+.tablet-slot-btn .slot-num,
+.tablet-slot-btn .slot-name,
+.tablet-stage.embed .tablet-slot-btn .slot-num,
+.tablet-stage.embed .tablet-slot-btn .slot-name {
+  position: relative;
+  z-index: 1;
+  font-family: sans-serif;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.tablet-slot-btn .slot-num,
+.tablet-stage.embed .tablet-slot-btn .slot-num {
+  font-size: 13.5cqmin;
+  color: #f59e0b;
+}
+.tablet-slot-btn .slot-name,
+.tablet-stage.embed .tablet-slot-btn .slot-name {
+  font-size: 9.5cqmin;
+  color: #e2e8f0;
+  max-width: 74cqmin;
+  letter-spacing: 0.02em;
+}
+/* 상태등(지름 5 mm): 초록 = 칸에 들어 있음, 어두움 = 로봇이 물고 나감 */
+.slot-led {
+  position: absolute;
+  left: 3cqmin;
+  top: 3cqmin;
+  width: 12cqmin;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #34d399;
+  z-index: 1;
+}
+.tablet-slot-btn.active .slot-led {
+  background: #334155;
+}
+
+/* 좌우 수납 패널: 작업면과 같은 높이의 틀 하나 */
+.tablet-rack-panel {
+  position: absolute;
+  box-sizing: border-box;
+  container-type: size;
+  /* 작업면(.tablet-work-zone)과 같게 테두리를 상자 바깥에 2px로 그린다:
+     안쪽 테두리(border)면 작업면 선과 위아래가 2~3px 어긋나 보인다 */
+  border: 0;
+  outline: 2px solid rgba(100, 116, 139, 0.7);
+  background: #0f172a; /* 불투명: 바깥 빗금이 패널 안으로 비치지 않게 */
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 5;
+  pointer-events: none;
+}
+.tablet-rack-panel span {
+  margin-bottom: 9cqh;
+  font-family: sans-serif;
+  font-weight: 700;
+  font-size: 8.5cqw;
+  letter-spacing: 0.14em;
+  color: rgba(148, 163, 184, 0.75);
+}
+
+/* 둘레 셀: 지금 셀 주변 판을 흐릿하고 어둡게. 작업면·패널 뒤에 깔린다 */
+.tablet-neighbor-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.tablet-neighbor-layer img {
+  position: absolute;
+  object-fit: fill;
+  filter: blur(1.5px) brightness(0.42) saturate(0.55);
+}
+/* 대시보드에 끼운 화면에서는 무대 밖(창의 빈 곳)까지 둘레 셀이 보이게 */
+.tablet-viewport.embed {
+  overflow: hidden;
+}
+.tablet-stage.embed {
+  overflow: visible;
+}
+
+/* 작업 경로 */
+.tablet-path-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.tablet-path-svg polyline {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.tablet-path-svg polyline.todo {
+  stroke: rgba(56, 189, 248, 0.85);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.tablet-path-svg polyline.cur {
+  stroke: #f59e0b;
+  stroke-width: 2.5;
+}
+.tablet-path-svg polyline.done {
+  stroke: rgba(148, 163, 184, 0.45);
+  stroke-width: 1.2;
+}
+.tablet-path-svg .pt.todo { fill: rgba(56, 189, 248, 0.85); }
+.tablet-path-svg .pt.cur { fill: #f59e0b; }
+.tablet-path-svg .pt.done { fill: rgba(148, 163, 184, 0.45); }
+.tablet-path-tag {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(56, 189, 248, 0.6);
+  color: #bae6fd;
+  font: 600 11px/1.2 sans-serif;
+  pointer-events: none;
+}

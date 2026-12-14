@@ -31,9 +31,9 @@ from .inspection import LIMITS
 STAGES = [   # (id, 흐름도 노드, 이름, 처리 클래스)
     ('1_slag', 'B1', '슬래그 치핑 및 박리', ['slag']),
     ('2_spatter', 'B2', '스패터 긁기 및 국소 연삭', ['spatter']),
-    ('3_bead', 'B3', '용접 비드 돌출부 연삭', ['excess_weld']),
+    ('3_bead', 'B3', '용접 비드 돌출부 연삭', ['excess_weld', 'lug_mark', 'marking']),   # 러그·마킹: 셀 라벨 모델만 찾음
     ('4_edge', 'B4', '모서리 라운딩', []),
-    ('5_primer_rust', 'B5', '손상 프라이머 및 녹 국부 전처리', ['damaged_primer', 'rust']),
+    ('5_primer_rust', 'B5', '손상 프라이머 및 녹 국부 전처리', ['damaged_primer', 'rust', 'white_rust']),   # 백청: 셀 라벨 모델
     ('6_blast', 'B6', '블라스팅 · 조도 형성', []),
     ('7_dust', 'C1', '연마재 및 분진 제거', []),
     ('8_contam', 'C2', '표면 오염물 제거 (유분 · 염분)', []),
@@ -101,7 +101,7 @@ class DecisionNode:
             brush, sand = [], []
             for d in t:
                 near_weld = any(_overlaps(d.box, w) for w in welds)
-                if d.cls == 'damaged_primer' or near_weld or _aspect(d.box) >= BAND_ASPECT:
+                if d.cls in ('damaged_primer', 'white_rust') or near_weld or _aspect(d.box) >= BAND_ASPECT:
                     brush.append(d)      # 열영향부·번스루: 좁은 띠, 비드 주변 요철 → 파워 브러시
                 else:
                     sand.append(d)       # 평판부 고착 녹 → 디스크 샌더
