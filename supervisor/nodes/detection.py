@@ -1,4 +1,4 @@
-"""객체 탐지 노드: pipeline/core/autolabel.label_image()를 감싼다.
+"""객체 탐지 노드: finetuning/pipeline/core/autolabel.label_image()를 감싼다.
 
 YOLO(Roboflow 가중치) + spatter 블랍·색 분할 규칙. 결과를 Detection 목록으로 표준화한다.
 """
@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / 'pipeline'))
+sys.path.insert(0, str(REPO / 'finetuning' / 'pipeline'))
 
 from core.autolabel import label_image, get_model  # noqa: E402
 from core.common import DEFAULT_WEIGHTS  # noqa: E402

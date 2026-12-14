@@ -40,7 +40,7 @@ python -m supervisor.run pipeline\data\ref_human\images\deck_02.png
 python -m supervisor.run pipeline\data\ref_human\images\deck_02.png --weights "D:\경로\best.pt"
 ```
 
-지정하지 않으면 `pipeline/core/common.py`의 `DEFAULT_WEIGHTS`(`pipeline/weights/roboflow_v3.pt`)를 쓴다. 이 파일은 pipeline 자동 라벨도 쓰므로 덮어쓰지 않는다.
+지정하지 않으면 `finetuning/pipeline/core/common.py`의 `DEFAULT_WEIGHTS`(`finetuning/weights/roboflow_v3.pt`)를 쓴다. 이 파일은 pipeline 자동 라벨도 쓰므로 덮어쓰지 않는다.
 
 **클래스 순서 주의:** 탐지 노드는 모델의 클래스 번호를 `excess_weld, slag, spatter, damaged_primer, rust` 순서로 읽는다(이름 확인 없음). Roboflow YOLO export는 보통 알파벳순이라 그대로 쓰면 에러 없이 클래스가 뒤바뀐다. 쓰기 전에 순서를 확인한다:
 
@@ -48,7 +48,7 @@ python -m supervisor.run pipeline\data\ref_human\images\deck_02.png --weights "D
 python -c "from ultralytics import YOLO; print(YOLO(r'D:\경로\best.pt').names)"
 ```
 
-테스트 이미지 `pipeline/data/ref_human/images/`는 git에 없다. 팀원이 공유한 `ref_human.zip`의 `images/`를 그 자리에 푼다.
+테스트 이미지 `finetuning/pipeline/data/ref_human/images/`는 git에 없다. 팀원이 공유한 `ref_human.zip`의 `images/`를 그 자리에 푼다.
 
 ### 작업 칸(구역) ID
 
@@ -158,7 +158,7 @@ output/
 
 | 파일 | 다이어그램 박스 | 역할 | 상태 |
 |---|---|---|---|
-| `detection.py` (`DetectionNode`) | 객체 탐지 | `pipeline/core/autolabel.label_image()`(YOLO + 규칙 보정)를 감싸 `Detection` 목록으로 표준화 | 동작 |
+| `detection.py` (`DetectionNode`) | 객체 탐지 | `finetuning/pipeline/core/autolabel.label_image()`(YOLO + 규칙 보정)를 감싸 `Detection` 목록으로 표준화 | 동작 |
 | `decision.py` (`DecisionNode`) | 작업 판단 노드 | 흐름도 판단 노드 규칙. 결함·측정값 → 공구·경로 종류 결정 | 동작 |
 | `gate.py` (`GateNode`) | 환경 조건 노드 (Gate) | 습도·이슬점으로 블라스팅·도장 허가/대기 | 동작 (센서는 스텁) |
 | `planning.py` (`PlanningNode`) | 작업 경로 설정 | 경로 3종(점·선·면) 생성, 작업 순서 결정 | 동작 |
@@ -278,7 +278,7 @@ KY-015에는 표면온도가 없어 기온으로 대신한다. 지금은 `StubSe
 
 ## 탐지와 검사는 같은 모델
 
-`supervisor.py`에서 `InspectionNode(self.detect, self.decide)`로 **같은 `DetectionNode` 인스턴스**를 넘긴다. 같은 가중치(`pipeline/weights/roboflow_v3.pt`)와 같은 규칙 보정을 쓰고, 모델은 메모리에 한 번만 올라간다.
+`supervisor.py`에서 `InspectionNode(self.detect, self.decide)`로 **같은 `DetectionNode` 인스턴스**를 넘긴다. 같은 가중치(`finetuning/weights/roboflow_v3.pt`)와 같은 규칙 보정을 쓰고, 모델은 메모리에 한 번만 올라간다.
 
 | | 탐지 | 검사 |
 |---|---|---|
@@ -310,6 +310,7 @@ KY-015에는 표면온도가 없어 기온으로 대신한다. 지금은 `StubSe
 
 | 날짜 | 내용 |
 |---|---|
+| 2026-12-14 | `pipeline/` → `finetuning/pipeline/`, 기본 가중치 → `finetuning/weights/roboflow_v3.pt` (detection.py import 경로 변경) |
 | 2026-12-14 | 기본 가중치 위치 변경: `study model(weld defect only)/weights/` → `pipeline/weights/roboflow_v3.pt` (study model 폴더를 `archive/`로 옮김) |
 | 2026-12-11 | 노드 이름을 아키텍처 그림 박스에 맞춤: `environment.py`→`gate.py`(`GateNode`), `robot.py`→`control.py`(`ControlNode`), `measurement.py`를 `inspection.py`에 합침(`Gauge`). `Supervisor` 인자도 `gate`·`control`·`gauge`로 |
 | 2026-12-11 | 팀원이 고친 흐름도 전체 반영: 블라스팅 검사 Q1, ② 청소(`7_dust` C1, `8_contam` C2), ③ 도장(`9_coat` D0·D1, 한 층 = 스트라이프 → 스프레이, 층간 `cure`), ④ 검사(`10_qc` E1~E4, 미달이면 E5 터치업). 판정은 모의 측정 노드 `measurement.py`, `--measure` 옵션, 단계 요약에 `phase`·`measure` |
