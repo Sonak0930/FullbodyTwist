@@ -1,5 +1,5 @@
 """실행: 저장소 루트에서
-    python -m backend.supervisor.run <이미지> [--backend http://localhost:8010] [--tile S-c40-r03] [--depth 깊이.png] [--arm sim] [--humidity 90] [--fail 0,3] [--conf 0.25]
+    python -m backend.supervisor.run <이미지> [--backend http://localhost:8010] [--tile S-c40-r03] [--depth 깊이.png] [--detect labels|base|finetune] [--arm sim] [--humidity 90] [--fail 0,3] [--conf 0.25]
                              [--measure salt=120,oil=1,blast_fail=1,pinholes=0]
 """
 import argparse
@@ -21,7 +21,10 @@ def main():
     ap.add_argument('--no-tiles', action='store_true', help='칸 목록 확인 끄기 (ID만 사용)')
     ap.add_argument('--depth', help='깊이 지도 파일 (16비트 PNG, mm). 없으면 칸 목록의 3D 정보로 시뮬레이션 깊이를 만듦')
     ap.add_argument('--no-sim-depth', action='store_true', help='시뮬레이션 깊이 끄기 (깊이 없이 실행)')
-    ap.add_argument('--weights')
+    ap.add_argument('--detect', choices=['labels', 'base', 'finetune'], default='finetune',
+                    help='탐지 방식 (대시보드 탐지 선택과 같음). labels: 정답 라벨 / base: YOLO (기본, 다운받은 YOLO-World) / '
+                         'finetune: YOLO (파인튜닝, 셀 라벨로 학습한 최신). 기본 finetune')
+    ap.add_argument('--weights', help='가중치 직접 지정 (주면 --detect 무시). 예: cv/weights/roboflow_v3.pt')
     ap.add_argument('--conf', type=float, default=0.25)
     ap.add_argument('--no-rules', action='store_true', help='규칙 기반(spatter 블랍·색 분할) 박스 끄기')
     ap.add_argument('--temp', type=float, default=22.0)
@@ -36,12 +39,21 @@ def main():
     ap.add_argument('--measure', default='', help='모의 측정 초기값 덮어쓰기 k=v 쉼표 구분. 키: ' + ', '.join(MEASURE_DEFAULTS))
     ap.add_argument('--backend', help='노드 기록을 보낼 백엔드 주소 (예: http://localhost:8010). 없으면 안 보냄')
     ap.add_argument('--no-backend-images', action='store_true', help='백엔드에 사진은 보내지 않기')
+    ap.add_argument('--render', action='store_true',
+                    help='작업 후 영상을 대시보드 공구 렌더러(SurfaceWorkRenderer)로 그림. dashboard_mingyu 개발 서버 필요')
+    ap.add_argument('--render-url', default=None, help='렌더 페이지 주소 (기본 http://localhost:5174/render.html)')
+    ap.add_argument('--render-show', action='store_true', help='헤드리스로 띄우지 않고 출력된 주소를 직접 브라우저로 염')
     a = ap.parse_args()
 
     fail = [int(x) for x in a.fail.split(',') if x.strip()]
     arm = StubArm(fail_ids=fail) if a.arm == 'stub' else SO101Arm(a.arm, port=a.port, speed=a.arm_speed)
+    render = None
+    if a.render:
+        from .render_bridge import DashboardRender, DEFAULT_PAGE
+        render = DashboardRender(a.render_url or DEFAULT_PAGE, show=a.render_show)
     sv = Supervisor(
-        detector=DetectionNode(a.weights, conf=min(a.conf, 0.2), rules=not a.no_rules),
+        capture_after=render,
+        detector=DetectionNode(a.detect, weights=a.weights, conf=min(a.conf, 0.2), rules=not a.no_rules),
         decision=DecisionNode(min_conf=a.conf),
         gate=GateNode(StubSensor(a.temp, a.humidity)),
         control=ControlNode(arm),
@@ -61,6 +73,8 @@ def main():
     finally:
         if hasattr(arm, 'close'):
             arm.close()
+        if render:
+            render.close()
     print(f'\n결과: {out}')
 
 

@@ -1,0 +1,154 @@
+{
+ "format": "hull-tile-render-v7",
+ "side": "P",
+ "window_m": {
+  "x": [
+   195.96,
+   198.93
+  ],
+  "s": [
+   14.7,
+   16.8
+  ]
+ },
+ "tile_mm": [
+  2970,
+  2100
+ ],
+ "map_px": [
+  2392,
+  1692
+ ],
+ "weld_m": 2.97,
+ "jig_grind_arcs": [],
+ "labels": [
+  {
+   "cls": "slag",
+   "kind": "residual",
+   "box_mm": [
+    2842,
+    0,
+    2970,
+    25
+   ]
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2945,
+    38,
+    2953,
+    45
+   ],
+   "nominal_mm": 23.0,
+   "src": "spatter\\0108_17.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2593,
+    31,
+    2602,
+    43
+   ],
+   "nominal_mm": 35.3,
+   "src": "spatter\\0074_05.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2961,
+    45,
+    2969,
+    56
+   ],
+   "nominal_mm": 28.8,
+   "src": "spatter\\0069_14.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2530,
+    42,
+    2547,
+    58
+   ],
+   "nominal_mm": 35.3,
+   "src": "spatter\\0063_16.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2631,
+    31,
+    2645,
+    47
+   ],
+   "nominal_mm": 37.4,
+   "src": "spatter\\0019_10.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2264,
+    0,
+    2278,
+    11
+   ],
+   "nominal_mm": 31.7,
+   "src": "spatter\\0113_33.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2646,
+    0,
+    2648,
+    1
+   ],
+   "nominal_mm": 29.5,
+   "src": "spatter\\0079_72.png"
+  },
+  {
+   "cls": "spatter",
+   "box_mm": [
+    2763,
+    101,
+    2776,
+    124
+   ],
+   "nominal_mm": 29.5,
+   "src": "spatter\\0033_27.png"
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    1681,
+    0,
+    1911,
+    101
+   ],
+   "n": 7
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    2139,
+    36,
+    2656,
+    144
+   ],
+   "n": 8
+  },
+  {
+   "cls": "white_rust",
+   "box_mm": [
+    2400,
+    32,
+    2679,
+    158
+   ],
+   "n": 6
+  }
+ ]
+}

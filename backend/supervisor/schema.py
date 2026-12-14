@@ -8,6 +8,8 @@ from dataclasses import dataclass, field, asdict
 from typing import Optional
 
 CLASSES = ['excess_weld', 'slag', 'spatter', 'damaged_primer', 'rust']
+# 셀 라벨 모델(cv/pipeline tiles, 7종)이 더 찾는 종류. 앞 3종(덧살·슬래그·스패터)은 CLASSES 와 같다
+TILE_CLASSES = ['excess_weld', 'slag', 'spatter', 'white_rust', 'lug_mark', 'oil', 'marking']
 
 
 @dataclass

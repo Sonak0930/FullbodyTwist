@@ -31,6 +31,7 @@ from .nodes.detection import DetectionNode
 from .nodes.decision import DecisionNode, STAGES, FLOW_ID, MEASURED, PHASE
 from .nodes.gate import GateNode
 from .nodes.planning import PlanningNode
+from .nodes.joints import detect_joints
 from .nodes.control import ControlNode
 from .nodes.inspection import InspectionNode, Gauge
 from .depth import tile_depth, save_depth
@@ -159,7 +160,10 @@ class Supervisor:
         img = imread(image_path)
         run = RunLog(run_id, str(image_path), tile=tile)
         self.measure.reset(tile)
-        self.bk.start(tile, detector=getattr(getattr(self.detect, 'weights', None), 'name', None))
+        if hasattr(self.detect, 'set_tile'):
+            self.detect.set_tile(tile['id'] if tile else None)  # 정답 모드는 이 칸의 라벨을 탐지 결과로 쓴다
+        self.bk.start(tile, detector=getattr(self.detect, 'label', None))
+        self._ev(run, 'detector', mode=getattr(self.detect, 'label', type(self.detect).__name__))
         self._ev(run, 'tile', id=tile['id'] if tile else '없음', source=tile['source'] if tile else '-',
                  **({'block': tile.get('block'), 'reach': tile.get('reach')} if tile and tile.get('catalog') else {}))
 
@@ -174,6 +178,12 @@ class Supervisor:
         run.detections = [asdict(d) for d in dets]
         self._ev(run, 'detected', n=len(dets), by_cls=_count(d.cls for d in dets))
         dets0 = dets                                          # 처음 인식 결과 (스트라이프 코팅할 용접부 위치)
+        oil = [d for d in dets if d.cls == 'oil']              # 셀 라벨 모델이 찾은 기름 → 모의 측정 대신 이 위치를 C2 탈지 대상으로
+        if oil:
+            self.measure.state['oil'] = oil
+        self.plan.joints = detect_joints(img)                  # 이음부 띠: 블라스팅·분진·스프레이 범위 (웹과 같은 색 규칙)
+        if self.plan.joints:
+            self._ev(run, 'joints', bands=len(self.plan.joints['bands']), patches=len(self.plan.joints['patches']))
         self.bk.detected(dets, {st: (None if st in MEASURED else sum(len(t.targets) for t in self.decide(st, dets)))
                                 for st, *_ in STAGES}, img)       # 단계별 결함 수 (아래 initial 과 같은 셈)
 
@@ -223,6 +233,8 @@ class Supervisor:
                 self.bk.image(stage, 'before', current, round_)
                 for i, p in enumerate(plans, 1):
                     r = self.control(p)
+                    if r.ok and hasattr(self.detect, 'worked'):
+                        self.detect.worked(p.task.targets)          # 정답 모드: 작업한 대상은 다음 재인식에서 빠짐
                     self.bk.work(stage, round_, i, p, r)
                     self._ev(run, 'work', stage=stage, task=p.task.id, tool=p.task.tool, path=p.task.path_type,
                              points=len(p.waypoints), length=p.length, ok=r.ok, sec=r.duration_s,
@@ -310,7 +322,8 @@ class Supervisor:
 def _dump(path, plans):
     path.write_text(json.dumps(
         [dict(task=p.task.id, stage=p.task.stage, flow_id=FLOW_ID[p.task.stage], round=p.task.attempts,
-              tool=p.task.tool, path_type=p.task.path_type, length=p.length, waypoints=p.waypoints)
+              tool=p.task.tool, action=p.task.action, path_type=p.task.path_type, length=p.length,
+              targets=[d.id for d in p.task.targets], waypoints=p.waypoints)
          for p in plans], ensure_ascii=False), encoding='utf-8')
 
 

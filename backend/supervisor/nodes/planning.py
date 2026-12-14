@@ -1,27 +1,31 @@
-"""작업 경로 설정 노드: 작업의 path_type(점 / 선 / 면)에 맞춰 경로점을 만든다.
+"""작업 경로 설정 노드: 작업마다 공구가 지나갈 경로점을 만든다. 경로 모양은 웹 시연 규칙과 같다
+(dashboard_mingyu/src/features/surface/application/pipeline/planning.ts, 2026-12-14 결정: 시연에서 검증된 웹 규칙을 기준으로).
 
 경로점은 (x, y, tool_on). 좌표는 이미지 정규화 좌표(0~1)로 내보내지만, 모양과 간격은 태블릿 작업 영역
-mm(300 × 200, 외판 1:10) 기준으로 계산한다 (가로·세로 1의 길이가 달라 원·간격이 찌그러지지 않게).
-tool_on=True로 이어진 점들 = 획 하나(공구를 누른 채 긋기), tool_on=False = 공구를 든 이동.
+mm(300 × 200, 외판 1:10) 기준으로 계산한다. tool_on=True로 이어진 점들 = 획 하나, False = 공구를 든 이동.
+점 하나는 (든 채 이동 → 누름 → 듦), 선은 (첫 점까지 든 채 → 누른 채 끝까지 → 듦).
 
-  point  점  스패터                       점마다 공구를 콕 눌렀다 떼기를 2번 (점 사이는 가까운 순)
-  line   선  용접선 근처 프라이머·녹         상자 긴 축 가운데 선을 같은 방향으로 2번 긋기 (끝에서 들고 처음으로 돌아가 다시)
-  area   면  슬래그, 비드, 평판부 녹, 블라스팅,  상자를 ㄹ자 지그재그로 한 번 덮기. 줄은 상자의 긴 축 방향,
-           분진 제거·세척·유분·스프레이·터치업  줄 간격 = 공구 폭 × (1 − 겹침). 대상이 없는 작업(블라스팅·분진·세척·스프레이)은
-                                          작업 영역 전체를 상자 하나로 본다. 줄은 위에서 아래로 쌓인다 (분진 제거: 상부→하부)
-  (line은 스트라이프 코팅도 씀: 용접부 박스의 긴 축 가운데 선)
+작업별 경로 (웹 단계):
+  chip_slag      B1  슬래그 상자를 니들 반지름 r(2 mm)로 빠짐없이 덮는 줄: 긴 축 방향, 1.5r 간격 지그재그. 상자가 공구 안이면 점
+  remove_spatter B2  스패터 가운데를 5 mm 안끼리 묶어 묶음마다 점 한 번 (가까운 순). 그라인더가 닿는 반지름(웹 6 mm) 안이어야 묶음이 다 떨어진다
+  grind_bead     B3  상자 긴 축 가운데 선을 한 번 왕복 (양 끝 2 mm 안쪽). 긴 변 7.5 mm 이하면 점
+  brush_prep / sand_rust  B5  녹 상자(+2 mm)를 가로줄 6 mm 간격 지그재그 (웹은 붙은 녹끼리 합쳐 덩어리마다 훑음: 여기선 상자마다)
+  blast          B6  이음부 띠·땜질 사각형을 6 mm 간격 래스터 (긴 축 방향, 첫 줄·끝 줄이 가장자리)
+  vacuum_blow    C1  같은 사각형을 12 mm 간격 래스터
+  water_wash     C2  같은 사각형을 12 mm 간격 래스터
+  solvent_wipe   B0  기름 상자를 긴 축 방향 12 mm 간격 줄로 밀어 닦기 (양 끝 8 mm 더)
+  stripe_coat    D1  용접부 긴 축 가운데 선을 갔다가 반대로 한 번 더
+  spray_coat     D1  이음부 사각형에서 테두리(2 mm)를 뺀 안쪽을 10 mm 간격 래스터 2층 (둘째 층은 반 칸 엇갈림)
+  touch_up       E4  대상 상자를 터치업 붓 반지름으로 덮기 (점 작업이면 점)
+이음부 사각형(joints)은 수퍼바이저가 판 사진에서 찾아 넣는다 (joints.py). 없으면 작업 영역 전체를 사각형 하나로 본다.
 
-최소 직선 길이 (펜이 그을 수 있는 해상도): 경로의 모든 직선(ㄹ자의 각 변, 선)은 min_seg(10 mm) 이상.
-  면: 줄 길이가 min_seg 이상이고 줄을 2개 이상 둘 수 있으면 ㄹ자. 줄 간격은 min_seg 이상으로 늘린다
-      줄을 2개 둘 수 없으면 → 선 (긴 축 가운데),  긴 축도 min_seg보다 짧으면 → 점 (가운데 콕콕)
-  선: 긴 축이 min_seg보다 짧으면 → 점
-  바뀐 경우 작업의 path_type도 실제 모양(line / point)으로 바꾼다.
-
-같은 단계 안의 작업 순서도 여기서 정한다: 현재 위치에서 가장 가까운 작업부터.
+최소 직선 길이 규칙(예전 min_seg 10 mm)은 뺐다: 웹 규칙대로 해 보고 실물 펜에서 안 되면 control 쪽에 넣는다.
+같은 단계 안의 작업 순서: 지금 공구 위치에서 가장 가까운 작업부터 (웹도 같은 규칙).
 """
 import math
 
 from ..schema import PlannedTask
+from .joints import inset_rect, rect_raster
 
 WORK_MM = (300.0, 200.0)    # 태블릿 작업 영역 mm (control.py WORK_MM과 같음)
 
@@ -41,82 +45,133 @@ TOOL_W_MM = {
     'touch_up_brush': 3.0,     # 터치업 붓 약 30 mm
 }
 
+# 공구가 면에 닿는 반지름: 태블릿 mm (웹 TOOL_CONTACT_R_PLATE_MM 과 같음). 덮는 줄 간격에 쓴다
+TOOL_R_MM = {
+    'chipping_hammer': 2.0,
+    'power_brush': 4.5,
+    'disc_sander': 4.5,
+    'touch_up_brush': 1.5,
+}
+
 DEFAULTS = dict(
-    taps=2,               # point: 콕 누르는 횟수
-    line_passes=2,        # line: 같은 방향으로 긋는 횟수
-    overlap=0.2,          # area: 줄끼리 겹치는 비율
-    margin=0.1,           # 상자 바깥 여유(비율)
-    tool_w=4.0,           # 목록에 없는 공구의 폭 mm
-    min_seg=10.0,         # 직선 하나의 최소 길이 mm (태블릿)
+    spatter_cluster=5.0,   # 스패터 묶는 거리 mm (2026-12-14: 11.5 → 5. 그라인더 띠 반지름 6 mm보다 멀면 안 떨어짐)
+    bead_point=7.5,        # 비드 긴 변이 이 이하면 점 mm
+    rust_pitch=6.0,        # 녹 브러시 줄 간격 mm
+    blast_pitch=6.0,       # 블라스트 래스터 간격 mm
+    vacuum_pitch=12.0,     # 진공·세척 래스터 간격 mm
+    spray_pitch=10.0,      # 스프레이 래스터 간격 mm (2층)
+    spray_min_len=24.0,    # 스프레이 줄 최소 길이 mm (움직여야 뿌려짐)
+    tool_r=2.0,            # 목록에 없는 공구 반지름 mm
 )
 
 
-def _mm_box(box, margin):
-    """정규화 (cx, cy, w, h) → 작업 영역 mm (x0, y0, x1, y1), 여유 포함·영역 안으로 자름."""
+def _mm_box(box):
+    """정규화 (cx, cy, w, h) → 작업 영역 mm (x0, y0, x1, y1)."""
     W, H = WORK_MM
-    cx, cy, w, h = box[0] * W, box[1] * H, box[2] * W * (1 + margin), box[3] * H * (1 + margin)
-    return max(0.0, cx - w / 2), max(0.0, cy - h / 2), min(W, cx + w / 2), min(H, cy + h / 2)
+    cx, cy, w, h = box[0] * W, box[1] * H, box[2] * W, box[3] * H
+    return cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2
 
 
-def _taps(x, y, c):
-    """한 자리를 콕콕 taps번."""
-    out = []
-    for _ in range(c['taps']):
-        out += [(x, y, False), (x, y, True)]
-    return out + [(x, y, False)]
+# ── 경로 묶음: ('point', [(x, y), ...]) | ('line', [(x, y), ...]) mm ──
 
-
-def point(center, c):
-    """점: 정규화 중심 → 같은 자리를 콕콕. [(x, y, on)] mm"""
-    return _taps(center[0] * WORK_MM[0], center[1] * WORK_MM[1], c)
-
-
-def _strokes(a, b, c):
-    """a→b를 같은 방향으로 line_passes번."""
-    out = []
-    for _ in range(c['line_passes']):
-        out += [(*a, False), (*a, True), (*b, True)]
-    return out + [(*b, False)]
-
-
-def line_mm(bounds, c):
-    """선: (x0, y0, x1, y1) mm의 긴 축 가운데 선. 긴 축이 min_seg보다 짧으면 점. (경로, 실제 모양)"""
-    x0, y0, x1, y1 = bounds
+def box_cover(b, r):
+    """상자를 반지름 r 공구로 빠짐없이 덮는 줄 (웹 boxCoverSegments)."""
+    x0, y0, x1, y1 = b
+    w, h = max(0.5, x1 - x0), max(0.5, y1 - y0)
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-    if max(x1 - x0, y1 - y0) < c['min_seg']:
-        return _taps(cx, cy, c), 'point'
-    if x1 - x0 >= y1 - y0:
-        return _strokes((x0, cy), (x1, cy), c), 'line'
-    return _strokes((cx, y0), (cx, y1), c), 'line'
+    if math.hypot(w, h) <= 2 * r:
+        return [('point', [(cx, cy)])]
+    horiz = w >= h
+    across = h if horiz else w
+    n = max(1, math.ceil((across - r) / (1.5 * r)) + 1)
+    step = (across - r) / (n - 1) if n > 1 else 0
+    a0 = (y0 if horiz else x0) + (r / 2 if n > 1 else across / 2)
+    long_ = w if horiz else h
+    s0 = (x0 if horiz else y0) + min(r / 2, long_ / 2)
+    s1 = (x1 if horiz else y1) - min(r / 2, long_ / 2)
+    out = []
+    for i in range(n):
+        a = a0 + i * step
+        p, q = (s0, s1) if i % 2 == 0 else (s1, s0)
+        out.append(('line', [(p, a), (q, a)] if horiz else [(a, p), (a, q)]))
+    return out
 
 
-def area(bounds, tool_w, c):
-    """면: (x0, y0, x1, y1) mm를 ㄹ자 지그재그 한 번. 줄은 긴 축 방향. (경로, 실제 모양)
+def line_or_point(b, point_max):
+    """긴 축 가운데 선 한 번 왕복 (양 끝 2 mm 안쪽), 작으면 점 (웹 boxToLineOrPoint)."""
+    x0, y0, x1, y1 = b
+    w, h = max(0.5, x1 - x0), max(0.5, y1 - y0)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    if max(w, h) <= point_max:
+        return [('point', [(cx, cy)])]
+    if w >= h:
+        a, z = (min(x0 + 2, cx), cy), (max(x1 - 2, cx), cy)
+    else:
+        a, z = (cx, min(y0 + 2, cy)), (cx, max(y1 - 2, cy))
+    return [('line', [a, z, a])]
 
-    줄 길이(긴 축)와 줄 사이 이동(짧은 축 방향 간격)이 모두 min_seg 이상이어야 ㄹ자.
-    줄 간격 = 공구 폭 × (1 − 겹침), 단 min_seg보다 좁으면 min_seg로 넓힌다.
-    """
-    x0, y0, x1, y1 = bounds
-    m = c['min_seg']
-    horiz = x1 - x0 >= y1 - y0                     # 줄 방향 = 긴 축
-    a0, a1, b0, b1 = (x0, x1, y0, y1) if horiz else (y0, y1, x0, x1)   # a: 줄 방향, b: 줄을 쌓는 방향
-    if a1 - a0 < m:
-        return line_mm(bounds, c)                  # 줄 하나도 못 그음 → 점
-    step = max(tool_w * (1 - c['overlap']), m)
-    lo, hi = b0 + tool_w / 2, b1 - tool_w / 2      # 바깥 줄은 공구 반 폭 안쪽
-    if hi - lo < m:                                # 줄 2개를 m 간격으로 못 두면: 가운데 m 간격 2줄이 상자 안에 들어가는지
-        mid = (b0 + b1) / 2
-        lo, hi = mid - m / 2, mid + m / 2
-        if lo < b0 or hi > b1:
-            return line_mm(bounds, c)              # 안 들어감 → 선
-    n = max(1, min(math.ceil((hi - lo) / step), math.floor((hi - lo) / m)))   # 줄 사이 칸 수 (간격 ≥ m)
-    bs = [lo + (hi - lo) * i / n for i in range(n + 1)]
-    P = (lambda a, b: (a, b)) if horiz else (lambda a, b: (b, a))
-    out = [(*P(a0, bs[0]), False)]
-    for i, b in enumerate(bs):
-        seg = [P(a0, b), P(a1, b)] if i % 2 == 0 else [P(a1, b), P(a0, b)]
-        out += [(*p, True) for p in seg]
-    return out + [(out[-1][0], out[-1][1], False)], 'area'
+
+def cluster_points(pts, radius, start):
+    """radius 안끼리 묶은 가운데들을 start 에서 가까운 순으로 (웹 clusterPoints)."""
+    used, cl = [False] * len(pts), []
+    for i, p in enumerate(pts):
+        if used[i]:
+            continue
+        used[i] = True
+        sx, sy, cnt = p[0], p[1], 1
+        for j in range(i + 1, len(pts)):
+            if not used[j] and math.hypot(pts[j][0] - p[0], pts[j][1] - p[1]) <= radius:
+                used[j] = True
+                sx, sy, cnt = sx + pts[j][0], sy + pts[j][1], cnt + 1
+        cl.append((sx / cnt, sy / cnt))
+    return _nn_order(cl, lambda q: q, start)
+
+
+def degrease(b):
+    """기름 상자를 긴 축 방향 12 mm 간격 줄로 (양 끝 8 mm 더, 판 안으로) (웹 buildDegreaseSegments)."""
+    x0, y0, x1, y1 = b
+    w, h = x1 - x0, y1 - y0
+    def cl(v, hi):
+        return max(2, min(hi - 2, v))
+    out = []
+    if w >= h:
+        for r in range(max(1, math.ceil(h / 12))):
+            y = cl(y0 + (r + 0.5) * h / max(1, math.ceil(h / 12)), 200)
+            out.append(('line', [(cl(x0 - 8, 300), y), (cl(x1 + 8, 300), y)]))
+    else:
+        for c in range(max(1, math.ceil(w / 12))):
+            x = cl(x0 + (c + 0.5) * w / max(1, math.ceil(w / 12)), 300)
+            out.append(('line', [(x, cl(y0 - 8, 200)), (x, cl(y1 + 8, 200))]))
+    return out
+
+
+def rust_zigzag(b, pitch, pad=2.0):
+    """녹 상자(+pad)를 가로줄 pitch 간격 지그재그."""
+    x0, y0, x1, y1 = max(0, b[0] - pad), max(0, b[1] - pad), min(WORK_MM[0], b[2] + pad), min(WORK_MM[1], b[3] + pad)
+    h = y1 - y0
+    y, i, out = y0 + min(pitch / 2, h / 2), 0, []
+    while y <= y1 + 1e-9:
+        out.append(('line', [(x0, y), (x1, y)] if i % 2 == 0 else [(x1, y), (x0, y)]))
+        y, i = y + pitch, i + 1
+    return out
+
+
+def raster(rects, pitch, offset_frac=0.0, min_len=0.0):
+    return [('line', [p, q]) for r in rects for p, q in rect_raster(r, pitch, offset_frac, min_len)]
+
+
+def _to_wps(segs):
+    """경로 묶음 → (x, y, on) mm (웹 segmentToWaypoints 와 같은 순서)."""
+    out = []
+    for kind, pts in segs:
+        if not pts:
+            continue
+        if kind == 'point':
+            for x, y in pts:
+                out += [(x, y, False), (x, y, True), (x, y, False)]
+        else:
+            out += [(*pts[0], False)] + [(x, y, True) for x, y in pts] + [(*pts[-1], False)]
+    return out
 
 
 def _nn_order(items, key, start):
@@ -131,36 +186,67 @@ def _nn_order(items, key, start):
 
 
 def _length(wps):
-    """공구를 누른 채 이동한 길이 (정규화 좌표 기준, 이전과 같은 단위)."""
+    """공구를 누른 채 이동한 길이 (정규화 좌표 기준)."""
     return sum(math.dist(a[:2], b[:2]) for a, b in zip(wps, wps[1:]) if a[2] and b[2])
 
 
 class PlanningNode:
-    def __init__(self, start=(0.5, 0.5), **cfg):
+    def __init__(self, start=(0.5, 0.5), joints=None, **cfg):
         self.pos = start
+        self.joints = joints          # 이음부 사각형 dict(bands, patches, all) mm. 수퍼바이저가 판 사진에서 찾아 넣는다
         self.c = {**DEFAULTS, **cfg}
 
-    def plan_task(self, t):
+    def _zone(self):
+        """대상 없는 작업 범위: 이음부 사각형, 없으면 작업 영역 전체."""
+        j = self.joints
+        return list(j['all']) if j and j.get('all') else [(0.0, 0.0, *WORK_MM)]
+
+    def segments(self, t):
+        """작업 하나의 경로 묶음 (mm)."""
         c = self.c
-        tool_w = TOOL_W_MM.get(t.tool, c['tool_w'])
-        shapes = set()
-        if t.path_type == 'point':
-            centers = _nn_order([d.box[:2] for d in t.targets], lambda p: p, self.pos)
-            mm = [p for ctr in centers for p in point(ctr, c)]
-            shapes.add('point')
-        elif t.path_type in ('line', 'area'):
-            regions = [_mm_box(d.box, c['margin']) for d in t.targets] or [(0.0, 0.0, *WORK_MM)]   # 대상 없음 = 작업 영역 전체 (블라스팅)
-            mm = []
-            for r in regions:
-                seg, shape = line_mm(r, c) if t.path_type == 'line' else area(r, tool_w, c)
-                mm += seg
-                shapes.add(shape)
-        else:
-            raise ValueError(t.path_type)
-        if len(shapes) == 1 and shapes != {t.path_type}:
-            t.path_type = shapes.pop()                # 너무 작아 더 단순한 모양으로 바뀜
+        boxes = [_mm_box(d.box) for d in t.targets]
+        pos_mm = (self.pos[0] * WORK_MM[0], self.pos[1] * WORK_MM[1])
+        a = t.action
+        if a == 'chip_slag':
+            return [s for b in boxes for s in box_cover(b, TOOL_R_MM.get(t.tool, c['tool_r']))]
+        if a == 'remove_spatter':
+            pts = [((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) for b in boxes]
+            return [('point', [p]) for p in cluster_points(pts, c['spatter_cluster'], pos_mm)]
+        if a == 'grind_bead':
+            return [s for b in boxes for s in line_or_point(b, c['bead_point'])]
+        if a in ('brush_prep', 'sand_rust'):
+            return [s for b in boxes for s in rust_zigzag(b, c['rust_pitch'])]
+        if a == 'blast':
+            return raster(self._zone(), c['blast_pitch'])
+        if a in ('vacuum_blow', 'water_wash'):
+            return raster(self._zone(), c['vacuum_pitch'])
+        if a == 'solvent_wipe':
+            return [s for b in boxes for s in degrease(b)]
+        if a == 'stripe_coat':
+            out = []
+            for b in boxes:
+                for kind, pts in line_or_point(b, 0):
+                    a_, z = pts[0], pts[1]
+                    out += [('line', [a_, z]), ('line', [z, a_])]
+            return out
+        if a == 'spray_coat':
+            zone = self._zone()
+            grey = [inset_rect(r, zone) for r in zone] if self.joints else zone
+            return (raster(grey, c['spray_pitch'], 0.0, c['spray_min_len']) +
+                    raster(grey, c['spray_pitch'], 0.5, c['spray_min_len']))
+        if a == 'touch_up':
+            if t.path_type == 'point':
+                return [('point', [((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)]) for b in boxes]
+            return [s for b in boxes for s in box_cover(b, TOOL_R_MM.get(t.tool, c['tool_r']))]
+        raise ValueError(f'경로 규칙 없음: {a}')
+
+    def plan_task(self, t):
+        segs = self.segments(t)
+        kinds = {k for k, _ in segs}
+        if len(kinds) == 1:
+            t.path_type = kinds.pop()                 # 실제 모양 (예: 작은 슬래그 → point)
         W, H = WORK_MM
-        wps = [(round(x / W, 5), round(y / H, 5), on) for x, y, on in mm]
+        wps = [(round(x / W, 5), round(y / H, 5), on) for x, y, on in _to_wps(segs)]
         if wps:
             self.pos = wps[-1][:2]
         return PlannedTask(t, wps, round(_length(wps), 4))
@@ -168,5 +254,5 @@ class PlanningNode:
     def __call__(self, tasks):
         """한 단계의 작업들을 최근접 순서로 정렬해 경로를 만든다."""
         def center(t):
-            return t.targets[0].box[:2] if t.targets else (0.0, 0.0)
+            return t.targets[0].box[:2] if t.targets else self.pos
         return [self.plan_task(t) for t in _nn_order(tasks, center, self.pos)]

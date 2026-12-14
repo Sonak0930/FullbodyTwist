@@ -31,16 +31,26 @@ python -m backend.supervisor.run cv\pipeline\data\ref_human\images\deck_02.png
 | `--fail` | 로봇이 실패한 것으로 흉내낼 작업 id (쉼표 구분) | 없음 |
 | `--max-attempts` | 한 단계 최대 작업 횟수. 넘으면 일시 중단 후 관리자 확인 요청 | 5 |
 | `--pass-pct` | 남은 결함 비율(%)이 이 값 이하면 done | 10 |
+| `--render` | 작업 후 영상을 대시보드 공구 렌더러로 그림 (아래 '작업 후 영상 렌더'). `dashboard_mingyu` 개발 서버 필요 | 끔 (주변 색 메우기) |
+| `--render-url` | 렌더 페이지 주소 | `http://localhost:5174/render.html` |
+| `--render-show` | 헤드리스로 띄우지 않고, 출력된 주소를 직접 브라우저로 열어 렌더 과정을 봄 | 끔 |
 
-### 가중치 지정
+### 탐지 방식 (`--detect`)
 
-새 가중치(Roboflow 라벨링 → 학습한 `best.pt` 등)는 `--weights`로 경로를 직접 준다. 파일 위치는 자유.
+객체 탐지 노드(`nodes/detection.py` `DetectionNode`)는 탐지 방식 세 가지를 한곳에 갖고 있다. 대시보드 **탐지** 선택도 같은 모드를 부른다 (아래 '대시보드에서 칸 탐지').
+
+| `--detect` | 대시보드 | 내용 |
+|---|---|---|
+| `labels` | 탐지: 정답 | 칸 정답 라벨(`<칸>_labels.json`)을 그대로 탐지 결과로. 사진은 안 본다. 작업한 대상은 다음 재인식에서 빠진다. 칸 ID가 필요 |
+| `base` | 탐지: YOLO (기본) | 다운받은 YOLO-World(`cv/weights/yolov8s-worldv2.pt`)에 결함 7종 이름만 글자로 알려 주고 탐지 |
+| `finetune` (기본값) | 탐지: YOLO (파인튜닝) | 같은 YOLO-World를 셀 라벨로 학습한 가중치 중 최신 (`cv/pipeline/runs/tiles_*/best.pt` 중 시작 가중치가 world인 것) |
 
 ```powershell
-python -m backend.supervisor.run cv\pipeline\data\ref_human\images\deck_02.png --weights "D:\경로\best.pt"
+.venv_yolo\Scripts\python.exe -m backend.supervisor.run dashboard_mingyu\public\assets\rendered_tiles\P\P-c25-r03_tab.jpg --tile P-c25-r03 --detect labels
 ```
 
-지정하지 않으면 `cv/pipeline/core/common.py`의 `DEFAULT_WEIGHTS`(`cv/weights/roboflow_v3.pt`)를 쓴다. 이 파일은 pipeline 자동 라벨도 쓰므로 덮어쓰지 않는다.
+다른 가중치는 `--weights`로 경로를 직접 준다 (주면 `--detect` 무시). 예: 예전 검토 모델 `cv/weights/roboflow_v3.pt`(생성 이미지 117장, 5종 순서).
+실행 기록 첫 줄 `detector`에 어떤 방식·가중치로 탐지했는지 남는다.
 
 **클래스 순서 주의:** 탐지 노드는 모델의 클래스 번호를 `excess_weld, slag, spatter, damaged_primer, rust` 순서로 읽는다(이름 확인 없음). Roboflow YOLO export는 보통 알파벳순이라 그대로 쓰면 에러 없이 클래스가 뒤바뀐다. 쓰기 전에 순서를 확인한다:
 
@@ -138,7 +148,8 @@ output/
 - `tile_id`로 어느 칸에서 멈췄는지 알 수 있다.
 - 관리자 응답을 받아 이어서 진행(재개)하는 기능은 아직 없다.
 
-경로점은 `(x, y, tool_on)` (이미지 정규화 좌표). `paths.json`과 이벤트 로그의 각 항목에는 `stage`, `flow_id`(흐름도 번호), `round`(회차)가 들어 있다.
+경로점은 `(x, y, tool_on)` (이미지 정규화 좌표). `paths.json`과 이벤트 로그의 각 항목에는 `stage`, `flow_id`(흐름도 번호), `round`(회차)가 들어 있다. `paths.json`에는 `action`(작업)과 `targets`(대상 결함 id)도 있다.
+맨 위 `paths.json`의 `round`는 마지막 회차 값으로 덮일 수 있어서, 회차별로 볼 때는 회차 폴더의 `paths.json`을 쓴다 (웹 재생도 회차 폴더를 읽음).
 
 ## 파일 구성
 
@@ -149,8 +160,10 @@ output/
 | 파일 | 역할 |
 |---|---|
 | `schema.py` | 노드끼리 주고받는 데이터 형식 (`Detection`, `Task`, `PlannedTask`, `RunLog` 등) |
+| `contract.json`, `contract.py` | 웹(`dashboard_mingyu`)과 같이 쓰는 계약: 공구·단계·작업·결함 종류 이름 대응표. `python -m backend.supervisor.contract`로 코드와 맞는지 점검 (아래 '웹과의 계약') |
 | `supervisor.py` | 흐름도 10단계(① 6단계 + ② 2 + ③ 1 + ④ 1)를 순서대로 돌리는 메인 루프, 결과 저장 |
 | `run.py` | 실행 진입점 (명령줄 옵션) |
+| `render_bridge.py` | 작업 후 영상 렌더 연동 (`--render`): 공구 경로를 대시보드 `render.html`에 넘기고 그린 영상을 받음 |
 | `depth.py` | 시뮬레이션 깊이 지도: 칸 목록의 3D 곡면·카메라로 픽셀별 깊이(mm) 계산, `depth.png` 저장 |
 | `__init__.py`, `nodes/__init__.py` | 빈 파일. 폴더를 파이썬 패키지로 인식시키는 표시 |
 
@@ -158,10 +171,11 @@ output/
 
 | 파일 | 다이어그램 박스 | 역할 | 상태 |
 |---|---|---|---|
-| `detection.py` (`DetectionNode`) | 객체 탐지 | `cv/pipeline/core/autolabel.label_image()`(YOLO + 규칙 보정)를 감싸 `Detection` 목록으로 표준화 | 동작 |
+| `detection.py` (`DetectionNode`) | 객체 탐지 | 탐지 방식 3가지(`labels` 정답 / `base` YOLO-World 그대로 / `finetune` 셀 라벨로 학습)를 한곳에. YOLO는 `cv/pipeline/core/autolabel.label_image()`로 돌려 `Detection` 목록으로 표준화 | 동작 |
 | `decision.py` (`DecisionNode`) | 작업 판단 노드 | 흐름도 판단 노드 규칙. 결함·측정값 → 공구·경로 종류 결정 | 동작 |
 | `gate.py` (`GateNode`) | 환경 조건 노드 (Gate) | 습도·이슬점으로 블라스팅·도장 허가/대기 | 동작 (센서는 스텁) |
-| `planning.py` (`PlanningNode`) | 작업 경로 설정 | 경로 3종(점·선·면) 생성, 작업 순서 결정 | 동작 |
+| `planning.py` (`PlanningNode`) | 작업 경로 설정 | 작업별 경로 생성(웹 시연과 같은 규칙), 작업 순서 결정 | 동작 |
+| `joints.py` | (작업 경로 설정의 일부) | 판 사진에서 이음부 띠·땜질 사각형 찾기 (블라스팅·분진·스프레이 범위). 웹 `JointBands.ts`를 옮김 | 동작 (렌더 그림 색 기준) |
 | `control.py` (`ControlNode`) | 로봇암 제어 (Control) | planning.py 경로를 SO-101 동작으로 바꿔 실행 | 가상 팔로 확인, 실물 미확인 |
 | `inspection.py` (`InspectionNode`, `Gauge`) | 작업 검사 | ① B1~B5: 작업 후 재인식해 같은 단계 대상이 남았는지 판정. Q1·②·③·④: `Gauge`가 청정도·조도·분진·염분·유분·도막 두께·도장 결함을 상태로 들고 작업 효과를 반영해 판정 | 재인식 동작 (작업 후 영상은 흉내), 계측은 모의 |
 
@@ -253,32 +267,44 @@ KY-015에는 표면온도가 없어 기온으로 대신한다. 지금은 `StubSe
 ## 작업 경로 (`planning.py`)
 
 경로점은 `(x, y, tool_on)`, 좌표는 이미지 기준 0~1. `tool_on=True`로 이어진 점들 = 획 하나(공구를 누른 채 긋기), `False` = 공구를 든 이동.
-모양과 간격은 태블릿 작업 영역 mm(300 × 200, 외판 1:10) 기준으로 계산한다 (가로·세로 길이가 달라 찌그러지지 않게).
+모양과 간격은 태블릿 작업 영역 mm(300 × 200, 외판 1:10) 기준으로 계산한다. 점 하나는 (든 채 이동 → 누름 → 듦), 선은 (첫 점까지 든 채 → 누른 채 끝까지 → 듦).
 
-| 종류 | 쓰는 곳 | 만드는 법 | 주요 값 (`DEFAULTS`) |
+**경로 규칙은 웹 시연(`dashboard_mingyu`)과 같다** (2026-12-14 결정: 웹에서 돌려 보고 다듬은 규칙을 기준으로).
+`tests/test_web_paths.py`가 같은 판에서 두 쪽 경로점이 같은지 확인한다.
+
+| 작업 | 흐름도 | 경로 | 주요 값 |
 |---|---|---|---|
-| `point` 점 | 스패터, 핀홀 터치업 | 점마다 공구를 콕 눌렀다 떼기 2번. 점 순서는 최근접 순회 | `taps`=2 |
-| `line` 선 | 용접선 근처 프라이머·녹, 스트라이프 코팅 | 상자 긴 축 가운데 선을 **같은 방향으로** 2번 긋기 (끝에서 들고 처음으로 돌아가 다시) | `line_passes`=2 |
-| `area` 면 | 슬래그, 비드 덧살, 평판부 녹, 블라스팅, 분진 제거, 유분·세척, 스프레이, 두께 미달 터치업 | 상자를 ㄹ자 지그재그로 한 번 덮기. 줄은 상자의 긴 축 방향, 줄 간격 = 공구 폭 × (1 − 겹침) (최소 `min_seg`). 대상이 없는 작업은 작업 영역 전체를 위에서 아래로 | `overlap`=0.2, `TOOL_W_MM` |
+| `solvent_wipe` | B0·C2 | 기름 상자를 긴 축 방향 줄로 밀어 닦기 (12 mm 간격, 양 끝 8 mm 더) | |
+| `chip_slag` | B1 | 슬래그 상자를 니들 반지름 r로 빠짐없이 덮는 지그재그 (긴 축 방향, 줄 간격 1.5r). 상자가 공구 안에 들면 점 | `TOOL_R_MM` 치핑 해머 2.0 |
+| `remove_spatter` | B2 | 스패터 가운데를 5 mm 안끼리 묶어 묶음마다 점 한 번, 가까운 순 (그라인더가 닿는 반지름 6 mm 안이어야 묶음이 다 떨어짐) | `spatter_cluster` |
+| `grind_bead` | B3 | 상자 긴 축 가운데 선을 한 번 왕복 (양 끝 2 mm 안쪽). 긴 변 7.5 mm 이하면 점 | `bead_point` |
+| `brush_prep`·`sand_rust` | B5 | 녹 상자(+2 mm)를 가로줄 6 mm 간격 지그재그 | `rust_pitch` |
+| `blast` | B6 | 이음부 사각형을 6 mm 간격 래스터 (긴 축 방향, 첫 줄·끝 줄이 가장자리) | `blast_pitch` |
+| `vacuum_blow`·`water_wash` | C1·C2 | 이음부 사각형을 12 mm 간격 래스터 | `vacuum_pitch` |
+| `stripe_coat` | D1 | 용접부 상자 긴 축 가운데 선을 갔다가 반대로 | |
+| `spray_coat` | D1 | 이음부 사각형에서 테두리 2 mm를 뺀 안쪽을 10 mm 간격 래스터 2층 (둘째 층은 반 칸 엇갈림, 줄 최소 24 mm) | `spray_pitch` |
+| `touch_up` | E4 | 상자를 터치업 붓 반지름으로 덮기, 핀홀은 점 | `TOOL_R_MM` 1.5 |
 
-**최소 직선 길이 `min_seg` = 10 mm (태블릿)**: 펜이 그을 수 있는 해상도 때문에 경로의 모든 직선(ㄹ자의 각 변, 선)은 10 mm 이상이어야 한다. 대상이 작으면 더 단순한 모양으로 바꾸고, 작업의 `path_type`도 실제 모양으로 바꾼다.
+작업의 `path_type`은 실제 만든 모양으로 바뀐다 (예: 작은 슬래그 → `point`, 블라스팅 래스터 → `line`).
+공구 폭 `TOOL_W_MM`(실제 ÷ 10 추정값)은 지금은 계약 점검(`contract.py`)에만 쓴다.
 
-| 원래 | 조건 | 바뀐 모양 |
-|---|---|---|
-| 면 | 긴 축 ≥ 10 mm, 짧은 축 방향으로 줄 2개를 10 mm 간격으로 둘 수 있음 | 면 (ㄹ자 그대로) |
-| 면 | 긴 축 ≥ 10 mm, 줄 2개를 둘 수 없음 | 선 (긴 축 가운데) |
-| 면·선 | 긴 축 < 10 mm | 점 (가운데 콕콕) |
+**이음부 사각형 (`joints.py`)**: 대상 결함이 없는 작업(블라스팅·분진·세척·스프레이)은 판 전체가 아니라 이음부(도장이 벗겨진 용접 띠)만 한다.
+판 사진을 2 mm 칸으로 나눠 색으로 도막(빨강·남색) / 흰 경계 / 맨 강판을 가리고, 60% 넘게 이음부인 줄·열이 8 mm 이상 이어지면 띠로 본다
+(띠 안에 맨 강판 12% 이상, 가로 띠 40 mm·세로 띠 30 mm 이상, 판 끝 4 mm 안이면 판 끝까지, 가로·세로 띠는 이어 붙임). 띠 밖 맨 강판 덩어리는 작은 땜질 사각형.
+수퍼바이저가 처음 사진으로 한 번 찾아 `PlanningNode.joints`에 넣는다. 못 찾으면 작업 영역 전체.
+색 기준은 렌더한 판 그림에 맞춘 값이라 **실제 카메라 사진에서는 맞지 않을 수 있다** → 나중에 CV(또는 칸 목록의 butt·seam 위치)로 바꿀 예정.
 
-공구 폭 `TOOL_W_MM` (태블릿 mm, 실제 ÷ 10, 추정값): 치핑 해머 3.0, 스크레이퍼 2.5, 디스크 그라인더 10.0, 파워 브러시 7.5, 디스크 샌더 12.5, 블라스팅 노즐 10.0, 진공 노즐 10.0, 담수 분사 10.0, 와이퍼 5.0, 스트라이프 붓 5.0, 에어리스 스프레이 20.0, 터치업 붓 3.0.
+**최소 직선 길이 규칙(예전 `min_seg` 10 mm)은 뺐다**: 웹 규칙대로 해 보고, 실물 펜에서 짧은 선이 안 그어지면 `control.py` 쪽에 넣는다.
+
 ②·③·④ 공구는 SO-101 목업에 툴 칸이 없어 `--arm sim/real`에서는 실행을 건너뛰고 기록만 한다.
 전체 요약 `path.jpg`에는 작업 영역 전체를 덮는 작업(블라스팅·분진 제거·세척·스프레이)을 그리지 않는다 (회차 폴더의 `path.jpg`에는 있다).
 `path.jpg`에서 공구를 내리는 자리는 점으로 표시한다 (점 경로는 점만 보인다). 회색 가는 선은 공구를 든 이동이며, 같은 단계 안에서 앞 작업의 끝점과 다음 작업의 시작점도 회색 선으로 잇는다.
 
-같은 단계 안의 작업 순서는 현재 위치에서 가장 가까운 작업부터.
+같은 단계 안의 작업 순서는 현재 위치에서 가장 가까운 작업부터 (웹도 같음).
 
 ## 탐지와 검사는 같은 모델
 
-`supervisor.py`에서 `InspectionNode(self.detect, self.decide)`로 **같은 `DetectionNode` 인스턴스**를 넘긴다. 같은 가중치(`cv/weights/roboflow_v3.pt`)와 같은 규칙 보정을 쓰고, 모델은 메모리에 한 번만 올라간다.
+`supervisor.py`에서 `InspectionNode(self.detect, self.decide)`로 **같은 `DetectionNode` 인스턴스**를 넘긴다. 같은 탐지 방식(`--detect`)·가중치를 쓰고, 모델은 메모리에 한 번만 올라간다. 정답 모드는 작업이 성공한 대상(`worked`)을 빼고 남은 라벨을 돌려준다.
 
 | | 탐지 | 검사 |
 |---|---|---|
@@ -298,21 +324,125 @@ KY-015에는 표면온도가 없어 기온으로 대신한다. 지금은 `StubSe
 - 결함(슬래그·비드 등)은 시뮬레이터에서 표면에 그린 그림이라 높이가 없다. 깊이에는 외판 곡면만 담긴다
 - 쓰이는 곳: 검출 결과의 `xyz` (지금은 상자 중심의 깊이 z만), 이벤트 로그 `depth` (출처 `kcs_tiles` 또는 `arg`, 최소·최대 mm)
 
+## 작업 후 영상 렌더 (`render_bridge.py`, `--render`)
+
+카메라가 없을 때 '작업 후 영상'을 기본으로는 결함 박스를 주변 색으로 메워 흉내낸다(`simulate_work`). 이 방식은 공구와 상관없이 박스 사각형을 통째로 번지게 하고, 블라스팅·도장 단계는 영상을 바꾸지 않는다.
+`--render`를 켜면 대시보드(`dashboard_mingyu`)와 같은 공구 효과 코드(팀원의 `src/features/surface/infrastructure/SurfaceWorkRenderer.ts`)로 경로를 따라 그린다. 깎는 공구는 공구 폭만큼 금속면을 드러내고, 블라스팅은 분진층을 깔고, 진공은 분진을 걷고, 붓·스프레이는 도막을 쌓는다.
+
+```
+cd dashboard_mingyu
+npm run dev
+```
+```
+python -m backend.supervisor.run <이미지> --render
+```
+
+- 구조: 슈퍼바이저가 로컬 HTTP 서버를 열고, 렌더 페이지 `dashboard_mingyu/render.html?bridge=<주소>`(Edge/Chrome 헤드리스 자동 실행)가 작업을 가져가 그린 뒤 결과를 돌려준다. 추가 파이썬 패키지는 없다.
+- 좌표: 경로점(0~1) × 300 × 200 mm = 대시보드 판 좌표, 작업 레이어 4 px/mm. 결과는 원본 해상도로 합성(판 이미지 + 작업 레이어 + 분진 레이어).
+- 한 번 실행 동안 작업·분진 레이어가 이어진다. 블라스팅 분진은 다음 진공 단계에서 걷힌다.
+- 공구 대응 (대시보드에 없는 공구는 가장 가까운 것으로):
+
+| 슈퍼바이저 | 대시보드 |
+|---|---|
+| `chipping_hammer` | `01_needle_scaler` |
+| `scraper_grinder`, `disc_grinder`, `disc_sander` | `02_disc_grinder` |
+| `power_brush` | `03_power_wire_brush` |
+| `blast_nozzle` | `04_blasting_nozzle` |
+| `vacuum_nozzle` | `05_vacuum_air_nozzle` |
+| `stripe_brush`, `touch_up_brush` | `06_pressure_fed_stripe_brush` (흰 에폭시 도막) |
+| `airless_spray` | `07_airless_spray_gun` (회색 프라이머) |
+| `solvent_wiper`, `water_jet` | 없음 → 영상 변화 없음 |
+
+## 웹과의 계약 (`contract.json`)
+
+웹 대시보드(`dashboard_mingyu`)는 이 수퍼바이저보다 나중에 만들어지면서 판단·경로를 자기 안에 따로 구현했다(`src/features/surface/application/DefectPipeline.ts`).
+두 쪽을 하나의 구조로 맞추는 첫 단계로, **형식은 이 수퍼바이저의 `schema.py`(`Task`, `PlannedTask`)를 기준**으로 삼고 이름이 다른 것을 `contract.json` 한 파일에 모았다.
+
+| 표 | 내용 |
+|---|---|
+| `coords` | 작업 영역 300 × 200 mm, 경로점 `(x, y, tool_on)`은 0~1 정규화 |
+| `tools` | 수퍼바이저 공구 → 웹 공구 id. `render_bridge.py`가 이 표로 공구 효과를 그림 |
+| `stages` | 수퍼바이저 단계 id(`1_slag` …) → 흐름도 노드·웹 단계 key(`b1_slag` …). `"supervisor": false`는 웹에만 있는 단계(B0 사전 탈지) |
+| `actions` | 작업(`chip_slag` …) → 공구·경로 모양·웹 단계 key. `round_edge`(B4)는 웹에만 있음 |
+| `classes` | 결함 종류. 수퍼바이저 모델 5종 + 웹에만 있는 러그 자국·마킹·백청·작업 금지, 기름은 모의 측정 |
+
+웹은 같은 파일을 읽어 자기 전공정 경로를 `PlannedTask` 모양(JSON)으로 내보낸다 (`dashboard_mingyu/src/features/supervisor/`).
+이 표를 고치면 `python -m backend.supervisor.contract`로 수퍼바이저 코드(`STAGES`, `TOOL_W_MM`, `CLASSES`)와 어긋나지 않는지 확인한다.
+웹 쪽 판단·경로 코드는 이 수퍼바이저 노드와 같은 이름으로 나뉘어 있다 (`dashboard_mingyu/src/features/surface/application/pipeline/`):
+
+| 웹 파일 | 수퍼바이저 | 내용 |
+|---|---|---|
+| `types.ts` | `schema.py` | 결함·경로 묶음·단계 형식 (판 mm) |
+| `detection.ts` | `nodes/detection.py` | 판 라벨 → 작업 대상 결함 (공구·신뢰도·바탕색) |
+| `decision.ts` | `nodes/decision.py` | 결함 → 공구, 공구가 닿으면 떨어지는지(제거 표), 보호·마스킹 영역 |
+| `planning.ts` | `nodes/planning.py` | 점·선·면 경로 만들기 |
+| `execution.ts` | `nodes/control.py` + 작업 후 영상 | 공구가 지나간 띠 안의 결함을 떼어 냄 |
+| `stages.ts` | `supervisor.py` 단계 루프 | 흐름도 B0~E5 단계 조립 |
+
+검사(`nodes/inspection.py`)에 해당하는 웹 코드는 아직 3D 장면(`So101Scene.ts`) 안에 있다.
+두 쪽 경로 규칙은 하나로 정했다 (2026-12-14): **작업 단위·순서는 수퍼바이저**(대상마다 작업, 가까운 순), **경로 모양·작업 범위는 웹**(위 '작업 경로').
+웹 단계는 대상별 작업 구간(`PipelineStage.tasks`)을 갖고, 내보낼 때 작업마다 `PlannedTask` 하나가 된다.
+기준 시험: `python -m backend.supervisor.tests.test_web_paths` — 웹이 P-c25-r03 판으로 만든 경로(`tests/fixtures/web_paths_P-c25-r03.json`)와 수퍼바이저 경로가 같은지 본다.
+아직 규칙이 다른 작업: `brush_prep`(웹은 붙은 녹끼리 합쳐 훑음), `stripe_coat`(웹은 사진에서 찾은 용접선 + 이음부 테두리), `round_edge`(B4, 수퍼바이저에 없음).
+**수퍼바이저 경로를 웹에서 재생** (2026-12-14): 웹 개발 서버가 `output/<칸>/<실행>/`의 회차 폴더 `paths.json`을 단계·회차 순서로 읽어 준다
+(`GET /supervisor-runs/<칸>` 실행 목록, `GET /supervisor-runs/<칸>/<실행>` 경로, `dashboard_mingyu/vite.config.ts`).
+대시보드 '시연' 메뉴 → **수퍼바이저 경로 재생**을 누르면 지금 칸의 가장 최근 실행 경로를 전공정으로 재생한다.
+경로점을 판 mm 획으로 되돌려 웹 단계에 넣고(`dashboard_mingyu/src/features/supervisor/application/fromPlannedTasks.ts`), 단계 이름·칠 범위는 웹 단계 것을 쓴다.
+수퍼바이저에 없는 웹 단계(B4 모서리 라운딩, 환경·검사 단계)는 웹 경로 그대로, 수퍼바이저가 건너뛴 단계는 빈 경로로 지나간다.
+되돌린 경로를 다시 경로점으로 바꾸면 `paths.json`과 똑같다 (P-c25-r03 실행 27개 작업으로 확인).
+
+## 셀 라벨 모델 (결함 7종)
+
+`--detect base|finetune`은 결함 7종(`schema.TILE_CLASSES`)으로 탐지한다.
+
+- 더 찾는 종류의 처리: 러그 자국·마킹 → `3_bead`(디스크 그라인더, 웹 B3와 같음), 백청 → `5_primer_rust`(파워 브러시), 기름 → `8_contam` 탈지 대상(모의 측정 기름 대신 찾은 위치).
+- 규칙 보정(스패터 블랍·녹 색 분할)은 예전 5종 모델(`--weights roboflow_v3.pt`)일 때만 붙는다 (클래스 번호가 그 모델 기준).
+- 파인튜닝 가중치는 아직 정확도를 신경 쓰지 않은 연결용이다 (3 epoch). 렌더 그림으로만 학습해 실제 사진에서는 성능이 낮을 수 있다.
+
+## 대시보드에서 칸 탐지 (`tile_detect.py`)
+
+대시보드 위쪽 **탐지** 선택 (2026-12-14 결정, 결함 7종):
+
+| 선택 | 내용 |
+|---|---|
+| 탐지: 정답 | 칸을 렌더할 때 적은 라벨(`<칸>_labels.json`) 그대로 |
+| 탐지: YOLO (기본) | 다운받은 YOLO-World(`cv/weights/yolov8s-worldv2.pt`)에 결함 7종 이름만 글자로 알려 주고 탐지. "받은 모델로 우리 결함을 찾을 수 있나?" 확인용 (지금은 거의 못 찾음) |
+| 탐지: YOLO (파인튜닝) | 같은 YOLO-World를 셀 라벨로 학습한 가중치 중 최신 (`cv/pipeline/runs/tiles_*/best.pt` 중 시작 가중치가 world인 것) |
+
+대시보드 **탐지** 버튼(라벨 버튼 왼쪽, 작업 시작 전에만)을 켜면 고른 탐지 방식이 찾은 라벨이 공구와 상관없이 전부 보이고, YOLO는 이름표에 신뢰도(%)가 붙는다. 켜 둔 채 선택을 바꾸며 세 가지를 비교한다.
+대시보드 **작업 시작**은 고른 탐지 방식으로 수퍼바이저 전체(`run.py --detect`)를 그 칸 사진에 돌리고, 판단(`decision.py`)·경로(`planning.py`) 결과를 재생한다. 칸 사진이 아닌 시연 판만 웹 규칙으로 짠다.
+세 가지 모두 이 객체 탐지 노드(`DetectionNode`)의 같은 이름 모드로 돈다. 개발 서버(`/detection-node/<칸>?mode=labels|base|finetune`)가 `python -m backend.supervisor.tile_detect <칸> --detect <모드>`를 불러 결과를 받는다 (YOLO는 처음 칸이 몇 초). 정답 모드 결과는 라벨 파일과 같다(출처·남은 자국 표시 포함). 작업 금지 영역(`no_work`)은 탐지 대상이 아니라 칸에 주어진 정보라 어느 모드든 그대로 붙인다.
+결과는 `cv/pipeline/runs/_tile_detect/<labels|가중치 이름>/<칸>.json`에 남아 다음부터는 바로 읽는다 (가중치·정답 라벨이 더 새로우면 다시 탐지). 형식은 칸 정답 라벨과 같다(`box_mm` 칸 mm). 학습 환경 `.venv_yolo`(CUDA)가 있으면 그것으로 돌린다.
+라벨 파일 종류는 8가지지만 `no_work`(작업 금지 영역)는 결함이 아니라 학습·탐지 종류는 7종이다.
+
 ## 알려진 한계 / 다음 할 일
 
-- 카메라 없이 "작업 후 영상"을 결함 영역을 주변 색으로 메워 흉내낸다. 재탐지에서 일부가 다시 잡혀 `3_bead`·`5_primer_rust`에서 paused가 날 수 있다 (탐지 정확도 문제, 판단 규칙과 무관).
+- 카메라 없이 "작업 후 영상"을 기본으로는 결함 영역을 주변 색으로 메워 흉내낸다(`--render`면 대시보드 공구 렌더러). 터치업은 대시보드에 터치업 붓이 없어 흰 스트라이프 도막으로 그려진다. 재탐지에서 일부가 다시 잡혀 `3_bead`·`5_primer_rust`에서 paused가 날 수 있다 (탐지 정확도 문제, 판단 규칙과 무관).
 - 경로는 이미지 좌표다. 로봇 좌표로 바꾸려면 깊이와 카메라-로봇 보정이 필요하다. 깊이는 지금 시뮬레이션 깊이(`depth.py`)이고, 실제 카메라 깊이는 `--depth`로 넣는다.
 - `4_edge` 모서리는 인식 클래스가 없다.
 - Q1·②·③·④ 판정값은 모의 측정이다. 기준값은 PSPC 그대로지만 작업 효과(세척 1회에 염분 × 0.4, 층 두께 등)는 가정이다.
+- 이음부 찾기(`joints.py`)는 렌더한 판 그림의 색 기준이다. 실제 사진용으로 CV 또는 칸 목록 이음 위치로 바꿔야 한다.
 - 탐지 모델에 용접부 클래스가 따로 없어 스트라이프 코팅 위치는 처음 인식한 비드·슬래그 박스로 정한다. 모서리·스캘럽·슬롯은 빠진다.
 
 ## 변경 이력
 
 | 날짜 | 내용 |
 |---|---|
+| 2026-12-14 | 스패터 묶음 거리 11.5 → 5 mm (웹도 같이): 11.5 mm 묶음은 그라인더(띠 6 mm)가 가장자리 스패터에 안 닿아 정답 라벨로도 13개가 남았음. 이음부 찾기는 웹처럼 칸 사진을 판 크기(1200×800)로 늘려서 봄 (오늘 다시 렌더한 1196×846 사진에서 띠가 8 mm 어긋났음). 기준 시험 22개 같음 |
+| 2026-12-14 | 대시보드 **작업 시작**이 수퍼바이저를 돌림: 개발 서버 `/supervisor-runs/<칸>?detect=<모드>`가 `run.py --tile <칸> --detect <모드>`를 대시보드 칸 사진으로 실행하고, 웹은 그 경로를 재생(판단·경로 = `decision.py`·`planning.py`). 칸 31개 × 3모드 점검에서 예외·멈춤 없음. 스프레이 짧은 줄을 24 mm로 늘릴 때 판 밖(302 mm)으로 나가던 것 고침(웹 `JointBands.rectRaster`도 같이). `tile_detect` 탐지 문턱을 실행과 같은 0.2로, 결과 순번 = `Detection.id` |
+| 2026-12-14 | 탐지 방식 3가지(정답 `labels` / YOLO (기본) `base` / YOLO (파인튜닝) `finetune`)를 `DetectionNode` 한곳으로 모음. `run.py --detect`(기본 finetune), `tile_detect.py --detect`·`--modes`, 대시보드 탐지 선택이 모두 이 모드를 부름. 정답 모드는 작업한 대상을 재인식에서 뺌(`worked`) |
+| 2026-12-14 | 대시보드 탐지를 정답 / YOLO (기본, 다운받은 YOLO-World) / YOLO (파인튜닝, 같은 YOLO-World를 셀 라벨로 학습) 세 가지로. `DetectionNode`가 YOLO-World면 결함 7종 이름으로 탐지 |
+| 2026-12-14 | `tile_detect.py` 추가: 대시보드 칸 사진을 객체 탐지 노드로 탐지(대시보드 '탐지' 선택). 탐지 결함 이름을 가중치에서 읽을 때 기본 모델(3종)의 규칙 보정이 꺼지던 것 고침 |
+| 2026-12-14 | 셀 라벨 모델(7종) 받기: 탐지 결함 이름을 가중치에서 읽음, `schema.TILE_CLASSES` 추가, 판단 단계에 러그 자국·마킹(B3)·백청(B5) 추가, 찾은 기름을 C2 탈지 대상으로. 계약에 `"supervisor": "tile_model"` |
+| 2026-12-14 | `paths.json` 항목에 `action`·`targets`(대상 결함 id) 추가. 웹 대시보드가 실행 결과 경로를 읽어 재생 ('웹과의 계약' 참고) |
+| 2026-12-14 | 경로 규칙을 웹 시연과 같게 바꿈 (`planning.py` 다시 씀): 작업별 경로(슬래그 니들 지그재그, 스패터 11.5 mm 묶음 점, 비드 왕복, 녹 6 mm 지그재그, 블라스팅 6 mm·진공 12 mm·스프레이 10 mm 2층 래스터, 탈지 밀어 닦기). 최소 직선 10 mm 규칙·`taps`·`line_passes`·`overlap`·`margin` 뺌. 이음부 찾기 `nodes/joints.py` 추가(웹 `JointBands.ts` 이식), 블라스팅·분진·세척·스프레이는 작업 영역 전체 대신 이음부만. 기준 시험 `tests/test_web_paths.py`(22개 작업 웹과 같음) |
+| 2026-12-14 | README '웹과의 계약'에 웹 파이프라인 파일과 수퍼바이저 노드 대응표 추가 (웹 `DefectPipeline.ts`를 노드 이름대로 나눔, 수퍼바이저 코드는 그대로) |
+| 2026-12-14 | 웹과의 계약 `contract.json`·`contract.py` 추가 (공구·단계·작업·결함 이름 대응표, 형식은 `schema.py` 기준). `render_bridge.py`의 공구 대응표를 계약에서 읽도록 바꿈 (대응은 그대로, 와이퍼는 계속 그리지 않음) |
 | 2026-12-14 | 폴더를 `supervisor/` → `backend/supervisor/`로 옮김 (아키텍처 그림대로 백엔드 아래). 실행은 저장소 루트에서 `python -m backend.supervisor.run`. 백엔드 API 서버와는 여전히 따로 실행 |
 | 2026-12-14 | `pipeline/` → `cv/pipeline/`, 기본 가중치 → `cv/weights/roboflow_v3.pt` (detection.py import 경로 변경) |
+| 2026-12-14 | `--render` 렌더 페이지를 `dashboard_mingyu`(개발 서버 5174)로 옮김. `dashboard_web`은 `archive/`로 이동 |
 | 2026-12-14 | 기본 가중치 위치 변경: `study model(weld defect only)/weights/` → `pipeline/weights/roboflow_v3.pt` (study model 폴더를 `archive/`로 옮김) |
+| 2026-12-13 | 작업 후 영상을 대시보드 공구 렌더러로 그리는 `--render` 추가(`render_bridge.py`, `dashboard_web/render.html`): 공구별로 팀원의 `SurfaceWorkRenderer`가 경로를 따라 깎기·분진·도막을 그림. `--render-url`·`--render-show` |
 | 2026-12-11 | 노드 이름을 아키텍처 그림 박스에 맞춤: `environment.py`→`gate.py`(`GateNode`), `robot.py`→`control.py`(`ControlNode`), `measurement.py`를 `inspection.py`에 합침(`Gauge`). `Supervisor` 인자도 `gate`·`control`·`gauge`로 |
 | 2026-12-11 | 팀원이 고친 흐름도 전체 반영: 블라스팅 검사 Q1, ② 청소(`7_dust` C1, `8_contam` C2), ③ 도장(`9_coat` D0·D1, 한 층 = 스트라이프 → 스프레이, 층간 `cure`), ④ 검사(`10_qc` E1~E4, 미달이면 E5 터치업). 판정은 모의 측정 노드 `measurement.py`, `--measure` 옵션, 단계 요약에 `phase`·`measure` |
 | 2026-12-11 | 최소 직선 길이 10 mm(`min_seg`): ㄹ자 각 변·선이 10 mm보다 짧아지는 작은 대상은 면 → 선 → 점으로 바꾸고 `path_type`도 바꿈. 면의 줄을 상자 긴 축 방향으로. 경로점 좌표 소수 5자리 |

@@ -28,3 +28,7 @@ yolo11n-seg.pt
 
 # 슈퍼바이저 실행 결과 (실행할 때마다 쌓임. 이미 올라간 예전 결과는 그대로 둠)
 backend/supervisor/output/
+
+# 다운받은 YOLO-World 기본 가중치·CLIP (cv/weights, 용량 큼)
+cv/weights/yolov8s-worldv2.pt
+cv/weights/weights/

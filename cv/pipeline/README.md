@@ -20,8 +20,27 @@ http://127.0.0.1:5055 를 연다.
 
 각 단계는 `cv\pipeline\cli.py`로도 실행된다 (`import`, `roboflow`, `label`, `approve`, `train`, `eval`, `stats`).
 
+## 대시보드 셀 라벨로 학습 (`tiles`)
+
+대시보드(`dashboard_mingyu/public/assets/rendered_tiles/<P|S>/`)의 칸마다 판 사진(`<칸>_tab.jpg`)과 결함 라벨(`<칸>_labels.json`)이 있다.
+라벨은 결함을 그려 넣으면서 같이 적은 정답이라 검수 없이 승인으로 넣는다 (`core/tiles.py`).
+
+```powershell
+.venv_yolo\Scripts\python.exe cv\pipeline\cli.py tiles tiles_v1
+.venv_yolo\Scripts\python.exe cv\pipeline\cli.py train tiles_v1 --imgsz 1280 --batch 2 --epochs 100 --weights cv\weights\yolov8s-worldv2.pt --wait
+```
+
+- 클래스 7종 (`TILE_CLASSES`): `excess_weld`, `slag`, `spatter`(기존 모델과 번호 같음), `white_rust`(백청), `lug_mark`(러그 자국), `oil`(기름), `marking`(마킹). `no_work`(작업 금지 영역)는 뺀다. 기존 모델의 `damaged_primer`·`rust`는 셀 라벨에 없다.
+- 좌표: `box_mm / tile_mm`(칸 2970 × 2100 mm)이 그대로 YOLO 정규화 좌표. 칸 밖으로 나간 부분은 자른다.
+- 결함 없는 칸도 배경 예시로 넣는다.
+- 판 사진이 1196 × 846이고 스패터는 한 변이 4 px 안팎이라 `--imgsz 1280`(줄이지 않음)으로 학습한다. 640이면 스패터가 2 px로 줄어 거의 못 찾는다.
+- 시작 가중치는 **YOLO-World**(`cv/weights/yolov8s-worldv2.pt`, 처음 쓰면 자동으로 받음)로 직접 준다. 대시보드 '탐지: YOLO (기본)'이 이 모델 그대로이고, 이걸 셀 라벨로 학습한 결과가 'YOLO (파인튜닝)'이다 (같은 모델의 전후 비교). 안 주면 '가장 최근 학습' 가중치에서 시작하니 꼭 준다.
+- 라벨 파일 종류는 8가지(결함 7 + `no_work` 작업 금지 영역)이고 학습 종류는 결함 7종이다.
+- 2026-12-14 `tiles_v1`: 713칸(P 540, S 173), 상자 35,443개 (스패터 23,044 · 슬래그 6,008 · 백청 2,584 · 러그 1,376 · 덧살 1,178 · 기름 654 · 마킹 599).
+
 ## 구조
 
+- `core/tiles.py` 대시보드 셀 라벨(정답) → 승인된 버전
 - `core/dataset.py` 버전 관리, 폴리곤→박스 변환, train/val 분할, Roboflow import
 - `core/autolabel.py` 학습된 모델 + spatter 블랍·색 분할 규칙으로 초벌 라벨 (`label_tex.py` 로직)
 - `core/train.py` ultralytics 서브프로세스 학습, 진행률
