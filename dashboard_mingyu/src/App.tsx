@@ -165,7 +165,7 @@ export function App() {
             className={`tab-btn ${tab === "monitoring" ? "active" : ""}`}
             onClick={() => setTab("monitoring")}
           >
-            <BarChart3 size={14} /> 텔레메트리
+            <BarChart3 size={14} /> 관제·로그
           </button>
           <button
             type="button"

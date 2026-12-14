@@ -2,9 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CalendarDays,
-  Camera,
   ClipboardCheck,
-  Cpu,
   Gauge,
   ListChecks,
   RadioTower,
@@ -17,7 +15,6 @@ import {
   todayIso,
   type BCalendar,
   type BEnvRow,
-  type BImage,
   type BInspection,
   type BProgress,
   type BReview,
@@ -27,14 +24,6 @@ import {
 // 환경 확인만 하는 단계(로봇 작업·검사 없음). 백엔드 db.GATE_STAGES 와 같게
 const GATE_STAGES = ["BE_blast_env", "D0_paint_env"];
 
-const KIND_NAMES: Record<string, string> = {
-  before: "작업 전",
-  depth: "깊이",
-  annotated: "결함 표시",
-  path: "작업 경로",
-  after: "작업 후",
-};
-const KIND_ORDER = Object.keys(KIND_NAMES);
 const RESULT_CLS: Record<string, string> = {
   통과: "lvl-info",
   진행중: "lvl-warning",
@@ -434,33 +423,6 @@ export function HistoryControl({ baseUrl }: { baseUrl: string }) {
 
       <EnvCalendarPanel client={client} />
       <InspectionPanel client={client} day={day} />
-
-      <div className="panel">
-        <div className="block-head">
-          <h3>
-            <Cpu size={16} /> 작업 상세 (사진)
-          </h3>
-          {runs.length > 0 && (
-            <div className="toolbar-group">
-              <select value={selRun ?? ""} onChange={(e) => setSelRun(Number(e.target.value))}>
-                {runs.map((r) => (
-                  <option key={r.run_id} value={r.run_id}>
-                    작업 {r.run_id} · {r.cell_id ?? "-"} · {r.result}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-        </div>
-        {selRun === null ? (
-          <p className="text-muted">이 날짜에 작업 기록이 없어요.</p>
-        ) : (
-          <>
-            <PhotoRows client={client} runId={selRun} />
-          </>
-        )}
-      </div>
-
     </>
   );
 }
@@ -779,71 +741,6 @@ function InspectionPanel({ client, day }: { client: BackendClient; day: string }
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-// ------------------------------------------------------------ 작업 사진 (작업 하나)
-function PhotoRows({ client, runId }: { client: BackendClient; runId: number }) {
-  const [every, setEvery] = useState(false);
-  const [items, setItems] = useState<BImage[] | null>(null);
-  const [err, setErr] = useState("");
-
-  useEffect(() => {
-    let alive = true;
-    setItems(null);
-    client
-      .get<{ items: BImage[] }>("/images", { run_id: runId, latest: every ? "false" : "true" })
-      .then((r) => {
-        if (!alive) return;
-        setItems(r.items);
-        setErr("");
-      })
-      .catch((e) => alive && setErr(errText(e)));
-    return () => {
-      alive = false;
-    };
-  }, [client, runId, every]);
-
-  const byStage = useMemo(() => {
-    const m = new Map<string, BImage[]>();
-    for (const it of items ?? []) m.set(it.stage, [...(m.get(it.stage) ?? []), it]);
-    return [...m.entries()]
-      .sort(([a], [b]) => a.localeCompare(b)) // 단계 ID 가 숫자로 시작해서 글자 순 = 작업 순
-      .map(([st, list]) => [st, list.sort((a, b) => (a.attempt ?? 0) - (b.attempt ?? 0) || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind))] as const);
-  }, [items]);
-
-  return (
-    <div className="cr-photos">
-      <div className="block-head">
-        <h3>
-          <Camera size={16} /> 작업 사진
-        </h3>
-        <label className="cr-check">
-          <input type="checkbox" checked={every} onChange={(e) => setEvery(e.target.checked)} /> 회차마다 모두 보기
-        </label>
-      </div>
-      {err && <p className="text-danger">사진 목록을 못 불러왔어요: {err}</p>}
-      {items && items.length === 0 && <p className="text-muted">이 작업에 저장된 사진이 없어요.</p>}
-      {byStage.map(([st, list]) => (
-        <div key={st} className="cr-photo-stage">
-          <div className="cr-photo-title">{st === "A_scan" ? "환경 인식 (작업 전 스캔)" : stageName(st)}</div>
-          <div className="evidence-grid cr-photo-grid">
-            {list.map((it) => {
-              const cap = `${KIND_NAMES[it.kind] ?? it.kind}${it.attempt ? ` · ${it.attempt}회차` : ""} · ${it.taken_at.slice(11, 19)}`;
-              return (
-                <figure key={it.image_id} className="evidence-item">
-                  <a href={client.imageSrc(it.url)} target="_blank" rel="noreferrer">
-                    <img src={client.imageSrc(it.url)} alt={`${stageName(st)} ${cap}`} loading="lazy" />
-                  </a>
-                  <figcaption>{cap}</figcaption>
-                </figure>
-              );
-            })}
-          </div>
-        </div>
-      ))}
-      {items && items.length > 0 && <p className="kpi-sub">사진 {items.length}장 · 누르면 원본이 새 창으로 열려요.</p>}
     </div>
   );
 }

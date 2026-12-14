@@ -3,7 +3,6 @@ import type { DataSourceMode } from "../../../types";
 import type { TelemetryState } from "../types";
 import { KpiCards } from "./KpiCards";
 import { ProgressTree } from "./ProgressTree";
-import { FlowProcessTable } from "./FlowProcessTable";
 import { WorkLogTable } from "./WorkLogTable";
 import { HistoryControl, LiveControl } from "./ControlRoom";
 import { FlowChartPanel } from "./FlowChartPanel";
@@ -59,7 +58,7 @@ export function TelemetryView({ dataSource, telemetry, onSwitchDemo, fastapiUrl 
       ) : (
         <div className="panel cr-demo-note">
           <span>
-            <RadioTower size={14} /> 관제 칸(현재 작업 · 확인 필요 · 작업 흐름도 · 환경 달력 · 검사 결과 · 모터 추종 · 사진)은
+            <RadioTower size={14} /> 관제 칸(현재 작업 · 확인 필요 · 작업 흐름도 · 환경 달력 · 검사 결과)은
             LIVE 모드에서 FastAPI 백엔드 기록으로 보여요.
           </span>
         </div>
@@ -74,8 +73,6 @@ export function TelemetryView({ dataSource, telemetry, onSwitchDemo, fastapiUrl 
       />
 
       {isLive && <HistoryControl baseUrl={fastapiUrl!} />}
-
-      <FlowProcessTable progress={progress} />
 
       <WorkLogTable logs={results.logs} rawProgress={progress.raw} rawResults={results.raw} />
     </div>
