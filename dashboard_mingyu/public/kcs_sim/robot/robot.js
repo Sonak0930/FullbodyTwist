@@ -44,6 +44,15 @@ const M = (c, r = .55, m = .25, o = {}) => new THREE.MeshStandardMaterial({ colo
 const mat = { white: M(0xe9ecef, .42, .1), dark: M(0x2c3137, .5, .35), acc: M(0xf28c18, .45, .1), steel: M(0xa9b0b7, .3, .85), rub: M(0x151719, .85, 0),
   glass: M(0x0b1626, .1, .9), led: M(0xf5f7fa, .3, 0, { emissive: 0xdfe8ff, emissiveIntensity: .7 }), rail: M(0x6d7277, .35, .85), conc: M(0x9a9c98, .95, 0),
   armP: M(0xe9ecef, .42, .1), armS: M(0x2c3137, .5, .35), tool: M(0x2c3137, .45, .5) };
+/** 기중기 외관: 'industrial' = 무광 건메탈 셸 + 블랙 프레임 + 스테인리스 포인트 (탁상 산업용 팔 레퍼런스, 민규 2026-12-14), 'classic' = 흰 도장 + 주황 포인트 */
+const CRANE_SKIN = 'industrial';
+if (CRANE_SKIN === 'industrial') {
+  const re = (m, c, r, mt) => { m.color.setHex(c); m.roughness = r; m.metalness = mt };
+  re(mat.white, 0x6c7177, .38, .55);   // 셸·커버: 아노다이징 건메탈
+  re(mat.dark, 0x1c1e21, .5, .35);    // 프레임·모서리: 블랙
+  re(mat.acc, 0x9aa0a6, .3, .85);     // 포인트(주황) → 스테인리스
+}
+const SAFETY_YEL = CRANE_SKIN === 'industrial' ? 0xc9a227 : 0xf2c418;   // 안전 표시는 남기되 채도를 낮춤
 const mesh = (g, m, p) => { const o = new THREE.Mesh(g, m); o.castShadow = true; o.receiveShadow = true; if (p) p.add(o); return o };
 const box = (w, h, d, m, p, x = 0, y = 0, z = 0) => { const o = mesh(new THREE.BoxGeometry(w, h, d), m, p); o.position.set(x, y, z); return o };
 const cyl = (r, h, m, p, x = 0, y = 0, z = 0, ax = 'y', seg = 24) => { const g = new THREE.CylinderGeometry(r, r, h, seg); if (ax === 'x') g.rotateZ(PI / 2); if (ax === 'z') g.rotateX(PI / 2); const o = mesh(g, m, p); o.position.set(x, y, z); return o };
@@ -506,7 +515,7 @@ const liftSpin = [];   // [메시, 회전비]: 대차 높이(m)에 비례해 회
 const LD = { mzF: 0.82, mzB: -1.62, mx: 1.22, rackX: 0.62, yBot: -1.98, yTop: 1.12 };
 const liftGrp = new THREE.Group(); liftGrp.visible = LIFT_DRIVE; trolley.add(liftGrp);
 const mastLift = new THREE.Group(); mastLift.visible = LIFT_DRIVE; robot.add(mastLift);
-{ const yel = M(0xf2c418, .5, .1), H = MASTTOP - MAST0, { mzF, mzB, mx, rackX, yBot, yTop } = LD;
+{ const yel = M(SAFETY_YEL, .5, .1), H = MASTTOP - MAST0, { mzF, mzB, mx, rackX, yBot, yTop } = LD;
   // 랙 (마스트에 고정): 바 + 이 (피치 50 mm 근사)
   for (const sx of [-1, 1]) { const x = sx * rackX;
     box(0.1, H, 0.06, mat.steel, mastLift, x, MAST0 + H / 2, mzB - 0.03);
@@ -535,9 +544,9 @@ const mastLift = new THREE.Group(); mastLift.visible = LIFT_DRIVE; robot.add(mas
   // 케이블 가이드 팔(마스트 뒤 가운데, z -1.6~-2.25)이 지나가도록 캡·스커트 뒤쪽 가운데에 슬롯
   const zs = mzB + 0.05, slotted = (h, ex, r, m, y) => { const w = xo + ex - 0.25;
     for (const sx of [-1, 1]) RB(w, h, D + 2 * ex, r, m, liftGrp, sx * (0.25 + w / 2), y, zc);
-    RB(0.52, h, zF + ex - zs, r, m, liftGrp, 0, y, (zF + ex + zs) / 2) };
+    RB(0.54, h - 0.012, zF + ex - zs - 0.006, r, m, liftGrp, 0, y, (zF + ex + zs) / 2 - 0.003) };   // 가운데 조각은 옆 조각과 면이 겹치지 않게 살짝 작게
   for (const sx of [-1, 1]) {
-    RB(0.16, H2 - 0.5, D, 0.07, mat.white, liftGrp, sx * (xo - 0.08), yc + 0.02, zc);   // 옆 셸
+    RB(0.154, H2 - 0.512, D - 0.012, 0.07, mat.white, liftGrp, sx * (xo - 0.083), yc + 0.02, zc);   // 옆 셸: 앞 셸·뒤 기둥과 같은 면을 겹치지 않게 6 mm 안으로 (깜빡임 방지)
     box(0.02, 0.05, D - 0.3, mat.dark, liftGrp, sx * (xo + 0.001), yc + 0.55, zc);   // 패널 홈
     box(0.02, H2 - 0.9, 0.04, mat.dark, liftGrp, sx * (xo + 0.001), yc + 0.02, zc + 0.35);
     box(0.02, 0.05, D - 0.3, mat.dark, liftGrp, sx * (xo + 0.001), yc - 0.6, zc);
@@ -629,7 +638,7 @@ const INSP_ORDER = ['CAM-2', 'CAM-3', 'INS-2', 'INS-3', 'INS-4', 'INS-5'];   // 
 const INSP_NAME = { 'CAM-2': '근접 카메라', 'CAM-3': '3D 레이저', 'INS-2': '조도', 'INS-3': '분진', 'INS-4': '염분', 'INS-5': '도막 두께' };
 // 매거진 하나: sx = 대차 옆(+1 공구 / -1 검사), entries = [{id, top, name, c}], 2열 × n줄. 아래 컵 + 위 고리(공구 머리 결합부를 잡음) 2단 고정
 function buildMagazine(sx, entries, cupRMax) {
-  const steel = M(0x2f3640, .55, .55), deckM = M(0x3a424c, .7, .4), anod = () => M(0x26303d, .48, .62), padM = M(0x111827, .88, .05), bump = M(0x141619, .9, 0), yel = M(0xf2c418, .5, .1);
+  const steel = M(0x2f3640, .55, .55), deckM = M(0x3a424c, .7, .4), anod = () => M(0x26303d, .48, .62), padM = M(0x111827, .88, .05), bump = M(0x141619, .9, 0), yel = M(SAFETY_YEL, .5, .1);
   const rows = Math.ceil(entries.length / 2), have = entries.filter(t => t.c), dMax = Math.max(...have.map(t => t.c.dia));
   const cupR = Math.min(cupRMax, dMax / 2 + 0.03), px = 2 * cupR + 0.25, pz = 2 * cupR + 0.24, T = 0.16, wallH = Math.min(0.32, 0.04 * ARMK + 0.08), RR = 0.0185 * ARMK + 0.03;   // RR: 위 고리 반지름 = ATC 결합부(Ø37 mm × 팔 배율) + 틈
   const W = 2 * px, Lz = rows * pz, xin = RACK_SIDE + 0.16, X = v => sx * v;   // v = 대차 옆면에서 바깥쪽 거리
@@ -637,7 +646,7 @@ function buildMagazine(sx, entries, cupRMax) {
   RB(W + 0.12, T, Lz + 0.12, 0.03, steel, rackGrp, X(xc), RACK_DECK - T / 2, zc);
   box(W, 0.012, Lz, deckM, rackGrp, X(xc), RACK_DECK + 0.006, zc);
   for (const sz of [-1, 1]) { box(W + 0.12, wallH, 0.06, steel, rackGrp, X(xc), RACK_DECK + wallH / 2, zc + sz * (Lz / 2 + 0.03)); cyl(0.045, W + 0.12, bump, rackGrp, X(xc), RACK_DECK + wallH + 0.02, zc + sz * (Lz / 2 + 0.03), 'x', 14) }
-  box(0.06, wallH, Lz + 0.12, steel, rackGrp, X(xout), RACK_DECK + wallH / 2, zc); cyl(0.045, Lz + 0.12, bump, rackGrp, X(xout), RACK_DECK + wallH + 0.02, zc, 'z', 14);
+  box(0.056, wallH - 0.006, Lz + 0.108, steel, rackGrp, X(xout - 0.002), RACK_DECK + (wallH - 0.006) / 2, zc);   // 옆벽과 모서리 면이 겹치지 않게 살짝 작게 (깜빡임 방지) cyl(0.045, Lz + 0.12, bump, rackGrp, X(xout), RACK_DECK + wallH + 0.02, zc, 'z', 14);
   box(0.012, 0.035, Lz * 0.96, yel, rackGrp, X(xout + 0.032), RACK_DECK - 0.1, zc);   // 바깥 벽 노란 경고 띠
   RB(0.08, 1.1, Lz + 0.12, 0.02, steel, rackGrp, X(RACK_SIDE + 0.06), RACK_DECK - 0.4, zc);   // 대차 장착판 + 볼트
   const bolts = []; for (let i = 0; i < 2 * rows + 1; i++) for (const y of [-0.15, -0.75]) bolts.push([X(RACK_SIDE + 0.105), RACK_DECK + y, zc - Lz / 2 + 0.1 + i * (Lz - 0.2) / (2 * rows), 0, 0, PI / 2]);
@@ -660,7 +669,7 @@ function buildMagazine(sx, entries, cupRMax) {
     const ru = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.022, 10, 40), steel); ru.rotation.x = PI / 2; ru.position.set(X(x), ry, z); ru.castShadow = true; rackGrp.add(ru);
     const ln = new THREE.Mesh(new THREE.TorusGeometry(rr - 0.024, 0.008, 8, 40), bump); ln.rotation.x = PI / 2; ln.position.set(X(x), ry, z); rackGrp.add(ln);
     const ur = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.012, 8, 40), cm); ur.rotation.x = PI / 2; ur.position.set(X(x), ry + 0.024, z); rackGrp.add(ur);
-    box(0.06, yF - ry, 0.06, steel, rackGrp, X(x), (yF + ry) / 2, z + rr + 0.04); box(0.06, 0.06, 0.08, steel, rackGrp, X(x), ry, z + rr + 0.01);
+    box(0.06, yF - ry, 0.06, steel, rackGrp, X(x), (yF + ry) / 2, z + rr + 0.04); box(0.066, 0.06, 0.08, steel, rackGrp, X(x), ry, z + rr + 0.01);
     if (t.c) { t.c.g.position.set(X(x), RACK_DECK + 0.03, z); rackGrp.add(t.c.g); rackCopies[t.id] = t.c.g }
     const er = new THREE.Mesh(new THREE.TorusGeometry(cupR - 0.06, 0.014, 8, 28), new THREE.MeshBasicMaterial({ color: 0xf59e0b })); er.rotation.x = PI / 2; er.position.set(X(x), RACK_DECK + 0.035, z); er.visible = false; rackGrp.add(er); rackEmpty[t.id] = er;
     if (i % 2 === 0) { const n2 = entries[i + 1], cv = document.createElement('canvas'); cv.width = 512; cv.height = 200; const c = cv.getContext('2d');   // 바깥 벽 이름판 (위 = 안쪽 열, 아래 = 바깥 열)
