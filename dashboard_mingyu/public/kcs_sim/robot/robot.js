@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { buildIndustrialArm } from './industrial_arm.js';
-const ARM_SKIN = 'industrial';   // 'so101'이면 원래 출력물·서보 STL
+const ARM_SKIN = 'so101';   // 'industrial'이면 건메탈 산업용 껍데기 (IndustrialArmBuilder)
 const K = window.KCS; if (!K) throw new Error('KCS viewer not found');
 const $ = id => document.getElementById(id), PI = Math.PI, V3 = THREE.Vector3, D = 180 / PI;
 const LIFT = K.LIFT, RAIL = 24, GAUGE = 6, RAILTOP = 0.25 + 0.105, MAST0 = 1.75, SECT = 3.0, NSEC = 10, MASTW = 2.4, MASTOFF = -(MASTW - 1.6) / 2;   // 2.4 m 보강 마스트: 선체 쪽 면(z 0.7)은 그대로 두고 뒤·옆으로만 키움 → 붐·헤드 기구학 불변
