@@ -1800,6 +1800,23 @@ select {
 .mc-active-tool-sub.warn {
   color: #fbbf24;
 }
+/* 상태 줄: EXECUTION CELL 3D 화면 오른쪽 위 */
+.mc-exec-state-tr .mc-micro-telemetry {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  left: auto;
+  z-index: 3;
+}
+/* 사용 중 공구: EXECUTION CELL 3D 화면 왼쪽 위 */
+.mc-exec-tool-tl .mc-active-tool {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  right: auto;
+  z-index: 3;
+  align-items: flex-start;
+}
 
 /* #8 검사 장비 수동 선택 버튼 (사용 중 공구 카드 안) */
 .mc-insp-pick {
@@ -2106,6 +2123,21 @@ select.mc-select:hover {
 }
 .mc-ctl-view .mc-select {
   flex: 1 1 120px;
+}
+/* TABLET SURFACE 머리줄: 시연·표면·초기화·시점·라벨·경로 한 줄 */
+.mc-tablet-head-ctl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+}
+.mc-tablet-head-ctl .mc-btn,
+.mc-tablet-head-ctl .mc-select {
+  height: 24px;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 11px;
 }
 /* 패널을 접었을 때: 작업 시작·비상정지를 화면 오른쪽 아래에 띄움 */
 .mc-float-ctl {

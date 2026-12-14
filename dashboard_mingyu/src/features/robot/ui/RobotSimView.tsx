@@ -45,7 +45,6 @@ import {
   type CameraPreset,
 } from "../infrastructure/So101Scene";
 import { ShipContextPane, type KcsInsetRegion, type KcsTileSummary } from "../../vessel/ui/ShipContextPane";
-import { ToolDebugPanel } from "../../tooling/ui/ToolDebugPanel";
 
 interface RobotSimViewProps {
   dataSource: DataSourceMode;
@@ -75,7 +74,7 @@ export function RobotSimView({
   const mountRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<So101Scene | null>(null);
 
-  const [cadStatus, setCadStatus] = useState("SO-101 CAD 로딩...");
+  const [, setCadStatus] = useState("SO-101 CAD 로딩...");
   const [sample, setSample] = useState<SceneLiveSample>({
     jointsRad: HOME_JOINTS,
     jointsDeg: HOME_JOINTS.map((r) => Math.round(((r * 180) / Math.PI) * 10) / 10),
@@ -83,7 +82,7 @@ export function RobotSimView({
     ikErrMm: 0,
     contact: false,
   });
-  const [clickNote, setClickNote] = useState<string>("작업판 클릭으로 IK 이동");
+  const [, setClickNote] = useState<string>("작업판 클릭으로 IK 이동");
   // 테스트 중: 시연 재생은 자동으로 시작하지 않음 ('시연 재생' 버튼으로 켬)
   const [autoplay, setAutoplay] = useState(false);
   const [manualMode, setManualMode] = useState(false);
@@ -820,43 +819,9 @@ export function RobotSimView({
               );
             })();
 
-  // 수동 조작(관절 숫자 눌러 슬라이더) / 홈 자세
-  const jointButtons = JOINT_LABELS_3D ? (
-                <div className="mc-joint-ctl">
-                  <button
-                    type="button"
-                    className={`mc-btn ${manualMode ? "active" : ""}`}
-                    disabled={emergencyStop}
-                    onClick={() => setManualMode((m) => !m)}
-                    title="관절 숫자를 누르면 그 관절만 슬라이더로 조작"
-                  >
-                    {manualMode ? "수동 ON" : "수동"}
-                  </button>
-                  <button
-                    type="button"
-                    className="mc-btn"
-                    disabled={emergencyStop}
-                    onClick={() => {
-                      setManualMode(false);
-                      setAutoplay(false);
-                      sceneRef.current?.resetHome();
-                    }}
-                  >
-                    <RotateCcw size={11} /> 홈
-                  </button>
-                </div>
-  ) : null;
 
-  // 모델 불러오기·클릭 안내 한 줄
-  const captionLine = (
-            <div className="mc-quiet-caption">
-              <span>{cadStatus}</span>
-              <span>·</span>
-              <span>{clickNote}</span>
-            </div>
-  );
 
-  // 화면·시연 설정: 오른쪽 패널 "보기" 칸
+  // 화면·시연 설정: TABLET SURFACE 머리줄 (제목 오른쪽)
   const viewControls = (
     <>
               {dataSource === "demo" ? (
@@ -1044,6 +1009,8 @@ export function RobotSimView({
               <span className="mc-eyebrow">
                 <Tablet size={12} /> TABLET SURFACE
               </span>
+              {/* 시연·표면·초기화·시점·라벨·경로: 제목 바로 오른쪽 */}
+              <div className="mc-tablet-head-ctl">{viewControls}</div>
             </div>
             <div className="mc-head-right">
             </div>
@@ -1089,6 +1056,10 @@ export function RobotSimView({
 
           <div className="mc-pane-body">
             <div ref={mountRef} className="three-canvas-host" />
+            {/* 사용 중 공구: 3D 화면 왼쪽 위 */}
+            <div className="mc-exec-tool-tl">{activeToolCard}</div>
+            {/* 상태: 이동/접촉/정지 · 공구 끝 좌표 (IK 오차), 3D 화면 오른쪽 위 */}
+            <div className="mc-exec-state-tr">{robotStatusLine}</div>
             {JOINT_LABELS_3D && (
               <>
                 <JointLabels3D
@@ -1226,7 +1197,6 @@ export function RobotSimView({
                 </section>
                 <section className="mc-ctl-card">
                   <div className="mc-ctl-run">{runControls}</div>
-                  <div className="mc-ctl-view">{viewControls}</div>
                 </section>
                 {/* 공정 흐름: 흐름도 기준 15개 노드 (B1~E4·E5). 작업 시작 전에도 노드는 보인다 */}
                 <section className="pflow-card">
@@ -1250,20 +1220,7 @@ export function RobotSimView({
                   </div>
                   <ProcessFlow status={pipelineStatus} />
                 </section>
-                {/* 로봇: 상태·공구·지금 공정·실시간 수치를 한 카드로 */}
-                <section className="mc-robot-card">
-                  <div className="mc-robot-row">
-                    {robotStatusLine}
-                    {jointButtons}
-                  </div>
-                  {activeToolCard}
-                  <div className="mc-robot-process" title="활성 공정">
-                    {telemetry?.process ?? activeToolMeta.process}
-                  </div>
-                  <ToolDebugPanel sample={sample} />
-                </section>
               </div>
-              <div className="mc-panel-caption">{captionLine}</div>
           </div>
         </aside>
       )}
