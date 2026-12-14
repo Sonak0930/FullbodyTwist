@@ -320,7 +320,7 @@ function buildFullProcessStagesCore(
       phase: "① 표면처리",
       node: "B6·Q1",
       shortLabel: "B6·블라스트",
-      label: "B6·Q1 블라스팅 → 청정도·조도 검사 · T5 노즐",
+      label: "B6·Q1 블라스팅 → 청정도·조도 검사 · T5 블라스팅 노즐",
       toolId: "04_blasting_nozzle",
       motionLabel: "면형 래스터",
       criteria: "Sa 2.5, 조도 30–75 μm",
@@ -518,7 +518,7 @@ function buildQ3YoloStagesCore(defects: ActiveDefect[]): PipelineStage[] {
     b5Segs.push(...buildRasterSegments(sx0, sy0, sx1, sy1, 6, masks));
   }
 
-  // B6·Q1: Blasting (#4) — strictly T-shaped grey bare-steel weld zone only
+  // B6·Q1: Blasting (T5) — strictly T-shaped grey bare-steel weld zone only
   const b6Segs: MotionSegment[] = [
     { kind: "area", points: [[4.5, 102], [4.5, 198], [12.0, 198], [12.0, 102]], contact: true },
     {
@@ -537,19 +537,19 @@ function buildQ3YoloStagesCore(defects: ActiveDefect[]): PipelineStage[] {
     },
   ];
 
-  // C1: Vacuum + air (#5) — top-to-bottom within T-shaped grey bare-steel weld zone
+  // C1: Vacuum + air (T6) — top-to-bottom within T-shaped grey bare-steel weld zone
   const c1Segs: MotionSegment[] = [
     { kind: "area", points: [[9.0, 102], [9.0, 198]], contact: true },
     { kind: "area", points: [[4, 156], [147, 156], [147, 171], [4, 171]], contact: true },
   ];
 
-  // D1 Stripe (#6) — T-weld centerlines x2 (white epoxy)
+  // D1 Stripe (T7) — T-weld centerlines x2 (white epoxy)
   const d1StripeSegs: MotionSegment[] = [
     { kind: "line", points: [[3.5, 102], [3.5, 198], [3.5, 102]], contact: true },
     { kind: "line", points: [[3.5, 163.5], [147, 163.5], [3.5, 163.5]], contact: true },
   ];
 
-  // D1 Spray (#7) — T-shaped bare-steel zone x2 (grey primer)
+  // D1 Spray (T8) — T-shaped bare-steel zone x2 (grey primer)
   const d1SpraySegs: MotionSegment[] = [
     { kind: "area", points: [[7.5, 102], [7.5, 198], [10.0, 198], [10.0, 102]], contact: true },
     {

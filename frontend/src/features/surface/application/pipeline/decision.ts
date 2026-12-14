@@ -9,7 +9,7 @@ import type { ActiveDefect } from "./types";
  * - 덧살·러그 자국: 그라인더로만 평탄화
  * - 마킹: 그라인더 또는 블라스트
  * - 백청: 와이어브러시 또는 블라스트
- * - 기름: 용제 탈지 (#9 롤식 용제 와이퍼로 국부 처리)
+ * - 기름: 용제 탈지 (T1 롤식 용제 와이퍼로 국부 처리)
  */
 export const TOOLS_FOR_DEFECT: Record<string, string[]> = {
   spatter: ["01_needle_scaler", "02_disc_grinder"],

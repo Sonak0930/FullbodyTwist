@@ -19,8 +19,11 @@ export interface SupervisorPathEntry {
   targets?: number[];
 }
 
-/** 경로점 → 판 mm 경로 묶음 */
-export function waypointsToSegments(wps: Waypoint[]): MotionSegment[] {
+/**
+ * 경로점 → 판 mm 경로 묶음.
+ * mirrorX: 수퍼바이저는 원래 판 사진(좌우 반전 전) 기준으로 짠다. 좌현 칸은 웹이 판을 좌우 반전해서 보여 주므로 x를 뒤집는다.
+ */
+export function waypointsToSegments(wps: Waypoint[], mirrorX = false): MotionSegment[] {
   const out: MotionSegment[] = [];
   let run: [number, number][] = [];
   const flush = () => {
@@ -29,7 +32,7 @@ export function waypointsToSegments(wps: Waypoint[]): MotionSegment[] {
     run = [];
   };
   for (const [x, y, on] of wps) {
-    if (on) run.push([x * WORK_MM[0], y * WORK_MM[1]]);
+    if (on) run.push([(mirrorX ? 1 - x : x) * WORK_MM[0], y * WORK_MM[1]]);
     else flush();
   }
   flush();
@@ -59,7 +62,7 @@ export const SUPERVISOR_WEB_STAGES: ReadonlySet<string> = new Set(
  * 웹 전공정 단계의 경로를 수퍼바이저 경로로 바꾼다. 회차(round)는 순서대로 이어 붙인다 (재작업도 그대로 재생).
  * 수퍼바이저에 없는 웹 단계(B4 모서리 라운딩, 검사 단계 등)는 웹 것 그대로 둔다.
  */
-export function supervisorPathsToStages(entries: SupervisorPathEntry[], webStages: PipelineStage[]): {
+export function supervisorPathsToStages(entries: SupervisorPathEntry[], webStages: PipelineStage[], mirrorX = false): {
   stages: PipelineStage[];
   unmatched: SupervisorPathEntry[];
 } {
@@ -72,7 +75,7 @@ export function supervisorPathsToStages(entries: SupervisorPathEntry[], webStage
     if (!key || !webStages.some((s) => s.key === key)) { unmatched.push(e); continue; }
     const list = segs.get(key) ?? [];
     const from = list.length;
-    list.push(...waypointsToSegments(e.waypoints));
+    list.push(...waypointsToSegments(e.waypoints, mirrorX));
     segs.set(key, list);
     const tl = tasks.get(key) ?? [];
     tl.push({ targetIds: e.targets ?? [], segFrom: from, segTo: list.length });

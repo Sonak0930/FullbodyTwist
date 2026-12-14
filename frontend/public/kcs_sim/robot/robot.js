@@ -9,8 +9,9 @@ const LIFT = K.LIFT, RAIL = 24, GAUGE = 6, RAILTOP = 0.25 + 0.105, MAST0 = 1.75,
 const LIFT_DRIVE = true;   // 랙앤피니언 승강 초안
 const BOOM = { root: 0.9, len: 4.4, min: 5.5, max: 20 }, HEAD_DROP = 0.75, YAWLIM = 75, PZ = 1.6, LUFF = 10;   // PZ: luffing pin on the trolley front flange
 const MASTTOP = MAST0 + SECT * NSEC, AXMIN = MAST0 + 2.55, AXMAX = MASTTOP - 1.2;
+/** 팔 배율: 5배면 태블릿 1장 = 칸의 사분면 1개(1.49×1.05 m). 10이면 예전(태블릿 = 칸 전체)으로 롤백 */
 const ARM5 = false;   // (경로 계획 스레드에서 ARMK를 5로 고정함) 작업 중: 사분면 헤드 이동·카메라 붐 끝 고정 검증 전까지 끔
-const ARMK = 10, ARM_B = [0, -0.9, 0.9], TAB_X = 0.2588, TAB_Z = -0.0208, CAMD = 2.2, CAMD_GLB = 2.2;
+const ARMK = 5, ARM_B = [0, -0.9, 0.9], TAB_X = 0.2588, TAB_Z = -0.0208, CAMD = 3.6, CAMD_GLB = 2.2;   // 헤드 카메라는 칸에서 3.6 m (EXECUTION CELL 카메라 리그 0.38 m ×10과 맞춤): 팔이 공구 교체·검사기 호버로 들려도 닿지 않게
 const root = new THREE.Group(); K.scene.add(root);
 // ---------- UI (inserted after the camera section) ----------
 const sec = document.createElement('section');
@@ -172,7 +173,7 @@ const PROC = []; [robot, trolley, ...bsec, headYaw, headPitch].forEach(g => g.ch
     if (nd.name === 'HEAD_ROLL') {   // Blender 모델의 가는 L자 카메라 막대·옛 받침(헤드 하우징 뒤쪽)은 접어서 숨김 → 카메라는 아래 상자형 브래킷이 받침
       editVerts(nd, v => { if (v.z > -0.42) return false; v.set(0, 0, -0.3); return true }) } }   // pod on layer 1: drawn by the main view only, not by the head-camera inset
   if (n >= 11) PROC.forEach(o => o.visible = false); K.req() } catch (e) { console.warn('robot.glb', e) } })();
-// work arm = SO-101 (so101_new_calib.urdf) × 10
+// work arm = SO-101 (so101_new_calib.urdf) × ARMK(5): 300×200 mm 태블릿 경로가 작업 단위 1.5×1.0 m를 덮음
 const J = [[[0.0388353, 0, 0.0624], [PI, 0, -PI], -1.91986, 1.91986], [[-0.0303992, -0.0182778, -0.0542], [-1.5708, -1.5708, 0], -1.74533, 1.74533],
   [[-0.11257, -0.028, 0], [0, 0, 1.5708], -1.69, 1.69], [[-0.1349, 0.0052, 0], [0, 0, -1.5708], -1.65806, 1.65806], [[0, -0.0611, 0.0181], [1.5708, 0.0486795, PI], -2.74385, 2.84121]];
 const JN = ['어깨 회전', '어깨 들기', '팔꿈치', '손목 굽힘', '손목 회전'], HOMEQ = [0, -1.7, 1.6, 0.9, 0];
@@ -262,6 +263,19 @@ function solve(t) {
   const [beta, ax, L, flip] = r, vv = flip ? v.clone().negate() : v;
   const G = c.clone().addScaledVector(vv, TAB_X * ARMK + 0.9).addScaledVector(n, -TAB_Z * ARMK + 0.9);
   return { sg, c, n, v, x: G.x, ax, L, beta: beta / D, psi, al, roll: flip ? PI : 0, ok: true, why: [] } }
+// 작업 단위(칸의 1/4 구역) 앞에 서기: 칸 도달 표의 붐 기울기·헤드 방향은 그대로, 헤드 위치만 단위 중심으로 옮겨 레일·붐 높이·붐 길이를 다시 구한다
+let UNIT_UV = null;   // [u0, v0, u1, v1] 또는 null(칸 중심)
+function solveU(t, b) {
+  const s = solve(t); if (!s.ok || !b || !K.evalTilePoint) return s;
+  const r = REACH[t.id], vv = r[3] ? s.v.clone().negate() : s.v;
+  const p = K.evalTilePoint(t, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, 0), c = new V3(p[0], p[1] + LIFT, p[2]);
+  const G = c.clone().addScaledVector(vv, TAB_X * ARMK + 0.9).addScaledVector(s.n, -TAB_Z * ARMK + 0.9);
+  const lz = s.sg > 0 ? RAIL - G.z : G.z + RAIL, tipY = G.y + HEAD_DROP;
+  const Lm = (lz - PZ) / Math.cos(s.beta), L = Lm + PZ, ax = tipY - Math.sin(s.beta) * Lm;
+  const why = [];
+  if (L < BOOM.min - 1e-3 || L > BOOM.max + 1e-3) why.push('붐 길이 범위 밖');
+  if (ax < AXMIN - 1e-3 || ax > AXMAX + 1e-3) why.push('붐 높이 범위 밖');
+  return { ...s, c, x: G.x, ax, L, ok: !why.length, why } }
 // ---------- pose ----------
 const P = { sg: 1, x: 0, ax: 12, L: 8, beta: 0, psi: PI, al: 0, roll: 0, q: HOMEQ.slice() };
 const boomDir = () => new V3(0, Math.sin(P.beta), Math.cos(P.beta));
@@ -296,7 +310,7 @@ const KEYS = ['x', 'ax', 'L', 'beta', 'psi', 'al', 'roll'];
 function legT(a, b) { return Math.max(Math.abs(b.x - a.x) / SPD.x, Math.abs(b.ax - a.ax) / SPD.ax, Math.abs(b.L - a.L) / SPD.L,
   Math.abs(b.beta - a.beta) / SPD.ang, Math.abs(b.psi - a.psi) / SPD.ang, Math.abs(b.al - a.al) / SPD.ang, Math.abs(b.roll - a.roll) / SPD.ang, 0.3) }
 function onSelect(t) {
-  cur = solve(t); stopWork(); const s = $('rb-state');
+  cur = solveU(t, UNIT_UV || [0, 0, 1, 1]); stopWork(); const s = $('rb-state');
   if (estopped) { $('rb-work').disabled = true; s.className = 'bad'; s.innerHTML = '<b>비상정지 (E-STOP)</b> · 모든 축 구동 차단됨'; return }
   if (!cur.ok) { s.className = 'bad'; s.innerHTML = '<b>사람 작업 구역</b> · ' + cur.why.join(', '); $('rb-work').disabled = true; return }
   $('rb-work').disabled = false;
@@ -380,6 +394,7 @@ function applyToolSelection(toolId) {
 }
 
 K.robot = {
+  setUnit: (uv, quiet) => { const k = JSON.stringify(uv || null); if (k === JSON.stringify(UNIT_UV)) return; UNIT_UV = uv || null; if (quiet) return; const t = K.selected?.(); if (t) onSelect(t) },   // quiet: 곧 칸 선택이 따라올 때(클릭) 이전 칸으로 한 번 더 움직이지 않게
   _dbg: { get rackGrp() { return rackGrp }, get rackCopies() { return rackCopies }, P, apply, get armRoot() { return armRoot }, robot, headYaw, link, toolF, toolGroups, solve, solveQ, get REACH() { return REACH } },
   getPose: () => ({ sg: P.sg, x: P.x, ax: P.ax, L: P.L, ok: !!cur?.ok, anim: !!anim, work: !!work }),
   focusRobot: () => $('rb-view')?.click(),

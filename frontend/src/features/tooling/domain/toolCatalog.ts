@@ -145,7 +145,7 @@ export const CAMERA_SPECS: CameraSpec[] = [
     target: "일반/비스듬한/UV/표준 조명 근접 판정",
     output: "결함 마스크, Sa, 유분 형광",
     accuracy: "분류 혼동·UV 오검출",
-    mount: "#8 리볼버 원형틀 (근접 비접촉)",
+    mount: "검사기 리볼버 원형틀 (근접 비접촉)",
   },
   {
     id: "CAM-3",
@@ -154,7 +154,7 @@ export const CAMERA_SPECS: CameraSpec[] = [
     target: "용접선 따라 스캔한 단면 형상",
     output: "비드 덧살 높이, 모서리 R",
     accuracy: "±0.1 mm",
-    mount: "#8 리볼버 원형틀 (근접 비접촉)",
+    mount: "검사기 리볼버 원형틀 (근접 비접촉)",
   },
   {
     id: "CAM-4",
@@ -184,7 +184,7 @@ export const INSPECTOR_SPECS: InspectorSpec[] = [
     methodTime: "접촉 · 점당 약 2초",
     output: "조도(μm)",
     accuracy: "±5 μm",
-    mount: "#8 리볼버 원형틀 (접촉 · 밀어내기 축)",
+    mount: "검사기 리볼버 원형틀 (접촉 · 밀어내기 축)",
   },
   {
     id: "INS-3",
@@ -193,7 +193,7 @@ export const INSPECTOR_SPECS: InspectorSpec[] = [
     methodTime: "접촉(붙였다 뗌) · CAM-2 판독",
     output: "분진량 등급",
     accuracy: "경계 등급 오판",
-    mount: "#8 리볼버 원형틀 (접촉 · 밀어내기 축)",
+    mount: "검사기 리볼버 원형틀 (접촉 · 밀어내기 축)",
   },
   {
     id: "INS-4",
@@ -202,7 +202,7 @@ export const INSPECTOR_SPECS: InspectorSpec[] = [
     methodTime: "접촉 · 한 점에 몇 분",
     output: "NaCl(mg/m²)",
     accuracy: "±10 %",
-    mount: "#8 리볼버 원형틀 (접촉 · 밀어내기 축)",
+    mount: "검사기 리볼버 원형틀 (접촉 · 밀어내기 축)",
   },
   {
     id: "INS-5",
@@ -211,7 +211,7 @@ export const INSPECTOR_SPECS: InspectorSpec[] = [
     methodTime: "접촉 · 점당 약 1초",
     output: "점별 DFT(μm) → 90/10 판정",
     accuracy: "±(2 % + 2 μm)",
-    mount: "#8 리볼버 원형틀 (접촉 · 밀어내기 축)",
+    mount: "검사기 리볼버 원형틀 (접촉 · 밀어내기 축)",
   },
 ];
 
@@ -228,16 +228,16 @@ export const END_EFFECTOR_CATALOG: EndEffectorMeta[] = [
   { id: "08_multi_inspector", name_ko: "만능 검사기 (6구 리볼버)", tier: "검사·계측", process: "6구 리볼버 (CAM-2/3 근접 · INS-2~5 밀어내기 접촉)", tcpMm: [13.5, 0, -98], trailColor: "rgba(34, 211, 238, 0.72)", trailWidth: 8, anim: "none", cone: "none", spinPart: "" },
 ];
 
-/** 표시 번호 = 오른쪽 수납 칸 번호 (T1 탈지 와이퍼 ~ T8 스프레이). 내부 id의 숫자와는 다르다 */
+/** 표시 번호 = 오른쪽 수납 칸 번호 (T1 탈지 와이퍼 ~ T8 스프레이). 내부 id의 숫자와는 다르다. 검사기는 T 번호 없이 "검사기", 검사 장비는 CAM-·INS- 이름으로 부른다 */
 export const SHORT_TOOL_NAMES: Record<string, string> = {
-  "09_solvent_wiper": "#1 탈지 와이퍼",
-  "01_needle_scaler": "#2 니들",
-  "02_disc_grinder": "#3 그라인더",
-  "03_power_wire_brush": "#4 와이어붓",
-  "04_blasting_nozzle": "#5 블라스트",
-  "05_vacuum_air_nozzle": "#6 진공·에어",
-  "06_pressure_fed_stripe_brush": "#7 스트라이프 롤러",
-  "07_airless_spray_gun": "#8 스프레이",
+  "09_solvent_wiper": "T1 탈지 와이퍼",
+  "01_needle_scaler": "T2 니들",
+  "02_disc_grinder": "T3 그라인더",
+  "03_power_wire_brush": "T4 와이어붓",
+  "04_blasting_nozzle": "T5 블라스트",
+  "05_vacuum_air_nozzle": "T6 진공·에어",
+  "06_pressure_fed_stripe_brush": "T7 스트라이프 롤러",
+  "07_airless_spray_gun": "T8 스프레이",
   "08_multi_inspector": "만능검사",
   pen_v41: "펜 모사",
 };
@@ -256,7 +256,7 @@ const PI = Math.PI;
 
 /**
  * 오른쪽 수납 칸 8개. 칸 자리(번호·좌표)는 고정이고, 공정 순서대로 공구를 넣는다: 탈지가 표면처리의 첫 작업이라 1번.
- * 맨 아래 #8 검사기 항목은 실제 칸이 없는 자리표시다 (검사 장비는 왼쪽 칸에 하나씩 수납).
+ * 맨 아래 검사기 항목(T 번호 없음, 8번 자리를 빌려 씀)은 실제 칸이 없는 자리표시다 (검사 장비는 왼쪽 칸에 하나씩 수납).
  */
 // 실물 배치(Sim-to-Real/sim_local/tool_buttons.json)와 같은 자리: 칸 36 × 34 mm, 칸 사이 4 mm, 세로 2~150 mm.
 // 예전 40 × 42 칸은 실물에서 8번째 자리(오른쪽 아래)에 팔이 닿지 않아 줄이고 로봇 쪽으로 당긴 것이다.
@@ -283,7 +283,6 @@ export function detectToolSlotInCoords(bxMm: number, byMm: number): string | nul
 }
 
 
-/** 면에 기울여 쓰는 공구: 기울기(°)와 원판 반지름(모델 mm, end_effectors.json의 abrasive_disc 반지름 31 mm) */
 /**
  * 공구가 면에 닿는 반지름 (판 mm). 판 1 mm = 실제 외판 9.9 mm (한 칸 2.97 m → 판 300 mm).
  * 실제 공구 크기를 기준으로 정해서 1배·2배 보기와 상관없이 판 위에서 늘 같은 크기로 작업한다.
@@ -305,6 +304,17 @@ export const TOOL_CONTACT_R_PLATE_MM: Record<string, number> = {
  * 판 1 mm = 외판 9.9 mm라 폭 40 cm = 판 20 mm(반폭). 노즐 높이(standoff) = 반폭 ÷ tan(팬 각/2).
  * 2배 보기에서는 판 1 mm가 태블릿 2 mm라 같은 팬 각으로 두 배 높이에서 뿌린다.
  */
+/**
+ * T5 블라스트 노즐 분사 자국: 노즐을 판에 수직에서 30° 눕혀(판과 60°) 진행 방향 쪽으로 쏘면
+ * 원뿔이 판을 비스듬히 잘라 진행 방향으로 길쭉한 타원이 된다.
+ * 진행 방향에 직각 반지름 = TOOL_CONTACT_R_PLATE_MM (Ø120 mm 실물), 진행 방향 반지름 = 그 ÷ cos(30°).
+ */
+export const BLAST_CONE = {
+  tiltDeg: 30,
+  halfAcrossPlateMm: 6.0,
+  halfAlongPlateMm: 6.0 / Math.cos((30 * Math.PI) / 180),
+} as const;
+
 export const SPRAY_FAN = {
   fanDeg: 80,
   /** 노즐 끝 (공구 모델 z, mm): 구리색 팁 아래 끝 */
@@ -319,8 +329,15 @@ export function sprayStandoffMm(scale = 1): number {
   return (SPRAY_FAN.halfWidthPlateMm * scale) / Math.tan(((SPRAY_FAN.fanDeg / 2) * Math.PI) / 180);
 }
 
+/** 디스크 그라인더 원판 반지름 (판 mm): 실물 125 mm 원판 ÷ 9.9 */
+export const GRINDER_DISC_R_PLATE_MM = 6.3;
+
+/**
+ * 면에 기울여 쓰는 공구. radiusMm = 원판 반지름 (판 mm). 3D에서는 × 보기 배율(태블릿 mm)로 쓴다.
+ * 3D 원판도 이 크기로 줄여 그린다 (So101Scene TIP_HEADS).
+ */
 export const TOOL_TILT_DEG: Record<string, { deg: number; radiusMm: number }> = {
-  "02_disc_grinder": { deg: 20, radiusMm: 31 },
+  "02_disc_grinder": { deg: 20, radiusMm: GRINDER_DISC_R_PLATE_MM },
 };
 
 /** 로봇 받침(팬 축)의 판 좌표 mm. So101Scene의 PAN·KV로 계산한 값 (판 위쪽 바깥) */

@@ -165,6 +165,16 @@ function renderQuadrantOverlay(tile, q) {
   K.req();
 }
 
+// 선체에서 작업 단위(칸의 1/4)를 직접 클릭: 그 단위를 작업 구역으로 삼고 대시보드에도 알린다
+window.addEventListener("kcs:pickunit", (e) => {
+  const q = e.detail?.q;
+  if (!QUAD_UV_BOUNDS[q]) return;
+  activeQuadrant = q;
+  window.KCS?.robot?.setUnit?.(QUAD_UV_BOUNDS[q]);
+  renderQuadrantOverlay(window.KCS?.selected(), q);
+  post({ type: "kcs:quadrant", quadrant: q });
+});
+
 function syncSelectedTile(tile) {
   const K = window.KCS;
   if (!K || !tile) return;
@@ -303,6 +313,7 @@ async function initBridge() {
     } else if (d.type === "parent:setQuadrant" && typeof d.quadrant === "string") {
       activeQuadrant = d.quadrant;
       renderQuadrantOverlay(K.selected(), activeQuadrant);
+      K.robot?.setUnit?.(QUAD_UV_BOUNDS[activeQuadrant] || null);   // 로봇도 그 작업 단위 앞으로
     } else if (d.type === "parent:syncArm") {
       K.robot.setLiveArm(d.joints5, Boolean(d.contact), d.colorHex, d.toolYaw);
     } else if (d.type === "parent:setTool" && typeof d.toolId === "string") {

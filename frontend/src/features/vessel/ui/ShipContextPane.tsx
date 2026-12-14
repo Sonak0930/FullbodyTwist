@@ -14,6 +14,7 @@ import {
 import type { WorkQuadrant } from "../../../shared/infrastructure/tabletSync";
 import type { RawTileDefect } from "../../surface/application/DefectPipeline";
 import { fetchTileLabels, subscribeDetectionSetting, type TileLabelFile } from "../../surface/infrastructure/tileDetections";
+import { isMirroredTile, mirrorBoxMm } from "../../surface/infrastructure/retouchTile";
 
 export interface KcsTileSummary {
   id: string;
@@ -59,12 +60,10 @@ interface RenderedTileManifest {
 type KcsViewMode = "layout" | "block" | "tile" | "contam";
 type KcsCamPreset = "robot" | "head" | "fit";
 
-const QUAD_BTNS: Array<{ id: WorkQuadrant; label: string }> = [
-  { id: "q1", label: "1 좌상" },
-  { id: "q2", label: "2 우상" },
-  { id: "q3", label: "3 좌하" },
-  { id: "q4", label: "4 우하" },
-];
+
+/** 작업 단위(칸의 4분의 1 구역) 순서와 이름 */
+const UNIT_ORDER: WorkQuadrant[] = ["q1", "q2", "q3", "q4"];
+const UNIT_LABEL: Partial<Record<WorkQuadrant, string>> = { q1: "좌상", q2: "우상", q3: "좌하", q4: "우하" };
 
 interface ShipContextPaneProps {
   activeToolId: string;
@@ -147,6 +146,9 @@ export function ShipContextPane({
   quadrantRef.current = quadrant;
   const emergencyStopRef = useRef(emergencyStop);
   emergencyStopRef.current = emergencyStop;
+  // 시연 버튼 등으로 바깥에서 고른 판: 3D 화면이 늦게 준비돼도 준비되는 즉시 그 판으로 옮긴다
+  const externalTileIdRef = useRef(externalTileId);
+  externalTileIdRef.current = externalTileId;
   const activeTileIdRef = useRef<string>("P-c25-r03");
   const renderReqSeqRef = useRef<number>(0);
   const latestInsetRef = useRef<{
@@ -208,6 +210,7 @@ export function ShipContextPane({
         postToSim({ type: "parent:setQuadrant", quadrant: quadrantRef.current });
         postToSim({ type: "parent:setEstop", active: emergencyStopRef.current });
         postToSim({ type: "parent:setProjection", mode: projRef.current.mode, fov: projRef.current.fov });
+        if (externalTileIdRef.current) postToSim({ type: "parent:selectTile", tileId: externalTileIdRef.current });
       } else if (d.type === "kcs:time" && typeof d.hour === "number") {
         onTimeHourChangeRef.current?.(d.hour);
       } else if (d.type === "kcs:atlas" && typeof d.count === "number") {
@@ -278,10 +281,13 @@ export function ShipContextPane({
                 for (const lbl of meta?.labels ?? []) {
                   const b = lbl.box_mm;
                   if (!b || b.length < 4) continue;
-                  const x0 = Math.round(b[0] * sx * 10) / 10;
-                  const y0 = Math.round(b[1] * sy * 10) / 10;
-                  const x1 = Math.round(b[2] * sx * 10) / 10;
-                  const y1 = Math.round(b[3] * sy * 10) / 10;
+                  // 좌현 판은 좌우 반전해서 보여 주므로 결함 위치도 같이 뒤집는다
+                  const raw: [number, number, number, number] = [b[0] * sx, b[1] * sy, b[2] * sx, b[3] * sy];
+                  const bb = isMirroredTile(tileId) ? mirrorBoxMm(raw) : raw;
+                  const x0 = Math.round(bb[0] * 10) / 10;
+                  const y0 = Math.round(bb[1] * 10) / 10;
+                  const x1 = Math.round(bb[2] * 10) / 10;
+                  const y1 = Math.round(bb[3] * 10) / 10;
                   const cls = String(lbl.cls ?? "defect");
                   allDefects.push({
                     cls,
@@ -430,6 +436,8 @@ export function ShipContextPane({
     };
   }, [moreOpen]);
   const [aoOn, setAoOn] = useState(() => localStorage.getItem("kcs-ao") !== "0");
+  // 예상 이동경로(스테이션 구역·지그재그 경로·다음 칸 번호·국부 보수 칸·레일 정지 표시) 켜고 끄기. kcs_sim/station_path.js 가 같은 키를 읽는다
+  const [pathOn, setPathOn] = useState(() => localStorage.getItem("kcs-path") !== "0");
   const projRef = useRef({ mode: projMode, fov: projFov });
   projRef.current = { mode: projMode, fov: projFov };
 
@@ -500,20 +508,28 @@ export function ShipContextPane({
       </div>
       <div className="mc-ship-row">
         <span className="mc-ship-key">구역</span>
-        <div className="mc-seg">
-          {QUAD_BTNS.map((qBtn) => (
-            <button
-              key={qBtn.id}
-              type="button"
-              className={`mc-seg-btn ${quadrant === qBtn.id ? "active" : ""}`}
-              onClick={() => onQuadrantChange(qBtn.id)}
-              title={workedQuadrants[qBtn.id] ? "작업한 구역" : "한 칸을 4등분해 2배로 본다"}
-            >
-              {workedQuadrants[qBtn.id] ? "✓" : ""}
-              {qBtn.label}
-            </button>
-          ))}
-        </div>
+        {/* 4등분 고르기 버튼 대신: 작업 단위 = 칸의 4분의 1 구역 (1.49 × 1.05 m, 태블릿 축척 약 1/5).
+            구역은 작업 순서(좌상 → 우상 → 좌하 → 우하)대로 앞뒤로만 옮긴다 */}
+        <button
+          type="button"
+          className="mc-btn"
+          title="이전 작업 구역"
+          onClick={() => onQuadrantChange(UNIT_ORDER[(UNIT_ORDER.indexOf(quadrant) + 3) % 4] ?? "q1")}
+        >
+          ◀
+        </button>
+        <span className="mc-meta-dim" title="태블릿 한 화면 = 한 작업 구역 1.49 × 1.05 m (축척 약 1/5)">
+          {workedQuadrants[quadrant] ? "✓ " : ""}
+          {UNIT_LABEL[quadrant] ?? "구역"} · {Math.max(1, UNIT_ORDER.indexOf(quadrant) + 1)}/4
+        </span>
+        <button
+          type="button"
+          className="mc-btn"
+          title="다음 작업 구역"
+          onClick={() => onQuadrantChange(UNIT_ORDER[(UNIT_ORDER.indexOf(quadrant) + 1) % 4] ?? "q1")}
+        >
+          ▶
+        </button>
         <button
           type="button"
           className="mc-btn"
@@ -645,6 +661,19 @@ export function ShipContextPane({
             title="주변광 차폐(AO): 구석·틈·맞닿은 곳을 어둡게. 화면이 버벅이면 끄세요"
           >
             AO
+          </button>
+          <button
+            type="button"
+            className={`mc-btn ${pathOn ? "active" : ""}`}
+            onClick={() => {
+              const next = !pathOn;
+              setPathOn(next);
+              localStorage.setItem("kcs-path", next ? "1" : "0");
+              postToSim({ type: "parent:setPathVisible", on: next });
+            }}
+            title="예상 이동경로: 스테이션 구역, 지그재그 경로, 다음 칸 번호, 국부 보수 칸, 레일 정지 표시"
+          >
+            예상 이동경로
           </button>
           <div className="mc-time-ctrl" title="도크 햇빛 시각 (06:00 ~ 19:00)">
             <Sun size={11} className="text-warn" />
