@@ -303,6 +303,7 @@ class Turn(BaseModel):
 class QaIn(BaseModel):
     question: str = Field(min_length=1, max_length=500)
     history: list[Turn] = Field(default_factory=list, max_length=20)   # 앞선 대화 (화면이 들고 있다가 보냄)
+    review_id: int | None = None   # 알림함 "질문하기": 이 확인 요청에 대한 질문이면 그 요청의 기록만 붙여 짧게 답한다
 
 
 class ReportIn(BaseModel):
@@ -311,9 +312,53 @@ class ReportIn(BaseModel):
     date: str | None = Field(None, pattern=DATE)   # 없으면 가장 최근 작업이 있던 날
 
 
+REVIEW_SYSTEM = """너는 선박 표면처리 로봇 관제 시스템의 도우미다. 관리자가 로봇의 '확인 요청' 하나에 대해 묻는다.
+아래 [기록]만 보고 질문에 직접 답한다.
+규칙:
+1. 한국어로 3문장 이내.
+2. 질문에 필요한 내용만 쓴다. 작업 전체 요약, 다른 단계 이야기, 추천 조치 나열은 하지 않는다.
+3. 숫자는 기록에 있는 그대로 쓴다. 기록에 없는 내용은 "기록에 없습니다"라고 한다.
+4. 재작업·통과·중단을 대신 정하지 않는다. 판단에 도움이 되는 근거만 알려 준다.
+5. 로봇을 움직이거나 기록을 바꾸라는 요청에는 "Q&A 는 기록 조회만 합니다"라고 답한다."""
+
+
+def review_context(review_id: int) -> str | None:
+    """확인 요청 하나와, 그 칸·그 단계의 회차별 검사 기록을 글로 만든다 (없는 요청이면 None)."""
+    rv = db.get_review(review_id)
+    if rv is None:
+        return None
+    run = db.get_run(rv["run_id"]) or {}
+    lines = [f"확인 요청 {review_id}번: 작업 {rv['run_id']}, 칸 {rv.get('cell_id') or run.get('cell_id') or '-'}, "
+             f"단계 {_st(rv['stage'])}, {rv['attempt']}회 작업 뒤 멈춤",
+             f"멈춘 이유: {rv.get('reason') or '-'}"]
+    if rv.get("found_count") is not None or rv.get("left_count") is not None:
+        pct = f" ({rv['left_pct']:.1f}%)" if rv.get("left_pct") is not None else ""
+        lines.append(f"요청에 적힌 값: 처음 {rv.get('found_count', '-')} → 남음 {rv.get('left_count', '-')}{pct}, "
+                     f"합격 기준 {rv.get('pass_percentage', '-')}% 이하")
+    rows = sorted(db.query_results(run_id=rv["run_id"], stage=rv["stage"]), key=lambda r: r["attempt"])
+    lines.append("이 단계의 회차별 검사 기록:" if rows else "이 단계의 검사 기록: 없음")
+    for r in rows:
+        pct = f"{r['left_pct']:.1f}%" if r.get("left_pct") is not None else "-"
+        lines.append(f"- {r['attempt']}회차: 처음 {r.get('found_count', '-')} → 남음 {r.get('left_count', '-')} ({pct}), "
+                     f"기준 {r.get('pass_percentage', '-')}% 이하 → {'합격' if r['passed'] else '불합격'}")
+    return "\n".join(lines)
+
+
 @router.post("/qa")
 def qa(body: QaIn):
     """작업 기록에 대해 자연어로 묻고 답한다. 조회만 하고 로봇에는 아무것도 보내지 않는다."""
+    if body.review_id is not None:        # 알림함 질문: 그 요청의 기록만 붙여 조회 없이 한 번에 답한다
+        ctx = review_context(body.review_id)
+        if ctx is None:
+            return {"question": body.question, "answer": f"{body.review_id}번 확인 요청을 찾지 못했어요.", "used_llm": False,
+                    "llm_error": "없는 review_id", "calls": [], "status_text": None}
+        prev = "\n".join(f"{'관리자' if t.role == 'user' else '도우미'}: {t.text}" for t in body.history[-6:])
+        prompt = f"[기록]\n{ctx}\n\n" + (f"[앞선 대화]\n{prev}\n\n" if prev else "") + f"질문: {body.question}"
+        answer = llm.ask(REVIEW_SYSTEM, prompt)
+        st = None if answer is not None else status_text()
+        return {"question": body.question,
+                "answer": answer if answer is not None else f"AI 모델({llm.provider_name()})을 못 불러서 답을 만들 수 없어요 ({llm.last_error}). 지금 상태: {st}",
+                "used_llm": answer is not None, "llm_error": llm.last_error, "calls": [], "status_text": st}
     today = Date.today()
     system = QA_SYSTEM.format(today=today.isoformat(), weekday=WEEKDAYS[today.weekday()])
     contents = [{"role": "model" if t.role == "assistant" else "user", "parts": [{"text": t.text}]}

@@ -12,7 +12,6 @@ export async function askAboutReview(opts: {
   baseUrl: string;
   reviewId: number;
   title: string; // 대화 제목
-  context: string; // 요청 정보 (질문 앞에 붙여 Gemini 에만 보낸다. 대화에는 안 보임)
   question: string;
 }) {
   const id = reviewThreadId(opts.reviewId);
@@ -24,8 +23,9 @@ export async function askAboutReview(opts: {
   setQa((s) => updateConv(s, id, (c) => ({ messages: [...c.messages, { role: "user", content: q, image_ids: [] }], pending: q })));
   try {
     const res = await new FastAPIClient(opts.baseUrl).postQa(
-      `${opts.context}\n${q}`,
-      before.filter((m) => m.ok !== false).slice(-10).map(({ role, content }) => ({ role, content }))
+      q, // 그 요청의 검사 기록은 백엔드가 review_id 로 찾아 붙인다
+      before.filter((m) => m.ok !== false).slice(-6).map(({ role, content }) => ({ role, content })),
+      { review_id: opts.reviewId }
     );
     const answer: QAMessage = { role: "assistant", content: res.answer, image_ids: res.image_ids, calls: res.calls, ok: res.ok };
     setQa((s) =>

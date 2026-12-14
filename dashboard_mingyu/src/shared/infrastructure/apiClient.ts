@@ -222,12 +222,13 @@ export class FastAPIClient {
 
   async postQa(
     question: string,
-    history: Pick<QAMessage, "role" | "content">[] = []
+    history: Pick<QAMessage, "role" | "content">[] = [],
+    extra: { review_id?: number } = {}
   ): Promise<{ answer: string; image_ids: string[]; calls: QAMessage["calls"]; ok: boolean }> {
     const resp = await fetch(this.url("/qa"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, history }),
+      body: JSON.stringify({ question, history, ...extra }),
     });
     if (!resp.ok) throw new Error(`POST /qa HTTP ${resp.status}`);
     const data = (await resp.json()) as Record<string, unknown>;

@@ -141,7 +141,6 @@ export function ReviewInbox({ baseUrl }: { baseUrl: string }) {
       baseUrl,
       reviewId: r.review_id,
       title: `확인 요청 ${r.review_id}번 · ${title(r)}`,
-      context: `[확인 요청 ${r.review_id}번: ${title(r)}, 처음 ${r.found_count ?? "-"} → 남음 ${r.left_count ?? "-"}, 사유: ${r.reason ?? "-"}]`,
       question: q,
     });
   }
