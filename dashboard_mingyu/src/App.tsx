@@ -12,7 +12,15 @@ import { SettingsDrawer } from "./app/SettingsDrawer";
 type ActiveTab = "control" | "sim" | "monitoring" | "qa";
 
 export function App() {
-  const [tab, setTab] = useState<ActiveTab>("sim");
+  // 새로고침해도 보던 탭 그대로 (이 브라우저 탭 안에서만 기억)
+  const [tab, setTabState] = useState<ActiveTab>(() => {
+    const saved = sessionStorage.getItem("onbi.tab");
+    return saved === "control" || saved === "sim" || saved === "monitoring" || saved === "qa" ? saved : "sim";
+  });
+  const setTab = useCallback((t: ActiveTab) => {
+    sessionStorage.setItem("onbi.tab", t);
+    setTabState(t);
+  }, []);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settings, setSettings] = useState<AppSettings>(() => ({
     dataSource: "demo",

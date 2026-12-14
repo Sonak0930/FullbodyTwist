@@ -24,7 +24,12 @@ interface TelemetryViewProps {
 export function TelemetryView({ dataSource, telemetry, onSwitchDemo, fastapiUrl }: TelemetryViewProps) {
   const { progress, results, reviewsRaw, error, refresh } = telemetry;
   const isLive = dataSource === "fastapi" && Boolean(fastapiUrl);
-  const [preview, setPreview] = useState(false); // 새 관제 화면 미리보기 (예시 데이터). 지우려면 이 줄과 아래 preview 관련 줄 삭제
+  // 새 관제 화면 미리보기 (예시 데이터). 새로고침해도 미리보기가 그대로 열려 있게 기억. 지우려면 이 줄들과 아래 preview 관련 줄 삭제
+  const [preview, setPreviewState] = useState(() => sessionStorage.getItem("onbi.flowPreview") === "1");
+  const setPreview = (on: boolean) => {
+    sessionStorage.setItem("onbi.flowPreview", on ? "1" : "0");
+    setPreviewState(on);
+  };
 
   if (!progress || !results) {
     return (
