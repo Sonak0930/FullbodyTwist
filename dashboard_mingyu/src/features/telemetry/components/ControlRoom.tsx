@@ -20,6 +20,7 @@ import {
   type BReview,
   type BStatus,
 } from "../api/backendClient";
+import { MotorGraphPanel } from "./MotorGraphPanel";
 
 // 환경 확인만 하는 단계(로봇 작업·검사 없음). 백엔드 db.GATE_STAGES 와 같게
 const GATE_STAGES = ["BE_blast_env", "D0_paint_env"];
@@ -52,6 +53,8 @@ function errText(e: unknown): string {
 function useClient(baseUrl: string) {
   return useMemo(() => new BackendClient(baseUrl), [baseUrl]);
 }
+
+const SHOW_REVIEW_PANEL = false;
 
 // ============================================================ 실시간: 현재 작업 + 확인 필요
 export function LiveControl({ baseUrl }: { baseUrl: string }) {
@@ -250,6 +253,8 @@ export function LiveControl({ baseUrl }: { baseUrl: string }) {
         )}
       </div>
 
+      {/* 확인 필요(관리자 답) 카드: 일단 숨김. 다시 보이려면 SHOW_REVIEW_PANEL 을 true 로 */}
+      {SHOW_REVIEW_PANEL && (
       <div className="panel">
         <div className="block-head">
           <h3>
@@ -296,6 +301,7 @@ export function LiveControl({ baseUrl }: { baseUrl: string }) {
           </div>
         )}
       </div>
+      )}
     </>
   );
 }
@@ -421,8 +427,30 @@ export function HistoryControl({ baseUrl }: { baseUrl: string }) {
         )}
       </div>
 
-      <EnvCalendarPanel client={client} />
+      <MotorGraphPanel client={client} runId={selRun} />
+      <EnvCalendarToggle client={client} />
       <InspectionPanel client={client} day={day} />
+    </>
+  );
+}
+
+// 환경 달력은 지난 이력을 보고 싶을 때만 연다 (오늘 작업 가능/불가는 위 '현재 작업'의 환경 칸에서 본다)
+function EnvCalendarToggle({ client }: { client: BackendClient }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <div className="panel">
+        <div className="block-head">
+          <h3>
+            <CalendarDays size={16} /> 작업 환경 이력
+          </h3>
+          <button type="button" className="btn btn-xs btn-ghost" onClick={() => setOpen((o) => !o)}>
+            {open ? "달력 닫기" : "지난 이력 보기"}
+          </button>
+        </div>
+        {!open && <p className="text-muted">지난 날짜의 작업 가능/불가 기록이 필요할 때만 열어 보세요.</p>}
+      </div>
+      {open && <EnvCalendarPanel client={client} />}
     </>
   );
 }

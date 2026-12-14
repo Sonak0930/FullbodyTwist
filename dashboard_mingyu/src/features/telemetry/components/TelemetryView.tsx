@@ -1,4 +1,5 @@
-import { AlertTriangle, RadioTower } from "lucide-react";
+import { useState } from "react";
+import { AlertTriangle, LayoutDashboard, RadioTower } from "lucide-react";
 import type { DataSourceMode } from "../../../types";
 import type { TelemetryState } from "../types";
 import { KpiCards } from "./KpiCards";
@@ -6,6 +7,7 @@ import { ProgressTree } from "./ProgressTree";
 import { WorkLogTable } from "./WorkLogTable";
 import { HistoryControl, LiveControl } from "./ControlRoom";
 import { FlowChartPanel } from "./FlowChartPanel";
+import { FlowControlPreview } from "./FlowControlPreview";
 import "../telemetry.css";
 
 interface TelemetryViewProps {
@@ -22,6 +24,7 @@ interface TelemetryViewProps {
 export function TelemetryView({ dataSource, telemetry, onSwitchDemo, fastapiUrl }: TelemetryViewProps) {
   const { progress, results, reviewsRaw, error, refresh } = telemetry;
   const isLive = dataSource === "fastapi" && Boolean(fastapiUrl);
+  const [preview, setPreview] = useState(false); // 새 관제 화면 미리보기 (예시 데이터). 지우려면 이 줄과 아래 preview 관련 줄 삭제
 
   if (!progress || !results) {
     return (
@@ -37,8 +40,16 @@ export function TelemetryView({ dataSource, telemetry, onSwitchDemo, fastapiUrl 
     );
   }
 
+  if (preview) return <FlowControlPreview onClose={() => setPreview(false)} />;
+
   return (
     <div className="monitoring-stack">
+      <div className="panel" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.6rem" }}>
+        <span className="text-muted">새 관제 화면 디자인을 미리 볼 수 있어요. 예시 데이터라 아무것도 바뀌지 않아요.</span>
+        <button type="button" className="btn btn-xs btn-primary" onClick={() => setPreview(true)}>
+          <LayoutDashboard size={13} /> 새 관제 화면 미리보기
+        </button>
+      </div>
       {error && (
         <div className="alert-banner">
           <span>{error}</span>
