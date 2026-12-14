@@ -12,10 +12,13 @@
 제어 코드는 팀원의 Sim-to-Real/so101_control 을 그대로 쓴다.
 """
 import json
+import queue
 import sys
+import threading
 import time
 from pathlib import Path
 
+from ..backend_link import now_iso
 from ..schema import RobotResult
 
 SIM_TO_REAL = Path(__file__).resolve().parents[2] / 'Sim-to-Real'
@@ -108,6 +111,63 @@ class SO101Arm:
         self.ctrl = ArmController(backend=be, tablet=tablet, config=cfg)
         self.tools = WeldArmTools(self.ctrl, start_tool=None)   # 툴 교체(select_tool)만 빌려 쓴다
         self.history = []                                       # 작업별 실행 결과 (result.json 기록용)
+        self.link = None                                        # 백엔드 보내기 (backend_link.BackendLink). attach_link 로 붙인다
+        self._q = queue.Queue(maxsize=50)                       # 로봇 상태 보낼 줄 (가득 차면 오래된 것부터 버림)
+        self._last_push = 0.0
+        if backend == 'real':
+            self._hook_state_push(be)
+
+    # ---- 로봇 상태(robot_state) 백엔드로 보내기 (실물 로봇일 때만) ----------------
+    # 움직이는 동안은 이 프로그램이 USB 를 쥐고 있어서, 다른 프로그램(robot_link)은 각도를 못 읽는다.
+    # 그래서 팔에 목표 각도를 보낼 때마다(최대 0.1초에 한 번) 실제 각도를 같이 읽어 /ingest/robot_state 로 보낸다.
+    PUSH_SEC = 0.1
+
+    def attach_link(self, link):
+        """슈퍼바이저가 백엔드 링크를 붙여 준다. 링크가 없거나 NullLink 면 아무것도 안 보낸다."""
+        self.link = link
+
+    def _hook_state_push(self, be):
+        orig = be.send_joints
+
+        def send_joints(q, t):
+            orig(q, t)
+            self._maybe_push(be, q)
+
+        be.send_joints = send_joints
+        threading.Thread(target=self._push_loop, daemon=True, name='robot-state-push').start()
+
+    def _maybe_push(self, be, goal):
+        link = self.link
+        if link is None or getattr(link, 'run_id', None) is None:
+            return
+        now = time.monotonic()
+        if now - self._last_push < self.PUSH_SEC:
+            return
+        self._last_push = now
+        try:                                                    # 읽기 실패가 로봇 제어를 멈추면 안 된다
+            actual = [float(v) for v in be.read_joints()]
+            goal = [float(v) for v in goal]
+        except Exception:  # noqa: BLE001
+            return
+        item = dict(run_id=link.run_id, actual_joint=actual, goal_joint=goal, moving=True, link_status='connected', t=now_iso())
+        try:
+            self._q.put_nowait(item)
+        except queue.Full:                                      # 백엔드가 느리면 오래된 것부터 버린다
+            try:
+                self._q.get_nowait()
+                self._q.put_nowait(item)
+            except (queue.Empty, queue.Full):
+                pass
+
+    def _push_loop(self):
+        """별도 스레드: 보내기가 느려도(최대 2초 기다림) 로봇 제어는 안 기다린다."""
+        while True:
+            item = self._q.get()
+            try:
+                if self.link is not None:
+                    self.link.post('robot_state', item)
+            except Exception:  # noqa: BLE001 — 보내기 실패는 무시
+                pass
 
     def execute(self, planned, on_state=None):
         t, tool = planned.task, TOOL_MAP.get(planned.task.tool)

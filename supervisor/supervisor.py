@@ -139,6 +139,9 @@ class Supervisor:
         self.sim_depth = sim_depth           # 깊이를 안 주면 칸 목록의 3D 곡면·카메라로 깊이 지도를 만든다 (실제 카메라 없을 때)
         self.log = log
         self.bk = backend or NullLink()      # 백엔드(FastAPI /ingest)로 노드 기록 보내기 (backend_link.BackendLink)
+        arm = getattr(self.control, 'arm', None)
+        if hasattr(arm, 'attach_link'):      # 실물 팔이면 움직이는 동안 로봇 상태도 같은 백엔드로 보낸다
+            arm.attach_link(self.bk)
 
     def _ev(self, run, kind, **kw):
         e = dict(t=round(time.time() - self._t0, 3), kind=kind, **kw)
