@@ -11,7 +11,7 @@
 텍스처를 `fetch`/`Image`로 읽으므로 파일 더블클릭이 아니라 http 서버로 연다.
 
 ```
-cd surface-prep-sim
+cd archive/surface-prep-sim
 python -m http.server 8000
 ```
 

@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent          # pipeline/
 REPO = ROOT.parent
 DATA = ROOT / 'data'
 RUNS = ROOT / 'runs'
-DEFAULT_WEIGHTS = REPO / 'study model(weld defect only)' / 'weights' / 'roboflow_v3.pt'
+DEFAULT_WEIGHTS = REPO / 'pipeline' / 'weights' / 'roboflow_v3.pt'
 CLASSES = ['excess_weld', 'slag', 'spatter', 'damaged_primer', 'rust']
 EXTS = {'.png', '.jpg', '.jpeg', '.bmp'}
 

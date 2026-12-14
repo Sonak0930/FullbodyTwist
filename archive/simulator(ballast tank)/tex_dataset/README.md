@@ -24,4 +24,4 @@ B4(날카로운 모서리)는 형상 정보라 이미지 라벨이 없다.
 - damaged_primer 띠는 비드와 보강재 자리를 포함한 "용접 영향 영역 전체"로 잡힌다. 바닥(deck) 이미지에서는 위쪽 벽면 띠도 포함된다.
 - spatter 는 이미지당 100~600개로 많다. 생성 이미지 자체에 방울이 많다.
 
-다시 만들기: `python label_tex.py` (`simulator(ballast tank)` 폴더에서 실행, `--conf`, `--imgsz` 조정 가능)
+다시 만들기: `python label_tex.py` (`archive/simulator(ballast tank)` 폴더에서 실행, `--conf`, `--imgsz` 조정 가능)

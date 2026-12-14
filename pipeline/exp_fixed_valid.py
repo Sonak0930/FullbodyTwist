@@ -4,7 +4,7 @@ from pathlib import Path
 from ultralytics import YOLO
 
 REPO = Path(__file__).resolve().parent.parent
-D = REPO / 'study model(weld defect only)' / 'data' / 'roboflow_v2_yolov8'
+D = REPO / 'archive' / 'study model(weld defect only)' / 'data' / 'roboflow_v2_yolov8'
 OUT = Path(__file__).resolve().parent / 'runs' / 'fixed_valid'
 OUT.mkdir(parents=True, exist_ok=True)
 names = ['excess_weld', 'slag', 'spatter']
@@ -23,7 +23,7 @@ def val(weights, imgsz, split):
 res = {}
 for s in (640, 1280):
     for sp in ('val', 'test'):
-        res[f'roboflow_v3 | {s} | {sp}'] = val(REPO / 'study model(weld defect only)' / 'weights' / 'roboflow_v3.pt', s, sp)
+        res[f'roboflow_v3 | {s} | {sp}'] = val(REPO / 'archive' / 'study model(weld defect only)' / 'weights' / 'roboflow_v3.pt', s, sp)
 json.dump(res, open(OUT / 'results.json', 'w', encoding='utf-8'), indent=1, default=float)
 print('REFERENCE DONE', flush=True)
 for s in (640, 1280):
