@@ -241,6 +241,8 @@ class WeldArmTools(ArmTools):
             p = Plan()
             x0, y0, x1, y1 = TOOL_BUTTONS[tool]
             bx, by, lift = (x0 + x1) / 2, (y0 + y1) / 2, c.cfg.lift_mm
+            if getattr(c, "aim", None):          # 실물: 3점 맞추기(reg) 로 태블릿 밀림만 고침 (잔차 모델은 학습 범위 밖이라 안 씀)
+                bx, by = c.aim((bx, by))
             q_up = c.solve(bx, by, lift, c.q, outside=True)
             seg = c._joint_move(c.q, q_up, c.t); p.add(f"tool_change:{prev}→{tool}", False, seg); t, q = seg[-1]
             seg = c._line([(bx, by, lift), (bx, by, c.cfg.hover_mm)], c.cfg.descend_speed, q, t, outside=True); p.add(f"tool_tap:{tool}", False, seg); t, q = seg[-1]

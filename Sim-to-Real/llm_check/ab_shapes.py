@@ -19,6 +19,9 @@ def main():
     ap.add_argument("--shapes", type=int, default=8)
     ap.add_argument("--seed", type=int, default=777)
     ap.add_argument("--speed", type=float, default=20.0)
+    ap.add_argument("--press", type=float, default=2.5, help="누름 mm (높이 지도가 '처음 닿은 높이' 기준이면 처음 닿은 뒤 더 누르는 깊이)")
+    ap.add_argument("--land-h", type=float, default=0.0, help="수평 접근 높이 mm (0 = 비스듬히 내려앉기)")
+    ap.add_argument("--note", default="", help="조건 메모 (결과 파일에 남김)")
     a = ap.parse_args()
 
     import robot_link as rl, register3, residual
@@ -37,7 +40,7 @@ def main():
     shapes = []
     while len(shapes) < a.shapes:
         pts = residual.random_shape(rng, xr, yr)
-        if len(pts) > 3:                                   # 직선은 짧아 표본이 적음 → 다각형만
+        if len(pts) > 3 and not residual.is_dot(pts):      # 직선은 짧아 표본이 적음 → 다각형만. 점 작업(같은 점 3~5개)은 선분 길이가 0이라 뺌
             shapes.append(pts)
     models = {m: (None if m == "none" else residual.load(m if real else m.replace(".json", "_fake.json"))) for m in a.models.split(",")}
     order = [m for _ in range(a.reps) for m in models]
@@ -53,7 +56,7 @@ def main():
     try:
         ctrl = ArmController(backend=backend, tablet=tablet)
         ctrl.interrupt = lambda: link.take_stop()
-        ctrl.cfg.press_mm, ctrl.cfg.lead_mm = 2.5, 15.0
+        ctrl.cfg.press_mm, ctrl.cfg.lead_mm, ctrl.cfg.land_h = a.press, 15.0, a.land_h
         ctrl.home()
         for rep_i, name in enumerate(order):
             model, per = models[name], []
@@ -83,6 +86,10 @@ def main():
             print(f"  {name:18s} {rep_i // len(models) + 1}회째: 오차 RMS {m:.3f} mm · 도형별 {[None if v is None else round(v, 2) for v in per]}")
         ctrl.home()
     finally:
+        try:                    # 오류로 끝나도 힘을 끄기 전에 기본 자세로 (화면 위에서 끄면 팔이 펜째 떨어짐)
+            ctrl.home()
+        except Exception:
+            pass
         backend.disconnect()
         link.close()
     summ = {}
@@ -91,9 +98,10 @@ def main():
     for n, v in summ.items():
         print(f"{n}: 평균 {np.mean(v):.3f} mm")
     if real:
-        path = time.strftime("runs_real/ab_%m%d_%H%M.json")
-        json.dump({"title": "보정 모델 실물 비교 (같은 도형 8개)", "cols": ["모델 파일", "회", "오차 RMS mm", "도형별"], "rows": rows,
-                   "model": "none=보정 없음, residual.json=릿지, residual_nn.json=신경망"}, open(path, "w", encoding="utf-8"), ensure_ascii=False)
+        path = time.strftime("runs_real/ab_%m%d_%H%M%S.json")
+        json.dump({"title": f"보정 모델 실물 비교 (같은 도형 {a.shapes}개) · 누름 {a.press} · 수평 접근 {a.land_h} mm", "cols": ["모델 파일", "회", "오차 RMS mm", "도형별"], "rows": rows,
+                   "press": a.press, "land_h": a.land_h, "seed": a.seed, "note": a.note, "z_time": tp.get("z_time"),
+                   "model": "none=보정 없음, 그 밖=모델 파일 (residual.json = 12-11~12 누름 2.5 로 배운 것)"}, open(path, "w", encoding="utf-8"), ensure_ascii=False)
         print("저장:", path)
 
 

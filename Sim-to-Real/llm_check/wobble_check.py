@@ -47,6 +47,7 @@ def main():
     ap.add_argument("--port")
     ap.add_argument("--press", type=float, default=3.0)
     ap.add_argument("--speed", type=float, default=20.0)
+    ap.add_argument("--land-h", type=float, default=0.0, help="수평 접근 높이 mm (0 = 비스듬히 내려앉기)")
     ap.add_argument("--note", default="", help="어떤 홀더인지")
     ap.add_argument("--corrected", action="store_true", help="지금의 잔차학습 보정·3점 맞추기를 켠 채 그림")
     ap.add_argument("--selftest", action="store_true")
@@ -81,7 +82,7 @@ def main():
     try:
         ctrl = ArmController(backend=backend, tablet=tablet)
         ctrl.interrupt = lambda: link.take_stop()
-        ctrl.cfg.press_mm, ctrl.cfg.lead_mm = a.press, 15.0
+        ctrl.cfg.press_mm, ctrl.cfg.lead_mm, ctrl.cfg.land_h = a.press, 15.0, a.land_h
         ctrl.home()
         for i, (p0, p1) in enumerate(lines):
             prof = []

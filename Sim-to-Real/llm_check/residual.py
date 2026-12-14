@@ -18,14 +18,20 @@ sys.path[:0] = [HERE, os.path.dirname(HERE)]
 CENTERS = np.array([(x, y) for x in range(0, 301, 15) for y in range(0, 201, 15)], float)
 CLIP = 6.0      # 보정 한계 mm
 MARGIN = 4.0    # 꼭짓점·끝점 근처 표본은 버림 mm
+EPOCHS = 200   # 신경망 학습 횟수 (12-12 학습 곡선: 160~200 에서 검증 오차 최저, 600 은 과적합·느림)
 
 
 @functools.lru_cache(maxsize=None)
 def _arm():
-    from so101_control.kinematics import Arm
+    """컨트롤러가 쓰는 것과 같은 Arm(펜 축 포함)과 태블릿. 기본 Arm() 을 쓰면 손목 방향 부호가 컨트롤러와 달라짐"""
+    from so101_control.controller import ArmController
     from so101_control.frames import Tablet
     tp = json.load(open("tablet_pose.json")) if os.path.exists("tablet_pose.json") else {}
-    return Arm(), Tablet(**{k: tp[k] for k in ("tilt", "dist", "side", "z", "pen") if k in tp})
+    tab = Tablet(**{k: tp[k] for k in ("tilt", "dist", "side", "z", "pen") if k in tp})
+    if os.environ.get("RES_SIGNS") == "old":            # 12-12 이전 방식 (기본 Arm, 펜 축 없음) — 실물 A/B 용
+        from so101_control.kinematics import Arm
+        return Arm(), tab
+    return ArmController(tablet=tab).arm, tab
 
 
 @functools.lru_cache(maxsize=100000)
@@ -38,6 +44,17 @@ def joint_signs(x, y, ux, uy):
     ik = lambda bx, by, q: arm.ik(tab.work_to_robot(bx, by, -2.5), -tab.normal, q).q
     q = ik(x, y, HOME)
     return tuple(float(v) for v in np.tanh((ik(x + ux, y + uy, q) - q)[:4] / 0.001))
+
+
+@functools.lru_cache(maxsize=100000)
+def joint_more(x, y, ux, uy):
+    """추가 입력 5개: 손목 회전 각(°/90) + 관절 4개가 1 mm 갈 때 도는 양(°/mm, 그릴 경로로 미리 계산 = 예상 관절 지연의 몫). 서 있으면 각만"""
+    from so101_control.kinematics import HOME
+    arm, tab = _arm()
+    ik = lambda bx, by, q: arm.ik(tab.work_to_robot(bx, by, -2.5), -tab.normal, q).q
+    q = ik(x, y, HOME)
+    rate = np.zeros(4) if not (ux or uy) else np.degrees(ik(x + ux, y + uy, q) - q)[:4]
+    return (float(np.degrees(q[4]) / 90.0), *(float(v) for v in rate))
 
 
 def features(pos, u, sig):
@@ -88,12 +105,28 @@ def augment(rows):
     return rows
 
 
+def dir_key(u, bins=4):
+    """진행 방향 u → 구간 이름 (4구간: +x +y -x -y, 8구간: d0..d7 (45° 마다, d0 = +x)). 점 작업(u ≈ 0) = '점'"""
+    if np.hypot(*u[:2]) < 0.5:
+        return "점"
+    k = int(np.round(np.arctan2(u[1], u[0]) / (2 * np.pi / bins))) % bins
+    return ["+x", "+y", "-x", "-y"][k] if bins == 4 else f"d{k}"
+
+
 def predict(model, pos, u=(0.0, 0.0), ctx=None):
     """위치 pos 를 방향 u 로 지날 때의 예상 오차 (mm). 모델이 없거나 꺼져 있으면 0"""
+    if model and model.get("kind") == "nn_dir" and model.get("on"):  # 방향 구간별 신경망 (make_dir_model.py): 구간 모델이 없으면 범용
+        k = dir_key(u, model["bins"])
+        if model.get("motion") and k != "점":                      # 방향 + 동작 종류 (꺾인 곳 근처 / 곧음)
+            c = ctx or (20.0, 30.0, 30.0, 1.0, 0.0)
+            k += "·꺾임" if (c[3] < np.cos(np.radians(30)) and c[1] < 10) else "·곧음"
+        return predict(model["parts"].get(k) or model["general"], pos, u, ctx)
     if model and model.get("kind") == "nn" and model.get("on"):      # 신경망 (model_compare.py 의 MLP, nn_apply.py 가 만듦)
         z = np.r_[np.asarray(pos, float) / 30.0, joint_signs(*(round(float(v), 3) for v in (*pos, *u)))]
         if model.get("extra"):                                       # 속도·선분 안 위치·꺾임 (v3 신경망 11개 입력)
             z = np.r_[z, xz(*(ctx or (20.0, 30.0, 30.0, 1.0, 0.0)))]
+        if model.get("more"):                                        # 손목 회전 각 + 관절 회전량/mm (실험: make_variants --only more)
+            z = np.r_[z, joint_more(*(round(float(v), 3) for v in (*pos, *u)))]
         out = []
         for p in model["nets"]:
             a = np.tanh(np.tanh(z @ np.array(p[0]) + np.array(p[1])) @ np.array(p[2]) + np.array(p[3]))
@@ -141,13 +174,13 @@ def fit_best(data):
     best = None
     for extra in (False, True):                       # 입력 6개(위치·관절 방향) 대 11개(+속도·선분 안 위치·꺾임)
         z = mc.joint_z(d, extra)
-        cv, raw = mc.cv(lambda: mc.MLP(32, 600, 1e-2), d, z)
+        cv, raw = mc.cv(lambda: mc.MLP(32, EPOCHS, 1e-2), d, z)
         if best is None or cv < best[0]:
             best = (cv, raw, extra, z)
     cv, raw, extra, z = best
     if cv >= ridge["cv"]:
         return ridge
-    m = mc.MLP(32, 600, 1e-2).fit(z, d[:, 5:7], d[:, 7])
+    m = mc.MLP(32, EPOCHS, 1e-2).fit(z, d[:, 5:7], d[:, 7])
     return {"v": 3, "kind": "nn", "extra": extra, "on": bool(cv < raw * 0.95), "cv": round(cv, 3), "raw": round(raw, 3), "n": len(d),
             "ridge_cv": ridge["cv"], "nets": [[q.tolist() for q in p] for p in m.nets]}
 
@@ -156,7 +189,8 @@ def segments(pts):
     for a, b in zip(pts[:-1], pts[1:]):
         a, b = np.asarray(a, float), np.asarray(b, float)
         L = float(np.linalg.norm(b - a))
-        yield a, b, L, (b - a) / L
+        if L > 1e-9:                     # 같은 점이 연달아 있으면 건너뜀 (grind_bead 2패스의 되돌아 꺾는 점)
+            yield a, b, L, (b - a) / L
 
 
 def command_path(pts, model, reg=None, step=3.0, speed=20.0):
@@ -172,6 +206,19 @@ def command_path(pts, model, reg=None, step=3.0, speed=20.0):
             c = p - predict(model, p, u, (speed, float(s), float(L - s), *tn))
             out.append(tuple(register3.aim(reg, c) if reg else c))
     return out
+
+
+def correct_stroke(pts, model, reg, speed=20.0):
+    """목표 획 → 팔에 보낼 획 (학습 때와 같은 보정). 점 하나 = 점 작업, 높이(h)가 붙은 점은 손대지 않음"""
+    if any(len(p) > 2 for p in pts):
+        return pts
+    if len(pts) > 1 and not any(True for _ in segments(pts)):
+        pts = pts[:1]                    # 모든 점이 같음 → 점 하나로
+    if len(pts) == 1:
+        import register3
+        c = np.asarray(pts[0], float) - predict(model, pts[0], (0.0, 0.0), (0.0, 0.0, 0.0, 1.0, 0.0))
+        return [tuple(register3.aim(reg, c) if reg else c)]
+    return command_path(pts, model, reg, speed=speed)
 
 
 def samples(pts, meas, model, shape_id, speed=20.0):
@@ -245,6 +292,13 @@ def _shape(rng, xr, yr, lines=False):
                 wave = lambda: 0.5 + 0.5 * np.sin(2 * np.pi * (rng.uniform(0.3, 1.2) * t + rng.random()))
                 lo, hi = x0 + 0.4 * w * rng.random() * wave(), x0 + w - 0.4 * w * rng.random() * wave()
                 hi = np.maximum(hi, lo + 10.0)
+                # 계단 모양: 줄 사이 연결선은 반드시 곧게(세로). 한 줄이 끝난 쪽 끝은 다음 줄도 같은 위치에서 시작하고,
+                # 길이는 반대쪽 끝에서만 바뀜. 2026-12-11 판은 두 끝을 곧게 이어 연결선이 대각선이 됐음 (12-12 민규 지적)
+                for i in range(1, len(ys)):
+                    if i % 2:                                      # 앞 줄은 오른쪽(hi)에서 끝남
+                        hi[i] = hi[i - 1]; lo[i] = min(lo[i], hi[i] - 10.0)
+                    else:                                          # 앞 줄은 왼쪽(lo)에서 끝남
+                        lo[i] = lo[i - 1]; hi[i] = max(hi[i], lo[i] + 10.0)
             pts = [(round(float(x), 1), round(float(y), 1)) for i, y in enumerate(ys) for x in ((lo[i], hi[i]) if i % 2 == 0 else (hi[i], lo[i]))]
             return [(y, x) for x, y in pts] if swap else pts
     if k < 0.72:                                                   # 작업 영역을 가로지르는 긴 선 (범위의 60~100 %)
@@ -272,6 +326,12 @@ def random_shape(rng, xr, yr, data=None, tries=12, lines=False):
         q = np.concatenate([np.linspace(a, b, max(2, int(np.linalg.norm(np.subtract(b, a)) // 5) + 1)) for a, b in zip(pts[:-1], pts[1:])])
         i, j = np.clip((q[:, 0] // 20).astype(int), 0, H.shape[0] - 1), np.clip((q[:, 1] // 20).astype(int), 0, H.shape[1] - 1)
         return float(np.mean(H[i, j]))
+    if os.environ.get("RES_Y_BOOST") == "1":           # y 방향 표본 보강: 표본이 적은 후보 4개 중 세로(±y) 길이 비율이 가장 큰 것
+        def yfrac(pts):
+            dd = np.abs(np.diff(np.asarray(pts, float)[:, :2], axis=0))
+            L = np.hypot(dd[:, 0], dd[:, 1])
+            return float((L * (dd[:, 1] > dd[:, 0])).sum() / max(L.sum(), 1e-9))
+        return max(sorted(cand, key=thin)[:4], key=yfrac)
     return min(cand, key=thin)
 
 
@@ -331,6 +391,38 @@ def pen_rows(r, last):
     return ([] if last is None else [t for t in trail if t[0] > last]), trail[-1][0]
 
 
+ES_MIN_N, ES_PATIENCE, ES_DELTA, ES_CELL, ES_CELL_MIN, ES_THIN_MAX = 2000, 3, 0.02, 20.0, 30, 0.10
+ES_MAX_ROUNDS, ES_MAX_MIN = 30, float(os.environ.get("ES_MAX_MIN", "90"))
+_a = [float(v) for v in os.environ.get("RES_AREA", "70,230,55,150").split(",")]
+ES_AREA = ((_a[0], _a[1]), (_a[2], _a[3]))             # 학습 범위 = 실물 기본 xr, yr. RES_AREA="x0,x1,y0,y1" 로 바꿈 (그리기·얼리스톱 칸 둘 다)
+
+
+def early_stop(history, data):
+    """멈출 이유(문장) 또는 None. 판단은 교차검증 오차(cv)로 (그려진 오차는 회차마다 도형이 달라 흔들림). 12-12 민규 확정:
+    모두 만족하면 멈춤 a) 표본 ES_MIN_N 개 이상 b) 최근 ES_PATIENCE 회차 cv 가 그 전 최고 기록보다 ES_DELTA mm 넘게 나아지지 않음
+    c) 학습 범위의 20 mm 칸 중 표본 30개 미만 칸이 10 % 이하. 안전장치: ES_MAX_ROUNDS 회차 또는 첫 회차부터 ES_MAX_MIN 분"""
+    # 12-12 저녁: 표본이 적을 때 cv 는 낮게 나와서(395개 0.62) 그걸 '최고'로 두면 일찍 멈춤 → 표본 ES_MIN_N 넘은 회차만 보고, 90분도 그때부터
+    late = [h for h in history if h.get("n", 0) >= ES_MIN_N]
+    cvs = [h["cv"] for h in late if h.get("cv") is not None]
+    ts = [h["t"] for h in late if h.get("t") and h["t"] >= float(os.environ.get("ES_T0", 0))]   # ES_T0: 이어서 학습할 때 90분을 그때부터 (epoch 초)
+    if len(history) >= ES_MAX_ROUNDS:
+        return f"안전장치: {len(history)}회차"
+    if len(ts) >= 2 and (ts[-1] - ts[0]) / 60 >= ES_MAX_MIN:
+        return f"안전장치: {(ts[-1] - ts[0]) / 60:.0f}분"
+    d = np.asarray(data, float)
+    if len(d) < ES_MIN_N or len(cvs) <= ES_PATIENCE:
+        return None
+    if min(cvs[:-ES_PATIENCE]) - min(cvs[-ES_PATIENCE:]) > ES_DELTA:
+        return None
+    (x0, x1), (y0, y1) = ES_AREA
+    H, _, _ = np.histogram2d(d[:, 1], d[:, 2], [np.arange(x0, x1 + 1e-6, ES_CELL), np.arange(y0, y1 + 1e-6, ES_CELL)])
+    thin = float((H < ES_CELL_MIN).mean())
+    if thin > ES_THIN_MAX:
+        return None
+    return (f"최근 {ES_PATIENCE}회차 교차검증이 최고 {min(cvs[:-ES_PATIENCE]):.3f} → {min(cvs[-ES_PATIENCE:]):.3f} mm "
+            f"({ES_DELTA} mm 넘게 안 나아짐) · 표본 {len(d)}개 · 표본 {ES_CELL_MIN}개 미만 칸 {thin:.0%}")
+
+
 def selftest_shapes():
     """도형 만들기·점 작업 표본 (빠름): python -c "import residual; residual.selftest_shapes()" """
     rng, kinds = np.random.default_rng(0), {"dot": 0, "fill": 0, "long": 0, "line": 0}
@@ -342,12 +434,23 @@ def selftest_shapes():
         elif len(pts) > 2:
             w = [max(abs(a[0] - b[0]), abs(a[1] - b[1])) for a, b in zip(pts[::2], pts[1::2])]   # 획 길이 (가로 획이든 세로 획이든)
             assert min(w) >= min(10.0, max(w)) - 0.11, pts          # 획 길이가 변하는 면도 가로 획은 10 mm 이상 (원래 좁은 직사각형은 그대로)
+            assert all(a[0] == b[0] or a[1] == b[1] for a, b in zip(pts[:-1], pts[1:])), pts   # ㄹ자에 대각선 없음: 모든 선분이 가로 아니면 세로
             kinds["fill"] += 1
         else:
             kinds["long" if np.hypot(*np.subtract(pts[1], pts[0])) >= 95 else "line"] += 1
     assert min(kinds.values()) > 20, kinds
     rows, drawn = dot_samples((100, 80), [[(101.0, 79.5)] * 5, [(101.2, 79.5)] * 5, [(0, 0)]], None, 7)   # 3번째는 표본이 너무 적어 버림
     assert len(rows) == 4 and rows[0][:8] == [7, 100, 80, 0, 0, 1, 0, 1.0] and rows[1][7] == -0.5 and abs(drawn[0] - np.hypot(1, 0.5)) < 1e-9
+    # 얼리스톱
+    t0, dense = 1e9, [[0, x, y] + [0] * 5 for x in np.arange(72, 230, 4) for y in np.arange(57, 150, 4) for _ in range(9)]
+    hist = lambda cvs: [{"cv": c, "t": t0 + 60 * i, "n": ES_MIN_N} for i, c in enumerate(cvs)]
+    assert early_stop(hist([1.5, 1.4, 1.3, 1.29, 1.29, 1.3]), dense)                        # 3회차째 0.02 넘게 안 나아짐 → 멈춤
+    assert not early_stop(hist([1.5, 1.4, 1.3, 1.29, 1.2, 1.3]), dense)                     # 0.1 나아짐 → 계속
+    assert not early_stop(hist([1.5, 1.4, 1.3, 1.3, 1.3, 1.3]), dense[:1500])               # 표본 부족 → 계속
+    assert not early_stop(hist([1.5, 1.4, 1.3, 1.3, 1.3, 1.3]), [r for r in dense if r[1] < 150] * 2)   # 오른쪽 절반이 비어 있음 → 계속
+    small = [{"cv": 0.6, "t": t0 - 600, "n": 400}]                                              # 표본 적을 때 낮은 cv 는 기준에서 뺌 (12-12)
+    assert not early_stop(small + hist([0.80, 0.75, 0.72]), dense) and early_stop(small + hist([0.80, 0.75, 0.72, 0.72, 0.71, 0.72]), dense)
+    assert "안전장치" in early_stop(hist([1.5] * 30), dense[:10]) and "안전장치" in early_stop(hist([1.5, 1.0])[:1] + [{"cv": 1.0, "t": t0 + 91 * 60, "n": ES_MIN_N}], dense[:10])
     print("selftest_shapes ok", kinds)
 
 
@@ -402,7 +505,9 @@ def main():
     ap.add_argument("--no-reg", action="store_true", help="시작 전 3점 맞추기 생략")
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--no-fit", action="store_true", help="그리고 표본만 쌓음 (모델 계산은 --fit-only 로 따로. 계산하는 동안 팔이 쉬지 않게)")
-    ap.add_argument("--fit-only", action="store_true", help="팔은 안 움직이고, 쌓인 표본 전체로 모델만 다시 계산")
+    ap.add_argument("--fit-only", action="store_true", help="팔은 안 움직이고, 쌓인 표본 전체로 모델만 다시 계산 (얼리스톱 판정도 함)")
+    ap.add_argument("--name", help="모델·데이터 파일 이름 (기본 residual). 조건을 바꿔 처음부터 배울 때 따로 저장: 예) residual_p10 → residual_p10.json, residual_p10_data.jsonl, 학습기록_p10/")
+    ap.add_argument("--land-h", type=float, default=0.0, help="꼬리 방지: 이 높이(mm)로 수평 접근 후 시작점 2 mm 앞에서 내려찍음 (12-10 실험 1.0). 0 = 비스듬히 내려앉기")
     a = ap.parse_args()
     if a.selftest:
         return selftest()
@@ -410,19 +515,29 @@ def main():
     real = a.backend == "real"
     a.press = a.press if a.press is not None else (1.0 if a.touch else 2.5)
     a.no_reg = a.no_reg or a.touch
+    base = a.name or ("residual_touch" if a.touch else "residual")
+    folder = ("학습기록" + (base[len("residual"):] if base.startswith("residual") else "_" + base)) + ("" if real else "_fake")
     if a.fit_only:
-        name = ("residual_touch" if a.touch else "residual") + ("" if real else "_fake")
+        name = base + ("" if real else "_fake")
         lines = [json.loads(l) for l in open(name + "_data.jsonl", encoding="utf-8")]
         history = (load(name + ".json") or {}).get("history", [])
         rms = lambda v: float(np.sqrt(np.mean(np.square(v))))
         for rows in lines[len(history):]:               # --no-fit 로 쌓인 회차를 이력에 채움 (그때 모델은 꺼져 있었다고 봄)
             history.append({"peak": "-", "time": time.strftime("%m-%d %H:%M"), "off": round(rms([r[7] for r in rows]), 2), "drawn": round(rms([r[7] for r in rows]), 2), "used": False})
-        model = {**fit_best(augment([r for rows in lines for r in rows])), "history": history}
+        data_all = augment([r for rows in lines for r in rows])
+        model = {**fit_best(data_all), "history": history}
+        history[-1]["cv"], history[-1]["n"], history[-1]["t"] = model["cv"], model["n"], time.time()
         json.dump(model, open(name + ".json", "w", encoding="utf-8"))
-        print("기록:", record("학습기록" if real else "학습기록_fake", model, lines[-1], [r[7] for r in lines[-1]], None, []))
-        return print(f"모델 다시 계산 ({len(history)}회차까지): 보정 {'켬' if model['on'] else '끔'} · 예상 {model['raw']:.2f} → {model['cv']:.2f} mm · 누적 표본 {model['n']}개")
+        print("기록:", record(folder, model, lines[-1], [r[7] for r in lines[-1]], None, []))
+        print(f"모델 다시 계산 ({len(history)}회차까지): 보정 {'켬' if model['on'] else '끔'} · 예상 {model['raw']:.2f} → {model['cv']:.2f} mm · 누적 표본 {model['n']}개")
+        why = early_stop(history, data_all)
+        if why:
+            with open(os.path.join(folder, "기록.md"), "a", encoding="utf-8") as f:
+                f.write(f"\n얼리스톱 ({time.strftime('%m-%d %H:%M')}, {name}): {why} · 교차검증 {model['cv']} mm (보정 없음 {model['raw']}) · 표본 {model['n']}개 · {len(history)}회차\n")
+            print("EARLY_STOP", why)
+        return
     if not a.no_reg:    # 태블릿이 밀린 것을 팔 오차로 배우지 않게
-        cmd = [sys.executable, "-u", os.path.join(HERE, "register3.py")] + (["--backend", "real", "--port", a.port] if real else [])
+        cmd = [sys.executable, "-u", os.path.join(HERE, "register3.py")] + (["--press", str(a.press)] if a.press and os.environ.get("REG_PRESS") == "draw" else []) + (["--backend", "real", "--port", a.port] if real else [])
         if subprocess.run(cmd).returncode:
             raise SystemExit("너무 크게 어긋났거나 펜이 안 닿았어요 → 학습을 시작하지 않음 (위 3점 맞추기 출력 확인)")
         time.sleep(1)
@@ -435,7 +550,7 @@ def main():
     from press_check import PenReader, touch_line
     from dot_center import LinkedBackend
 
-    name = ("residual_touch" if a.touch else "residual") + ("" if real else "_fake")      # touch 는 누름·밀림 고침이 달라서 따로 배움
+    name = base + ("" if real else "_fake")      # touch 는 누름·밀림 고침이 달라서 따로 배움
     data_path, model_path = name + "_data.jsonl", name + ".json"
     data = augment([r for line in open(data_path, encoding="utf-8") for r in json.loads(line)]) if os.path.exists(data_path) else []
     model = load(model_path)
@@ -443,7 +558,7 @@ def main():
     reg = None if a.no_reg else register3.load("reg.json" if real else "reg_fake.json")
     tp = json.load(open("tablet_pose.json")) if real else {}
     tablet = Tablet(**{k: tp[k] for k in ("tilt", "dist", "side", "z", "pen") if k in tp})
-    xr, yr = (((15, 285), (15, 185)) if a.wide else ((70, 230), (55, 150))) if real else ((30, 170), (40, 165))    # --wide: 작업 영역 거의 전체. 단 가장자리 높이 곡면이 아직 틀려서(5~10 mm) 기본은 잰 범위만. 가짜 팔은 오른쪽이 안 닿음
+    xr, yr = (((15, 285), (15, 185)) if a.wide else ES_AREA) if real else ((30, 170), (40, 165))    # --wide: 작업 영역 거의 전체. 단 가장자리 높이 곡면이 아직 틀려서(5~10 mm) 기본은 잰 범위만. 가짜 팔은 오른쪽이 안 닿음
     next_id = int(max((r[0] for r in data), default=-1)) + 1
     rng = np.random.default_rng(len(history) + next_id)      # next_id 도 넣음: --no-fit 로 이력이 안 늘어도 회차마다 다른 도형
 
@@ -455,11 +570,17 @@ def main():
     backend = LinkedBackend(inner, link)
     backend.connect()
     new, drawn, pen_log, seq = [], [], [], None        # pen_log: 도형마다 펜이 보낸 값 전부
+    from trace_log import Trace                         # 진단용 (모델 입력 아님): 명령마다 목표·엔코더·적분값을 perf_counter_ns 로. 펜은 읽은 시각 ↔ seq (pen_poll)
+    tr = Trace(time.strftime("res_%m%d_%H%M%S"), {"press_mm": a.press, "land_h": a.land_h, "sts_ki": getattr(inner, "ki", None), "name": base})
+    if hasattr(inner, "trace"):
+        inner.trace = tr
+    pen_poll = []
     try:
         ctrl = ArmController(backend=backend, tablet=tablet)
         ctrl.interrupt = lambda: link.take_stop()
         ctrl.cfg.press_mm = a.press
-        ctrl.cfg.lead_mm = 15.0                      # 시작점 앞에서 비스듬히 내려앉기
+        ctrl.cfg.lead_mm = 15.0                      # 시작점 앞에서 비스듬히 내려앉기 (land_h > 0 이면 그 높이로 수평 접근 후 내려찍음)
+        ctrl.cfg.land_h = a.land_h
         ctrl.home()
         done = tries = 0
         targets = []
@@ -487,7 +608,7 @@ def main():
             targets.append([[float(v) for v in p] for p in pts])     # 태블릿에 빨간 목표선으로 계속 남김
             link.push(calib={"t": time.time(), "paths": targets, "phase": "잔차학습", "n": a.shapes, "done": done})
             got, stop = [], threading.Event()
-            pen_log.append([])
+            pen_log.append([]); pen_poll.append([]); tr.rep = done
 
             def watch():
                 nonlocal seq
@@ -496,6 +617,7 @@ def main():
                     if r:
                         more, seq = pen_rows(r, seq)
                         pen_log[-1].extend(more)
+                        pen_poll[-1].append([time.perf_counter_ns(), seq])
                     if r and r.get("state") == "down":
                         got.append((r["bx"], r["by"]))
                     elif got and got[-1] is not None:
@@ -537,16 +659,18 @@ def main():
         f.write(json.dumps(new) + "\n")
     rms = lambda v: float(np.sqrt(np.mean(np.square(v))))
     if a.no_fit:                                        # 표본과 펜 원본만 남기고 끝 (모델은 --fit-only 가 따로 계산)
-        folder = "학습기록" if real else "학습기록_fake"
         os.makedirs(folder, exist_ok=True)
         raw = os.path.join(folder, time.strftime("raw_%m%d_%H%M%S.json"))
-        json.dump({"reg": reg, "samples": new, "drawn": drawn, "targets": targets, "pen_cols": "seq, bx, by, 필압, 틸트x, 틸트y", "pen": pen_log}, open(raw, "w", encoding="utf-8"))
+        json.dump({"reg": reg, "samples": new, "drawn": drawn, "targets": targets, "pen_cols": "seq, bx, by, 필압, 틸트x, 틸트y", "pen": pen_log,
+                   "pen_poll_cols": "perf_counter_ns, 그때까지 받은 마지막 seq", "pen_poll": pen_poll, "ctrl": raw.replace(".json", "_ctrl.jsonl")}, open(raw, "w", encoding="utf-8"))
+        if tr.ev:
+            tr.dump(raw.replace(".json", "_ctrl.jsonl"))    # 줄: cmd(목표 raw·integ·q_deg) / enc(엔코더 raw, phase) · rep = 도형 번호
         return print(f"표본만 저장 (모델 계산 안 함): {len(new)}개 · 그려진 오차 {rms(drawn):.2f} mm · 원본 {raw}")
     peak = " · ".join(f"{t}/{load:.0f}" for _, (t, load) in sorted(getattr(inner, "peak", {}).items())) or "-"
     history.append({"peak": peak, "time": time.strftime("%m-%d %H:%M"), "off": round(rms([r[7] for r in new]), 2), "drawn": round(rms(drawn), 2), "used": bool(model and model.get("on"))})
     model = {**fit_best(data + new), "history": history}
     json.dump(model, open(model_path, "w", encoding="utf-8"))
-    print("기록:", record(("학습기록" if real else "학습기록_fake") + ("_touch" if a.touch else ""), model, new, drawn, reg, pen_log))
+    print("기록:", record(folder, model, new, drawn, reg, pen_log))
     h = history[-1]
     print(f"결과 {len(history)}회차: 그려진 오차 {h['drawn']:.2f} mm" + (f" (보정 안 했으면 {h['off']:.2f})" if h["used"] else " (보정 없이 그림)"))
     print(f"다음부터 보정 {'켬' if model['on'] else '끔 (아직 처음 보는 도형에서 안 나아짐)'}: 예상 {model['raw']:.2f} → {model['cv'] if model['on'] else model['raw']:.2f} mm · 누적 표본 {model['n']}개")

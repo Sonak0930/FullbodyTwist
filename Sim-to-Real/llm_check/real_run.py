@@ -34,6 +34,7 @@
 """
 from __future__ import annotations
 import argparse, json, os, sys, time
+import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.getcwd())
@@ -140,6 +141,70 @@ class RealBackend(SimBackend):
             self.link.push(**body)
 
 
+def seg_dist(p, line):
+    """점 p 에서 꺾은선 line 까지 가장 짧은 거리 (mm)"""
+    p, L = np.asarray(p, float), np.asarray(line, float)[:, :2]
+    a, b = L[:-1], L[1:]
+    ab = b - a
+    w = np.clip(((p - a) * ab).sum(1) / np.maximum((ab * ab).sum(1), 1e-9), 0, 1)
+    return float(np.linalg.norm(a + w[:, None] * ab - p, axis=1).min())
+
+
+class PenWatch:
+    """실물·가짜: 태블릿이 읽은 펜 내림 자리를 20 ms 마다 모으고, 보정 전 목표 획(ctrl.correct 에 들어온 획)과의 거리를 냄.
+    점(1점 획)은 빼고 선만 봄. 접근·이탈 구간에 닿은 점도 들어가므로 중앙값·p95 를 같이 봄."""
+
+    def __init__(self, ctrl, inner):
+        from press_check import PenReader
+        import threading
+        self.pen = PenReader(fake=inner.fake) if getattr(inner, "fake", None) is not None else PenReader("http://127.0.0.1:8770")
+        self.strokes, self.pts, self._stop = [], [], threading.Event()
+        corr = ctrl.correct
+
+        def log(s, v):
+            if len(s) >= 2 and not any(len(q) > 2 for q in s):
+                self.strokes.append([[float(q[0]), float(q[1])] for q in s])
+            return corr(s, v) if corr else s
+        ctrl.correct = log
+        self._th = threading.Thread(target=self._run, daemon=True)
+        self._th.start()
+
+    def _run(self):
+        self.raw = []                            # [perf_counter_ns, state, bx, by, 필압, seq] 읽을 때마다 (끊김이 펜 뜸인지 조회 빠짐인지 가림)
+        while not self._stop.is_set():
+            r = self.pen.read()
+            if r and r.get("state") == "down":
+                self.pts.append([round(float(r["bx"]), 2), round(float(r["by"]), 2)])
+            self.raw.append([time.perf_counter_ns(), (r or {}).get("state", "none"), (r or {}).get("bx"), (r or {}).get("by"),
+                             (r or {}).get("p"), (r or {}).get("seq")])
+            time.sleep(0.02)
+
+    def stop(self):
+        self._stop.set(); self._th.join(1)
+        out = {"n_pen": len(self.pts), "n_strokes": len(self.strokes)}
+        if self.pts and self.strokes:
+            d = np.array([min(seg_dist(p, s) for s in self.strokes) for p in self.pts])
+            out.update(mean_mm=round(float(d.mean()), 3), rms_mm=round(float(np.sqrt((d ** 2).mean())), 3),
+                       median_mm=round(float(np.median(d)), 3), p95_mm=round(float(np.percentile(d, 95)), 3), over3mm=int((d > 3).sum()))
+        if self.pts and self.strokes:
+            from continuity import continuity
+            out["continuity_poll"] = continuity(self.pts, self.strokes)      # 서버 조회(20 ms + 지연) 점: 빠르면 끊김을 더 셈
+            log = os.environ.get("PEN_LOG")                                    # pen_hid --log 파일이 있으면 모든 보고서로 다시 (기본 지표)
+            if log and os.path.exists(log) and self.raw:
+                from line_quality import load_pen
+                pen = load_pen(log)
+                w = pen[(pen[:, 0] >= self.raw[0][0]) & (pen[:, 0] <= self.raw[-1][0]) & (pen[:, 1] == 1)]
+                out["continuity"] = continuity(w[:, 2:4], self.strokes)
+                if len(w):
+                    out["pressure"] = {"mean": round(float(w[:, 4].mean()), 3), "std": round(float(w[:, 4].std()), 3),
+                                       "low_frac": round(float((w[:, 4] < 0.05).mean()), 3), "src": "pen_hid --log"}
+        ps = np.array([r[4] for r in getattr(self, "raw", []) if r[1] == "down" and r[4] is not None], float)
+        if len(ps) and "pressure" not in out:
+            out["pressure"] = {"mean": round(float(ps.mean()), 3), "std": round(float(ps.std()), 3), "low_frac": round(float((ps < 0.05).mean()), 3)}
+        out["points"], out["strokes"], out["raw"] = self.pts, self.strokes, getattr(self, "raw", [])
+        return out
+
+
 def make_backend(a, link=None):
     if a.backend == "sim":
         return SimBackend()
@@ -203,6 +268,7 @@ def main():
     ap.add_argument("--tablet-dist", type=float, default=1.0, help="받침에서 띄운 거리 (mm)")
     ap.add_argument("--tablet-tilt", type=float, default=0.0, help="태블릿 경사 (°)")
     ap.add_argument("--no-confirm", action="store_true", help="실물에서 호출마다 묻지 않음")
+    ap.add_argument("--residual", default="residual_p20.json", help="실물 획 보정 잔차 모델 (none = 보정 끔, reg.json 도 같이 끔)")
     ap.add_argument("--camera", default=None, help="재검사 카메라: oakd(real 기본) / cv2:0 / file:사진.jpg / fake(fake 기본) / none(시나리오 값)")
     ap.add_argument("--no-tablet-mode", action="store_true", help="태블릿을 '실제 접촉 반영' 모드로 바꾸지 않음")
     ap.add_argument("--think", choices=["default", "on", "off"], default="off")
@@ -235,11 +301,15 @@ def main():
         a.tablet_tilt, a.tablet_dist, a.tablet_side = tp.get("tilt", 0.0), tp.get("dist", 1.0), tp.get("side", 0.0)
         print(f"태블릿 위치: {tpose} (calibrate.py 결과) tilt={a.tablet_tilt} dist={a.tablet_dist} side={a.tablet_side}")
     cfg = ControlConfig()
+    tab_extra = {}                                       # 높이 격자(z)·실측 펜 방향(pen): 빠지면 높이 최대 3.5 mm 어긋남 (12-12 리뷰)
     if a.backend != "sim" and os.path.exists(tpose):
-        pm = json.load(open(tpose, encoding="utf-8")).get("press_mm")
+        tp = json.load(open(tpose, encoding="utf-8"))
+        tab_extra = {k: tp[k] for k in ("z", "pen") if k in tp}
+        pm = os.environ.get("PRESS_MM") or tp.get("press_mm")          # PRESS_MM 로 덮어씀 (모델을 배운 누름과 같게)
         if pm is not None:
             cfg.press_mm = float(pm)
-            print(f"펜 누르는 깊이: {cfg.press_mm} mm (press_check.py 결과)")
+            print(f"펜 누르는 깊이: {cfg.press_mm} mm (tablet_pose.json)")
+        cfg.lead_mm, cfg.land_h = 15.0, float(os.environ.get("LAND_H", "1.0"))              # 잔차 모델을 배운 조건과 같게 (15 mm 앞에서 1 mm 높이로 수평 접근)
     t0 = time.time()
     stamp = f"{time.strftime('%m%d_%H%M%S', time.localtime(t0))}_{scn['id']}"
     link = rl.SimLink(a.sim_url, who="real_run").start() if a.backend != "sim" else None
@@ -247,7 +317,15 @@ def main():
     backend.connect()
     inspector = None
     try:
-        ctrl = ArmController(backend=backend, tablet=Tablet(tilt=a.tablet_tilt, dist=a.tablet_dist, side=a.tablet_side), config=cfg)
+        ctrl = ArmController(backend=backend, tablet=Tablet(tilt=a.tablet_tilt, dist=a.tablet_dist, side=a.tablet_side, **tab_extra), config=cfg)
+        if a.backend == "real" and a.residual != "none":      # 3점 맞추기(reg.json) + 잔차 모델을 모든 획에 (weld/process 도구의 plan_strokes 경로)
+            import register3, residual
+            reg, model = register3.load("reg.json"), residual.load(a.residual)
+            ctrl.correct = lambda s, v: residual.correct_stroke(s, model, reg, speed=v)
+            if reg:
+                ctrl.aim = lambda p: tuple(float(v) for v in register3.aim(reg, p))
+            print(f"획 보정: reg.json {'있음' if reg else '없음'} · 잔차 {a.residual} {'켬' if model and model.get('on') else '없음/꺼짐'}")
+        pen_watch = PenWatch(ctrl, backend.inner) if a.backend != "sim" else None
         arm, ts = make_arm(a, ctrl, scn)
         if a.backend != "sim":
             keys = KeyStop()
@@ -306,6 +384,9 @@ def main():
                     ctrl.home()
                 except KeyboardInterrupt:
                     pass
+        if pen_watch:
+            rec.meta["pen_check"] = pen_watch.stop()
+            print("펜 기록 (그린 점 ↔ 보정 전 목표 획):", json.dumps({k: v for k, v in rec.meta["pen_check"].items() if k not in ("points", "strokes", "raw")}, ensure_ascii=False))
         halted = halted or ctrl.halted
         if halted and a.backend != "sim":
             try:

@@ -80,7 +80,7 @@ def main():
                     raise SystemExit("정지 요청")
                 while time.monotonic() - start < t - base:
                     time.sleep(0.0005)
-                b.send_joints(q, b.t0 and time.monotonic() - b.t0 or t) if not hasattr(b, "bus") else b.bus.sync_write2(rl.ADDR_GOAL, b._goal(q))
+                b.send_joints(q, b.t0 and time.perf_counter() - b.t0 or t) if not hasattr(b, "bus") else b.bus.sync_write2(rl.ADDR_GOAL, b._goal(q))
                 nxt = samples[n + 1][0] - base if n + 1 < len(samples) else t - base
                 while True:
                     now = time.monotonic() - start

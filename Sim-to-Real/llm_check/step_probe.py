@@ -39,6 +39,7 @@ ap.add_argument("--interleave", action="store_true", help="A B A B A B 순서로
 ap.add_argument("--step", type=float, default=3.0, help="command_path 의 꼭짓점 간격 mm (A·B 같게)")
 ap.add_argument("--no-reg", action="store_true")
 ap.add_argument("--no-res", action="store_true")
+ap.add_argument("--model", default="residual.json", help="실물 잔차 모델 파일 (residual_p10.json 등)")
 ap.add_argument("--tag", default="runs_real/trace_tag.json", help="pen_hid.py --tag 와 같은 파일")
 ap.add_argument("--out", default="runs_real")
 a = ap.parse_args()
@@ -109,7 +110,7 @@ try:
     ctrl.cfg.press_mm, ctrl.cfg.lead_mm = a.press, a.lead
     ctrl.cfg.land_h = float(os.environ.get('LAND_H', '0'))
     reg = None if a.no_reg else register3.load("reg.json" if real else "reg_fake.json")
-    model = None if a.no_res else residual.load("residual.json" if real else "residual_fake.json")
+    model = None if a.no_res else residual.load(a.model if real else "residual_fake.json")
     tr.meta = {"from": p0.tolist(), "to": p1.tolist(), "press_mm": a.press, "lead_mm": a.lead, "speed": a.speed, "rates_hz": RATE, "order": order,
                "step_mm_path": a.step, "cfg_step_mm_unused": ctrl.cfg.step_mm, "joint_order_deg": list(rl.JOINT_NAMES), "servo_ids": inner.ids,
                "backend": a.backend, "reg": bool(reg), "residual": bool(model), "servo_regs": servo_regs() if real else None,

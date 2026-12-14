@@ -513,7 +513,8 @@ class RobotLink:
         prof = os.path.join(os.path.dirname(os.path.abspath(self.map_path)), ".tablet_chrome")   # 태블릿 창 전용 프로필 (펜 위치 보정 등이 여기 저장)
         port = (body or {}).get("port") or 8770
         subprocess.Popen([chrome, f"--user-data-dir={prof}", "--no-first-run", f"--window-position={x},{y}", f"--window-size={w},{h}",
-                          "--kiosk", f"--app=http://localhost:{port}/tablet_weld.html?rot=0"])   # pen_hid.py --rot 기본값과 같아야 함 (새 지그 = 0)
+                          "--kiosk", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "--disable-background-timer-throttling",
+                          f"--app=http://localhost:{port}/tablet_weld.html?rot=0"])   # 모니터 하나(12-14): 다른 창에 가려져도 크롬이 페이지를 줄이지 않게. 맨 위 고정은 llm_check/tablet_topmost.ps1   # pen_hid.py --rot 기본값과 같아야 함 (새 지그 = 0)
         return {"ok": True, "monitor": [x, y, w, h]}
 
     def teach_op(self, body):
@@ -1185,6 +1186,11 @@ class StsBackend(Backend):
         self.ids = [1, 2, 3, 4, 5]
         self._regs, self._over_n, self.peak = {}, {}, {}      # peak: ID → (최고 °C, 최대 부하 %)
         self.trace, self._n, self._phase, self.t0_ns = None, 0, "other", None   # trace: 기록기(trace_log.Trace). 없으면 아무것도 안 함
+        # 느린 적분 보정: 서보가 P 만 써서 목표보다 몇 칸 못 미친 채 서 있음(12-12 pan ±7, lift −10, elbow −17 칸) → 명령마다
+        # integ += ki × (직전 목표 − 지금 엔코더), ±i_lim 칸, 목표에 더함. 빠른 이동(명령 사이 i_slow_deg 넘게) 중에는 쌓지 않고 값은 그대로 둠
+        # (펜 들 때 0 으로 지우면 내릴 때마다 높이가 획 도중에 천천히 변함). 프로그램마다 0 에서 시작. 기본 0.02, STS_KI=0 이면 꺼짐(옛 동작)
+        self.ki, self.i_lim, self.i_slow_deg = float(os.environ.get("STS_KI", "0.02")), 30.0, 0.5   # 12-12: 높이 격자·reg·residual_p10 이 0.02 로 잰 것
+        self.integ, self._prev, self._last_raw = np.zeros(len(self.ids)), None, {}
 
     def connect(self):
         if self.ser is None:
@@ -1215,6 +1221,7 @@ class StsBackend(Backend):
                 regs[i] = d
         self._regs = regs                             # _guard 가 온도·부하를 여기서 봄
         raw = {i: regs[i][0] | regs[i][1] << 8 for i in self.ids}
+        self._last_raw = raw
         if self.trace:                                # 메모리에만 쌓음 (디스크는 끝난 뒤)
             self.trace.add("enc", t0=t0, t1=time.perf_counter_ns(), cmd=self._n, phase=self._phase, raw=[raw[i] for i in self.ids])
         return raw
@@ -1248,9 +1255,27 @@ class StsBackend(Backend):
             out[i] = min(max(r, 0), 4095)
         return out
 
+    def _integrate(self, q, base):
+        """base(적분 없는 목표 raw) 에 적분 보정을 더한 목표. self._last_raw = 이 명령 직전에 읽은 엔코더"""
+        if not self.ki:
+            return base
+        hold = os.environ.get("STS_I_PEN") == "hold" and getattr(self, "pen_seg", False)    # 펜이 화면을 누르는 구간: 면이 막아 생긴 오차를 쌓지 않음 (값은 유지)
+        if not hold and self._prev is not None and np.degrees(np.abs(q[:5] - self._prev[0][:5])).max() < self.i_slow_deg:
+            e = np.array([self._prev[1][i] - self._last_raw[i] for i in self.ids], float)
+            if np.abs(e).max() < 4 * self.i_lim:                     # 막혔거나 크게 뒤처진 때는 쌓지 않음
+                self.integ = np.clip(self.integ + self.ki * e, -self.i_lim, self.i_lim)
+        self._prev = (q.copy(), base)
+        out = {}
+        for k, i in enumerate(self.ids):
+            r, c = base[i] + int(round(self.integ[k])), self.calib.get(SERVO_NAMES[i - 1])
+            if c and SERVO_NAMES[i - 1] != "wrist_roll":
+                r = min(max(r, c["range_min"]), c["range_max"])
+            out[i] = min(max(r, 0), 4095)
+        return out
+
     def start_clock(self, t_now):
-        self.t0 = time.monotonic() - t_now
-        self.t0_ns = time.perf_counter_ns() - int(t_now * 1e9)      # 기록용 같은 기준 (time.monotonic 은 윈도우에서 15.6 ms 단위라 못 씀)
+        self.t0 = _clock() - t_now
+        self.t0_ns = time.perf_counter_ns() - int(t_now * 1e9)      # 기록용 같은 기준 (perf_counter: time.monotonic 은 윈도우에서 15.6 ms 단위라 명령 간격이 흔들림)
 
     def send_joints(self, q, t):
         q = np.asarray(q, float)
@@ -1260,8 +1285,8 @@ class StsBackend(Backend):
         self._phase = "lag_wait"
         self._guard()
         if lag.max() > self.max_step_deg * 4:          # 서보가 명령을 못 따라옴 (전압이 낮아 힘이 모자라거나 걸림): 2초까지 따라오길 기다림
-            end = time.monotonic() + 2.0
-            while lag.max() > self.max_step_deg * 2 and time.monotonic() < end:
+            end = _clock() + 2.0
+            while lag.max() > self.max_step_deg * 2 and _clock() < end:
                 time.sleep(0.05)
                 lag = np.degrees(np.abs(q[:5] - self.read_joints()[:5]))
                 self._guard()
@@ -1272,15 +1297,15 @@ class StsBackend(Backend):
             self.start_clock(t)                        # 기다린 만큼 시간 기준을 다시 잡음
         if self.t0 is None:
             self.start_clock(t)
-        delay = (self.t0 + t) - time.monotonic()
+        delay = (self.t0 + t) - _clock()
         if delay > 0:
             time.sleep(delay)
-        goal = self._goal(q)
+        goal = self._integrate(q, self._goal(q))
         t_w0 = time.perf_counter_ns()
         self.bus.sync_write2(ADDR_GOAL, goal)
         if self.trace:
             self.trace.add("cmd", cmd=self._n, t_plan=float(t), t_sched=self.t0_ns + int(t * 1e9), t_w0=t_w0, t_w1=time.perf_counter_ns(),
-                           delay_s=float(delay), q_deg=np.degrees(q[:5]).tolist(), goal=[goal[i] for i in self.ids], lag_deg=lag.tolist())
+                           delay_s=float(delay), q_deg=np.degrees(q[:5]).tolist(), goal=[goal[i] for i in self.ids], lag_deg=lag.tolist(), integ=self.integ.round(2).tolist())
         self._phase = "post_write"                     # 이어서 오는 읽기(LinkedBackend 가 부름)는 보낸 뒤 값
 
     def hold(self):
@@ -1309,6 +1334,11 @@ class StsBackend(Backend):
                 self.ser.close()
         except Exception:
             pass
+
+
+def _clock():
+    """명령 시계: 기본 perf_counter (윈도우 monotonic 은 15.6 ms 단위). STS_CLOCK=monotonic = 12-12 이전 (실물 A/B 용)"""
+    return time.monotonic() if os.environ.get("STS_CLOCK") == "monotonic" else time.perf_counter()
 
 
 def check_tablet_fullscreen(url="http://localhost:8770"):

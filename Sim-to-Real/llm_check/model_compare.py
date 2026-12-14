@@ -21,7 +21,7 @@ def load(path="residual_data.jsonl"):
     return np.array(residual.augment(out), float)
 
 
-def joint_z(d, extra=False):
+def joint_z(d, extra=False, more=False):
     """모델 입력: 위치(mm) + 관절 회전 방향(−1..1). 위치는 30 mm 를 1 로 줄임. extra=True 면 + 속도·선분 안 위치·꺾임 5개"""
     import residual
     S = np.array([residual.joint_signs(*(round(float(v), 3) for v in (r[1], r[2], r[3], r[4]))) for r in d])
@@ -29,6 +29,8 @@ def joint_z(d, extra=False):
     if extra:
         import residual
         z = np.c_[z, [residual.xz(*r[8:13]) for r in d]]
+    if more:
+        z = np.c_[z, [residual.joint_more(*(round(float(v), 3) for v in (r[1], r[2], r[3], r[4]))) for r in d]]
     return z
 
 

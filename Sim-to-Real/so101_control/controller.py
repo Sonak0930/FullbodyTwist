@@ -45,12 +45,14 @@ class ControlConfig:
     spring_mm: float = 0.0         # >0 이면 떼는 동안 이만큼 바깥(어깨→펜 방향)으로 마주 움직임. 12-10 실물에서 6 mm 는 오히려 바깥으로 5 mm 끌려서 끔
                                    # (12-10 실물, 누름 2 mm: 떼며 로봇 쪽으로 4.9~7.4 mm 끌림). 누름을 바꾸면 다시 잴 것, 0 = 끔
     approach_speed: float = 10.0   # 펜 내리기/들기 (mm/s)
-    descend_speed: float = 40.0    # 이동 높이 → 내리기 직전 높이까지 (mm/s)
+    descend_speed: float = float(__import__('os').environ.get('DESCEND_SPEED', '40'))     # 이동 높이 → 내리기 직전 높이까지 (mm/s)
     lift_mm: float = 20.0          # 스트로크 사이 이동 높이 (필름 위)
     hover_mm: float = 5.0          # 내리기 직전 멈추는 높이
     press_mm: float = 1.5          # 필름 아래로 얼마나 더 내릴지. v4.1 펜은 슬리브 안에서 최대 5 mm 밀려 올라감
     land_h: float = 0.0            # >0 이면 비스듬히 오다가 이 높이(mm)에서 수평으로 달려 와 시작점 land_run 앞에서야 내려찍음 (닿는 꼬리 방지)
     land_run: float = 2.0
+    cruise: bool = __import__('os').environ.get('CRUISE') == '1'          # True: 획을 등속(draw_speed) + 양 끝 S자 가감속, corner_deg 넘는 꺾임에서 멈춤. False: 획 전체에 최소 저크 하나 (평균 = 0.53 × draw_speed, 꼭짓점 감속 없음)
+    corner_deg: float = 30.0
     lead_mm: float = 0.0           # >0 이면 시작점 이만큼 앞에서 비스듬히 내려앉음 (시작점 꼬리 방지)
     step_mm: float = 1.0           # 직선 경로 IK 간격
     max_joint_jump_deg: float = 8.0  # 이웃한 경로 점 사이 관절 변화 한계 (넘으면 자세가 뒤집힌 것)
@@ -92,6 +94,10 @@ class ArmController:
         # 멈춘 뒤에는 halted 가 남아서 resume() 전까지 움직이는 명령을 받지 않음 (작업자 확인 전 재출발 금지).
         self.interrupt = None
         self.halted = None
+        # 획 보정 (실물): correct(stroke, speed) → 팔에 보낼 꺾은선. real_run 이 3점 맞추기(reg)+잔차 모델로 채움 (residual.correct_stroke).
+        # 시험 스크립트(residual·ab_shapes 등)는 command_path 를 직접 쓰므로 None 그대로
+        self.correct = None
+        self.aim = None          # 점 하나 (bx, by) → 보낼 자리 (실물 도구 칸 누르기, real_run 이 reg 로 채움)
 
     # ---------------- 확인 ----------------
     def _clearance_ok(self, q):
@@ -133,14 +139,26 @@ class ArmController:
         d = np.subtract(self.tablet.robot_to_work(p + r)[:2], self.tablet.robot_to_work(p)[:2])
         return d / np.linalg.norm(d)
 
-    def _line(self, pts3, speed, q_start, t0, outside=False, min_s=None):
+    def _cruise(self, pts3, cum, speed):
+        """획용 속도: 꺾은선을 corner_deg 넘게 꺾이는 곳에서 나누고 조각마다 S자 가감속(ease_s) + 등속 speed.
+        꺾이는 곳은 멈췄다 감 (ㄹ자 꼭짓점을 최고 속도로 지나며 둥글게 되던 것). 작은 꺾임(잔차 보정 3 mm 점)은 그대로 지나감"""
+        d = np.diff(pts3[:, :2], axis=0)
+        u = d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
+        cut = [0] + [i + 1 for i in range(len(u) - 1) if u[i] @ u[i + 1] < np.cos(np.radians(self.cfg.corner_deg))] + [len(cum) - 1]
+        T, S, t_off = [], [], 0.0
+        for a, b in zip(cut[:-1], cut[1:]):
+            ts, ss = ease(cum[b] - cum[a], speed, self.cfg.rate_hz, self.cfg.ease_s)
+            T.append(t_off + ts); S.append(cum[a] + ss); t_off += ts[-1]
+        return np.concatenate(T), np.concatenate(S)
+
+    def _line(self, pts3, speed, q_start, t0, outside=False, min_s=None, cruise=False):
         """작업 영역 3D 점 목록 [(bx, by, dz)] 을 따라가는 Cartesian 궤적 (MoveL). 경로 길이를 최소 저크로 시간 배분하고
         표본마다 직전 해에서 IK 를 끝까지 수렴시킴. 꺾이는 점은 멈추지 않고 지나감 (꼭짓점이 많은 스트로크도 한 번에)."""
         pts3 = np.asarray(pts3, float)
         cum = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(pts3, axis=0), axis=1))]
         if cum[-1] <= 1e-9:
             return [(t0 + 1.0 / self.cfg.rate_hz, self.solve(*pts3[-1], q_start, outside=outside))]
-        ts, ss = min_jerk(cum[-1], speed, self.cfg.rate_hz, 2 * self.cfg.ease_s if min_s is None else min_s)
+        ts, ss = self._cruise(pts3, cum, speed) if cruise else min_jerk(cum[-1], speed, self.cfg.rate_hz, 2 * self.cfg.ease_s if min_s is None else min_s)
         marks = np.union1d(ss, cum[1:-1])                     # 꺾이는 점은 꼭 지나감
         ts, ss = np.interp(marks, ss, ts), marks
         q, out = q_start, []
@@ -155,6 +173,8 @@ class ArmController:
     def plan_strokes(self, strokes, speed=None, q_start=None, t0=0.0, label="draw"):
         c = self.cfg
         speed = speed or c.draw_speed
+        if self.correct:
+            strokes = [self.correct(s, speed) for s in strokes]
         q = self.q if q_start is None else q_start
         plan, t = Plan(), t0
         for i, s in enumerate(strokes):
@@ -179,7 +199,7 @@ class ArmController:
             seg = self._line(pts, c.approach_speed, q, t)
             plan.add(f"{label}{i}:touch", True, seg); t, q = seg[-1]
             if len(s) > 1:
-                seg = self._line([(x, y, h - c.press_mm) for (x, y), h in zip(s, hz)], speed, q, t)
+                seg = self._line([(x, y, h - c.press_mm) for (x, y), h in zip(s, hz)], speed, q, t, cruise=c.cruise)
                 plan.add(f"{label}{i}:stroke", True, seg); t, q = seg[-1]
                 plan.draw_mm += P.length([s])
             up = he + c.pop_mm
@@ -197,6 +217,13 @@ class ArmController:
         for label, pen, samples in plan.segments:
             if isinstance(b, SimBackend):
                 b.pen_down, b.label = pen, label
+            x = b
+            while x is not None:                 # 감싼 backend 안쪽까지 펜 구간 알림 (StsBackend 적분: STS_I_PEN=hold 면 누르는 동안 안 쌓음)
+                try:
+                    x.pen_seg = pen
+                except AttributeError:
+                    pass
+                x = getattr(x, "inner", None)
             for t, q in samples:
                 if self.stopped or self.halted:
                     return False

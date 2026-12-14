@@ -56,6 +56,16 @@ def surface(bx, by):
     return [1.0, x, y, x * x, y * y]
 
 
+def height_offset(z, bx, by):
+    """높이 보정 (mm). z 가 숫자 5개면 2차 곡면, {"x": [...], "y": [...], "h": [[y줄][x칸]]} 이면 잰 점 사이 직선 보간(격자).
+    격자 밖은 가장자리 값. 넓은 영역은 2차 곡면으로 안 맞아서(12-11, 최대 2.65 mm) 격자를 씀 (height_check.py --grid)"""
+    if isinstance(z, dict):
+        xs, ys, h = np.asarray(z["x"], float), np.asarray(z["y"], float), np.asarray(z["h"], float)
+        row = [np.interp(bx, xs, r) for r in h]                   # 각 y 줄에서 x 로 보간 → y 로 보간
+        return float(np.interp(by, ys, row))
+    return float(np.dot(z, surface(bx, by)))
+
+
 @dataclass
 class Tablet:
     """태블릿 놓인 위치. 시뮬레이터 '태블릿 놓기' 슬라이더와 같은 의미.
@@ -63,7 +73,7 @@ class Tablet:
     tilt: float = 0.0
     dist: float = 1.0
     side: float = 0.0
-    z: tuple = (0, 0, 0, 0, 0)    # 펜 높이 보정 곡면 [1, dx, dy, dx², dy²] (llm_check/height_check.py)
+    z: tuple = (0, 0, 0, 0, 0)    # 펜 높이 보정: 곡면 [1, dx, dy, dx², dy²] 또는 격자 dict (height_offset, llm_check/height_check.py)
     pen: tuple = ()               # 실제 펜 방향 (툴 좌표 단위벡터). 비면 설계값 (llm_check/tilt_check.py 로 잼)
     screen: ScreenMapper = field(default_factory=ScreenMapper)
 
@@ -83,7 +93,7 @@ class Tablet:
     def work_to_robot(self, bx, by, dz=0.0) -> np.ndarray:
         """작업 영역 (bx, by) mm, 필름 위 높이 dz(법선 방향, mm) → 로봇 좌표 mm."""
         sc_cx = PAN_X + 220.0
-        dz = dz + float(np.dot(self.z, surface(bx, by)))
+        dz = dz + height_offset(self.z, bx, by)
         p = np.array([sc_cx - 100.0 + by, bx - 150.0, FILM_Z + dz, 1.0])
         return (self._M() @ p)[:3]
 

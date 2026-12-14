@@ -138,18 +138,26 @@ class Arm:
         ae = np.degrees(np.arccos(np.clip(d @ td, -1, 1)))
         return IKResult(v, pe, ae, pe <= self.pos_tol_mm and ae <= self.ang_tol_deg)
 
+    def _pos_first(self, r, tp, td):
+        """펜을 수직으로 못 세우는 곳(작업 영역 먼 쪽)에서는 위치·각도가 오차를 나눠 가짐 (12-12 by 170 에서 최대 4 mm).
+        위치가 0.05 mm 넘게 어긋나면 방향 가중을 1/10 로 낮춰 다시 풀어 위치를 맞추고 각도를 양보함 (각도 한계 ang_tol 은 그대로)"""
+        if r.pos_err_mm <= 0.05 or __import__('os').environ.get('IK_POSFIRST') == '0':     # IK_POSFIRST=0: 예전 풀이 (실물 A/B 용)
+            return r
+        r2 = self._ik_from(r.q, tp, td, w_dir=0.004)
+        return r2 if r2.pos_err_mm < r.pos_err_mm and r2.ang_err_deg <= max(self.ang_tol_deg, r.ang_err_deg) else r
+
     def ik(self, target_mm, direction=(0, 0, -1), q_start=None) -> IKResult:
         """펜촉을 target_mm (로봇 좌표, mm) 에 두고 펜이 direction 쪽을 가리키게 하는 관절 각도.
         q_start 가까운 해를 먼저 찾고, 안 되면 SEEDS 로 다시 시도."""
         tp = np.asarray(target_mm, float) / 1000
         td = np.asarray(direction, float); td = td / np.linalg.norm(td)
         q_start = HOME if q_start is None else np.asarray(q_start, float)
-        best = self._ik_from(q_start, tp, td)
+        best = self._pos_first(self._ik_from(q_start, tp, td), tp, td)
         if best.ok:
             return best
         pan = np.clip(np.arctan2(tp[1], tp[0] - 0.0388), LOWER[0], UPPER[0])
         for sd in SEEDS:
-            r = self._ik_from([pan] + sd[1:], tp, td)
+            r = self._pos_first(self._ik_from([pan] + sd[1:], tp, td), tp, td)
             if r.ok and (not best.ok or np.abs(r.q - q_start).sum() < np.abs(best.q - q_start).sum()):
                 best = r
             elif not best.ok and r.pos_err_mm + r.ang_err_deg * 0.3 < best.pos_err_mm + best.ang_err_deg * 0.3:
