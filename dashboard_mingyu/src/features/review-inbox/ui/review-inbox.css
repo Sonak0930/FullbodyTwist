@@ -1,26 +1,9 @@
 /* 관리자 확인 요청 알림: 종 아이콘(오른쪽 위) · 말풍선(오른쪽 아래) · 목록 패널 */
-.ri-bell {
-  position: fixed;
-  top: 54px;
-  right: 16px;
-  z-index: 60;
-  width: 34px;
-  height: 34px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--border-strong);
-  border-radius: 50%;
-  background: var(--panel);
-  color: var(--text);
-  cursor: pointer;
-}
-.ri-bell:hover { border-color: var(--accent); }
-.ri-bell.overdue { border-color: var(--danger); animation: ri-pulse 1.6s ease-in-out infinite; }
+.ri-nav { position: relative; }
+.ri-nav.overdue .ri-badge { animation: ri-pulse 1.6s ease-in-out infinite; }
 .ri-badge {
-  position: absolute;
-  top: -5px;
-  right: -5px;
+  margin-left: auto;
+  position: static;
   min-width: 17px;
   height: 17px;
   padding: 0 4px;
@@ -36,10 +19,9 @@
   0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
   50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
 }
-@media (prefers-reduced-motion: reduce) { .ri-bell.overdue { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ri-nav.overdue .ri-badge { animation: none; } }
 
-.ri-toast,
-.ri-panel {
+.ri-toast {
   position: fixed;
   right: 16px;
   z-index: 60;
@@ -61,7 +43,14 @@
 .ri-err { color: var(--danger); margin: 0.3rem 0; }
 .ri-ok { color: var(--ok); margin: 0.3rem 0; }
 
-.ri-panel { top: 96px; width: 380px; max-height: calc(100vh - 130px); overflow: auto; padding: 0.8rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.ri-backdrop { position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, 0.55); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.ri-modal { width: min(640px, 100%); max-height: 86vh; overflow: auto; padding: 1.1rem 1.2rem; display: flex; flex-direction: column; gap: 0.6rem; background: var(--panel-alt); border: 1px solid var(--border-strong); border-radius: 12px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); color: var(--text); }
+.ri-modal-title { font-size: 16px; }
+.ri-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.ri-ask { display: flex; flex-direction: column; gap: 0.4rem; }
+.ri-ask-row { display: flex; gap: 0.4rem; }
+.ri-ask-row input { flex: 1; }
+.ri-qa { padding: 0.5rem 0.6rem; border-radius: 6px; background: var(--panel-alt); white-space: pre-wrap; font-size: 13px; }
 .ri-who { max-width: 220px; }
 .ri-list { display: flex; flex-direction: column; gap: 0.55rem; }
 .ri-item { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.6rem 0.65rem; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }

@@ -1,12 +1,13 @@
 /**
  * 관리자 확인 요청 알림 (로봇이 사람에게 묻는 창구).
- * - 오른쪽 위 종 아이콘: 답 대기 건수를 빨간 숫자로 계속 보여 준다.
- * - 새 요청이 오면 오른쪽 아래에 메신저처럼 말풍선이 뜬다. 닫아도 종 아이콘 목록에서 다시 열 수 있다.
+ * - 왼쪽 메뉴 '알림함': 답 대기 건수를 빨간 숫자로 계속 보여 준다. 누르면 화면 가운데에 크게 뜬다.
+ * - 새 요청이 오면 오른쪽 아래에 메신저처럼 말풍선이 뜬다. 닫아도 알림함에서 다시 열 수 있다.
  * - OVERDUE_MIN 분 넘게 답이 없는 요청은 빨갛게 표시한다.
  * 백엔드 GET /reviews?status=waiting, POST /reviews/{id} 를 그대로 쓴다 (답은 저장만, 로봇은 슈퍼바이저가 움직임).
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bell, X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Bell, MessageCircleQuestion, X } from "lucide-react";
 import { BackendClient, stageName } from "../../telemetry";
 import "./review-inbox.css";
 
@@ -62,6 +63,16 @@ export function ReviewInbox({ baseUrl }: { baseUrl: string }) {
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState<number | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [askId, setAskId] = useState<number | null>(null);
+  const [askText, setAskText] = useState("");
+  const [askBusy, setAskBusy] = useState(false);
+  const [asked, setAsked] = useState<Record<number, { q: string; a: string }>>({});
+
+  // 왼쪽 메뉴에 놓인 자리(#ri-nav-slot)를 찾는다
+  useEffect(() => {
+    setSlot(document.getElementById("ri-nav-slot"));
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -110,21 +121,41 @@ export function ReviewInbox({ baseUrl }: { baseUrl: string }) {
 
   const title = (r: Review) => `${r.cell_id ?? `작업 ${r.run_id}`} · ${stageName(r.stage)} · ${r.attempt}회 작업`;
 
+  // 이 요청에 대해 QA(LLM)에게 궁금한 점을 묻는다 (답은 참고용, 로봇엔 영향 없음)
+  async function ask(r: Review) {
+    const q = askText.trim();
+    if (!q) return;
+    setAskBusy(true);
+    const ctx = `[확인 요청 ${r.review_id}번: ${title(r)}, 처음 ${r.found_count ?? "-"} → 남음 ${r.left_count ?? "-"}, 사유: ${r.reason ?? "-"}] `;
+    try {
+      const res = await client.post<{ answer: string; used_llm?: boolean; llm_error?: string }>("/qa", { question: ctx + q, history: [] }, 60000);
+      const a = res.used_llm === false ? `답을 못 받았어요. (${res.llm_error ?? "이유 모름"})` : res.answer;
+      setAsked((m) => ({ ...m, [r.review_id]: { q, a } }));
+      setAskText("");
+    } catch (e) {
+      setAsked((m) => ({ ...m, [r.review_id]: { q, a: `질문 실패: ${e instanceof Error ? e.message : String(e)}` } }));
+    } finally {
+      setAskBusy(false);
+    }
+  }
+
+  const navButton = (
+    <button
+      type="button"
+      className={`tab-btn ri-nav ${open ? "active" : ""} ${overdue.length ? "overdue" : ""}`}
+      onClick={() => setOpen((o) => !o)}
+      title={items.length ? `관리자 확인 대기 ${items.length}건` : "관리자 확인 요청 없음"}
+    >
+      <Bell size={14} /> 알림함
+      {items.length > 0 && <span className="ri-badge">{items.length}</span>}
+    </button>
+  );
+
   return (
     <>
-      {/* 오른쪽 위: 종 아이콘 + 대기 건수 */}
-      <button
-        type="button"
-        className={`ri-bell ${overdue.length ? "overdue" : ""}`}
-        onClick={() => setOpen((o) => !o)}
-        title={items.length ? `관리자 확인 대기 ${items.length}건` : "관리자 확인 요청 없음"}
-        aria-label={`관리자 확인 대기 ${items.length}건`}
-      >
-        <Bell size={16} />
-        {items.length > 0 && <span className="ri-badge">{items.length}</span>}
-      </button>
+      {slot && createPortal(navButton, slot)}
 
-      {/* 오른쪽 아래: 새 요청 말풍선 (닫아도 목록에 남아 있다) */}
+      {/* 오른쪽 아래: 새 요청 말풍선 (닫아도 알림함에 남아 있다) */}
       {toast && !open && (
         <div className={`ri-toast ${waitedMin(toast, now) >= OVERDUE_MIN ? "overdue" : ""}`} role="alert">
           <div className="ri-toast-head">
@@ -144,62 +175,94 @@ export function ReviewInbox({ baseUrl }: { baseUrl: string }) {
         </div>
       )}
 
-      {/* 목록 패널 */}
+      {/* 화면 가운데 팝업 */}
       {open && (
-        <div className="ri-panel" role="dialog" aria-label="관리자 확인 요청">
-          <div className="ri-panel-head">
-            <strong>관리자 확인 요청 {items.length}건</strong>
-            <button type="button" className="ri-x" onClick={() => setOpen(false)} aria-label="닫기">
-              <X size={14} />
-            </button>
+        <div className="ri-backdrop" onClick={() => setOpen(false)}>
+          <div className="ri-modal" role="dialog" aria-label="관리자 확인 요청" onClick={(e) => e.stopPropagation()}>
+            <div className="ri-panel-head">
+              <strong className="ri-modal-title">관리자 확인 요청 {items.length}건</strong>
+              <button type="button" className="ri-x" onClick={() => setOpen(false)} aria-label="닫기">
+                <X size={18} />
+              </button>
+            </div>
+            {err && <p className="ri-err">상태를 못 받았어요: {err}</p>}
+            {msg && <p className={msg.ok ? "ri-ok" : "ri-err"}>{msg.text}</p>}
+            {items.length === 0 ? (
+              <p className="ri-muted">확인할 요청이 없어요.</p>
+            ) : (
+              <>
+                <input className="ri-who" type="text" placeholder="답하는 사람" value={who} onChange={(e) => setWho(e.target.value)} />
+                <div className="ri-list">
+                  {items.map((r) => {
+                    const m = waitedMin(r, now);
+                    const late = m >= OVERDUE_MIN;
+                    const qa = asked[r.review_id];
+                    return (
+                      <div key={r.review_id} className={`ri-item ${late ? "overdue" : ""}`}>
+                        <div className="ri-item-head">
+                          <strong>
+                            {r.review_id}번 · {title(r)}
+                          </strong>
+                          <span className={`ri-wait ${late ? "late" : ""}`}>{late ? "⚠ " : ""}{waitedText(m)}</span>
+                        </div>
+                        <div className="ri-muted">
+                          처음 {r.found_count ?? "-"} → 남음 {r.left_count ?? "-"}
+                          {r.left_pct != null ? ` (${r.left_pct.toFixed(1)}% > 기준 ${r.pass_percentage}%)` : ""}
+                        </div>
+                        {r.reason && <div>{r.reason}</div>}
+                        <input
+                          type="text"
+                          placeholder="메모"
+                          value={notes[r.review_id] ?? ""}
+                          onChange={(e) => setNotes((n) => ({ ...n, [r.review_id]: e.target.value }))}
+                        />
+                        <div className="ri-actions">
+                          <button type="button" className="btn btn-xs btn-primary" disabled={busy !== null} onClick={() => void answer(r, "retry", "재작업")}>
+                            재작업
+                          </button>
+                          <button type="button" className="btn btn-xs btn-accent" disabled={busy !== null} onClick={() => void answer(r, "accept", "통과 처리")}>
+                            통과 처리
+                          </button>
+                          <button type="button" className="btn btn-xs btn-danger" disabled={busy !== null} onClick={() => void answer(r, "abort", "이 칸 중단")}>
+                            이 칸 중단
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-xs"
+                            onClick={() => setAskId(askId === r.review_id ? null : r.review_id)}
+                          >
+                            <MessageCircleQuestion size={12} /> 질문하기
+                          </button>
+                        </div>
+                        {askId === r.review_id && (
+                          <div className="ri-ask">
+                            <div className="ri-ask-row">
+                              <input
+                                type="text"
+                                placeholder="이 요청에 대해 궁금한 점 (예: 왜 기준 미달이야?)"
+                                value={askText}
+                                onChange={(e) => setAskText(e.target.value)}
+                                onKeyDown={(e) => { if (e.key === "Enter") void ask(r); }}
+                              />
+                              <button type="button" className="btn btn-xs btn-primary" disabled={askBusy || !askText.trim()} onClick={() => void ask(r)}>
+                                {askBusy ? "묻는 중…" : "묻기"}
+                              </button>
+                            </div>
+                            {qa && (
+                              <div className="ri-qa">
+                                <div className="ri-muted">Q. {qa.q}</div>
+                                <div>{qa.a}</div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
           </div>
-          {err && <p className="ri-err">상태를 못 받았어요: {err}</p>}
-          {msg && <p className={msg.ok ? "ri-ok" : "ri-err"}>{msg.text}</p>}
-          {items.length === 0 ? (
-            <p className="ri-muted">확인할 요청이 없어요.</p>
-          ) : (
-            <>
-              <input className="ri-who" type="text" placeholder="답하는 사람" value={who} onChange={(e) => setWho(e.target.value)} />
-              <div className="ri-list">
-                {items.map((r) => {
-                  const m = waitedMin(r, now);
-                  const late = m >= OVERDUE_MIN;
-                  return (
-                    <div key={r.review_id} className={`ri-item ${late ? "overdue" : ""}`}>
-                      <div className="ri-item-head">
-                        <strong>
-                          {r.review_id}번 · {title(r)}
-                        </strong>
-                        <span className={`ri-wait ${late ? "late" : ""}`}>{late ? "⚠ " : ""}{waitedText(m)}</span>
-                      </div>
-                      <div className="ri-muted">
-                        처음 {r.found_count ?? "-"} → 남음 {r.left_count ?? "-"}
-                        {r.left_pct != null ? ` (${r.left_pct.toFixed(1)}% > 기준 ${r.pass_percentage}%)` : ""}
-                      </div>
-                      {r.reason && <div>{r.reason}</div>}
-                      <input
-                        type="text"
-                        placeholder="메모"
-                        value={notes[r.review_id] ?? ""}
-                        onChange={(e) => setNotes((n) => ({ ...n, [r.review_id]: e.target.value }))}
-                      />
-                      <div className="ri-actions">
-                        <button type="button" className="btn btn-xs btn-primary" disabled={busy !== null} onClick={() => void answer(r, "retry", "재작업")}>
-                          재작업
-                        </button>
-                        <button type="button" className="btn btn-xs btn-accent" disabled={busy !== null} onClick={() => void answer(r, "accept", "통과 처리")}>
-                          통과 처리
-                        </button>
-                        <button type="button" className="btn btn-xs btn-danger" disabled={busy !== null} onClick={() => void answer(r, "abort", "이 칸 중단")}>
-                          이 칸 중단
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </>
-          )}
         </div>
       )}
     </>
