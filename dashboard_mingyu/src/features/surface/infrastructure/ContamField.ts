@@ -294,7 +294,7 @@ export class ContamField implements ContamSurface {
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
           const n = valueNoise(x, y, 140, seed) * 0.55 + valueNoise(x + 37, y + 11, 47, seed + 3) * 0.3 + valueNoise(x + 5, y + 71, 13, seed + 9) * 0.15;
-          const a = Math.min(0.7, Math.max(0, (n - 0.68) * 3.2)) * fall;
+          const a = Math.min(0.7, Math.max(0, (n - 0.74) * 3.4)) * fall;
           if (a > 0) dst[(y * w + x) * 4 + ch] = Math.round(a * 255);
         }
       }
