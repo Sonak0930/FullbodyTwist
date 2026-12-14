@@ -1,0 +1,121 @@
+/* 텔레메트리 탭 전용 스타일 (styles.css 에서 옮겨 옴; 공용 .panel/.table-wrap/.lvl-tag 등은 styles.css 그대로) */
+
+/* Monitoring & Logs Tab */
+.monitoring-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.kpi-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.85rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.kpi-label { font-size: 11.5px; color: var(--muted); }
+.kpi-value { font-size: 1.5rem; font-weight: 700; font-family: var(--font-mono); }
+.kpi-sm { font-size: 1.05rem; }
+.kpi-sub { font-size: 11px; color: var(--dim); }
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.bar-list,
+.inspection-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.bar-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 0.2rem;
+}
+
+.bar-track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--panel-alt);
+  overflow: hidden;
+}
+
+.bar-track-rel { overflow: visible; }
+
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.threshold-tick {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 14px;
+  background: var(--warn);
+}
+
+.flow-status-wait { background: rgba(71, 85, 105, 0.25); color: #94a3b8; }
+
+.flow-table-wrap { max-height: 460px; }
+.flow-table th,
+.flow-table td { white-space: nowrap; }
+.flow-table td:nth-child(4),
+.flow-table td:nth-child(7) { white-space: normal; min-width: 150px; }
+
+.phase-badge {
+  display: inline-block;
+  padding: 0.08rem 0.42rem;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.raw-toggle { margin-top: 0.75rem; }
+
+.raw-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.raw-grid pre {
+  background: #060910;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.65rem;
+  max-height: 220px;
+  overflow: auto;
+  font-size: 11px;
+  font-family: var(--font-mono);
+}
+
+@media (max-width: 1024px) {
+  .charts-grid {
+    grid-template-columns: 1fr;
+  }
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
