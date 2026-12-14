@@ -19,9 +19,9 @@ export function App() {
     fastapiUrl: DEFAULT_FASTAPI_URL,
     wsUrl: deriveWsUrl(DEFAULT_FASTAPI_URL),
     autoRefresh: true,
-    llmEngine: "ollama",
+    llmEngine: "fastapi",
     ollamaUrl: DEFAULT_OLLAMA_URL,
-    ollamaModel: "qwen2.5:7b",
+    ollamaModel: "qwen3:8b",
   }));
 
   const [emergencyStop, setEmergencyStop] = useState(false);

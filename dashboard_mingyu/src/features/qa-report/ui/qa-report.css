@@ -41,3 +41,6 @@
 .qa-conv-row.active .qa-conv-x { border-color: var(--accent); background: var(--panel-alt); }
 .qa-conv-dot { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--accent); }
 @media (max-width: 900px) { .qa-body { flex-direction: column; } .qa-convs { width: auto; flex-direction: row; flex-wrap: wrap; max-height: none; } }
+/* 대화 목록 항목이 세로로 늘어나지 않게 (flex:1 은 ×버튼 옆 가로 폭에만) */
+.qa-convs > .qa-conv,
+.qa-convs > .qa-conv-row { flex: none; }
