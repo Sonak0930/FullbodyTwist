@@ -192,7 +192,7 @@ function setLayoutTexture(url){if(!layoutMat||!url)return;let tex=layoutTexCache
 function resetLayoutTexture(){if(!layoutMat)return;layoutMat.map=layoutT;layoutMat.needsUpdate=true;req()}
 let decalSeq=0,workOverlaySeq=0,decalBaseImg=null,decalWorkImg=null;
 function redrawDecalComposite(){if(!dctx||!hctx)return;dctx.clearRect(0,0,CW,CH);hctx.fillStyle='#000';hctx.fillRect(0,0,CW/2,CH/2);if(decalBaseImg)dctx.drawImage(decalBaseImg,0,0,CW,CH);if(decalWorkImg)dctx.drawImage(decalWorkImg,0,0,CW,CH);dtex.needsUpdate=true;htex.needsUpdate=true;req()}
-window.KCS={THREE,scene,ship,dock,dockFloorMat:DOCKFL,keelBlocks:KEEL_BLOCKS,cam,ctl,LIFT,req:()=>req(),tiles:()=>tiles,selected:()=>tiles[sel],setMode:m=>setMode(m),selectById:id=>{const i=tiles.findIndex(t=>t.id===id);if(i>=0)select(i)},getInsetCanvas:()=>icv,renderInsetNow:()=>{if(sel>=0&&fillMesh)renderInset()},setDecalImage:(url,expectedTileId)=>{const seq=++decalSeq;if(!url){if(expectedTileId&&tiles[sel]?.id!==expectedTileId)return;decalBaseImg=null;redrawDecalComposite();return}const img=new Image();img.onload=()=>{if(seq!==decalSeq)return;if(expectedTileId&&tiles[sel]?.id!==expectedTileId)return;decalBaseImg=img;redrawDecalComposite()};img.src=url},setWorkOverlayImage:(dataUrl,expectedTileId)=>{const seq=++workOverlaySeq;if(!dataUrl){if(expectedTileId&&tiles[sel]?.id!==expectedTileId)return;decalWorkImg=null;redrawDecalComposite();return}const img=new Image();img.onload=()=>{if(seq!==workOverlaySeq)return;if(expectedTileId&&tiles[sel]?.id!==expectedTileId)return;decalWorkImg=img;redrawDecalComposite()};img.src=dataUrl},setLayoutTexture,resetLayoutTexture,evalTilePoint:(t,u,v,off)=>{ship.updateMatrixWorld(true);return evalTilePoint(t,u,v,off)},captureTablet:()=>{const t=tiles[sel];if(!t)return null;const{cv,regions}=tabShot(t);return{tileId:t.id,dataUrl:cv.toDataURL('image/jpeg',.88),regions}}};
+window.KCS={THREE,scene,ship,dock,dockFloorMat:DOCKFL,keelBlocks:KEEL_BLOCKS,cam,ctl,LIFT,req:()=>req(),tiles:()=>tiles,contamScore:t=>{try{return contamScore(t)}catch(e){return 0}},selected:()=>tiles[sel],setMode:m=>setMode(m),selectById:id=>{const i=tiles.findIndex(t=>t.id===id);if(i>=0)select(i)},getInsetCanvas:()=>icv,renderInsetNow:()=>{if(sel>=0&&fillMesh)renderInset()},setDecalImage:(url,expectedTileId)=>{const seq=++decalSeq;if(!url){if(expectedTileId&&tiles[sel]?.id!==expectedTileId)return;decalBaseImg=null;redrawDecalComposite();return}const img=new Image();img.onload=()=>{if(seq!==decalSeq)return;if(expectedTileId&&tiles[sel]?.id!==expectedTileId)return;decalBaseImg=img;redrawDecalComposite()};img.src=url},setWorkOverlayImage:(dataUrl,expectedTileId)=>{const seq=++workOverlaySeq;if(!dataUrl){if(expectedTileId&&tiles[sel]?.id!==expectedTileId)return;decalWorkImg=null;redrawDecalComposite();return}const img=new Image();img.onload=()=>{if(seq!==workOverlaySeq)return;if(expectedTileId&&tiles[sel]?.id!==expectedTileId)return;decalWorkImg=img;redrawDecalComposite()};img.src=dataUrl},setLayoutTexture,resetLayoutTexture,evalTilePoint:(t,u,v,off)=>{ship.updateMatrixWorld(true);return evalTilePoint(t,u,v,off)},captureTablet:()=>{const t=tiles[sel];if(!t)return null;const{cv,regions}=tabShot(t);return{tileId:t.id,dataUrl:cv.toDataURL('image/jpeg',.88),regions}}};
 // textures (triplanar, world space, 1 image ≈ 3 m)
 const TL=new THREE.TextureLoader();const imgs={};
 function tex(u){const t=TL.load(u,()=>{req()});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t}
@@ -528,8 +528,28 @@ R.domElement.addEventListener('wheel',()=>{if(walkT&&$('c-follow').checked)stopW
 R.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5||!fillMesh)return;
  const r=R.domElement.getBoundingClientRect();ms.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);rc.setFromCamera(ms,cam);
  const hit=rc.intersectObjects([...hullMeshes,fillMesh],false)[0];if(!hit)return;
- let i;if(hit.object===fillMesh)i=Math.floor(hit.faceIndex/8);else{const p=hit.point.clone();ship.worldToLocal(p);let best=1e9;tiles.forEach((t,k)=>{const d=(t.c[0]-p.x)**2+(t.c[1]-p.y)**2+(t.c[2]-p.z)**2;if(d<best){best=d;i=k}});if(best>9)return}
- select(i)});
+ const pk=pickUnit(hit);if(!pk)return;
+ // 작업 단위(칸의 1/4) 하나를 고른다: 로봇 목표를 먼저 그 단위로 두고 칸을 선택 → 브리지가 구역·강조·대시보드에 알림
+ window.KCS.robot?.setUnit?.(UNIT_UV_Q[pk.q],true);select(pk.i);window.dispatchEvent(new CustomEvent('kcs:pickunit',{detail:{q:pk.q,id:tiles[pk.i].id}}))});
+// ---- 작업 단위 고르기·마우스 올림 강조 (P-U050-07 = 칸 c25-r03의 좌하) ----
+const UNIT_UV_Q={q1:[0,0,.5,.5],q2:[.5,0,1,.5],q3:[0,.5,.5,1],q4:[.5,.5,1,1]},FACE_Q=['q1','q1','q2','q2','q3','q3','q4','q4'],SUBQ={q1:[0,1,3,4],q2:[1,2,4,5],q3:[3,4,6,7],q4:[4,5,7,8]};
+function pickUnit(hit){let i,q;if(hit.object===fillMesh){i=Math.floor(hit.faceIndex/8);q=FACE_Q[hit.faceIndex%8]}
+ else{const p=hit.point.clone();ship.worldToLocal(p);let best=1e9;tiles.forEach((t,k)=>{const d=(t.c[0]-p.x)**2+(t.c[1]-p.y)**2+(t.c[2]-p.z)**2;if(d<best){best=d;i=k}});if(best>9)return null;
+  const g=tiles[i].grid;let bq=1e9;for(const k in SUBQ){const c=[0,1,2].map(a=>SUBQ[k].reduce((s,j)=>s+g[j][a],0)/4),d=(c[0]-p.x)**2+(c[1]-p.y)**2+(c[2]-p.z)**2;if(d<bq){bq=d;q=k}}}
+ return i>=0&&tiles[i]?{i,q}:null}
+function unitName(t,q){const ucol=t.col*2+(q==='q2'||q==='q4'?1:0),urow=t.row*2+(q==='q3'||q==='q4'?1:0);return `${t.side}-U${String(ucol).padStart(3,'0')}-${String(urow).padStart(2,'0')}`}
+let hovLine=null,hovKey='',hovT=0;const hovTip=document.createElement('div');hovTip.style.cssText='position:fixed;pointer-events:none;z-index:30;padding:2px 7px;border-radius:5px;background:rgba(15,23,42,.85);color:#fff;font:600 12px/1.5 system-ui;display:none';document.body.appendChild(hovTip);
+R.domElement.addEventListener('pointerleave',()=>{if(hovLine)hovLine.visible=false;hovTip.style.display='none';hovKey='';req()});
+R.domElement.addEventListener('pointermove',e=>{if(e.buttons||!fillMesh)return;const now=performance.now();if(now-hovT<70)return;hovT=now;
+ const r=R.domElement.getBoundingClientRect();ms.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);rc.setFromCamera(ms,cam);
+ const hit=rc.intersectObjects([...hullMeshes,fillMesh],false)[0],pk=hit&&pickUnit(hit);
+ if(!pk){if(hovLine&&hovLine.visible){hovLine.visible=false;req()}hovTip.style.display='none';hovKey='';return}
+ const t=tiles[pk.i],key=t.id+pk.q;hovTip.style.display='block';hovTip.style.left=(e.clientX+14)+'px';hovTip.style.top=(e.clientY+10)+'px';
+ if(key===hovKey)return;hovKey=key;hovTip.textContent=unitName(t,pk.q);
+ ship.updateMatrixWorld(true);const [u0,v0,u1,v1]=UNIT_UV_Q[pk.q],lp=[];const edge=(a,b,c,d)=>{let pr=evalTilePoint(t,a,b,0.09);for(let s=1;s<=6;s++){const f=s/6,nx=evalTilePoint(t,a+(c-a)*f,b+(d-b)*f,0.09);lp.push(...pr,...nx);pr=nx}};
+ edge(u0,v0,u1,v0);edge(u1,v0,u1,v1);edge(u1,v1,u0,v1);edge(u0,v1,u0,v0);
+ if(!hovLine){hovLine=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xffffff,depthTest:false,transparent:true,opacity:.95}));hovLine.renderOrder=20;hovLine.frustumCulled=false;ship.add(hovLine)}
+ hovLine.geometry.dispose();hovLine.geometry=new THREE.BufferGeometry();hovLine.geometry.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));hovLine.visible=true;req()});
 function stopWalk(){clearInterval(walkT);walkT=null;$('b-walk').textContent='▶ 순회';$('b-walk').classList.remove('on')}
 $('b-walk').onclick=()=>{if(walkT)return stopWalk();const side=$('s-side').value,row=+$('s-row').value;
  const list=tiles.map((t,i)=>[t,i]).filter(([t])=>t.side===side&&t.row===row).sort((a,b)=>a[0].col-b[0].col).map(x=>x[1]);if(!list.length)return;
@@ -674,4 +694,5 @@ legend();setTime(10);
 <script type="module" src="shi_yard.js"></script>
 <script type="module" src="kcs_bridge.js"></script>
 <script type="module" src="ship_topside.js"></script>
+<script type="module" src="station_path.js"></script>
 </body></html>

@@ -1,4 +1,4 @@
-import { grindSparkDir, PLATE_GRAVITY, SPRAY_FAN, TOOL_CONTACT_R_PLATE_MM, TOOL_TILT_DEG } from "../../tooling/domain/toolCatalog";
+import { BLAST_CONE, grindSparkDir, PLATE_GRAVITY, SPRAY_FAN, TOOL_CONTACT_R_PLATE_MM, TOOL_TILT_DEG } from "../../tooling/domain/toolCatalog";
 import { WIPER_TOOL_ID, refillWiper, wipeEfficacy } from "../../tooling/domain/wiperState";
 
 export interface BaseSurfaceData {
@@ -82,9 +82,12 @@ export interface SurfaceStrokeParams {
   dustCtx?: CanvasRenderingContext2D | null;
 }
 
-/** 기울인 원판이 면에 닿는 자리(판 mm): 원주 방향 반길이, 반지름 방향 반폭 */
-const RIM_HALF_LEN_MM = 9;
-const RIM_HALF_WIDTH_MM = 2.2;
+/**
+ * 기울인 원판이 면에 닿는 자리(판 mm): 원주 방향 반길이, 반지름 방향 반폭.
+ * 125 mm 원판(판 반지름 6.3 mm)을 20° 눕히면 날이 약 70 mm 호 × 20 mm 폭으로 닿는다 (판 1 mm = 9.9 mm)
+ */
+const RIM_HALF_LEN_MM = 3.5;
+const RIM_HALF_WIDTH_MM = 1.1;
 
 type CoatingTextureKey = "stripeWhite" | "sprayPrimer";
 
@@ -422,6 +425,28 @@ export interface DustStrokeParams {
   protectBoxesMm?: Array<[number, number, number, number]>;
 }
 
+/**
+ * T2 니들 스케일러 값 (FullbodyTwist brushset_test/tools.js PHYS.needle · MATRIX 'n' 열에서 옮김).
+ * 바늘 Ø3 mm × 19개, 4000 bpm (CP7125 사양서). 다발 지름은 toolCatalog(≈ 40 mm 실제 = 판 반지름 2 mm).
+ * 재질별 제거 비율·gain은 brushset_test에서도 문서 근거 없는 임시값.
+ */
+/** 블라스팅 (brushset_test 'blast'): 노즐 패턴 가운데 픽셀이 한 마디(판 약 0.6 mm)에 맞는 평균 알갱이 수 */
+const BLAST = { hitsPerCall: 1.1 };
+
+const NEEDLE = {
+  /** 한 번 내려칠 때 바늘 19개(접촉 반지름 = 지름 × 0.45)가 다발 원 면적에서 차지하는 비율: 19 × (1.35 / 20)² */
+  hitShare: 19 * (1.35 / 20) ** 2,
+  /** 타격 간격(판 mm): 4000 bpm(≈ 67 Hz)에 팔 속도 약 100 mm/s → 실제 1.5 mm = 판 0.15 mm */
+  strikeEveryPlateMm: 0.15,
+  maxStrikesPerCall: 80,
+  /** 한 번 맞을 때 깨져 나가는 조각 크기(작업층 px, 4 px = 판 1 mm = 실제 약 10 mm) */
+  chipPx: 3,
+  /** brushset_test 바늘 하나의 세기(임시) */
+  gain: 0.45,
+  /** 재질별 제거 비율 (brushset_test MATRIX: 녹·스케일 0.8 문서 근거, 슬래그 0.7 · 도막 0.6 임시) */
+  remove: { rust: 0.8, slag: 0.7, paint: 0.6 },
+};
+
 export function isSubtractiveTool(toolId: string): boolean {
   return (
     toolId === "01_needle_scaler" ||
@@ -490,8 +515,12 @@ function applySubtractiveAbrasion(
   const rimR = rim ? rim.discRadiusMm * pxPerMm : 0;
   const rimHalfLen = RIM_HALF_LEN_MM * pxPerMm, rimHalfW = RIM_HALF_WIDTH_MM * pxPerMm;
   if (rim) radiusPx = rimHalfLen + rimHalfW;
+  // 블라스트: 진행 방향으로 길쭉한 원뿔 타원 (가로 반지름 = radiusPx, 진행 방향은 그보다 길다)
+  const isBlast = toolId === "04_blasting_nozzle";
+  const blastAlongScale = isBlast ? BLAST_CONE.halfAcrossPlateMm / BLAST_CONE.halfAlongPlateMm : 1;
+  if (isBlast) radiusPx = BLAST_CONE.halfAcrossPlateMm * basePxPerPlateMm;
 
-  const pad = Math.ceil(radiusPx + 2);
+  const pad = Math.ceil(radiusPx / blastAlongScale + 2);
   const rx0 = Math.max(0, Math.floor(Math.min(x0, x1) - pad));
   const ry0 = Math.max(0, Math.floor(Math.min(y0, y1) - pad));
   const rx1 = Math.min(cw - 1, Math.ceil(Math.max(x0, x1) + pad));
@@ -532,6 +561,19 @@ function applySubtractiveAbrasion(
 
   const invRadius = 1 / Math.max(1, radiusPx);
 
+  // 니들(T2) 타격 수: 이번 마디 동안 다발이 몇 번 내려치나 (brushset_test 방식: 타격마다 바늘 위치를 다발 안에서 새로 뽑는다)
+  // 한 픽셀이 이번 마디에 바늘에 맞는 평균 횟수 (타격 수 × 바늘 19개가 다발 면적에서 차지하는 비율)
+  let needleLambda = 0;
+  if (toolId === "01_needle_scaler") {
+    const segPlateMm = segLen / basePxPerPlateMm;
+    const strikes = Math.max(1, Math.min(NEEDLE.maxStrikesPerCall, Math.round(segPlateMm / NEEDLE.strikeEveryPlateMm)));
+    needleLambda = strikes * NEEDLE.hitShare;
+  }
+  const needleExpL = Math.exp(-needleLambda);
+  // 이번 마디의 무작위 칸 어긋남: 깨져 나가는 조각 자리가 마디마다 달라진다
+  const needleSeedX = (Math.random() * 4096) | 0, needleSeedY = (Math.random() * 4096) | 0;
+  const needleOffX = Math.random() * NEEDLE.chipPx, needleOffY = Math.random() * NEEDLE.chipPx;
+
   for (let ly = 0; ly < rh; ly++) {
     const py = ry0 + ly;
     const rowOff = ly * rw;
@@ -550,7 +592,10 @@ function applySubtractiveAbrasion(
       const projY = y0 + segDy * t;
       const ox = px - projX;
       const oy = py - projY;
-      const dist = Math.hypot(ox, oy);
+      // 블라스트 타원: 진행 방향 성분을 줄여서 재면 진행 방향으로 길쭉한 타원 안쪽만 남는다
+      const dist = isBlast
+        ? Math.hypot(ox * nx + oy * ny, (ox * tx + oy * ty) * blastAlongScale)
+        : Math.hypot(ox, oy);
       if (dist > radiusPx) continue;
 
       const normDist = dist * invRadius;
@@ -631,32 +676,40 @@ function applySubtractiveAbrasion(
       const ripple = bead > 0 ? Math.sin((px + py) * 0.9) * 6 * bead : 0;
 
       if (toolId === "01_needle_scaler") {
-        // 니들 스케일러: 바늘 19개가 두드려 녹·슬래그를 깨뜨림.
-        //  · 녹·슬래그: 덩어리째 떨어져 나가고 바닥은 잔 딤플이 찍힌 회색 강판
-        //  · 건전한 도막: 매끈하게 벗겨지지 않고 조각조각 깨져 떨어짐(셀마다 벗겨짐/남음)
-        //  · 맨 강판: 색은 그대로, 바늘 자국(작은 어두운 점)만 남음
-        //  · 비드: 비드 사이 슬래그를 털어내지만 비드 형상(리플)은 그대로
-        const cellX = Math.floor(px * 0.34);
-        const cellY = Math.floor(py * 0.34);
-        const cellHash = fastHash(cellX, cellY);
-        const effNorm = normDist + (cellHash - 0.5) * 0.24;
-        if (effNorm > 1.0) continue;
-        const falloff = Math.pow(1 - Math.max(0, effNorm), 0.72);
-        const fx = px * 0.34 - cellX - 0.5;
-        const fy = py * 0.34 - cellY - 0.5;
-        const pitR = Math.hypot(fx, fy);
-        const dimple = pitR < 0.34 ? (fx + fy < -0.08 ? 10 : -13) * (1 - pitR * 2.2) : (h - 0.5) * 6;
-        const beadShade = bead > 0 ? beadLight + ripple : 0;
-        targR = sR * 0.97 + relief + dimple + beadShade;
-        targG = sG * 0.97 + relief + dimple + beadShade;
-        targB = sB * 0.96 + relief + dimple + beadShade;
-        if (isLoose) mix = 0.9 * falloff;
-        else if (isSoundCoat) {
-          // 도막이 깨져 나가는 조각: 부드러운 값 노이즈 두 겹으로 불규칙한 조각 모양
-          const flake = valueNoise(px * 0.09, py * 0.09) * 0.65 + valueNoise(px * 0.31, py * 0.31) * 0.35;
-          mix = flake > 0.47 ? 0.9 * falloff : 0;
-        } else if (bead > 0) mix = 0.55 * falloff;
-        else mix = (pitR < 0.3 ? 0.3 : 0.06) * falloff;
+        // 니들 스케일러 (FullbodyTwist brushset_test/tools.js 'needle' 방식을 옮김):
+        // 바늘 19개(Ø3 mm, 4000 bpm)는 표면 굴곡에 따라 따로 움직이므로 타격마다 다발 안 아무 데나 떨어진다.
+        // 그래서 고정 무늬가 아니라, 이번 마디에 바늘에 맞은 픽셀만 재질별 비율만큼 떨어져 나간다.
+        //  · 붉은 녹·들뜬 슬래그: 맞을 때마다 크게 깨져 나감 → 바늘 딤플 찍힌 회색 강판
+        //  · 건전한 도막: 맞은 자리만 조각조각 깨짐 (여러 번 지나가야 다 벗겨짐)
+        //  · 맨 강판: 색은 그대로, 거친 바늘 자국만
+        //  · 용접 비드: 형상은 그대로 (비드 높이는 니들로 줄지 않음)
+        // 바늘 끝(실제 Ø3 mm)은 판에서 1 px보다 작지만, 녹·도막은 맞은 자리 둘레가 조각(실제 수 mm)으로 깨져 나간다.
+        // 그래서 맞았는지는 조각 칸(NEEDLE.chipPx, 값 노이즈로 모양을 비틂) 단위로 정하고, 칸마다 맞은 횟수를 푸아송으로 뽑는다.
+        const wx = px + needleOffX + (valueNoise(px * 0.21 + needleSeedX, py * 0.21) - 0.5) * NEEDLE.chipPx * 1.4;
+        const wy = py + needleOffY + (valueNoise(px * 0.21, py * 0.21 + needleSeedY) - 0.5) * NEEDLE.chipPx * 1.4;
+        const u = fastHash(Math.floor(wx / NEEDLE.chipPx) + needleSeedX, Math.floor(wy / NEEDLE.chipPx) + needleSeedY);
+        let hits = 0;
+        for (let pk = needleExpL, cdf = pk; u > cdf && hits < 10; ) { hits++; pk *= needleLambda / hits; cdf += pk; }
+        if (hits <= 0) continue; // 이번에는 안 맞음 → 깨진 조각 사이에 도막·녹이 남는다
+        const w = (1 - normDist * normDist) * NEEDLE.gain;
+        const once = (m: number) => 1 - Math.pow(1 - Math.min(1, m), hits); // 한 번에 m만큼, hits번 맞음
+        const pit = (Math.random() - 0.62) * 26; // 바늘 자국: 대부분 눌린(어두운) 점, 가끔 밝게 튄 가장자리
+        if (isLoose || isSoundCoat) {
+          // 깨져 나간 자리: 딤플 찍힌 회색 강판
+          targR = sR * 0.97 + relief + pit;
+          targG = sG * 0.97 + relief + pit;
+          targB = sB * 0.96 + relief + pit;
+          mix = isLoose
+            ? once(1.6 * w * (isRust ? NEEDLE.remove.rust : NEEDLE.remove.slag))
+            : once(1.6 * w * NEEDLE.remove.paint);
+        } else if (bead > 0) continue;
+        else {
+          // 맨 강판: 결은 그대로 두고 바늘 자국만 (평평한 강판 색으로 덮지 않는다)
+          targR = curR + pit;
+          targG = curG + pit;
+          targB = curB + pit;
+          mix = once(0.5 * w);
+        }
       } else if (toolId === "02_disc_grinder") {
         // 디스크 그라인더: 회전 방향 원호 긁힘이 남는 밝은 금속면.
         //  · 비드: 덧살이 깎여 평평해짐(비드 명암을 지움), 가장자리에 열변색(밀짚색→푸른색) 띠
@@ -711,37 +764,62 @@ function applySubtractiveAbrasion(
         else if (isSoundCoat || isLoose) mix = (effNorm < 0.65 ? 0.95 : 0.55) * falloff;
         else mix = 0.62 * falloff;
       } else if (toolId === "03_power_wire_brush") {
-        // 와이어 브러시: 들뜬 녹·흰 녹·그을음은 닦이고, 건전한 도막은 거의 남음(긁힌 줄만).
-        //  · 맨 강판: 약간 어둡고 윤기 나는 금속광택(SP3 수준), 브러시 방향 줄무늬
-        //  · 비드: 산화막·스패터만 닦이고 비드 형상은 그대로
-        const falloff = Math.pow(1 - normDist * normDist, 1.35);
+        // 와이어 컵 브러시 (FullbodyTwist brushset_test/tools.js 'wire' 방식을 옮김):
+        //  · 붉은 녹·흰 녹: 잘 떨어짐 (MATRIX 0.8, 문서 근거) → 문질린 강판, 결이 진행 방향으로 난 줄무늬
+        //  · 슬래그 0.25 · 스패터 0.12: 거의 안 떨어짐 (와이어로는 못 뗌 → 니들·그라인더 몫)
+        //  · 건전한 도막 0.5: 한 번에 조금씩, 철사가 지나간 줄을 따라 벗겨짐
+        //  · 맨 강판: 광이 남 (ABS 2017: 와이어 브러싱은 광택화로 표면을 매끈하게 만들 수 있음)
+        //  · 비드: 형상은 그대로, 산화막만 닦임
+        const falloff = Math.pow(Math.max(0, 1 - normDist * normDist), 1.35);
         const perp = ox * nx + oy * ny;
         const along = ox * tx + oy * ty;
-        const bristle = Math.sin(perp * 2.4 + fastHash(Math.floor(perp), Math.floor(along * 0.12)) * 3.0) * 5.5 + (h - 0.5) * 5.0;
+        // 철사 줄: 진행 방향과 나란한 가는 줄 (brushset_test: floor(v·5) 해시), 판에 고정
+        const lane = Math.floor((px * nx + py * ny) * 1.6);
+        const streak = (fastHash(lane, 11) - 0.5) * 9;
+        void perp; void along;
+        // 녹이 떨어진 자리 = 판의 강판 색, 문질린 만큼 조금 밝게 (brushset_test: 색 × (1 + 0.16·연마))
+        const beadShade = bead > 0 ? beadLight + ripple : 0;
         if (isSoundCoat) {
-          // 도막 위: 색은 유지, 가는 밝은 긁힘만
-          targR = curR + 10 + bristle;
-          targG = curG + 10 + bristle;
-          targB = curB + 10 + bristle;
-          mix = (Math.abs(bristle) > 5 ? 0.22 : 0.04) * falloff;
+          // 도막 위: 철사가 지나간 줄을 따라 조금씩 벗겨짐 (도막 0.5, 한 번에 일부만)
+          const onWire = fastHash(lane, 13) > 0.6 ? 1 : 0.2;
+          targR = sR * 1.06 + streak; targG = sG * 1.06 + streak; targB = sB * 1.06 + streak;
+          mix = 0.08 * onWire * falloff;
+        } else if (isLoose) {
+          const m = isRust && !isDarkSlag ? 0.8 : 0.25; // 녹 0.8 · 슬래그 0.25 (brushset_test MATRIX)
+          targR = sR * 1.06 + streak + relief * 0.5 + beadShade;
+          targG = sG * 1.06 + streak + relief * 0.5 + beadShade;
+          targB = sB * 1.06 + streak + relief * 0.5 + beadShade;
+          mix = Math.min(0.92, 1.15 * m) * falloff;
         } else {
-          const sheen = -6;
-          const beadShade = bead > 0 ? beadLight + ripple : 0;
-          targR = sR + sheen + relief + bristle + beadShade;
-          targG = sG + sheen + relief + bristle + beadShade;
-          targB = sB + sheen + 2 + relief + bristle + beadShade;
-          mix = (isLoose ? 0.86 : bead > 0 ? 0.6 : 0.3) * falloff;
+          // 맨 강판·비드: 바탕 결은 그대로, 광이 나서 조금 밝고 줄무늬만
+          // (지금 색이 아니라 원래 판 색 기준: 여러 번 지나가도 하얗게 타지 않게)
+          targR = Math.min(bR * 1.08, bR + 14) + streak + beadShade * 0.5;
+          targG = Math.min(bG * 1.08, bG + 14) + streak + beadShade * 0.5;
+          targB = Math.min(bB * 1.08, bB + 14) + streak + beadShade * 0.5;
+          mix = (bead > 0 ? 0.45 : 0.35) * falloff;
         }
       } else if (toolId === "04_blasting_nozzle") {
-        // 블라스팅 Sa 2.5: 도막·녹·슬래그 모두 벗겨진 균일한 무광 회색(약간 푸른 기), 조도 때문에 거칠게 보임.
-        // 비드 형상은 남아 그림자가 더 또렷해짐.
-        const falloff = Math.pow(1 - normDist * normDist, 1.15);
-        const grit = (h - 0.5) * 19.0 + (fastHash(px >> 1, py >> 1) - 0.5) * 8.0;
-        const weldRelief = bead > 0 ? beadLight * 1.3 + ripple * 0.6 : Math.max(-10, Math.min(10, (baseLum - steelLum) * 0.18));
-        targR = sR + 10 + weldRelief + grit;
-        targG = sG + 13 + weldRelief + grit;
-        targB = sB + 16 + weldRelief + grit;
-        mix = (isSoundCoat ? 0.8 : isLoose ? 0.85 : 0.58) * falloff;
+        // 블라스팅 (brushset_test/tools.js 'blast' 방식을 옮김): 노즐 패턴 안에 연마재 알갱이가 가우스 분포로 떨어진다.
+        // 이번 마디에 맞은 알갱이 수를 픽셀마다 푸아송으로 뽑고, 맞은 만큼 녹·도막·슬래그가 떨어지고 강판이
+        // 밝은 무광 회색(Sa 2.5, brushset_test Bl → 172 회색)으로 하얘진다. 지나갈수록 고르게 하얘짐.
+        // 비드 형상은 그대로 남아 그림자가 또렷하다.
+        const sig = 1 / 2.2; // 패턴 지름 ≈ 반지름 × 2, 시그마 = 패턴 / 4.5
+        const wG = Math.exp(-(normDist * normDist) / (2 * sig * sig));
+        const lam = BLAST.hitsPerCall * wG * Math.max(0.6, Math.min(2.5, segLen / (0.6 * basePxPerPlateMm)));
+        const u = fastHash(px + needleSeedX, py + needleSeedY);
+        let hits = 0;
+        for (let pk = Math.exp(-lam), cdf = pk; u > cdf && hits < 12; ) { hits++; pk *= lam / hits; cdf += pk; }
+        if (hits <= 0) continue;
+        const once = (m: number) => 1 - Math.pow(1 - Math.min(1, m), hits);
+        const l = 0.8 + (baseLum / 255) * 0.25;
+        const grit = (h - 0.5) * 16 + (fastHash(px >> 1, py >> 1) - 0.5) * 6; // 조도: 알갱이 자국
+        const weldRelief = bead > 0 ? beadLight * 1.3 + ripple * 0.6 : Math.max(-8, Math.min(8, (baseLum - steelLum) * 0.12));
+        targR = 172 * l + weldRelief + grit;
+        targG = 172 * l + weldRelief + grit;
+        targB = 170 * l + 2 + weldRelief + grit;
+        // 재질별 (brushset_test MATRIX 블라스팅: 녹·도막 1.0, 슬래그 0.6, 맨 강판은 백색화만)
+        const m = isSoundCoat ? 0.4 : isLoose ? (isDarkSlag ? 0.6 * 0.4 : 0.5) : 0.14 * 2.2;
+        mix = once(m);
       }
 
       if (mix <= 0.004) continue;
@@ -1405,9 +1483,9 @@ function applyCoatingDeposit(
 
 /**
  * Renders tool-specific physical surface effects onto a 0..300 x 0..200 mm work canvas:
- * - #1..#4: true subtractive scraping/abrasion on underlying pixels
- * - #5: zero direct impact on steel/paint (strictly vacuums blasting dust layer via applyDustLayerStroke)
- * - #6..#7: additive marine coating deposition (white stripe epoxy & grey anti-corrosive primer)
+ * - T2~T5 (니들·그라인더·와이어·블라스트): true subtractive scraping/abrasion on underlying pixels
+ * - T6 진공: zero direct impact on steel/paint (strictly vacuums blasting dust layer via applyDustLayerStroke)
+ * - T7·T8 (롤러·스프레이): additive marine coating deposition (white stripe epoxy & grey anti-corrosive primer)
  */
 void getPattern; void drawPolygonQuad;
 
@@ -1456,9 +1534,9 @@ export function applyToolSurfaceStroke(
     return;
   }
 
-  // 니들 스케일러: 판 색은 바꾸지 않는다. 떼어낼 수 있는 결함(슬래그·스패터 등)만 쳐서 떨어뜨리고,
-  // 떨어진 자리는 결함 판정 쪽(DefectPipeline.knockOffDefect)에서 결함 픽셀만 지운다.
-  if (toolId === "01_needle_scaler") return;
+  // 니들 스케일러(T2): 결함 레이어의 슬래그는 DefectPipeline이 떼어 내고, 판 그림은 아래 applySubtractiveAbrasion이
+  // 바늘 타격 효과를 그린다: 붉은 녹·슬래그(판 사진에 찍힌 것)는 깨져 나가 딤플 찍힌 강판,
+  // 건전한 도막은 조각조각 깨짐, 맨 강판은 바늘 자국만. 이 도구로 안 떨어지는 결함(스패터 등)은 보호 상자로 지킨다.
 
   // 그라인더: 깊이 지도 방식 (판 이미지 정보가 있을 때)
   if (toolId === "02_disc_grinder" && baseSurface && baseSurface.width === ctx.canvas.width && baseSurface.height === ctx.canvas.height) {
@@ -1516,6 +1594,7 @@ export function applyToolSurfaceStroke(
 interface GrindState {
   removed: Float32Array; // 깎인 깊이 mm
   heat: Float32Array; // 쌓인 열 (깎인 양과 같은 단위)
+  polish: Float32Array; // 연마도 0..1 (원판이 닿은 시간만큼, brushset_test Pol) → 광택·옅은 열변색
   coat: Float32Array; // 원래 도막·녹·슬래그 두께 mm
   bead: Float32Array; // 원래 비드 높이 mm
 }
@@ -1533,6 +1612,10 @@ const GRIND = {
   gougeShade: 0.9,
   /** 원래 강판 면 아래로 파일 수 있는 최대 깊이(mm) */
   maxGougeMm: 3, // 패임 음영 세기
+  /** 모재(강판)는 도막·녹·비드 덧살보다 훨씬 덜 깎인다 (brushset_test: 그라인더는 모재 위 재료만 떼어 냄) */
+  baseMetalRate: 0.15,
+  /** 한 번 닿을 때 쌓이는 연마도 (날 가운데 기준) */
+  polishPerCall: 0.45,
 };
 
 const grindStates = new WeakMap<BaseSurfaceData, GrindState>();
@@ -1555,7 +1638,7 @@ function grindStateOf(base: BaseSurfaceData): GrindState {
     else if (r - b > 15 && r > 68) coat[i] = GRIND.looseMm;
     if (base.beadMask) bead[i] = (base.beadMask[i] / 255) * GRIND.beadMaxMm;
   }
-  st = { removed: new Float32Array(n), heat: new Float32Array(n), coat, bead };
+  st = { removed: new Float32Array(n), heat: new Float32Array(n), polish: new Float32Array(n), coat, bead };
   grindStates.set(base, st);
   return st;
 }
@@ -1568,6 +1651,7 @@ export function resetSurfaceWork(base: BaseSurfaceData | null | undefined): void
   if (st) {
     st.removed.fill(0);
     st.heat.fill(0);
+    st.polish.fill(0);
   }
 }
 
@@ -1682,12 +1766,12 @@ function applyGrinderDepthStroke(
         // 닿을 수 있는 범위는 띠 모양(반폭 × 접촉 길이). 띠 안에서 실제로 어디까지 깎이는지는 아래 날 높이(liftMm)가 정한다
         // → 끝이 둥근 렌즈 모양은 그대로 나오고, 접촉 길이가 늘 때 덜 깎인 모서리가 새로 끼어들어 원판을 받치는 일이 없다
         // (가장자리 거칠기는 반지름 방향에만: 날 방향 끝은 날 높이로 자연스럽게 끝난다)
-        norm = Math.max(Math.abs(radial) + (fastHash(px >> 1, py >> 1) - 0.5) * 0.12, Math.abs(tangPx) / halfLen);
+        norm = Math.max(Math.abs(radial), Math.abs(tangPx) / halfLen);
         // 반지름 방향은 날 두께만큼 둥글게, 날 방향은 tangLiftMm (접촉 길이가 늘어도 같은 자리는 같은 높이)
         const r2 = Math.min(1, radial * radial);
         liftMm = RIM_LIFT_MM * (1 - (1 - r2) * (1 - r2)) + tangLiftMm(Math.abs(tangPx));
       } else {
-        norm = Math.hypot(px - projX, py - projY) / discR + (fastHash(px >> 1, py >> 1) - 0.5) * 0.12;
+        norm = Math.hypot(px - projX, py - projY) / discR;
       }
       if (norm >= 1) continue;
       const i = py * cw + px;
@@ -1713,90 +1797,102 @@ function applyGrinderDepthStroke(
   for (let k = 0; k < touched.length; k++) {
     const i = touched[k], w = weights[k];
     // 모재를 GRIND.maxGougeMm보다 깊게 파지는 않는다 (원판 몸통이 판에 걸림)
-    const cut = Math.min(heightAt(i) - (level + lifts[k]), heightAt(i) + GRIND.maxGougeMm);
-    if (cut <= 0) continue;
-    st.removed[i] += cut;
-    removedSum += cut;
+    let cut = Math.min(heightAt(i) - (level + lifts[k]), heightAt(i) + GRIND.maxGougeMm);
+    // 원판이 닿은 자리는 깎이지 않아도 문질러져 광이 난다 (brushset_test: Pol += 접촉 × 1.6)
     const lx = (i % cw) - (rx0 - 1), ly = Math.floor(i / cw) - (ry0 - 1);
-    // 이번에 깎인 픽셀과 그 이웃(음영이 바뀜)만 다시 칠한다
+    const touchedNow = w > 0.15;
+    if (touchedNow) {
+      st.polish[i] = Math.min(1, st.polish[i] + GRIND.polishPerCall * w);
+      // 원판에 문질린 도막·녹·슬래그는 높이를 다 깎지 않아도 금방 걷힌다 (brushset_test bareCheck · 도막 Pt −= 접촉 × 8)
+      const coatLeft = st.coat[i] - st.removed[i];
+      if (coatLeft > 0) {
+        const strip = Math.min(coatLeft, st.coat[i] * 2 * GRIND.polishPerCall * w);
+        st.removed[i] += strip;
+        removedSum += strip;
+      }
+    }
+    if (cut > 0) {
+      // 모재 위 재료(도막·녹·슬래그·비드 덧살)는 그대로, 강판 면 아래로 파고드는 몫은 훨씬 덜 깎인다
+      const above = Math.max(0, heightAt(i));
+      if (cut > above) cut = above + (cut - above) * GRIND.baseMetalRate;
+      st.removed[i] += cut;
+      removedSum += cut;
+      if (!touchedNow) st.polish[i] = Math.min(1, st.polish[i] + GRIND.polishPerCall * w);
+      st.heat[i] += cut + rate * 0.15 * w; // 깎인 만큼 + 마찰열 조금
+    } else if (!touchedNow) continue;
+    // 이번에 깎이거나 문질린 픽셀과 그 이웃(음영이 바뀜)만 다시 칠한다
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       const qx = lx + dx, qy = ly + dy;
       if (qx >= 0 && qy >= 0 && qx < rw2 && qy < rh2) changed[qy * rw2 + qx] = 1;
     }
-    st.heat[i] += cut + rate * 0.15 * w; // 깎인 만큼 + 마찰열 조금
   }
 
   // 2) 깊이로 색·음영 다시 그리기 (닿은 픽셀과 그 테두리 1px)
   const img = ctx.getImageData(rx0 - 1, ry0 - 1, rx1 - rx0 + 3, ry1 - ry0 + 3);
   const out = img.data;
   const iw = rx1 - rx0 + 3;
-  const silver = (sR + sG + sB) / 3 + 46;
+  // 연삭된 강판 색 (brushset_test surface.js 방식): 바탕 강판 색을 밝은 무채색 쪽으로 끌어올린 뒤
+  // 연마도만큼 밝게(× 1 + 0.16·연마도), 그 위에 열변색을 곱한다. 흰 도막보다 확실히 어둡고 회색이어야 한다.
+  // (판 사진의 강판은 밀스케일·그을음으로 갈색이 돌지만, 갈아 낸 면은 거의 무채색의 밝은 강 회색)
+  const steelAvg = Math.max(100, Math.min(150, (sR + sG + sB) / 3));
+  const gR = steelAvg * 0.5 + 66, gG = steelAvg * 0.5 + 62, gB = steelAvg * 0.5 + 57; // 작업장 조명 아래 살짝 따뜻한 강 회색 (brushset_test 참고본 색)
+  // 원판 중심 (연삭 결 = 원판 중심에 동심인 호, 마지막으로 지나간 원판 기준)
+  const discCx = rim ? x1 - rimDx * rimR : x1, discCy = rim ? y1 - rimDy * rimR : y1;
+  const ringPx = 0.32 * pxPerMm;
   // 모재가 패인 깊이 (도막·비드를 다 지나서 더 깎인 만큼)
   const gouge = (i: number) => Math.max(0, st.removed[i] - st.coat[i] - st.bead[i]);
   // 지금 표면 높이 (원래 꼭대기 기준 음수)
   const height = (i: number) => st.coat[i] + st.bead[i] - st.removed[i];
+  const sm = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+  const mixc = (a: number, b: number, t: number) => a + (b - a) * t;
 
   for (let py = ry0 - 1; py <= ry1 + 1; py++) {
     for (let px = rx0 - 1; px <= rx1 + 1; px++) {
       if (!changed[(py - (ry0 - 1)) * rw2 + (px - (rx0 - 1))]) continue;
       const i = py * cw + px;
       const d = st.removed[i];
-      if (d <= 0) continue;
+      const pol = st.polish[i];
+      if (d <= 0 && pol <= 0) continue;
       const o = ((py - (ry0 - 1)) * iw + (px - (rx0 - 1))) * 4;
       const bo = i * 4;
       const bR = base.data[bo], bG = base.data[bo + 1], bB = base.data[bo + 2];
       const coat = st.coat[i], bead = st.bead[i];
 
-      // 연삭 결: 판에 고정된 짧은 호(마지막으로 지나간 날 방향 기준)
-      let grooves: number;
-      if (rim) {
-        // 결은 날(진행 방향에 수직)과 나란한 가는 줄, 원판 곡률만큼 살짝 물결
-        const tl = px * -rimDy + py * rimDx;
-        const s = px * rimDx + py * rimDy + Math.sin(tl / (rimR * 0.35)) * 1.2 * pxPerMm;
-        const ring = s / (0.55 * pxPerMm);
-        const id = Math.floor(ring);
-        grooves = (fastHash(id, 7) - 0.5) * 11 + (fastHash(id, Math.floor(tl / (3 * pxPerMm))) - 0.5) * 6 + Math.sin((ring - id) * Math.PI * 2) * 2.5;
-      } else {
-        grooves = Math.sin(Math.hypot(px - x1, py - y1) * 2.35) * 7;
-      }
-      grooves += (fastHash(px, py) - 0.5) * 4;
+      // 연삭 결: 원판 중심에 동심인 가는 호 (brushset_test: floor(r·4) 해시로 0.25 mm 간격). 판에서는 아주 옅게
+      const rr = Math.hypot(px - discCx, py - discCy) / ringPx;
+      const ringId = Math.floor(rr);
+      const grain = ((fastHash(ringId, 7) - 0.5) * 7 + (fastHash(px, py) - 0.5) * 3) * (0.4 + 0.6 * pol);
 
-      // 빛: 위에서 비스듬히 → 높이 기울기로 명암 (비드가 남은 만큼, 패인 만큼)
+      // 빛: 위에서 비스듬히 → 높이 기울기로 명암 (깎인 턱·남은 비드·패인 곳의 테두리)
       const hx = height(i - 1) - height(i + 1);
       const hy = height(i - cw) - height(i + cw);
-      const light = Math.max(-45, Math.min(45, (hx + hy) * 140 * GRIND.gougeShade));
+      const light = Math.max(-30, Math.min(30, (hx + hy) * 70 * GRIND.gougeShade));
 
-      let r: number, g: number, b: number;
-      if (d < coat) {
-        // 도막·녹이 얇아지는 중: 바탕색에 강판이 비침 (덜 깎인 자리)
-        const f = Math.pow(d / coat, 1.6);
-        r = bR + (silver - 3 + grooves - bR) * f;
-        g = bG + (silver - 1 + grooves - bG) * f;
-        b = bB + (silver + 3 + grooves - bB) * f;
-      } else {
-        // 강판 노출: 비드가 남아 있으면 남은 높이만큼 비드 명암, 패이면 깊이만큼 어두움
-        const beadLeft = bead > 0 ? Math.max(0, (coat + bead - d) / bead) : 0;
-        const g0 = gouge(i);
-        const dark = Math.min(0.42, g0 * 0.09);
-        const base0 = (silver + grooves) * (1 - dark) - beadLeft * 6;
-        r = base0 - 3;
-        g = base0 - 1;
-        b = base0 + 3;
-      }
-      r += light; g += light; b += light;
+      // 드러난 강판: 연마도만큼 밝고, 넓은 반사(작업장 조명이 비친 얼룩)가 살짝
+      const sheen = pol * 12 * (valueNoise(px * 0.035, py * 0.035) - 0.35);
+      const polF = 1 + 0.16 * pol;
+      const g0 = gouge(i);
+      const dark = 1 - Math.min(0.3, g0 * 0.08);
+      const beadLeft = bead > 0 ? Math.max(0, (coat + bead - d) / bead) : 0;
+      let r = (gR * polF + grain + sheen) * dark - beadLeft * 5;
+      let g = (gG * polF + grain + sheen) * dark - beadLeft * 5;
+      let b = (gB * polF + grain + sheen) * dark - beadLeft * 5;
+      // 드러난 정도: 도막·녹이 덜 벗겨졌으면 바탕색, 맨 강판은 문질린 만큼 (판 사진의 밀스케일·그을음이 걷힘)
+      const reveal = coat > 0 ? sm((d / coat) * 1.5) : sm(pol * 2.2);
+      r = mixc(bR, r, reveal); g = mixc(bG, g, reveal); b = mixc(bB, b, reveal);
+      const lit = light * (0.3 + 0.7 * reveal);
+      r += lit; g += lit; b += lit;
 
-      // 열변색: 도막을 지난 뒤에도 같은 자리에 계속 열이 쌓인 만큼 (밀짚색 → 갈색 → 푸른색)
-      // (도막을 벗긴 뒤 비드 높이 + 1.5 mm 넘게 더 갈아야 나타남, 5 mm에서 푸른색까지)
-      const hot = st.heat[i] - coat - bead - 1.5;
-      if (hot > 0) {
-        const tH = Math.min(1, hot / 5);
-        if (tH < 0.5) {
-          const s2 = tH / 0.5;
-          r += 14 * s2; g += 5 * s2; b -= 16 * s2;
-        } else {
-          const s2 = (tH - 0.5) / 0.5;
-          r += 14 - 34 * s2; g += 5 - 14 * s2; b += -16 + 40 * s2;
-        }
+      // 열변색 (brushset_test surface.js 식): 닿은 만큼 옅은 밀짚색(최대 0.3),
+      // 도막을 지난 뒤에도 같은 자리를 오래 갈면 더 올라가 갈색 → 푸른색
+      const over = Math.max(0, st.heat[i] - coat - bead - 1.5) / 5;
+      const hT = Math.min(1, 0.16 * pol + over * 0.8);
+      if (hT > 0.01) {
+        const s2 = Math.min(1, hT * 1.4) * 0.6;
+        const tr = hT < 0.5 ? mixc(1.0, 0.72, hT * 2) : mixc(0.72, 0.45, (hT - 0.5) * 2);
+        const tg = hT < 0.5 ? mixc(0.86, 0.5, hT * 2) : mixc(0.5, 0.62, (hT - 0.5) * 2);
+        const tb = hT < 0.5 ? mixc(0.5, 0.85, hT * 2) : mixc(0.85, 1.0, (hT - 0.5) * 2);
+        r *= mixc(1, tr, s2); g *= mixc(1, tg, s2); b *= mixc(1, tb, s2);
       }
       out[o] = clamp255(r);
       out[o + 1] = clamp255(g);

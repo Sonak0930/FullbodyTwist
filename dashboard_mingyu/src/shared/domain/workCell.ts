@@ -15,12 +15,22 @@ export const QUADRANT_META: Record<
 };
 
 /**
- * 작업 위치 이름: 셀 번호 + 구역 (예: P-c25-r03-bl).
- * tl/tr/bl/br = 위왼쪽/위오른쪽/아래왼쪽/아래오른쪽 4분의 1 구역 (2배 확대). 셀 전체를 볼 때는 셀 번호만
+ * 작업 단위 이름 (2026-12-14 결정): P-U050-07 = 현측 - 단위 열(000~163, 선미→선수) - 단위 줄(00~31, 갑판→선저).
+ * 작업 단위 = 칸(2.97 × 2.1 m)의 4분의 1 구역(1.49 × 1.05 m). 단위 열 = 칸 열 × 2 + (오른쪽 반 1),
+ * 단위 줄 = 칸 줄 × 2 + (아래 반 1). 칸 전체(full)를 볼 때는 칸 번호(P-c25-r03) 그대로.
+ * 경로 계획(src/features/vessel/domain/workPath.ts unitId)과 같은 규칙.
  */
 export function workCellId(tileId: string, q: WorkQuadrant): string {
-  const sfx = QUADRANT_META[q].suffix;
-  return sfx ? `${tileId}-${sfx}` : tileId;
+  const m = /^([PS])-c(\d+)-r(\d+)$/.exec(tileId);
+  if (q === "full" || !m) return tileId;
+  const ucol = Number(m[2]) * 2 + (q === "q2" || q === "q4" ? 1 : 0);
+  const urow = Number(m[3]) * 2 + (q === "q3" || q === "q4" ? 1 : 0);
+  return `${m[1]}-U${String(ucol).padStart(3, "0")}-${String(urow).padStart(2, "0")}`;
+}
+/** 작업 단위 이름 옆에 보조로 쓰는 칸 위치 (예: c25-r03 좌하) */
+export function workCellHint(tileId: string, q: WorkQuadrant): string {
+  const name: Record<WorkQuadrant, string> = { full: "", q1: "좌상", q2: "우상", q3: "좌하", q4: "우하" };
+  return `${tileId.replace(/^[PS]-/, "")}${name[q] ? " " + name[q] : ""}`;
 }
 
 export function tabletToPlateMm(bxMm: number, byMm: number, q: WorkQuadrant): [number, number] {

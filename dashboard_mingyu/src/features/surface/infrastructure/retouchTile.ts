@@ -5,6 +5,7 @@
  * 실제 자국은 그라인더를 여러 번 훑어 가장자리가 들쭉날쭉하고 주변과 흐릿하게 섞이므로,
  * 라벨(*_labels.json)의 jig_grind_arcs 위치마다 가장자리를 불규칙하게 다시 섞는다.
  * (원본 렌더가 고쳐지면 이 파일과 호출부 두 곳만 지우면 된다.)
+ * 좌현 판은 3D(바깥에서 본 모습)와 같은 방향이 되게 좌우 반전한다.
  */
 
 interface JigGrindArc {
@@ -17,6 +18,22 @@ interface JigGrindArc {
 interface TileLabels {
   tile_mm?: [number, number];
   jig_grind_arcs?: JigGrindArc[];
+}
+
+/**
+ * 좌현(P) 칸 판 이미지는 좌우 반전해서 보여 준다.
+ * 렌더 이미지는 양현 모두 선수가 오른쪽인데, 좌현을 바깥(로봇 쪽)에서 보면 선수가 왼쪽이라 3D와 거울상이 되기 때문.
+ * 결함 위치(box mm)도 같은 규칙으로 뒤집어야 판 그림과 맞는다: mirrorBoxMm 사용.
+ */
+export function isMirroredTile(tileId: string | undefined | null): boolean {
+  return !!tileId && /^P-c\d+-r\d+$/.test(tileId);
+}
+/** 판 폭 plateW(mm) 기준 x 좌우 반전 */
+export function mirrorBoxMm(
+  box: [number, number, number, number],
+  plateW = 300
+): [number, number, number, number] {
+  return [plateW - box[2], box[1], plateW - box[0], box[3]];
 }
 
 const cache = new Map<string, Promise<string>>();
@@ -41,7 +58,7 @@ async function retouch(url: string): Promise<string> {
   const labels = (await res.json()) as TileLabels;
   const arcs = labels.jig_grind_arcs ?? [];
   const tileW = labels.tile_mm?.[0];
-  if (!arcs.length || !tileW) return url;
+  const tileId = (/([PS]-c\d+-r\d+)_tab\.jpg/.exec(url) ?? [])[1];
 
   const img = await loadImage(url);
   const W = img.naturalWidth, H = img.naturalHeight;
@@ -51,10 +68,27 @@ async function retouch(url: string): Promise<string> {
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return url;
   ctx.drawImage(img, 0, 0);
-  const pxPerMm = W / tileW;
-  arcs.forEach((arc, idx) => softenArc(ctx, W, H, arc, pxPerMm, idx));
+  if (arcs.length && tileW) {
+    const pxPerMm = W / tileW;
+    arcs.forEach((arc, idx) => softenArc(ctx, W, H, arc, pxPerMm, idx));
+  }
 
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.93));
+  // 판 이미지(_tab.jpg)는 빌드 때 이미 선체 전체와 같은 색·조명으로 맞춰져 있고(scripts/normalize_tiles.py),
+  // 3D 선체 텍스처도 같은 이미지로 만든다. 여기서는 연삭 자국 손질과 좌현 반전만 한다.
+
+  let outCanvas = canvas;
+  if (isMirroredTile(tileId)) {
+    outCanvas = document.createElement("canvas");
+    outCanvas.width = W;
+    outCanvas.height = H;
+    const m = outCanvas.getContext("2d");
+    if (!m) return url;
+    m.translate(W, 0);
+    m.scale(-1, 1);
+    m.drawImage(canvas, 0, 0);
+  }
+
+  const blob = await new Promise<Blob | null>((resolve) => outCanvas.toBlob(resolve, "image/jpeg", 0.93));
   return blob ? URL.createObjectURL(blob) : url;
 }
 

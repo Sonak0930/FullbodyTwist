@@ -66,7 +66,7 @@ export type TabletSyncMessage =
       /** 누르는 힘 0~1 (펜 압력). 없으면 기본값 */
       pressure?: number;
     }
-  /** insp: #8(검사)일 때 고른 검사 장비 (CAM-2, INS-4 등) */
+  /** insp: 검사기일 때 고른 검사 장비 (CAM-2, INS-4 등) */
   | { type: "tool_change"; source: SyncPeerSource; toolId: string; insp?: RevolverSlotId }
   | { type: "quadrant_change"; source: SyncPeerSource; quadrant: WorkQuadrant }
   | { type: "time_change"; source: SyncPeerSource; timeHour: number; shipSide?: "P" | "S" }
@@ -84,6 +84,8 @@ export type TabletSyncMessage =
 export interface PathOverlay {
   label: string;
   segs: { kind: "point" | "line" | "area"; pts: [number, number][]; done: boolean; current: boolean }[];
+  /** 지금 단계가 작업하는 영역의 경계 (판 mm 사각형들). 공구 자국은 이 안에만 남는다 */
+  bounds?: [number, number, number, number][];
 }
 
 export interface SolarLighting {
