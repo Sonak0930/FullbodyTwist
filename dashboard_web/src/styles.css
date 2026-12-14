@@ -2195,36 +2195,3 @@ select {
   border: 1px solid var(--accent); color: #99f6e4; font-size: 11px; }
 .wl-procs { display: flex; flex-wrap: wrap; gap: 2px; font-size: 12px; color: var(--muted); }
 .wl-procs i { font-style: normal; margin: 0 4px; color: var(--dim); }
-
-/* ---------- 진행률 트리 (날짜 → 작업 → 단계 → 시도) ---------- */
-.ptree .ptree-sum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; margin: 0.4rem 0 0.5rem; }
-.ptree .ptree-sum > div { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 8px; padding: 0.55rem 0.75rem; display: flex; flex-direction: column; gap: 0.15rem; }
-.ptree .ptree-sum span { font-size: 0.75rem; color: var(--muted); }
-.ptree .ptree-sum strong { font-size: 1.25rem; }
-.ptree .ptree-sum em { font-style: normal; font-size: 0.7rem; color: var(--dim); }
-.ptree .ptree-hint, .ptree .ptree-empty { font-size: 0.75rem; color: var(--muted); margin: 0 0 0.5rem; }
-.ptree ul { list-style: none; margin: 0; padding: 0; }
-.ptree ul ul { margin-left: 1.1rem; border-left: 1px dashed var(--border-strong); padding-left: 0.5rem; }
-.ptree .ptree-list { max-height: 460px; overflow: auto; }
-.ptree .ptree-row { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto auto; align-items: center; gap: 0.5rem; width: 100%; padding: 0.4rem 0.5rem; border: 0; border-radius: 6px; background: transparent; color: var(--text); font: inherit; font-size: 0.82rem; text-align: left; }
-.ptree button.ptree-row { cursor: pointer; }
-.ptree button.ptree-row:hover { background: var(--panel-alt); }
-.ptree .ptree-row.lv1 { grid-template-rows: auto auto; }
-.ptree .ptree-row.lv1 .ptree-bar { grid-column: 2 / -1; }
-.ptree .ptree-row.lv3 { grid-template-columns: minmax(0, 1fr) auto auto; padding-left: 0.6rem; }
-.ptree .ptree-row.lv3 .ptree-bar { grid-column: 1 / -1; }
-.ptree .ptree-row.review { color: var(--warn); }
-.ptree .ptree-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ptree .ptree-meta { color: var(--muted); font-size: 0.76rem; white-space: nowrap; }
-.ptree .ptree-none { color: var(--dim); font-size: 0.76rem; padding: 0.3rem 0.6rem; }
-.ptree .ptree-badge { font-size: 0.7rem; padding: 0.08rem 0.45rem; border-radius: 4px; border: 1px solid var(--border-strong); color: var(--muted); }
-.ptree .ptree-badge.ok { color: var(--accent); border-color: rgba(56, 189, 248, 0.45); }
-.ptree .ptree-badge.bad { color: var(--danger); border-color: rgba(239, 68, 68, 0.5); }
-.ptree .ptree-badge.wait { color: var(--warn); border-color: rgba(245, 158, 11, 0.45); }
-.ptree .ptree-bar { position: relative; display: block; height: 6px; border-radius: 3px; background: var(--panel-alt); overflow: visible; }
-.ptree .ptree-bar.thin { height: 4px; }
-.ptree .ptree-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: #64748b; }
-.ptree .ptree-bar i.bad { background: var(--danger); }
-.ptree .ptree-bar i.wait { background: var(--ok); }
-.ptree .ptree-bar b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--warn); }
-@media (max-width: 900px) { .ptree .ptree-sum { grid-template-columns: repeat(2, 1fr); } }
