@@ -1,7 +1,7 @@
 """Draft box labels for a dataset version.
 Model boxes (default: study-model weights, or the latest trained run) + rule-based extras for the
 5-class paint set (spatter blobs, damaged_primer / rust colour segmentation, reduced to boxes).
-Adapted from simulator(ballast tank)/label_tex.py.
+Adapted from archive/simulator(ballast tank)/label_tex.py.
 """
 import cv2
 import numpy as np

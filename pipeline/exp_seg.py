@@ -1,12 +1,12 @@
 """Segmentation test: build YOLO-seg region labels (spatter / rust as merged masks, primer polygons as-is, slag / excess_weld as rectangles)
-from simulator(ballast tank)/tex_dataset, train yolo11n-seg, and compare with the region-box model (tex_reg2_r01) by pixel overlap.
+from archive/simulator(ballast tank)/tex_dataset, train yolo11n-seg, and compare with the region-box model (tex_reg2_r01) by pixel overlap.
 Run from repo root with .venv_yolo."""
 import json, shutil, sys
 from pathlib import Path
 import cv2, numpy as np
 
 REPO = Path(__file__).resolve().parent.parent
-SRC = REPO / 'simulator(ballast tank)' / 'tex_dataset'
+SRC = REPO / 'archive' / 'simulator(ballast tank)' / 'tex_dataset'
 OUT = REPO / 'pipeline' / 'runs' / 'seg_exp'
 NAMES = ['excess_weld', 'slag', 'spatter', 'damaged_primer', 'rust']
 S = 4                       # work at 1/4 resolution

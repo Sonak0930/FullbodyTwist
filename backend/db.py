@@ -15,7 +15,7 @@ JSON_COLS = {"goal_joint", "actual_joint", "goal_pen", "actual_pen", "load", "te
              "detail"}
 
 # 정해진 값 목록 (ingest 검증과 가짜 세계가 같이 쓴다)
-# 단계 ID = 시뮬레이터 작업 흐름도(workflow-diagram/보호도장_작업흐름.mmd, 아티팩트판) 노드 이름 + 짧은 영어
+# 단계 ID = 시뮬레이터 작업 흐름도(archive/workflow-diagram/보호도장_작업흐름.mmd, 아티팩트판) 노드 이름 + 짧은 영어
 #   순서는 이 목록 순서 (앞 글자로 정렬하지 않는다). E5 재작업은 따로 단계가 아니라 E4_judge 의 2회차 이후
 STAGES = (
     "B1_slag", "B2_spatter", "B3_bead", "B4_edge", "B5_primer_rust",   # ① 표면처리: 판단 + 작업
