@@ -1,8 +1,10 @@
 -- 표 7개. 모두 run_id 로 이어진다.
 -- 시각(t, *_at)은 'YYYY-MM-DDTHH:MM:SS.fff' 문자열. 문자열 비교로 기간 조회가 된다.
--- 단계(stage)는 슈퍼바이저 단계 ID: 1_slag, 2_spatter, 3_bead, 5_primer_rust, 6_blast
---   (가짜 세계는 흐름도 범위를 채우려고 4_edge, 7_dust, 8_salt, 9_primer 도 쓴다. 0_scan = 환경인식 사진)
--- 용어: run = 작업 1회 = 칸 하나 / stage = 작업 단계(1_slag …) / attempt = 회차 / step = 판단 기록 한 줄
+-- 단계(stage)는 시뮬레이터 작업 흐름도의 노드 16개 (순서·이름은 db.STAGES):
+--   B1_slag B2_spatter B3_bead B4_edge B5_primer_rust BE_blast_env B6_blast Q1_blast_check
+--   C1_dust C2_oil_salt D0_paint_env D1_coat E1_surface E2_dft E3_defect E4_judge (E5 재작업 = E4 의 2회차~)
+--   A_scan = 환경인식 사진. 예전 이름(1_slag … 9_primer)은 db.LEGACY_STAGES 로 바꿔 저장한다
+-- 용어: run = 작업 1회 = 칸 하나 / stage = 작업 단계(B1_slag …) / attempt = 회차 / step = 판단 기록 한 줄
 --   포함 관계: run > stage > attempt > step
 
 -- 작업 목록: 작업 1회당 1줄 (표지). 격자 칸 하나 = 작업 하나
@@ -27,31 +29,33 @@ CREATE TABLE IF NOT EXISTS steps (
     seq            INTEGER NOT NULL,   -- 작업 안 순번 (db.add_step 이 매김)
     t              TEXT NOT NULL,
     node           TEXT NOT NULL,      -- 칸확인 / 검출 / 작업판단 / 환경검사 / 작업 / 검사 / 관리자확인 / 종료
-    stage          TEXT,               -- 단계 ID (1_slag …)
+    stage          TEXT,               -- 단계 ID (B1_slag …)
     attempt        INTEGER,            -- 1 = 첫 작업, 2 이상 = 재작업
     cell_id        TEXT,               -- S-c40-r03
     order_in_stage INTEGER,            -- 단계 안 실행 순서 (로봇에서 가까운 순). 작업판단·작업 기록에만
-    tool           TEXT,               -- 치핑 해머(니들 스케일러) / 스크레이퍼 / 디스크 그라인더 / 파워 브러시 / 디스크 샌더 / 블라스트 노즐
+    tool           TEXT,               -- 공구 이름 (목록은 db.TOOLS)
     path_type      TEXT,               -- 점 / 선 / 면
     decision       TEXT,               -- 예 / 아니오
     reason         TEXT,               -- Q&A "왜?" 의 재료
     confidence     REAL,               -- YOLO 신뢰도 평균 0~1 (OpenCV 규칙만이면 NULL)
-    found_counts   TEXT                -- 검출 기록에만. JSON {단계: 결함 수}. 0 = 대상 없음, null = 개수 없는 공정(6_blast)
+    found_counts   TEXT                -- 검출 기록에만. JSON {단계: 결함 수}. 0 = 대상 없음, null = 개수 없는 공정(B6_blast 등)
 );
 
--- 검사 결과: 단계 1회차 작업 뒤 검사 1번당 1줄. 합격 = left_pct ≤ pass_pct 또는 남은 결함 0
+-- 검사 결과: 단계 1회차 작업 뒤 검사 1번당 1줄. 합격 = left_pct ≤ pass_percentage 또는 남은 결함 0
+--   (Q1·E2 처럼 다른 기준으로 재는 검사는 슈퍼바이저가 passed 를 정하고 측정값은 detail 에)
 CREATE TABLE IF NOT EXISTS inspections (
     insp_id     INTEGER PRIMARY KEY AUTOINCREMENT,
     run_id      INTEGER NOT NULL REFERENCES runs(run_id),
     t           TEXT NOT NULL,
     stage       TEXT NOT NULL,         -- 단계 ID (칸은 runs.cell_id)
     attempt     INTEGER NOT NULL,      -- 1회차, 2회차(재작업) …
-    defect_type TEXT,                  -- 슬래그 / 스패터 / 비드 돌출 / 녹·도막 손상. 결함이 아닌 공정 단계는 NULL
+    defect_type TEXT,                  -- 결함 종류 (db.DEFECT_TYPES). 결함이 아닌 공정 단계는 NULL
     found_count INTEGER,               -- 그 단계에서 처음 찾은 결함 수
     left_count  INTEGER,               -- 이번 회차 뒤 남은 결함 수
     left_pct    REAL,                  -- left_count ÷ found_count × 100 (처음 결함 0 이면 NULL)
-    pass_pct    REAL,                  -- 합격 기준 % (기본 10)
-    passed      INTEGER NOT NULL       -- 0 / 1
+    pass_percentage REAL,              -- 합격 기준: 남은 비율 % 이하 (기본 10)
+    passed      INTEGER NOT NULL,      -- 0 / 1
+    detail      TEXT                   -- JSON 측정값 (예: Q1 {"sa": "Sa 2½", "roughness_um": 52}, E2 {"dft_um": [...]})
 );
 
 -- 환경 측정: 슈퍼바이저가 환경 검사를 할 때마다 1줄. 기준: 습도 ≤ 85%, 기온 5~40℃, 표면 ≥ 이슬점 + 3℃
@@ -80,7 +84,7 @@ CREATE TABLE IF NOT EXISTS reviews (
     found_count  INTEGER,
     left_count   INTEGER,
     left_pct     REAL,
-    pass_pct     REAL,
+    pass_percentage REAL,
     reason       TEXT NOT NULL,        -- 멈춘 이유
     status       TEXT NOT NULL DEFAULT 'pending',   -- pending(답 대기) / answered(답함) / done(슈퍼바이저가 반영함)
     answer       TEXT,                 -- retry / accept / abort
@@ -114,7 +118,7 @@ CREATE TABLE IF NOT EXISTS robot_states (
 CREATE TABLE IF NOT EXISTS images (
     image_id INTEGER PRIMARY KEY AUTOINCREMENT,
     run_id   INTEGER NOT NULL REFERENCES runs(run_id),
-    stage    TEXT NOT NULL,            -- 어느 단계 사진인가 (0_scan = 환경인식, 1_slag …)
+    stage    TEXT NOT NULL,            -- 어느 단계 사진인가 (A_scan = 환경인식, B1_slag …)
     kind     TEXT NOT NULL,            -- before / after / depth / path(작업 경로 그림) / annotated(검출 표시 그림)
     attempt  INTEGER,                  -- 회차
     mime     TEXT NOT NULL DEFAULT 'image/png',   -- JPG 면 image/jpeg

@@ -9,14 +9,40 @@ from datetime import datetime
 
 import config
 
-# 리스트/딕셔너리라서 JSON 글자로 저장되는 칸들 (읽을 때 다시 되돌림). reasons 는 env_readings, found_counts 는 steps
-JSON_COLS = {"goal_joint", "actual_joint", "goal_pen", "actual_pen", "load", "temp", "reasons", "found_counts"}
+# 리스트/딕셔너리라서 JSON 글자로 저장되는 칸들 (읽을 때 다시 되돌림). reasons 는 env_readings, found_counts 는 steps,
+#   detail 은 inspections (단계별 측정값: 조도 μm, DFT 값 등)
+JSON_COLS = {"goal_joint", "actual_joint", "goal_pen", "actual_pen", "load", "temp", "reasons", "found_counts",
+             "detail"}
 
 # 정해진 값 목록 (ingest 검증과 가짜 세계가 같이 쓴다)
-STAGES = ("1_slag", "2_spatter", "3_bead", "5_primer_rust", "6_blast")   # 슈퍼바이저 단계 (앞 숫자 = 순서)
-SCAN_STAGE = "0_scan"                                                      # 환경인식(검출) 사진의 단계 ID
-TOOLS = ("치핑 해머(니들 스케일러)", "스크레이퍼", "디스크 그라인더", "파워 브러시", "디스크 샌더", "블라스트 노즐")
-DEFECT_TYPES = ("슬래그", "스패터", "비드 돌출", "녹·도막 손상")             # 6_blast 는 공정이라 NULL
+# 단계 ID = 시뮬레이터 작업 흐름도(workflow-diagram/보호도장_작업흐름.mmd, 아티팩트판) 노드 이름 + 짧은 영어
+#   순서는 이 목록 순서 (앞 글자로 정렬하지 않는다). E5 재작업은 따로 단계가 아니라 E4_judge 의 2회차 이후
+STAGES = (
+    "B1_slag", "B2_spatter", "B3_bead", "B4_edge", "B5_primer_rust",   # ① 표면처리: 판단 + 작업
+    "BE_blast_env",                                                    #   블라스팅 전 환경 확인 (게이트)
+    "B6_blast", "Q1_blast_check",                                      #   블라스팅 → 청정도·조도 검사
+    "C1_dust", "C2_oil_salt",                                          # ② 청소
+    "D0_paint_env", "D1_coat",                                         # ③ 도장: 환경 확인(게이트) → 층별 도장
+    "E1_surface", "E2_dft", "E3_defect", "E4_judge",                   # ④ 검사 → 판정 (불합격이면 E5 재작업)
+)
+STAGE_NAMES = {
+    "A_scan": "환경인식", "B1_slag": "슬래그", "B2_spatter": "스패터", "B3_bead": "비드", "B4_edge": "모서리 라운딩",
+    "B5_primer_rust": "프라이머 손상·녹", "BE_blast_env": "블라스팅 환경 확인", "B6_blast": "블라스팅",
+    "Q1_blast_check": "청정도·조도 검사", "C1_dust": "연마재·분진 제거", "C2_oil_salt": "유분·염분 제거",
+    "D0_paint_env": "도장 환경 확인", "D1_coat": "층별 도장", "E1_surface": "표면 상태 확인",
+    "E2_dft": "도막 두께 측정", "E3_defect": "도장 결함 판별", "E4_judge": "품질 판정·재작업",
+}
+GATE_STAGES = ("BE_blast_env", "D0_paint_env")   # 환경 확인만 하는 단계 (로봇 작업 없음 → 예상 시간 0)
+SCAN_STAGE = "A_scan"                            # 환경인식(검출) 사진의 단계 ID
+# 예전 9단계 이름 → 새 이름. ingest 는 옛 이름도 받아서 바꿔 저장하고, init_db 는 옛 기록을 바꿔 둔다
+LEGACY_STAGES = {"0_scan": "A_scan", "1_slag": "B1_slag", "2_spatter": "B2_spatter", "3_bead": "B3_bead",
+                 "4_edge": "B4_edge", "5_primer_rust": "B5_primer_rust", "6_blast": "B6_blast",
+                 "7_dust": "C1_dust", "8_salt": "C2_oil_salt", "9_primer": "D1_coat"}
+TOOLS = ("치핑 해머(니들 스케일러)", "스크레이퍼", "디스크 그라인더", "에지 툴", "파워 브러시", "디스크 샌더",
+         "블라스트 노즐", "진공 흡입 노즐", "에어 블로", "용제 와이핑", "붓·롤러", "에어리스 스프레이",
+         "검사 카메라", "조도 측정기", "도막 두께계")
+DEFECT_TYPES = ("슬래그", "스패터", "비드 돌출", "녹·도막 손상",                 # 공정 단계(B4·B6·C1·C2 등)는 NULL
+                "미도장부·오염", "도막 두께 미달", "도장 결함")
 NODES = ("칸확인", "검출", "작업판단", "환경검사", "작업", "검사", "관리자확인", "종료")
 PATH_TYPES = ("점", "선", "면")
 DECISIONS = ("예", "아니오")
@@ -47,14 +73,33 @@ def connect():
 
 
 # schema.sql 을 실행해서 테이블들을 만든다 (이미 있으면 그대로 둠)
-# 예전 DB 에는 나중에 생긴 열이 없으므로 여기서 더한다 (있으면 그대로)
+# 예전 DB 에는 나중에 생긴 열이 없거나 이름이 옛것이므로 여기서 맞춘다 (이미 맞으면 아무것도 안 함)
 def init_db() -> None:
     sql = (config.BASE_DIR / "schema.sql").read_text(encoding="utf-8")
     with connect() as c:
         c.executescript(sql)
-        cols = {r[1] for r in c.execute("PRAGMA table_info(steps)")}
-        if "found_counts" not in cols:
+        cols = lambda tbl: {r[1] for r in c.execute(f"PRAGMA table_info({tbl})")}
+        if "found_counts" not in cols("steps"):
             c.execute("ALTER TABLE steps ADD COLUMN found_counts TEXT")
+        for tbl in ("inspections", "reviews"):                 # pass_pct → pass_percentage (12/13 이름)
+            if "pass_pct" in cols(tbl):
+                c.execute(f"ALTER TABLE {tbl} RENAME COLUMN pass_pct TO pass_percentage")
+        if "detail" not in cols("inspections"):
+            c.execute("ALTER TABLE inspections ADD COLUMN detail TEXT")
+        _migrate_stage_names(c)
+
+
+# 옛 9단계 이름(1_slag …)으로 남은 기록을 새 이름(B1_slag …)으로 바꾼다. 검출 기록의 found_counts 키도
+def _migrate_stage_names(c) -> None:
+    for tbl in ("steps", "inspections", "env_readings", "reviews", "images"):
+        for old, new in LEGACY_STAGES.items():
+            c.execute(f"UPDATE {tbl} SET stage=? WHERE stage=?", (new, old))
+    rows = c.execute("SELECT step_id, found_counts FROM steps WHERE found_counts IS NOT NULL").fetchall()
+    for step_id, fc in rows:
+        d = json.loads(fc)
+        if isinstance(d, dict) and any(k in LEGACY_STAGES for k in d):
+            d = {LEGACY_STAGES.get(k, k): v for k, v in d.items()}
+            c.execute("UPDATE steps SET found_counts=? WHERE step_id=?", (_j(d), step_id))
 
 
 # DB에서 꺼낸 데이터 한 줄을 파이썬에서 쓰기 편한 모양인 딕셔너리로 꺼낸다, 그 한 줄 안에서 JSON 칸은 원래 리스트/딕셔너리로 되돌린다
@@ -152,23 +197,24 @@ def left_pct_of(found_count, left_count):
 
 
 # 합격 규칙: 남은 결함 0 이거나 남은 비율 ≤ 기준
-def is_pass(left_count, left_pct, pass_pct=PASS_PCT) -> bool:
-    return left_count == 0 or (left_pct is not None and left_pct <= pass_pct)
+def is_pass(left_count, left_pct, pass_percentage=PASS_PCT) -> bool:
+    return left_count == 0 or (left_pct is not None and left_pct <= pass_percentage)
 
 
 # 검사 결과 하나(단계, 회차, 처음·남은 결함 수, 합격 여부)를 저장한다. left_pct·passed 를 안 주면 계산
 def add_inspection(run_id: int, stage: str, attempt: int, passed=None, defect_type=None,
-                   found_count=None, left_count=None, left_pct=None, pass_pct=PASS_PCT, t=None) -> int:
+                   found_count=None, left_count=None, left_pct=None, pass_percentage=PASS_PCT, t=None,
+                   detail=None) -> int:
     if left_pct is None:
         left_pct = left_pct_of(found_count, left_count)
     if passed is None:
-        passed = is_pass(left_count, left_pct, pass_pct)
+        passed = is_pass(left_count, left_pct, pass_percentage)
     with connect() as c:
         cur = c.execute(
             "INSERT INTO inspections(run_id, t, stage, attempt, defect_type, found_count, left_count, left_pct,"
-            " pass_pct, passed) VALUES (?,?,?,?,?,?,?,?,?,?)",
-            (run_id, t or now_iso(), stage, attempt, defect_type, found_count, left_count, left_pct, pass_pct,
-             int(bool(passed))))
+            " pass_percentage, passed, detail) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (run_id, t or now_iso(), stage, attempt, defect_type, found_count, left_count, left_pct, pass_percentage,
+             int(bool(passed)), _j(detail)))
         return cur.lastrowid
 
 
@@ -186,15 +232,15 @@ def add_env(run_id: int, temp_c: float, humidity: float, dew_point: float, ok: b
 
 # 관리자 확인 요청 하나를 pending 으로 넣는다 (칸을 안 주면 작업의 칸). review_id 를 돌려준다
 def add_review(run_id: int, stage: str, attempt: int, reason: str, cell_id=None, found_count=None,
-               left_count=None, left_pct=None, pass_pct=None, requested_at=None) -> int:
+               left_count=None, left_pct=None, pass_percentage=None, requested_at=None) -> int:
     with connect() as c:
         if cell_id is None:
             r = c.execute("SELECT cell_id FROM runs WHERE run_id=?", (run_id,)).fetchone()
             cell_id = r[0] if r else None
         cur = c.execute(
-            "INSERT INTO reviews(run_id, cell_id, stage, attempt, found_count, left_count, left_pct, pass_pct,"
+            "INSERT INTO reviews(run_id, cell_id, stage, attempt, found_count, left_count, left_pct, pass_percentage,"
             " reason, status, requested_at) VALUES (?,?,?,?,?,?,?,?,?,'pending',?)",
-            (run_id, cell_id, stage, attempt, found_count, left_count, left_pct, pass_pct, reason,
+            (run_id, cell_id, stage, attempt, found_count, left_count, left_pct, pass_percentage, reason,
              requested_at or now_iso()))
         return cur.lastrowid
 
@@ -385,10 +431,9 @@ def _sec(a: str, b: str) -> float:
     return (datetime.fromisoformat(b) - datetime.fromisoformat(a)).total_seconds()
 
 
-# 단계 순서 = 단계 ID 앞 숫자
+# 단계 순서 = STAGES 목록 순서 (모르는 이름은 맨 뒤)
 def _stage_order(stage: str):
-    head = stage.split("_", 1)[0]
-    return (int(head) if head.isdigit() else 99, stage)
+    return (STAGES.index(stage) if stage in STAGES else len(STAGES), stage)
 
 
 # 작업 하나의 단계·회차별 작업 구간: {(stage, attempt): [시작, 끝 또는 None(진행 중)]}
@@ -471,8 +516,9 @@ def work_averages(source: str) -> dict:
 
 
 # 결함 n개를 처리하는 예상 시간. 개수를 모르거나 1개당 평균이 없으면 그 단계 1회차 평균 (그것도 없으면 None)
+#   환경 확인 단계(BE·D0)는 로봇 작업이 없어 0
 def _expect(stage: str, n, avg: dict):
-    if n == 0:
+    if n == 0 or stage in GATE_STAGES:
         return 0.0
     if n is not None and stage in avg["per_unit"]:
         return n * avg["per_unit"][stage]
@@ -537,13 +583,15 @@ def run_progress(run_id: int, avg: dict | None = None) -> dict | None:
                 unknown |= e is None
                 done, tot = done + x, tot + max(x, e or 0.0)
                 state = "진행중"
-        if looking and not atts:                         # 아직 시작 안 한 단계
+        if not atts and st in last:                      # 로봇 작업 없이 검사·환경 확인만 하는 단계 (게이트 등)
+            state = "끝남" if last[st]["passed"] else "진행중"
+        elif looking and not atts:                       # 아직 시작 안 한 단계
             if st in skipped:
                 continue
             if fc is not None or st in decided:          # 방법 A (개수) / 할 단계로 정해졌는데 개수를 모름
                 e = _expect(st, fc.get(st) if fc else None, avg)
             else:                                        # 방법 B: 할지 말지도 모름 → 작업 1회당 평균
-                e = avg["per_run"].get(st)
+                e = 0.0 if st in GATE_STAGES else avg["per_run"].get(st)
             unknown |= e is None
             tot += e or 0.0
             state = "남음"

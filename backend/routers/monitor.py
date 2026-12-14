@@ -70,7 +70,7 @@ def progress(date: str | None = None, run_id: int | None = None, cell_id: str | 
 @router.get("/results")
 def results(date: str | None = None, run_id: int | None = None, scenario: str | None = None,
             stage: str | None = None, cell_id: str | None = None, passed: bool | None = None):
-    """검사 결과 목록. 예: /results?date=2026-12-10&stage=1_slag&passed=false"""
+    """검사 결과 목록. 예: /results?date=2026-12-10&stage=B1_slag&passed=false"""
     rows = db.query_results(date=date, run_id=run_id, scenario=scenario, stage=stage, cell_id=cell_id,
                             passed=passed)
     return {"count": len(rows), "items": rows}

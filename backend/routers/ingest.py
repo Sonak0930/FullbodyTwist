@@ -62,7 +62,18 @@ def _bad(field: str, msg: str):
     raise HTTPException(422, [{"loc": ["body", field], "msg": msg}])
 
 
-# 검출 때 단계별 결함 수: {"1_slag": 12, "6_blast": null, ...}. 0 = 대상 없음, null = 개수 없는 공정
+# 옛 이름 받아 주기: pass_pct → pass_percentage, 옛 9단계 단계 ID(1_slag …) → 새 ID(B1_slag …)
+def _normalize(b: dict) -> None:
+    if "pass_pct" in b and b.get("pass_percentage") is None:
+        b["pass_percentage"] = b.pop("pass_pct")
+    if b.get("stage") in db.LEGACY_STAGES:
+        b["stage"] = db.LEGACY_STAGES[b["stage"]]
+    fc = b.get("found_counts")
+    if isinstance(fc, dict):
+        b["found_counts"] = {db.LEGACY_STAGES.get(k, k): v for k, v in fc.items()}
+
+
+# 검출 때 단계별 결함 수: {"B1_slag": 12, "B6_blast": null, ...}. 0 = 대상 없음, null = 개수 없는 공정
 def _check_found_counts(fc) -> None:
     if not isinstance(fc, dict) or not fc:
         _bad("found_counts", '{"단계 ID": 결함 수} 모양이어야 함')
@@ -95,6 +106,7 @@ def _pick(b: dict, *keys) -> dict:
 async def ingest(kind: str, b: dict = Body(...)):
     if kind not in REQUIRED:
         raise HTTPException(404, f"kind 는 {list(REQUIRED)} 중 하나")
+    _normalize(b)
     for k in REQUIRED[kind]:
         if b.get(k) is None:
             _bad(k, "필수 값")
@@ -104,6 +116,8 @@ async def ingest(kind: str, b: dict = Body(...)):
     _check_times(b)
     if kind == "step" and b.get("found_counts") is not None:
         _check_found_counts(b["found_counts"])
+    if kind == "inspection" and b.get("detail") is not None and not isinstance(b["detail"], dict):
+        _bad("detail", "JSON 객체 {이름: 값} 이어야 함")
 
     if kind == "robot_state":           # 받는 즉시 화면으로, 그다음 저장
         s = dict(b)
@@ -127,7 +141,7 @@ def _write(kind: str, b: dict) -> dict:
     if kind == "inspection":
         return {"insp_id": db.add_inspection(b["run_id"], b["stage"], b["attempt"], b["passed"],
                                              **_pick(b, "defect_type", "found_count", "left_count", "left_pct",
-                                                     "pass_pct", "t"))}
+                                                     "pass_percentage", "t", "detail"))}
     if kind == "image":
         try:
             data = base64.b64decode(b["data_base64"], validate=True)
@@ -145,7 +159,7 @@ def _write(kind: str, b: dict) -> dict:
     if kind == "review":
         return {"review_id": db.add_review(b["run_id"], b["stage"], b["attempt"], b["reason"],
                                            **_pick(b, "cell_id", "found_count", "left_count", "left_pct",
-                                                   "pass_pct", "requested_at"))}
+                                                   "pass_percentage", "requested_at"))}
     if kind == "run_end":
         db.end_run(b["run_id"], b["result"], b.get("conditions_passed"), b.get("ended_at"))
         return {"ok": True}
