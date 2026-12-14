@@ -927,7 +927,7 @@ export function RobotSimView({
                           const fr = document.querySelector<HTMLIFrameElement>("iframe.kcs-iframe");
                           fr?.contentWindow?.postMessage({ type: "parent:stationDemo", on: !stationDemoOn }, "*");
                         }}
-                        title="스테이션(칸 4열) 경로를 따라 블라스팅 → 세척 → 검사 → 국부 보수 → 도장을 칸마다 차례로 시연"
+                        title="스테이션(칸 4열) 경로를 따라 블라스팅 → 세척 → 검사 → 국부 보수 → 도장을 작업 단위마다 차례로 시연"
                       >
                         {stationDemoOn ? <Pause size={12} /> : <Play size={12} />}
                         {stationDemoOn ? "경로 시연 멈춤" : "경로대로 작업 시연"}
