@@ -158,6 +158,10 @@ export function HoloShipMap({
     nextFill.renderOrder = 9; path.renderOrder = 9;
     active.renderOrder = 10; ring.renderOrder = 10; beacon.renderOrder = 9; glow.renderOrder = 8; band.renderOrder = 7;
     ship.add(face, band, glow, nextFill, path, active, beacon, ring);
+    const wireMat = new THREE.LineBasicMaterial({ color: CYAN, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false });
+    const occMat = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    const plateMat = new THREE.LineBasicMaterial({ color: CYAN, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false });
+    disposables.push(wireMat, occMat, plateMat);
     if (variant === "f") {
       // 3D 관제와 같은 선체·상부 구조물·도장 색(정점 색)과 비슷한 조명
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -178,15 +182,12 @@ export function HoloShipMap({
           // 3D 관제 기본값: LNG 상부 구조물 보이고 컨테이너 안 보임
           // 외판은 아래 칸 면(최종 렌더 텍스처)으로 덮으므로 GLB 외판은 숨긴다
           if (N.includes("_CTR_") || N.startsWith("SHELL")) { m.visible = false; return; }
-          const deck = /^DECK_main|LNG_trunkdeck/.test(N);
-          m.material = new THREE.MeshStandardMaterial({
-            vertexColors: !deck && !!m.geometry.attributes.color,
-            color: deck ? 0x2f5a3a : 0xffffff,
-            roughness: deck ? 0.78 : 0.55,
-            metalness: 0.12,
-            side: THREE.DoubleSide,
-          });
-          disposables.push(m.material as THREE.Material);
+          // 와이어프레임: 모서리 선만(면 사이 각 20° 이상), 면은 깊이만 써서 뒤쪽 선을 가린다
+          const eg = new THREE.EdgesGeometry(m.geometry, 20);
+          const el = new THREE.LineSegments(eg, wireMat);
+          m.add(el);
+          m.material = occMat;
+          disposables.push(eg);
         });
         ship.add(hull);
       });
@@ -289,7 +290,8 @@ export function HoloShipMap({
       path.computeLineDistances();
       all.forEach((o) => (o.visible = true));
       path.visible = nextFill.visible = nx.length > 0;
-      if (variant === "f") { beacon.visible = false; band.visible = false; face.visible = false; glow.scale.setScalar(5); fillMat.opacity = 0.6; }
+      // F: 깜빡이는 링·빛 없이 칸만 주황으로 고정 표시 (사용자 요청)
+      if (variant === "f") { beacon.visible = false; face.visible = false; ring.visible = false; glow.visible = false; fillMat.opacity = 0.9; bandMat.opacity = 0.22; }
       setInfo({ side: t.side, block: t.block, z: t.z, x: t.x });
       setNextIds(nx.map((o) => o.id));
     };
@@ -344,30 +346,18 @@ export function HoloShipMap({
       houseL.position.set(-98, 23.5 + 8, 0);
       if (variant !== "f") ship.add(houseL);
       if (variant === "f") {
-        // 3D 관제와 같은 외판 그림: 최종 렌더 hull_rendered_PS.jpg 를 kcs_sim layout 모드와 같은 UV로 칸 면에 입힌다
-        const LX0 = -6, LX1 = 238.5, LSM = 31.5;
-        const pos: number[] = [], uv: number[] = [];
-        const U = (x: number) => (x - LX0) / (LX1 - LX0);
-        const V = (sd: string, g: number) => (sd === "P" ? 1 : 0.5) - (Math.max(0.04, Math.min(LSM - 0.04, g)) / LSM) * 0.5;
+        // 외판: 칸(판) 격자를 와이어로, 칸 면은 깊이만 써서 반대 현측 선을 가린다
+        const pos: number[] = [], seg: number[] = [];
         for (const t of tiles) {
-          if (!t.x || !t.girth) continue;
           const c = t.corners;
-          const q: [number[], number, number][] = [
-            [c[0], t.x[0], t.girth[0]], [c[1], t.x[1], t.girth[0]], [c[2], t.x[1], t.girth[1]],
-            [c[0], t.x[0], t.girth[0]], [c[2], t.x[1], t.girth[1]], [c[3], t.x[0], t.girth[1]],
-          ];
-          for (const [p, x, g] of q) { pos.push(p[0], p[1], p[2]); uv.push(U(x), V(t.side, g)); }
+          pos.push(...c[0], ...c[1], ...c[2], ...c[0], ...c[2], ...c[3]);
+          seg.push(...c[0], ...c[1], ...c[0], ...c[3]);
         }
-        const sg = new THREE.BufferGeometry();
-        sg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-        sg.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-        sg.computeVertexNormals();
-        const tex = new THREE.TextureLoader().load("/assets/rendered_tiles/hull_rendered_PS.jpg");
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = 8;
-        const skinMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.62, metalness: 0.08, side: THREE.DoubleSide });
-        ship.add(new THREE.Mesh(sg, skinMat));
-        disposables.push(sg, tex, skinMat);
+        const sg = geo(pos);
+        const occ = new THREE.Mesh(sg, occMat);
+        const lg = geo(seg);
+        ship.add(occ, new THREE.LineSegments(lg, plateMat));
+        disposables.push(sg, lg);
       }
       disposables.push(house);
       setActive(tileRef.current);
