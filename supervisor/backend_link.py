@@ -16,6 +16,8 @@ import urllib.error
 import urllib.request
 from datetime import datetime
 
+import functools
+
 import cv2
 
 # 작업 단계: 슈퍼바이저 단계 → 백엔드 단계 ID
@@ -37,6 +39,18 @@ PATH = {'point': '점', 'line': '선', 'area': '면'}
 
 def now_iso():
     return datetime.now().isoformat(timespec='milliseconds')
+
+
+def _safe(fn):
+    """기록 보내기에서 무슨 일이 나도 슈퍼바이저 작업은 계속되게 한다 (경고만 남김)."""
+    @functools.wraps(fn)
+    def wrap(self, *a, **k):
+        try:
+            return fn(self, *a, **k)
+        except Exception as e:                             # noqa: BLE001  기록은 부가 기능
+            self._warn(f'{fn.__name__} 기록 중 오류: {type(e).__name__}: {e}')
+            return None
+    return wrap
 
 
 class NullLink:
@@ -76,16 +90,17 @@ class BackendLink:
         if self.failed <= 5 or self.failed % 50 == 0:     # 백엔드가 꺼져 있으면 경고가 쏟아지지 않게
             self.log(f'[backend] {msg}')
 
-    def _run(self, kind, **body):
+    def _run(self, ingest_kind, **body):                  # body 에 kind(사진 종류)가 들어갈 수 있어 이름을 달리 둔다
         if self.run_id is None:                            # 작업 시작이 안 됐으면 보낼 곳이 없다
             return None
-        return self.post(kind, dict(run_id=self.run_id, **body))
+        return self.post(ingest_kind, dict(run_id=self.run_id, **body))
 
     def step(self, node, stage=None, **kw):
         return self._run('step', node=node, t=now_iso(), cell_id=self.cell_id,
                          stage=STAGE.get(stage, stage) if stage else None, **kw)
 
     # ---- 노드별 기록 -----------------------------------------------------
+    @_safe
     def start(self, tile, detector=None, source='real'):
         """작업 시작 (칸 하나 = 작업 하나). 백엔드가 꺼져 있으면 이번 작업은 보내지 않는다."""
         self.cell_id = tile['id'] if tile else None
@@ -97,6 +112,7 @@ class BackendLink:
         self.log(f'[backend] 작업 번호 {self.run_id} ({self.url})')
         self.step('칸확인', reason=(f"칸 {self.cell_id} (출처 {tile.get('source')})" if tile else '칸 ID 없음'))
 
+    @_safe
     def detected(self, dets, found_counts, img=None):
         confs = [d.conf for d in dets if d.conf]
         by_cls = {}
@@ -107,6 +123,7 @@ class BackendLink:
                   reason=f'탐지 {len(dets)}개 ' + json.dumps(by_cls, ensure_ascii=False))
         self.image(SCAN_STAGE, 'before', img)
 
+    @_safe
     def judge(self, stage, attempt, tasks, why=None):
         """작업 판단: 대상이 있으면 예 (작업마다 한 줄), 없으면 아니오 한 줄."""
         if not tasks:
@@ -116,6 +133,7 @@ class BackendLink:
                       tool=TOOL.get(t.tool), path_type=PATH.get(t.path_type),
                       reason=(why + ' · ' if why else '') + f'{t.action} 대상 {len(t.targets) or "작업 영역 전체"}')
 
+    @_safe
     def env(self, stage, attempt, info):
         g = GATE_STAGE.get(stage, STAGE.get(stage))
         self._run('env', t=now_iso(), stage=g, attempt=attempt, temp_c=info['temp_c'], humidity=info['humidity'],
@@ -124,9 +142,11 @@ class BackendLink:
         self.step('환경검사', g, attempt=attempt, decision='예' if info['paint_ok'] else '아니오',
                   reason='; '.join(info['reasons']) or '조건 충족')
 
+    @_safe
     def env_wait(self):
         self._run('run_status', result='환경대기')
 
+    @_safe
     def work(self, stage, attempt, order, plan, result):
         t = plan.task
         self.step('작업', stage, attempt=attempt, order_in_stage=order, tool=TOOL.get(t.tool),
@@ -134,6 +154,7 @@ class BackendLink:
                   reason=f'{t.action} 경로점 {len(plan.waypoints)}개 · {result.duration_s}s · '
                          + ('성공' if result.ok else f'실패 {result.note}'))
 
+    @_safe
     def inspect(self, stage, attempt, passed, initial, left, pct, pass_pct, measure=None):
         self._run('inspection', t=now_iso(), stage=INSPECT_STAGE.get(stage, stage), attempt=attempt, passed=bool(passed),
                   defect_type=DEFECT.get(stage), found_count=None if measure else initial,
@@ -142,6 +163,7 @@ class BackendLink:
                   reason=('; '.join(measure['reasons']) or '기준 충족') if measure else f'남은 결함 {left}/{initial}'
                          + (f' ({pct}%)' if pct is not None else ''))
 
+    @_safe
     def image(self, stage, kind, img, attempt=None):
         if not self.send_images or img is None or self.run_id is None:
             return
@@ -150,6 +172,7 @@ class BackendLink:
             self._run('image', stage=STAGE.get(stage, stage), kind=kind, attempt=attempt, mime='image/jpeg',
                       taken_at=now_iso(), data_base64=base64.b64encode(buf.tobytes()).decode('ascii'))
 
+    @_safe
     def review(self, req):
         """관리자 확인 요청 (최대 회차를 해도 기준 미달). 작업은 '확인대기'로 둔다."""
         r = self._run('review', stage=STAGE.get(req['stage'], req['stage']), attempt=req['rounds'],
@@ -160,6 +183,7 @@ class BackendLink:
         self.step('관리자확인', req['stage'], attempt=req['rounds'], reason=req['reason'])
         return (r or {}).get('review_id')
 
+    @_safe
     def finish(self, status, stages):
         """끝: done 이면 '통과'로 닫는다. paused(확인대기)·blocked(환경대기)는 기다리는 중이라 열어 둔다."""
         worked = [s for s in stages if s.get('rounds')]
