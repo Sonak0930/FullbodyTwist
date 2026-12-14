@@ -12,7 +12,9 @@ interface MotorFrame {
   actual_joint?: number[] | null;
   load?: number[] | null;
   temp?: number[] | null;
-  volt?: number | number[] | null; // 전압은 모터별이 아니라 서보 전체 평균 한 값으로 저장됨
+  // 전압·전류: 백엔드가 지금은 서보 전체 값 하나(전압 평균, 전류 합계)로 저장한다. 모터별 목록([5개])으로 바뀌면 자동으로 모터별로 그린다
+  volt?: number | number[] | null;
+  current_ma?: number | number[] | null;
 }
 interface MotorHistory {
   run_id: number | null;
@@ -35,9 +37,9 @@ function pick(a: number[] | null | undefined, i: number): number | null {
   return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
 
-function voltOf(f: MotorFrame, i: number): number | null {
-  const v = Array.isArray(f.volt) ? f.volt[i] : f.volt;
-  return typeof v === "number" && Number.isFinite(v) ? v : null;
+function scalarOrList(v: number | number[] | null | undefined, i: number): number | null {
+  const x = Array.isArray(v) ? v[i] : v;
+  return typeof x === "number" && Number.isFinite(x) ? x : null;
 }
 
 function errText(e: unknown): string {
@@ -83,11 +85,23 @@ export function MotorGraphPanel({ client, runId }: { client: BackendClient; runI
   const actual = useMemo(() => rows.map((f) => deg(f.actual_joint, idx)), [rows, idx]);
   const load = useMemo(() => rows.map((f) => pick(f.load, idx)), [rows, idx]);
   const temp = useMemo(() => rows.map((f) => pick(f.temp, idx)), [rows, idx]);
-  const volt = useMemo(() => rows.map((f) => voltOf(f, idx)), [rows, idx]);
+  const resid = useMemo(
+    () => rows.map((_f, i) => (goal[i] !== null && actual[i] !== null ? Math.round(((goal[i] as number) - (actual[i] as number)) * 10) / 10 : null)),
+    [rows, goal, actual],
+  );
+  const volt = useMemo(() => rows.map((f) => scalarOrList(f.volt, idx)), [rows, idx]);
+  const curr = useMemo(() => rows.map((f) => scalarOrList(f.current_ma, idx)), [rows, idx]);
+  // 전압·전류가 모터별 목록으로 오는지 (아니면 전체 값 하나라서 모터를 바꿔도 같다)
+  const voltPerMotor = useMemo(() => frames.some((f) => Array.isArray(f.volt)), [frames]);
+  const currPerMotor = useMemo(() => frames.some((f) => Array.isArray(f.current_ma)), [frames]);
 
   const last = <T,>(a: (T | null)[]): T | null => {
     for (let i = a.length - 1; i >= 0; i--) if (a[i] !== null) return a[i];
     return null;
+  };
+  const maxOf = (a: (number | null)[], abs = false): number | null => {
+    const v = a.filter((x): x is number => x !== null).map((x) => (abs ? Math.abs(x) : x));
+    return v.length ? Math.max(...v) : null;
   };
 
   return (
@@ -118,8 +132,11 @@ export function MotorGraphPanel({ client, runId }: { client: BackendClient; runI
       ) : (
         <>
           <p className="kpi-sub">
-            {runId}번 작업 · 모터 {motor} · 마지막 값: 실제 {fmtNum(last(actual))}° (목표 {fmtNum(last(goal))}°) · 부하 {fmtNum(last(load))}% ·
-            온도 {fmtNum(last(temp))}℃ · 전압 {fmtNum(last(volt))}V
+            {runId}번 작업 · 모터 {motor} · 마지막 값: 실제 {fmtNum(last(actual))}° (목표 {fmtNum(last(goal))}°, 잔차 {fmtNum(last(resid))}°) · 부하{" "}
+            {fmtNum(last(load))}% · 온도 {fmtNum(last(temp))}℃ · 전류 {fmtNum(last(curr))}mA · 전압 {fmtNum(last(volt))}V
+          </p>
+          <p className="kpi-sub">
+            이 작업 동안 최고: 온도 {fmtNum(maxOf(temp))}℃ · 부하 {fmtNum(maxOf(load, true))}% · 잔차 크기 {fmtNum(maxOf(resid, true))}°
           </p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "1rem" }}>
             <div>
@@ -134,6 +151,10 @@ export function MotorGraphPanel({ client, runId }: { client: BackendClient; runI
               />
             </div>
             <div>
+              <span className="kpi-label">잔차 (°) · 목표 − 실제, 0에 가까울수록 잘 따라감</span>
+              <LineChart times={times} unit="도" series={[{ name: "잔차", values: resid, color: SERIES_COLORS[4] }]} />
+            </div>
+            <div>
               <span className="kpi-label">부하 (%)</span>
               <LineChart times={times} unit="%" series={[{ name: "부하", values: load, color: SERIES_COLORS[2] }]} />
             </div>
@@ -142,8 +163,12 @@ export function MotorGraphPanel({ client, runId }: { client: BackendClient; runI
               <LineChart times={times} unit="℃" series={[{ name: "온도", values: temp, color: SERIES_COLORS[3] }]} />
             </div>
             <div>
-              <span className="kpi-label">전압 (V) · 모터별이 아니라 전체 평균</span>
-              <LineChart times={times} unit="V" series={[{ name: "전압", values: volt, color: SERIES_COLORS[4] }]} />
+              <span className="kpi-label">전류 (mA){currPerMotor ? "" : " · 모터별이 아니라 전체 합계"}</span>
+              <LineChart times={times} unit="mA" series={[{ name: "전류", values: curr, color: SERIES_COLORS[0] }]} />
+            </div>
+            <div>
+              <span className="kpi-label">전압 (V){voltPerMotor ? "" : " · 모터별이 아니라 전체 평균"}</span>
+              <LineChart times={times} unit="V" series={[{ name: "전압", values: volt, color: SERIES_COLORS[1] }]} />
             </div>
           </div>
         </>
