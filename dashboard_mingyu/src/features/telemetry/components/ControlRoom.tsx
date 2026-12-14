@@ -456,7 +456,7 @@ function EnvCalendarToggle({ client }: { client: BackendClient }) {
 }
 
 // ------------------------------------------------------------ 작업 환경 달력
-function EnvCalendarPanel({ client }: { client: BackendClient }) {
+export function EnvCalendarPanel({ client }: { client: BackendClient }) {
   const [source, setSource] = useState<"dataset" | "readings">("dataset");
   const [month, setMonth] = useState<string | null>(null);
   const [cal, setCal] = useState<BCalendar | null>(null);
@@ -649,26 +649,34 @@ function EnvCalendarPanel({ client }: { client: BackendClient }) {
 }
 
 // ------------------------------------------------------------ 검사 결과
-function InspectionPanel({ client, day }: { client: BackendClient; day: string }) {
+export function InspectionPanel({ client, day, runId = null }: { client: BackendClient; day: string; runId?: number | null }) {
   const [stage, setStage] = useState("");
   const [passed, setPassed] = useState<"" | "true" | "false">("");
   const [items, setItems] = useState<BInspection[]>([]);
   const [err, setErr] = useState("");
+  const [allRuns, setAllRuns] = useState(false); // 켜면 선택한 작업이 아니라 그 날짜의 모든 작업
 
   useEffect(() => {
     let alive = true;
+    const byRun = runId != null && !allRuns;
     client
-      .get<{ items: BInspection[] }>("/results", { date: day, stage: stage || null, passed: passed || null })
+      .get<{ items: BInspection[] }>("/results", {
+        date: byRun ? null : day,
+        run_id: byRun ? runId : null,
+        stage: stage || null,
+        passed: passed || null,
+      })
       .then((r) => {
         if (!alive) return;
-        setItems(r.items);
+        // 불합격 먼저, 그 안에서는 시간 순
+        setItems([...r.items].sort((a, b) => a.passed - b.passed || a.t.localeCompare(b.t)));
         setErr("");
       })
       .catch((e) => alive && setErr(errText(e)));
     return () => {
       alive = false;
     };
-  }, [client, day, stage, passed]);
+  }, [client, day, runId, allRuns, stage, passed]);
 
   const byStage = useMemo(() => {
     const m = new Map<string, { n: number; ok: number }>();
@@ -685,9 +693,14 @@ function InspectionPanel({ client, day }: { client: BackendClient; day: string }
     <div className="panel">
       <div className="block-head">
         <h3>
-          <ListChecks size={16} /> 검사 결과 ({day})
+          <ListChecks size={16} /> 검사 결과 ({runId != null && !allRuns ? `작업 ${runId}` : day})
         </h3>
         <div className="toolbar-group">
+          {runId != null && (
+            <label className="kpi-sub" style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
+              <input type="checkbox" checked={allRuns} onChange={(e) => setAllRuns(e.target.checked)} /> 이 날짜 모든 작업
+            </label>
+          )}
           <select value={stage} onChange={(e) => setStage(e.target.value)}>
             <option value="">전체 단계</option>
             {Object.keys(STAGE_NAMES)

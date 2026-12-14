@@ -25,10 +25,10 @@ function loadMermaid() {
 
 /** 지금 상태 칸 색 (어두운 화면용). 모양 요소에 직접 important 로 넣는다 */
 const PAINT: Record<string, { fill: string; stroke: string; width?: string }> = {
-  done: { fill: "#12351f", stroke: "#10b981" },
-  current: { fill: "#3d200d", stroke: "#fb923c", width: "3.5px" },
-  wait: { fill: "#3a2d10", stroke: "#fbbf24", width: "3.5px" },
-  review: { fill: "#3d3008", stroke: "#f59e0b", width: "3.5px" },
+  done: { fill: "#131a24", stroke: "#10b981" },
+  current: { fill: "#0c2a3d", stroke: "#38bdf8", width: "3.5px" },
+  wait: { fill: "#33290a", stroke: "#f59e0b", width: "3.5px" },
+  review: { fill: "#33290a", stroke: "#f59e0b", width: "3.5px" },
 };
 function paint(g: SVGGElement, kind: keyof typeof PAINT | null) {
   g.querySelectorAll<SVGElement>("rect, polygon, path, circle").forEach((el) => {

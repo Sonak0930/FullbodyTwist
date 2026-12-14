@@ -12,15 +12,17 @@ interface Palette {
   color: string;
 }
 
+// 기본은 모든 칸 무채색. 색은 지금 칸·상태에만 화면(칠하기 코드)에서 입힌다
+const NEUTRAL: Palette = { fill: "#131a24", stroke: "#4b5a70", color: "#d5dde8" };
 const PALETTE: Record<string, Palette> = {
-  process: { fill: "#10273d", stroke: "#3b82b6", color: "#d6ebfa" },
-  decision: { fill: "#0d1219", stroke: "#4f86ad", color: "#d6ebfa" },
-  inspection: { fill: "#0e2a2b", stroke: "#3aa89c", color: "#c4efe9" },
-  gate: { fill: "#0c1f21", stroke: "#3aa89c", color: "#c4efe9" },
-  wait: { fill: "#2a2212", stroke: "#c9a86a", color: "#f3e2bb" },
-  finish: { fill: "#10281b", stroke: "#10b981", color: "#c9f2dd" },
+  process: NEUTRAL,
+  decision: NEUTRAL,
+  inspection: NEUTRAL,
+  gate: NEUTRAL,
+  wait: NEUTRAL,
+  finish: NEUTRAL,
 };
-const FALLBACK: Palette = { fill: "#131a24", stroke: "#2c384d", color: "#f1f5f9" };
+const FALLBACK: Palette = NEUTRAL;
 
 const EDGE = "#8b9bb0";
 const LABEL_BG = "#0d1219";
@@ -40,6 +42,7 @@ interface Mermaid {
 interface GNode {
   id: string;
   lines: string[];
+  full: string[];
   shape: "diamond" | "stadium" | "rect";
   w: number;
   h: number;
@@ -77,9 +80,9 @@ export async function buildGridSvg(mermaid: Mermaid, source: string): Promise<st
   }));
   const subs: any[] = (db.getSubGraphs() || []).slice();
 
-  const FS = 13;
-  const LH = 18;
-  const LFS = 12;
+  const FS = 12;
+  const LH = 16;
+  const LFS = 11;
   const cv = document.createElement("canvas").getContext("2d")!;
   const tw = (s: string, fs: number) => {
     cv.font = `${fs}px ${FONT_FAMILY}`;
@@ -91,24 +94,25 @@ export async function buildGridSvg(mermaid: Mermaid, source: string): Promise<st
   const subIds = new Set(subs.map((s) => s.id));
   verts.forEach((v) => {
     if (subIds.has(v.id)) return;
-    const lines = plain(v.text != null && v.text !== "" ? v.text : v.id).split("\n");
+    const full = plain(v.text != null && v.text !== "" ? v.text : v.id).split("\n");
+    const lines = [full[0]]; // 보조 설명(도구·경로·기준값)은 기본 숨김, 마우스를 올리면 툴팁
     const tW = Math.max(...lines.map((l) => tw(l, FS)), 10);
     const tH = lines.length * LH;
     const shape: GNode["shape"] = v.type === "diamond" ? "diamond" : v.type === "stadium" || v.type === "round" ? "stadium" : "rect";
     let w: number;
     let h: number;
     if (shape === "diamond") {
-      h = tH * 2 + 14;
-      w = Math.max((tW * h) / (h - tH) + 24, 120);
+      h = tH * 2 + 10;
+      w = Math.max((tW * h) / (h - tH) + 16, 100);
     } else if (shape === "stadium") {
-      w = tW + 44;
-      h = tH + 16;
+      w = tW + 32;
+      h = tH + 12;
     } else {
-      w = tW + 28;
-      h = tH + 18;
+      w = tW + 20;
+      h = tH + 12;
     }
     const cls = ((v.classes || []) as string[]).find((c) => PALETTE[c]);
-    N[v.id] = { id: v.id, lines, shape, w, h, pal: cls ? PALETTE[cls] : FALLBACK };
+    N[v.id] = { id: v.id, lines, full, shape, w, h, pal: cls ? PALETTE[cls] : FALLBACK };
   });
   const ids = Object.keys(N);
 
@@ -160,10 +164,10 @@ export async function buildGridSvg(mermaid: Mermaid, source: string): Promise<st
 
   // 위치
   const M = 24;
-  const GAPX = 110;
-  const ROWGAP = 46;
-  const SUBTOP = 38;
-  const SUBPAD = 18;
+  const GAPX = 80;
+  const ROWGAP = 32;
+  const SUBTOP = 58;
+  const SUBPAD = 14;
   const spineW = Math.max(...spine.map((id) => N[id].w), 120);
   const sideW = Math.max(0, ...Object.values(side).map((id) => N[id].w));
   const anySub = subs.length > 0;
@@ -291,7 +295,8 @@ export async function buildGridSvg(mermaid: Mermaid, source: string): Promise<st
       `<text text-anchor="middle" font-size="${FS}" fill="${n.pal.color}">` +
       n.lines.map((l, i) => `<tspan x="${cx}" y="${t0 + i * LH}">${esc(l)}</tspan>`).join("") +
       "</text>";
-    nodesOut.push(`<g class="node" id="flowchart-${esc(id)}-0">${shape}${txt}</g>`);
+    const tip = n.full.length > 1 ? `<title>${esc(n.full.join("\n"))}</title>` : "";
+    nodesOut.push(`<g class="node" id="flowchart-${esc(id)}-0">${tip}${shape}${txt}</g>`);
   });
 
   return (
