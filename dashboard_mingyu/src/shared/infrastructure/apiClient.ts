@@ -238,7 +238,7 @@ export class FastAPIClient {
       return b.used_llm
         ? { answer: b.answer, image_ids: imgs, calls: b.calls ?? [], ok: true }
         : {
-            answer: `Gemini 를 못 불러서 답을 만들 수 없어요. (${b.llm_error ?? "이유 모름"})\n\n지금 상태: ${b.status_text ?? "-"}`,
+            answer: `AI 모델을 못 불러서 답을 만들 수 없어요. (${b.llm_error ?? "이유 모름"})\n\n지금 상태: ${b.status_text ?? "-"}`,
             image_ids: imgs,
             calls: [],
             ok: false,

@@ -322,7 +322,7 @@ def qa(body: QaIn):
     answer, calls = llm.ask_tools(system, contents, TOOLS, run_tool)
     st = None if answer is not None else status_text()
     return {"question": body.question,
-            "answer": answer if answer is not None else f"Gemini 를 못 불러서 답을 만들 수 없어요 ({llm.last_error}). 지금 상태: {st}",
+            "answer": answer if answer is not None else f"AI 모델({llm.provider_name()})을 못 불러서 답을 만들 수 없어요 ({llm.last_error}). 지금 상태: {st}",
             "used_llm": answer is not None, "llm_error": llm.last_error, "calls": calls, "status_text": st}
 
 
@@ -343,6 +343,6 @@ def report(body: ReportIn):
     facts = build_facts(runs)
     title = f"{date} 작업 보고서" if date and body.run_id is None else f"작업 {runs[0]['run_id']} 보고서"
     text = llm.ask(REPORT_SYSTEM, f"제목: {title}\n\n기록:\n{facts}", temperature=0.3)
-    report = text if text is not None else f"# {title}\n\n(Gemini 를 못 불러서 기록만 정리했어요: {llm.last_error})\n\n{facts}"
+    report = text if text is not None else f"# {title}\n\n(AI 모델을 못 불러서 기록만 정리했어요: {llm.last_error})\n\n{facts}"
     return {"title": title, "report": report, "used_llm": text is not None, "llm_error": llm.last_error,
             "run_ids": [r["run_id"] for r in runs], "facts": facts}

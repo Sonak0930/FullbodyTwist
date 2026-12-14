@@ -249,7 +249,7 @@ export function QaReportView({
             {llmEngine === "ollama"
               ? `로컬 Ollama · ${ollamaModel} (읽기 전용 JSON)`
               : useBackend
-                ? "FastAPI · POST /qa (Gemini · DB 조회)"
+                ? "FastAPI · POST /qa (AI · DB 조회)"
                 : "FastAPI · POST /qa (DEMO 모드: 예시 답)"}
           </span>
         </div>
@@ -415,7 +415,7 @@ export function QaReportView({
               {report.title && <h4 className="report-title">{report.title}</h4>}
               {report.used_llm === false && (
                 <div className="alert-banner">
-                  <span>Gemini 를 못 불러서 기록만 정리했어요. ({report.llm_error ?? "이유 모름"})</span>
+                  <span>AI 모델을 못 불러서 기록만 정리했어요. ({report.llm_error ?? "이유 모름"})</span>
                 </div>
               )}
               <pre className="report-md">{report.report}</pre>
