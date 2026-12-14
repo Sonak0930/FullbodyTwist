@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Bell, MessageCircleQuestion, X } from "lucide-react";
 import { BackendClient, stageName } from "../../telemetry";
+import { askAboutReview, reviewThreadId, useQaSession } from "../../qa-report";
 import "./review-inbox.css";
 
 const POLL_MS = 3000;
@@ -67,8 +68,7 @@ export function ReviewInbox({ baseUrl }: { baseUrl: string }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [askId, setAskId] = useState<number | null>(null);
   const [askText, setAskText] = useState("");
-  const [askBusy, setAskBusy] = useState(false);
-  const [asked, setAsked] = useState<Record<number, { q: string; a: string }>>({});
+  const qa = useQaSession(); // 질문·답은 QA 리포트의 "확인 요청 N번" 대화에 쌓인다
 
   // 왼쪽 메뉴에 놓인 자리(#ri-nav-slot)를 찾는다
   useEffect(() => {
@@ -132,22 +132,18 @@ export function ReviewInbox({ baseUrl }: { baseUrl: string }) {
 
   const title = (r: Review) => `${r.cell_id ?? `작업 ${r.run_id}`} · ${stageName(r.stage)} · ${r.attempt}회 작업`;
 
-  // 이 요청에 대해 QA(LLM)에게 궁금한 점을 묻는다 (답은 참고용, 로봇엔 영향 없음)
-  async function ask(r: Review) {
+  // 이 요청에 대해 QA(LLM)에게 궁금한 점을 묻는다 (답은 참고용, 로봇엔 영향 없음). 요청마다 따로 된 대화에 저장된다
+  function ask(r: Review) {
     const q = askText.trim();
     if (!q) return;
-    setAskBusy(true);
-    const ctx = `[확인 요청 ${r.review_id}번: ${title(r)}, 처음 ${r.found_count ?? "-"} → 남음 ${r.left_count ?? "-"}, 사유: ${r.reason ?? "-"}] `;
-    try {
-      const res = await client.post<{ answer: string; used_llm?: boolean; llm_error?: string }>("/qa", { question: ctx + q, history: [] }, 180000);
-      const a = res.used_llm === false ? `답을 못 받았어요. (${res.llm_error ?? "이유 모름"})` : res.answer;
-      setAsked((m) => ({ ...m, [r.review_id]: { q, a } }));
-      setAskText("");
-    } catch (e) {
-      setAsked((m) => ({ ...m, [r.review_id]: { q, a: `질문 실패: ${e instanceof Error ? e.message : String(e)}` } }));
-    } finally {
-      setAskBusy(false);
-    }
+    setAskText("");
+    void askAboutReview({
+      baseUrl,
+      reviewId: r.review_id,
+      title: `확인 요청 ${r.review_id}번 · ${title(r)}`,
+      context: `[확인 요청 ${r.review_id}번: ${title(r)}, 처음 ${r.found_count ?? "-"} → 남음 ${r.left_count ?? "-"}, 사유: ${r.reason ?? "-"}]`,
+      question: q,
+    });
   }
 
   const navButton = (
@@ -207,7 +203,8 @@ export function ReviewInbox({ baseUrl }: { baseUrl: string }) {
                   {items.map((r) => {
                     const m = waitedMin(r, now);
                     const late = m >= OVERDUE_MIN;
-                    const qa = asked[r.review_id];
+                    const thread = qa.threads.find((t) => t.id === reviewThreadId(r.review_id));
+                    const askBusy = thread?.pending != null;
                     return (
                       <div key={r.review_id} className={`ri-item ${late ? "overdue" : ""}`}>
                         <div className="ri-item-head">
@@ -276,16 +273,21 @@ export function ReviewInbox({ baseUrl }: { baseUrl: string }) {
                                 placeholder="이 요청에 대해 궁금한 점 (예: 왜 기준 미달이야?)"
                                 value={askText}
                                 onChange={(e) => setAskText(e.target.value)}
-                                onKeyDown={(e) => { if (e.key === "Enter") void ask(r); }}
+                                onKeyDown={(e) => { if (e.key === "Enter") ask(r); }}
                               />
-                              <button type="button" className="btn btn-xs btn-primary" disabled={askBusy || !askText.trim()} onClick={() => void ask(r)}>
+                              <button type="button" className="btn btn-xs btn-primary" disabled={askBusy || !askText.trim()} onClick={() => ask(r)}>
                                 {askBusy ? "묻는 중…" : "묻기"}
                               </button>
                             </div>
-                            {qa && (
+                            {thread && thread.messages.length > 0 && (
                               <div className="ri-qa">
-                                <div className="ri-muted">Q. {qa.q}</div>
-                                <div>{qa.a}</div>
+                                {thread.messages.slice(-2).map((m, i) => (
+                                  <div key={i} className={m.role === "user" ? "ri-muted" : ""}>
+                                    {m.role === "user" ? `Q. ${m.content}` : m.content}
+                                  </div>
+                                ))}
+                                {askBusy && <div className="ri-muted">답을 쓰는 중…</div>}
+                                <div className="ri-muted">이 대화는 QA 리포트 탭에 "확인 요청 {r.review_id}번"으로 저장돼요.</div>
                               </div>
                             )}
                           </div>

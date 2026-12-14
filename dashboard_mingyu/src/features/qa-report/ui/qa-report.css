@@ -18,3 +18,26 @@
 .chat-pending .chat-body { color: var(--muted); animation: chat-pending-blink 1.4s ease-in-out infinite; }
 @keyframes chat-pending-blink { 50% { opacity: 0.45; } }
 
+
+/* 대화 목록 (일반 + 확인 요청별) */
+.qa-body { display: flex; gap: 0.7rem; flex: 1; min-height: 0; }
+.qa-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.7rem; }
+.qa-convs { width: 168px; flex-shrink: 0; display: flex; flex-direction: column; gap: 0.3rem; overflow-y: auto; max-height: 560px; }
+.qa-conv-row { display: flex; align-items: stretch; border-radius: 6px; }
+.qa-conv {
+  flex: 1; min-width: 0; text-align: left; padding: 0.4rem 0.55rem; font-size: 12px; line-height: 1.35;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--panel); color: var(--text); cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.qa-conv-row .qa-conv { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right: 0; }
+.qa-conv:hover { border-color: var(--accent); }
+.qa-conv.active, .qa-conv-row.active .qa-conv { border-color: var(--accent); background: var(--panel-alt); font-weight: 700; }
+.qa-conv-x {
+  width: 22px; border: 1px solid var(--border); border-left: 0; border-radius: 0 6px 6px 0; background: var(--panel);
+  color: var(--muted); cursor: pointer;
+}
+.qa-conv-x:hover:not(:disabled) { color: var(--danger); }
+.qa-conv-x:disabled { opacity: 0.4; cursor: default; }
+.qa-conv-row.active .qa-conv-x { border-color: var(--accent); background: var(--panel-alt); }
+.qa-conv-dot { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--accent); }
+@media (max-width: 900px) { .qa-body { flex-direction: column; } .qa-convs { width: auto; flex-direction: row; flex-wrap: wrap; max-height: none; } }
