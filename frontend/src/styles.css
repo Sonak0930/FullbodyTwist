@@ -2558,12 +2558,18 @@ select.mc-select:hover {
   border: 1px solid rgba(124, 247, 255, 0.4); color: #cffafe; font: 600 10px/1.4 var(--font-mono); white-space: nowrap; }
 .holo-next-c b { display: inline-grid; place-items: center; width: 13px; height: 13px; border-radius: 50%; background: #7cf7ff; color: #042f3a; font-size: 9px; }
 
+/* 오른쪽 패널은 스크롤하지 않고, 공정 흐름 칸이 남은 높이를 채우며 그 안에서만 스크롤 (2026-12-15) */
+.mc-inspector-body:has(.pflow-card) { overflow: hidden; display: flex; flex-direction: column; }
+.mc-inspector-body:has(.pflow-card) > .mc-inspector-stack { flex: 1; min-height: 0; }
+.mc-inspector-stack > * { flex-shrink: 0; }
+.mc-inspector-stack > .pflow-card { flex: 1 1 auto; min-height: 180px; }
 .pflow-card { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 4px; border-radius: 8px; background: var(--panel); border: 1px solid var(--border); }
-.pflow { width: 100%; }
-.pflow-view { position: relative; overflow: hidden;
+.pflow { width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pflow-mods { flex-shrink: 0; }
+.pflow-view { position: relative; flex: 1; min-height: 120px; max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; outline: none;
+  scrollbar-width: thin; scrollbar-color: #2a3646 transparent;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18px, #000 calc(100% - 22px), transparent 100%);
           mask-image: linear-gradient(to bottom, transparent 0, #000 18px, #000 calc(100% - 22px), transparent 100%); }
-.pflow-track { transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1); }
 .pflow-node { cursor: pointer; }
 .pflow-title { font-size: 13px; font-weight: 700; fill: #94a3b8; font-family: var(--font-sans); }
 .pflow-title .pflow-code { font-family: var(--font-mono); font-size: 11.5px; fill: #64748b; }

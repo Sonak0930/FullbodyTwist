@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Hammer, PaintRoller, ScanSearch, ShieldCheck, Thermometer, Wind, type LucideIcon } from "lucide-react";
 import { PROCESS_SPECS, type FlowchartProcessSpec } from "../../../shared/domain/process";
 import { CAMERA_SPECS, INSPECTOR_SPECS } from "../../tooling/domain/toolCatalog";
@@ -10,7 +10,8 @@ import type { PipelineStatus } from "../application/DefectPipeline";
  *   전공정 시뮬레이터의 단계(DefectPipeline stage.node)를 노드에 묶는다. D1은 스트라이프·스프레이 두 단계가 한 노드.
  *   A·인지 / B0·탈지 같은 앞 단계는 맨 위 '준비' 노드.
  * - 판단 노드(BE·D0 환경 확인, E4·E5 품질 판정)는 마름모. 지금 공정은 주황, 끝난 리본은 위→아래 흐르는 그라데이션.
- * - 높이 고정: 지금 노드가 둘째 줄에 오도록 위로 흘러 올라간다.
+ * - 흐름도 칸은 사용자가 스크롤해서 다음 공정들을 볼 수 있다 (2026-12-15). 지금 노드가 바뀌면 둘째 줄로
+ *   부드럽게 따라가되, 사용자가 방금(FOLLOW_PAUSE_MS) 스크롤했으면 따라가지 않는다. 오른쪽 패널 자체는 스크롤 없음.
  * - 노드를 누르면 판정 기준 + 공구 + 검사 장비(CAM-1~4 · INS-1~5) 칩.
  * 롤백: RobotSimView 에서 <ProcessFlow> 카드를 지우면 된다.
  */
@@ -99,8 +100,9 @@ const ROW = 62;
 const R = 18;
 const XL = 44;
 const XR = W - 44;
-const VISIBLE = 5;
 const TOP = 26;
+/** 사용자가 직접 스크롤한 뒤 자동 따라가기를 멈추는 시간 */
+const FOLLOW_PAUSE_MS = 8000;
 
 export function ProcessFlow({ status }: { status: PipelineStatus | null }) {
   const [picked, setPicked] = useState<string | null>(null);
@@ -109,12 +111,18 @@ export function ProcessFlow({ status }: { status: PipelineStatus | null }) {
   const n = nodes.length;
   const pos = nodes.map((_, i) => ({ x: i % 2 === 0 ? XL : XR, y: TOP + i * ROW }));
   const H = TOP + Math.max(0, n - 1) * ROW + R + 30;
-  const viewH = TOP + (VISIBLE - 1) * ROW + R + 10;
   const activeIdx = nodes.findIndex((s) => s.state === "active");
   let litTo = activeIdx;
   if (litTo < 0) litTo = completed ? n - 1 : nodes.reduce((a, s, i) => (s.state === "done" ? i : a), -1);
   const focusIdx = activeIdx >= 0 ? activeIdx : completed ? n - 1 : Math.max(0, litTo);
-  const off = Math.max(0, Math.min(Math.max(0, H - viewH), (focusIdx - 1) * ROW));
+  const viewRef = useRef<HTMLDivElement>(null);
+  const userAt = useRef(0);
+  const markUser = () => { userAt.current = performance.now(); };
+  useEffect(() => {
+    const el = viewRef.current;
+    if (!el || performance.now() - userAt.current < FOLLOW_PAUSE_MS) return;
+    el.scrollTo({ top: Math.max(0, (focusIdx - 1) * ROW * (el.clientWidth / W)), behavior: "smooth" });
+  }, [focusIdx]);
 
   const seg = (i: number) => {
     const a = pos[i], b = pos[i + 1];
@@ -131,8 +139,8 @@ export function ProcessFlow({ status }: { status: PipelineStatus | null }) {
   if (!n) return null;
   return (
     <div className="pflow">
-      <div className="pflow-view" style={{ height: viewH }}>
-        <svg viewBox={`0 0 ${W} ${viewH}`} width="100%" height={viewH} style={{ display: "block", overflow: "hidden" }} aria-label="공정 흐름도">
+      <div className="pflow-view" ref={viewRef} onWheel={markUser} onTouchMove={markUser} onPointerDown={markUser} onKeyDown={markUser} tabIndex={0}>
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: "block", overflow: "hidden", aspectRatio: `${W} / ${H}` }} aria-label="공정 흐름도">
           <defs>
             <linearGradient id="pflowLit" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={H}>
               <stop offset="0" stopColor="#67e8f9" />
@@ -157,7 +165,7 @@ export function ProcessFlow({ status }: { status: PipelineStatus | null }) {
               <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#000" floodOpacity="0.55" />
             </filter>
           </defs>
-          <g className="pflow-track" style={{ transform: `translateY(${-off}px)` }}>
+          <g className="pflow-track">
             {[...paths, tail].map((d, k) => (
               <path key={`bg${k}`} d={d} fill="none" stroke="#16212e" strokeWidth={12} strokeLinecap="round" />
             ))}
