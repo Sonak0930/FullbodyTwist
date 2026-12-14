@@ -1,0 +1,1459 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ONBI · 주간 애자일 스프린트 리뷰</title>
+  <style>
+    @font-face {
+      font-family: "Noto Sans KR Local";
+      src: url("fonts/NotoSansKR.ttf") format("truetype");
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: #e9edef;
+      color: #172d3b;
+      font-family: "Noto Sans KR Local", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    }
+
+    [hidden] { display: none !important; }
+
+    /* 워크스페이스: 왼쪽 썸네일 + 가운데 16:9 캔버스 + 아래 가로 대시보드 */
+    .workspace {
+      --dash-h: clamp(230px, 34vh, 340px);
+      display: grid;
+      grid-template-columns: 190px minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) var(--dash-h);
+      grid-template-areas: 'thumbnails canvas' 'thumbnails dashboard';
+      height: 100vh;
+    }
+    .workspace.dash-off {
+      grid-template-rows: minmax(0, 1fr) !important;
+      grid-template-areas: 'thumbnails canvas' !important;
+    }
+    .workspace.dash-off .dashboard { display: none !important; }
+
+    /* 왼쪽 슬라이드 썸네일 패널 (16:9 비율) */
+    .thumbnail-panel {
+      grid-area: thumbnails;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      min-width: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 22px 12px;
+      background: #f5f8f7;
+      border-right: 1px solid #d9e2e3;
+    }
+    .thumbnail-heading {
+      margin: 0 0 18px 4px;
+      color: #526c70;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .page-list {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+      margin: 0;
+      min-width: 0;
+    }
+    .thumbnail-button {
+      min-width: 0;
+      max-width: 100%;
+      width: 100%;
+      overflow: hidden;
+      padding: 6px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: #526c70;
+      cursor: pointer;
+      font: 12px "Noto Sans KR Local", "Malgun Gothic", sans-serif;
+    }
+    .thumbnail-button:hover { background: #e8f1ef; }
+    /* 끌어서 순서 바꾸기 */
+    .thumbnail-button { user-select: none; -webkit-user-select: none; }
+    .thumbnail-button.dragging { opacity: .35; }
+    .reset-order { margin-left: 8px; padding: 1px 8px; border: 1px solid #9dbfbb; border-radius: 999px; background: #fff; color: #174f50; font: 700 11px "Noto Sans KR Local", "Malgun Gothic", sans-serif; cursor: pointer; }
+    .reset-order:hover { background: #e3efed; }
+    .thumbnail-button.drop-before { box-shadow: 0 -4px 0 #1f6fd1; }
+    .thumbnail-button.drop-after { box-shadow: 0 4px 0 #1f6fd1; }
+    .page-list.horizontal .thumbnail-button.drop-before { box-shadow: -4px 0 0 #1f6fd1; }
+    .page-list.horizontal .thumbnail-button.drop-after { box-shadow: 4px 0 0 #1f6fd1; }
+    .thumbnail-button[aria-current="page"] {
+      background: #e3efed;
+      border-color: #9dbfbb;
+      color: #174f50;
+    }
+    .thumbnail-window {
+      position: relative;
+      display: block;
+      width: 144px;
+      height: 81px;
+      margin: 0 auto 8px;
+      overflow: hidden;
+      background: white;
+      box-shadow: 0 2px 9px rgba(30, 50, 55, .14);
+      text-align: left;
+    }
+    .thumbnail-window .sheet {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1280px;
+      height: 720px;
+      min-height: 0;
+      margin: 0;
+      transform: scale(0.1125);
+      transform-origin: top left;
+      zoom: 1 !important;
+      box-shadow: none;
+      pointer-events: none;
+    }
+    .thumbnail-label {
+      display: block;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* 우측 상단 대시보드 토글 버튼 */
+    .dash-toggle {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 50;
+      padding: 5px 10px;
+      border: 1px solid #c9d5d8;
+      border-radius: 7px;
+      background: #fff;
+      color: #172d3b;
+      font: 600 12px "Noto Sans KR Local", "Malgun Gothic", sans-serif;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+    }
+    .dash-toggle:hover { background: #eef3f4; }
+
+    /* 슬라이드 노트 패널 (PowerPoint 노트 보기처럼 슬라이드 아래에 가로로 배치)
+       윗줄: 탭 · 슬라이드 제목 · 저장/인쇄  /  아랫줄: 노트(원문) 전체 폭 */
+    .dashboard {
+      grid-area: dashboard;
+      min-height: 0;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: auto minmax(140px, 1fr) auto;
+      grid-template-rows: auto minmax(0, 1fr);
+      grid-template-areas:
+        'tabs name bottom'
+        'panel panel panel';
+      gap: 8px 14px;
+      align-items: center;
+      overflow: hidden;
+      padding: 8px 16px 12px;
+      background: #f3f5f6;
+      border-top: 1px solid #d3dcdf;
+    }
+    .dashboard-head { display: none; }
+    .dashboard-mark {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: #1f5362;
+      color: white;
+      font-family: Georgia, serif;
+      font-size: 21px;
+    }
+    .dashboard h2 { margin: 0; font-size: 16px; letter-spacing: -.04em; }
+    .dashboard-head p { margin: 4px 0 0; color: #7a8e92; font-size: 11px; }
+    .dashboard-section { margin: 0 0 23px; }
+    .dashboard .page-name-section { grid-area: name; display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; }
+    .dashboard .page-name-section .section-label { flex: none; margin: 0; color: #6a8383; font-weight: 600; }
+    .dashboard .page-name-section input { padding: 5px 9px; border-radius: 6px; font-size: 12px; }
+    .dashboard-tabs {
+      grid-area: tabs;
+      display: flex;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 8px;
+      background: #e3e9ea;
+    }
+    .dashboard .dashboard-tab {
+      flex: none;
+      min-width: 0;
+      padding: 5px 11px;
+      border: 0;
+      background: transparent;
+      color: #6a8383;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .dashboard .dashboard-tab[aria-selected="true"] {
+      background: white;
+      color: #1d5661;
+      box-shadow: 0 1px 4px rgba(30, 55, 56, .1);
+    }
+    .dashboard-panel { grid-area: panel; align-self: stretch; min-height: 0; min-width: 0; margin: 0; overflow-y: auto; }
+    .dashboard-panel.source-panel:not([hidden]),
+    #panelGlobal { display: flex; flex-direction: column; overflow: hidden; }
+    .dashboard-panel .text-box { display: flex; flex: 1; min-height: 0; }
+    .dashboard .dashboard-panel textarea { flex: 1; height: 100%; min-height: 0; resize: none; }
+    .dashboard-panel > .section-label { display: none; }
+    .dashboard-bottom { grid-area: bottom; display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .section-label { display: block; margin: 0 0 8px; color: #3b5961; font-size: 12px; font-weight: 700; }
+    .dashboard textarea {
+      display: block;
+      width: 100%;
+      min-height: 0;
+      height: 100%;
+      padding: 10px 44px 10px 14px;
+      resize: none;
+      border: 1px solid #dde4e6;
+      border-radius: 6px;
+      background: white;
+      color: #293f46;
+      font: 10.5px/1.65 "Noto Sans KR Local", "Malgun Gothic", sans-serif;
+    }
+    /* 슬라이드 노트 3단 (한글 '단 설정'처럼 왼쪽 단부터 채우고, 넘치면 오른쪽으로 단이 이어짐) */
+    .note-columns {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      padding: 10px 44px 10px 14px;
+      columns: 3 200px;
+      column-gap: 28px;
+      column-rule: 1px solid #e3e9ea;
+      column-fill: auto;
+      overflow-x: auto;
+      overflow-y: hidden;
+      border: 1px solid #dde4e6;
+      border-radius: 6px;
+      background: white;
+      color: #293f46;
+      font: 10.5px/1.65 "Noto Sans KR Local", "Malgun Gothic", sans-serif;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      outline: none;
+    }
+    .note-columns:focus { box-shadow: 0 0 0 2px #a0c8ca; }
+    .note-columns:empty::before { content: attr(data-placeholder); color: #9aabad; }
+    .dashboard textarea:focus { outline: 2px solid #a0c8ca; outline-offset: 1px; }
+    .dashboard input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #d9e4e4;
+      border-radius: 8px;
+      color: #293f46;
+      font: 13px "Noto Sans KR Local", "Malgun Gothic", sans-serif;
+    }
+    .dashboard input:focus { outline: 2px solid #a0c8ca; outline-offset: 1px; }
+    .text-box { position: relative; }
+    .dashboard .copy-button {
+      position: absolute;
+      top: 7px;
+      right: 8px;
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      padding: 5px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: #617a7d;
+    }
+    .dashboard .copy-button:hover { background: transparent; color: #1f5362; }
+    .dashboard .copy-button svg { width: 17px; height: 17px; }
+    .image-sources { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+    .image-source {
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr);
+      gap: 10px;
+      padding: 9px;
+      border: 1px solid #d9e4e4;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .image-source img {
+      width: 64px;
+      height: 64px;
+      object-fit: contain;
+      border-radius: 4px;
+      background: #f1f5f6;
+    }
+    .image-source-info {
+      min-width: 0;
+      font-size: 11px;
+      line-height: 1.5;
+      color: #637b80;
+      overflow-wrap: anywhere;
+    }
+    .image-source-info strong { display: block; margin-bottom: 3px; color: #29464d; font-size: 12px; }
+    .image-source-info a { color: #245e8a; }
+    .image-source-empty {
+      padding: 11px;
+      border: 1px dashed #d9e4e4;
+      border-radius: 8px;
+      color: #899b9d;
+      font-size: 11px;
+    }
+    .storage-state { color: #527e72; font-size: 11px; line-height: 1.5; white-space: nowrap; }
+    .dashboard-actions { display: flex; gap: 6px; margin: 0; }
+    .dashboard button {
+      flex: none;
+      padding: 5px 10px;
+      white-space: nowrap;
+      border: 1px solid #d5e2e1;
+      border-radius: 7px;
+      background: white;
+      color: #31535a;
+      font: 600 12px "Noto Sans KR Local", "Malgun Gothic", sans-serif;
+      cursor: pointer;
+    }
+    .dashboard button:hover { background: #edf5f3; }
+    .dashboard .print-button { background: #1f5362; border-color: #1f5362; color: white; }
+    .dashboard .print-button:hover { background: #174551; }
+
+    /* 가운데 16:9 슬라이드 캔버스 */
+    .canvas {
+      grid-area: canvas;
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    /* 16:9 슬라이드 시트 (1280 x 720 = 338.67mm x 190.5mm) */
+    .sheet {
+      position: relative;
+      flex: none;
+      width: 1280px;
+      height: 720px;
+      aspect-ratio: 16 / 9;
+      margin: auto;
+      padding: 48px 64px 40px;
+      background: white;
+      color: #1b2a3f;
+      box-shadow: 0 8px 35px rgba(25, 42, 52, .14);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .sheet, .sheet * {
+      font-family: "Noto Sans KR Local", "Malgun Gothic", sans-serif !important;
+    }
+    .sheet h1, .sheet h2, .sheet h3 { color: #123c80; }
+    .sheet a { color: #174a9b; overflow-wrap: anywhere; }
+
+    /* 공통 슬라이드 스타일 토큰 (삼성중공업 청색 계열) */
+    .topline { width: 72px; height: 4px; background: #174a9b; }
+    .eyebrow { margin: 16px 0 0; color: #3364a6; font-size: 13px; font-weight: 700; letter-spacing: .16em; }
+    .rule { width: 100%; height: 1px; background: #b7cbe3; }
+    .sheet table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.5; }
+    .sheet th, .sheet td { padding: 10px 14px; border: 1px solid #bfcee0; vertical-align: middle; }
+    .sheet th { background: #eaf1fa; color: #163f79; font-weight: 700; }
+    .sheet .slide-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #8b9da1;
+      font-size: 12px;
+    }
+
+    /* 표지·간지용 확장 클래스 */
+    .cover-sheet, .divider-sheet {
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+    .cover-sheet .cover-background,
+    .divider-sheet .divider-background {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .divider-sheet .divider-background { filter: grayscale(100%); opacity: .45; }
+    .cover-sheet > :not(.cover-background),
+    .divider-sheet > :not(.divider-background) { position: relative; z-index: 1; }
+
+    .page-placeholder { color: #748b90; font-size: 18px; line-height: 1.8; justify-content: center; }
+    .page-placeholder h1 { margin: 20px 0 12px; font-size: 36px; }
+
+    /* 화면 줌 (자동 맞춤 * 사용자 Ctrl+휠 줌) */
+    @media screen {
+      .canvas > .sheet {
+        zoom: calc(var(--fit-zoom, 1) * var(--doc-zoom, 1));
+      }
+    }
+
+    /* 그림 확대 모달 */
+    @media screen {
+      .canvas figure img { cursor: zoom-in; }
+    }
+    #figZoom {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      background: rgba(15, 25, 35, .86);
+      overflow: auto;
+      cursor: zoom-out;
+    }
+    #figZoom.on { display: block; }
+    #figZoom .fz-wrap {
+      min-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 24px 24px;
+      box-sizing: border-box;
+    }
+    #figZoom img {
+      display: block;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, .4);
+      max-width: 96vw;
+      max-height: calc(100vh - 80px);
+      cursor: zoom-in;
+    }
+    #figZoom.full .fz-wrap { display: block; width: max-content; margin: 0 auto; }
+    #figZoom.full img { max-width: none; max-height: none; width: var(--fz-w); cursor: zoom-out; }
+    #figZoom .fz-bar {
+      position: fixed;
+      top: 10px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      color: #fff;
+      font: 13px/1.4 sans-serif;
+      pointer-events: none;
+      opacity: .85;
+    }
+    #figZoom .fz-x {
+      position: fixed;
+      top: 8px;
+      right: 14px;
+      width: 40px;
+      height: 40px;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .15);
+      color: #fff;
+      font-size: 24px;
+      line-height: 40px;
+      cursor: pointer;
+    }
+
+    /* 인쇄 / PDF (16:9 와이드스크린) */
+    @page { size: 338.67mm 190.5mm; margin: 0; }
+    @media print {
+      html, body { width: 338.67mm; background: white; }
+      .workspace { display: block; min-height: 0; }
+      .dashboard, .thumbnail-panel, .dash-toggle, .page-placeholder, #figZoom { display: none !important; }
+      .canvas { display: block; height: auto; padding: 0; overflow: visible; }
+      .sheet {
+        width: 338.67mm;
+        height: 190.5mm;
+        min-height: 0;
+        margin: 0;
+        zoom: 1 !important;
+        box-shadow: none;
+        break-after: page;
+        page-break-after: always;
+      }
+      .sheet[hidden]:not(.page-placeholder) { display: flex !important; }
+      .sheet:last-of-type { break-after: auto; page-break-after: auto; }
+    }
+
+    /* 반응형 브레이크포인트 */
+    @media screen and (max-width: 1100px) {
+      .workspace,
+      .workspace.dash-off { grid-template-columns: 150px minmax(0, 1fr) !important; }
+      .thumbnail-window { width: 112px; height: 63px; }
+      .thumbnail-window .sheet { transform: scale(0.0875); }
+      /* 좁은 화면: 윗줄 탭·버튼, 둘째 줄 슬라이드 제목, 아래 노트 */
+      .dashboard {
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-rows: auto auto minmax(0, 1fr);
+        grid-template-areas: 'tabs bottom' 'name name' 'panel panel';
+      }
+      .dashboard-bottom { justify-self: end; }
+      .storage-state { display: none; }
+    }
+    @media screen and (max-width: 600px) {
+      .workspace { display: flex; flex-direction: column; height: auto; }
+      .thumbnail-panel { position: static; height: auto; padding: 12px; }
+      .page-list { display: flex; overflow-x: auto; }
+      .thumbnail-button { flex: 0 0 130px; }
+      .canvas { height: 60vh; padding: 12px; }
+      .dashboard { height: 45vh; }
+    }
+  
+/* === DECK STYLE START (생성됨) === */
+.deck { padding: 44px 60px 26px; color: #1b2a3f; }
+.deck .hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; flex: none; }
+.deck .tag { margin: 0; color: #3364a6; font-size: 13px; font-weight: 700; letter-spacing: .14em; }
+.deck .ttl { margin: 8px 0 0; color: #0f2f66; font-size: 34px; line-height: 1.28; font-weight: 800; letter-spacing: -.025em; }
+.deck .ttl em { font-style: normal; color: #1f6fd1; }
+.deck .sub { margin: 8px 0 0; color: #4a5d75; font-size: 17px; line-height: 1.5; }
+.deck .body { flex: 1; min-height: 0; margin-top: 22px; display: flex; gap: 26px; }
+.deck .col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.deck .grow { flex: 1; }
+.deck .steps { display: flex; gap: 5px; flex: none; margin-top: 2px; }
+.deck .steps span { padding: 5px 10px; border-radius: 999px; background: #eef3f9; color: #8597ad; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.deck .steps span.on { background: #174a9b; color: #fff; }
+.deck .card { border: 1px solid #d6e1ef; border-radius: 14px; padding: 16px 20px; background: #fff; }
+.deck .card.tint { background: #f4f8fd; border-color: #dbe6f4; }
+.deck .card h3 { margin: 0 0 8px; color: #123c80; font-size: 19px; font-weight: 800; }
+.deck .card p { margin: 0; font-size: 15px; line-height: 1.55; color: #33475e; }
+.deck .num-badge { display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 8px; border-radius: 50%; background: #174a9b; color: #fff; font-size: 14px; font-weight: 800; vertical-align: 2px; }
+.deck ul.dots { margin: 0; padding: 0; list-style: none; }
+.deck ul.dots li { position: relative; padding-left: 16px; margin: 6px 0; font-size: 15px; line-height: 1.5; color: #33475e; }
+.deck ul.dots li::before { content: ''; position: absolute; left: 2px; top: .62em; width: 6px; height: 6px; border-radius: 50%; background: #3f7bd0; }
+.deck .key { flex: none; margin-top: 16px; padding: 14px 22px; border-radius: 12px; background: #0f2f66; color: #fff; font-size: 19px; font-weight: 700; line-height: 1.45; }
+.deck .key em { font-style: normal; color: #9cc8ff; }
+.deck .todo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 14px; border: 2px dashed #9fb6d6; border-radius: 12px; background: #f5f8fc; color: #5a7398; font-size: 14px; line-height: 1.5; text-align: center; }
+.deck .todo b { color: #2d5ea3; font-size: 12px; letter-spacing: .12em; }
+.deck .fill { padding: 0 6px; border-radius: 4px; background: #fff1c2; color: #8a6400; font-weight: 700; }
+.deck .src { flex: none; margin-top: 8px; color: #97a6b8; font-size: 11px; line-height: 1.4; }
+.deck .foot { flex: none; margin-top: 12px; padding-top: 10px; display: flex; justify-content: space-between; border-top: 1px solid #e3eaf3; color: #9aa9b8; font-size: 12px; }
+.deck .ph { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
+.deck .fig { position: relative; margin: 0; overflow: hidden; border-radius: 10px; background: #eef2f7; }
+.deck .fig img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.deck .fig figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 10px 6px; background: linear-gradient(transparent, rgba(10, 25, 50, .78)); color: #fff; font-size: 13px; font-weight: 700; }
+.deck table.tb { width: 100%; border-collapse: collapse; font-size: 15px; }
+.deck table.tb th, .deck table.tb td { padding: 8px 12px; border: 0; border-bottom: 1px solid #e1e8f2; text-align: left; }
+.deck table.tb th { background: transparent; color: #6a7d95; font-size: 12px; letter-spacing: .08em; }
+.deck table.tb td:first-child { color: #33475e; }
+.deck table.tb td:last-child { color: #123c80; font-weight: 700; }
+.deck .arrow { color: #8fb0dd; font-weight: 800; }
+
+/* 표지 */
+.deck-cover { padding: 40px 64px 34px; background: #0b1a30 url('img/sim_hull.png') center / cover no-repeat; }
+.deck-cover .cover-video { object-position: center; }
+.thumbnail-window .deck-cover .cover-video { display: none; }
+.deck-cover .cv-shade { position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(6, 18, 40, .92) 0%, rgba(6, 18, 40, .8) 38%, rgba(6, 18, 40, .28) 66%, rgba(6, 18, 40, .06) 100%),
+              linear-gradient(0deg, rgba(6, 18, 40, .7) 0%, rgba(6, 18, 40, 0) 26%); }
+.deck-cover .cv-bgnote { position: absolute; right: 24px; bottom: 18px; padding: 6px 12px; border: 1.5px dashed rgba(255, 255, 255, .6); border-radius: 8px; background: rgba(6, 18, 40, .45); color: #e3edf9; font-size: 12px; line-height: 1.5; text-align: right; }
+.deck-cover .cv-bgnote b { color: #ffe08a; }
+.deck-cover .cv-top { display: flex; align-items: center; justify-content: space-between; }
+.deck-cover .cv-brand { display: flex; align-items: center; gap: 14px; color: #fff; font-size: 15px; font-weight: 700; }
+.deck-cover .cv-brand img { height: 32px; }
+    .deck-cover .cv-team .cv-stage { margin-bottom: 10px; color: #8ec5ff; font-size: 16px; font-weight: 800; }
+    .deck-cover .cv-brand span { padding-left: 16px; border-left: 1px solid rgba(255, 255, 255, .45); line-height: 24px; font-weight: 500; }
+.deck-cover .cv-badge { padding: 6px 14px; border: 1px solid rgba(255, 255, 255, .5); border-radius: 999px; background: rgba(23, 74, 155, .85); color: #fff; font-size: 13px; font-weight: 700; letter-spacing: .06em; }
+.deck-cover .cv-main { margin-top: 170px; width: 700px; }
+.deck-cover .hook1 { margin: 0; color: #d3e1f3; font-size: 28px; font-weight: 500; }
+.deck-cover .hook2 { margin: 12px 0 0; color: #fff; font-size: 44px; line-height: 1.3; font-weight: 800; letter-spacing: -.03em; text-shadow: 0 2px 12px rgba(0, 0, 0, .35); }
+.deck-cover .hook2 em { font-style: normal; color: #8ec5ff; }
+.deck-cover .cv-title { width: 700px; }
+    .deck-cover .cv-title::before { content: ""; display: block; width: 72px; height: 5px; margin-bottom: 24px; border-radius: 3px; background: #8ec5ff; }
+    .deck-cover .cv-keys { display: flex; gap: 10px; margin-top: 30px; }
+    .deck-cover .cv-keys span { padding: 7px 16px; border: 1px solid rgba(142, 197, 255, .55); border-radius: 999px; background: rgba(13, 34, 66, .45); color: #d3e1f3; font-size: 15px; font-weight: 600; }
+.deck-cover .sheet h1, .deck-cover .cv-title h1 { margin: 0; color: #fff; font-size: 42px; line-height: 1.35; font-weight: 800; }
+.deck-cover .cv-title p { margin: 16px 0 0; color: #b9cbe2; font-size: 17px; }
+.deck-cover .cv-team { margin-top: auto; color: #fff; font-size: 14px; line-height: 1.7; text-shadow: 0 1px 3px rgba(5, 25, 60, .5); }
+.deck-cover .cv-team b { display: inline-block; width: 70px; color: #bcd6ff; }
+
+/* 통계 */
+.deck .chartcard { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 14px 6px; border: 1px solid #dfe6ee; border-radius: 14px; background: #fff; }
+.deck .chartcard .ct { font-size: 16px; font-weight: 800; color: #1b2a3f; }
+.deck .chartcard .cs { font-size: 12.5px; color: #5d7290; margin-top: 2px; }
+.deck .chartcard svg { flex: 1; min-height: 0; display: block; }
+.deck .stat.sm { gap: 4px; padding: 10px 14px; flex-direction: column; align-items: flex-start; }
+.deck .stat.sm .n { width: auto; font-size: 32px; }
+.deck .stat.sm .n small { font-size: 17px; }
+.deck .stat.sm .t { font-size: 14.5px; }
+.deck .stat.sm .d { font-size: 12px; margin-top: 1px; }
+.deck .stat { display: flex; align-items: center; gap: 22px; padding: 14px 20px; border-radius: 14px; background: #f4f8fd; }
+.deck .stat .n { flex: none; width: 210px; color: #174a9b; font-size: 46px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
+.deck .stat .n small { font-size: 22px; font-weight: 700; }
+.deck .stat .t { font-size: 18px; font-weight: 700; color: #1b2a3f; }
+.deck .stat .d { margin-top: 3px; font-size: 14px; color: #5d7290; }
+
+/* 썸네일 그리드 */
+.deck .thumbs { display: grid; gap: 10px; }
+.deck .thumbs .fig { aspect-ratio: 1 / 1; }
+
+/* 점·선·면 */
+.deck .pla { display: grid; grid-template-columns: 74px 1fr; gap: 14px; align-items: center; padding: 12px 16px; border: 1px solid #d6e1ef; border-radius: 12px; }
+.deck .pla svg { width: 74px; height: 56px; }
+.deck .pla h4 { margin: 0; color: #123c80; font-size: 17px; }
+.deck .pla p { margin: 3px 0 0; font-size: 14px; color: #4a5d75; line-height: 1.45; }
+
+/* 체인 */
+.deck .chain { display: flex; align-items: stretch; gap: 6px; }
+.deck .chain .node { flex: 1; padding: 12px 8px; border-radius: 12px; background: #f4f8fd; border: 1px solid #dbe6f4; text-align: center; }
+.deck .chain .node .no { color: #7c93b3; font-size: 12px; font-weight: 700; }
+.deck .chain .node .nm { margin-top: 4px; color: #0f2f66; font-size: 15px; font-weight: 800; line-height: 1.3; }
+.deck .chain .node .cr { margin-top: 6px; color: #1f6fd1; font-size: 20px; font-weight: 800; }
+.deck .chain .node.dark { background: #174a9b; border-color: #174a9b; }
+.deck .chain .node.dark .nm, .deck .chain .node.dark .cr, .deck .chain .node.dark .no { color: #fff; }
+.deck .chain .sep { display: flex; align-items: center; color: #8fb0dd; font-weight: 800; }
+
+/* 클릭 스텝: [data-stepper] 안에서 클릭할 때마다 [data-step] 단계와 [data-step-photo] 사진이 하나씩 넘어감 */
+.deck .step-photos { position: relative; flex: 1; min-width: 0; border-radius: 12px; overflow: hidden; background: #eef2f7; cursor: pointer; }
+.deck [data-step-photo] { position: absolute; inset: 0; opacity: 0; transition: opacity .35s ease; pointer-events: none; }
+.deck [data-step-photo].show { opacity: 1; }
+.deck [data-step-photo] > .todo { height: 100%; box-sizing: border-box; font-size: 17px; }
+.deck [data-step-photo] > .todo b { font-size: 15px; }
+.deck [data-step-photo] img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.deck [data-step-photo] .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 16px; background: linear-gradient(transparent, rgba(10, 30, 60, .72)); color: #fff; font-size: 15px; font-weight: 700; }
+.deck .step-count { position: absolute; top: 12px; right: 12px; z-index: 2; padding: 3px 10px; border-radius: 999px; background: rgba(15, 47, 102, .82); color: #fff; font-size: 12px; font-weight: 800; }
+.deck .chain .node[data-step] { cursor: pointer; transition: opacity .25s, background-color .25s, border-color .25s; }
+.deck .chain .node[data-step].later { opacity: .42; }
+.deck .chain .node[data-step].cur { background: #174a9b; border-color: #174a9b; }
+.deck .chain .node[data-step].cur .no, .deck .chain .node[data-step].cur .nm { color: #fff; }
+.deck .chain .node[data-step].done .no::after { content: '  ✓'; color: #1f6fd1; }
+.deck .chain .node[data-step].plan { border-style: dashed; border-color: #9fb6d6; }
+.deck .chain .node[data-step].plan.done .no::after { content: ''; }
+.deck .chain .node[data-step].plan.cur { background: #5d7290; border-color: #5d7290; border-style: dashed; }
+
+/* 상태 칸반 */
+.deck .kb { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; flex: 1; min-height: 0; }
+.deck .kb .card h3 { display: flex; align-items: center; gap: 8px; font-size: 17px; }
+.deck .kb .card h3 i { width: 12px; height: 12px; border-radius: 50%; }
+/* === DECK STYLE END === */
+  </style>
+  <script>
+    // 저장소(localStorage)가 막힌 환경에서도 페이지가 멈추지 않게 메모리로 대체한다.
+    try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); } catch {
+      const m = new Map();
+      const store = {
+        getItem: k => m.has(k) ? m.get(k) : null,
+        setItem: (k, v) => { m.set(k, String(v)); },
+        removeItem: k => { m.delete(k); },
+        clear: () => m.clear(),
+        key: i => [...m.keys()][i] ?? null,
+        get length() { return m.size; }
+      };
+      try { Object.defineProperty(window, 'localStorage', { value: store, configurable: true }); } catch {}
+    }
+  </script>
+<style id="agile-deck-overrides">
+.deck .flow-fallback{display:none;padding:22px;color:#33475e;font-size:17px;line-height:2;text-align:center}
+.deck .mermaid{font:15px/1.5 "Noto Sans KR Local","Malgun Gothic",sans-serif;white-space:pre-wrap;color:#33475e}
+.deck .mermaid svg{max-width:100%;max-height:100%}
+.deck-cover .cv-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,22,46,.92) 0%,rgba(8,22,46,.82) 55%,rgba(8,22,46,.25) 100%);z-index:0;pointer-events:none}
+@media print{.deck .flow-fallback{display:block}}
+</style></head>
+<body>
+  <div class="workspace dash-off">
+    <aside class="thumbnail-panel" aria-label="슬라이드 미리보기">
+      <p class="thumbnail-heading">슬라이드 <button id="resetOrder" class="reset-order" type="button" hidden title="끌어서 바꾼 순서를 버리고 파일에 적힌 순서로 되돌립니다">원래 순서로</button></p>
+      <nav id="pageList" class="page-list" aria-label="슬라이드 선택"></nav>
+    </aside>
+
+    <button type="button" class="dash-toggle" id="dashToggle" aria-controls="dashPanel" aria-expanded="false">노트 보기</button>
+
+    <aside class="dashboard" id="dashPanel" aria-label="작업 대시보드">
+      <div class="dashboard-head">
+        <div class="dashboard-mark">P</div>
+        <div>
+          <h2>발표자료 작업 대시보드</h2>
+          <p>슬라이드별 원문과 작업 기록</p>
+        </div>
+      </div>
+
+      <div class="dashboard-tabs" role="tablist" aria-label="대시보드 내용">
+        <button class="dashboard-tab" id="tabScript" type="button" role="tab" aria-selected="false" aria-controls="panelScript" tabindex="-1">스크립트</button>
+        <button class="dashboard-tab" id="tabSource" type="button" role="tab" aria-selected="true" aria-controls="panelSource">슬라이드 노트</button>
+        <button class="dashboard-tab" id="tabTodo" type="button" role="tab" aria-selected="false" aria-controls="panelTodo" tabindex="-1">미반영 항목</button>
+        <button class="dashboard-tab" id="tabGlobal" type="button" role="tab" aria-selected="false" aria-controls="panelGlobal" tabindex="-1">전체 요청사항</button>
+        <button class="dashboard-tab" id="tabImages" type="button" role="tab" aria-selected="false" aria-controls="panelImages" tabindex="-1">이미지</button>
+      </div>
+
+      <section class="dashboard-section dashboard-panel source-panel" id="panelSource" role="tabpanel" aria-labelledby="tabSource">
+        <label class="section-label" for="source">슬라이드별 원문 · 요청사항</label>
+        <div class="text-box">
+          <!-- 실제 저장값은 숨긴 textarea에 두고, 화면에서는 3단으로 흐르는 편집 영역을 보여준다 -->
+          <textarea id="source" spellcheck="false" hidden aria-hidden="true" tabindex="-1"></textarea>
+          <div id="sourceCols" class="note-columns" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="슬라이드 노트 (발표 대본 · 요청사항)" data-placeholder="여기에 슬라이드 노트(발표 대본 · 요청사항)를 입력하세요."></div>
+          <button id="copySource" class="copy-button" type="button" title="원문과 요청사항 복사" aria-label="원문과 요청사항 복사">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="8" y="8" width="12" height="12" rx="2"></rect>
+              <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path>
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <section class="dashboard-section dashboard-panel source-panel" id="panelScript" role="tabpanel" aria-labelledby="tabScript" hidden="">
+        <label class="section-label" for="script">이 슬라이드의 예상 발표 스크립트와 시간</label>
+        <div class="text-box">
+          <textarea id="script" spellcheck="false" hidden aria-hidden="true" tabindex="-1"></textarea>
+          <div id="scriptCols" class="note-columns" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="이 슬라이드의 발표 스크립트" data-placeholder="예상 발표 스크립트를 적어 주세요."></div>
+        </div>
+      </section>
+
+      <section class="dashboard-section dashboard-panel source-panel" id="panelTodo" role="tabpanel" aria-labelledby="tabTodo" hidden="">
+        <label class="section-label" for="todo">이 슬라이드에 아직 반영하지 않은 메모</label>
+        <div class="text-box">
+          <textarea id="todo" spellcheck="false" hidden aria-hidden="true" tabindex="-1"></textarea>
+          <div id="todoCols" class="note-columns" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="이 슬라이드의 미반영 항목" data-placeholder="나중에 고치고 싶은 것을 적어 두세요. 슬라이드마다 따로 저장됩니다."></div>
+        </div>
+      </section>
+
+      <section class="dashboard-section dashboard-panel" id="panelImages" role="tabpanel" aria-labelledby="tabImages" hidden="">
+        <span class="section-label">이 슬라이드의 이미지</span>
+        <div id="imageSources" class="image-sources" aria-live="polite"></div>
+      </section>
+
+      <section class="dashboard-section dashboard-panel" id="panelGlobal" role="tabpanel" aria-labelledby="tabGlobal" hidden="">
+        <label class="section-label" for="globalRequests">발표자료 전체 요청사항</label>
+        <div class="text-box">
+          <!-- 기본 요청사항(발표 전략)은 이 textarea에 두고, 화면에는 아래 3단 편집 영역을 보여준다 -->
+          <textarea id="globalRequests" class="global-requests" spellcheck="false" hidden aria-hidden="true" tabindex="-1"># 발표자료 전체 요청사항
+
+## 1. 발표 목적과 핵심 메시지
+- 15분 중간발표(최종발표 아님). 목적은 진행 상황 공유와 멘토 피드백 확보.
+- 한 줄 메시지: "보호도장 로봇은 이미 있다. 우리는 그 로봇들에게 순서와 판단을 주는 '현장 반장(Supervisor)'을 만든다."
+- '현장 반장' 비유를 표지부터 마지막 장까지 같은 말로 쓴다.
+
+## 2. 구성과 시간 배분 (18장 · 15분)
+- 1 표지 · 훅 (1분): 표지 배경에서 시연 영상(실사처럼 가공한 시뮬레이션)이 재생되는 동안 3~5초 멈춤 → 질문 "로봇은 이미 칠할 줄 압니다. 그런데 무엇을, 어떤 순서로, 다시 칠할지는 누가 정할까요?"
+- 2~7 WHY · 이게 뭐고 왜 하나 (약 3~4분)
+  - 2 인력난: 숫자는 54.5% 하나만 강조
+  - 3 자동화 현황: 조선 3사가 여러 분야를 자동화 중이거나 계획
+  - 4 왜 보호도장인가: 이어지는 공정과 판단 필요 · 현직 프로님 설명회(도장은 자동화가 어렵다) + 강의 실습(도장·용접 불량 데이터 판별 경험)
+  - 5 로봇은 있지만 두뇌가 없다: 설명회에서 본 RX센터·생산기능연구소 사례 → 추가 조사로 유형 정리(선체 부착형 / 지상 지지형) → 로봇마다 한 공정만 담당 → 우리의 답: 인식 · 제어 · 수퍼바이징
+  - 6 공정 4단계: 표면처리 → 청소 → 도장 → 검사, 못 미치면 재작업
+  - 7 적용 시나리오: 3개 중 선체 외판 진행 중
+- 8~17 HOW · 어떻게 하고 있나 (약 10분)
+  - 8 태블릿 위의 조선소(실제 ↔ 모사 대응) → 9 하드웨어 → 10 전체 구조 → 11 데이터 → 12 검출 · 점선면 → 13 제어 → 14 Supervisor 규칙 → 15 FSM → 16 검사 · 관제 → 17 데모
+- 18 NEXT (1분): 완료 / 진행 중 / 남은 일, 최종 시연 계획, 멘토님께 드릴 질문 2개
+
+## 3. 스토리 원칙
+- WHY는 "현장이 말했고(설명회) → 우리가 해봤고(강의 실습) → 그래서 조사했다(사례 · 유형)" 흐름으로 이어간다.
+- HOW는 실험 장치(8 태블릿 · 9 하드웨어)를 먼저 보여준 뒤 10번 아키텍처 그림을 지도로 쓰고, 9번과 11~17번 오른쪽 위 진행 표시(하드웨어 · 인식 · 제어 · Supervisor · 검사·관제 · 데모)로 지금 위치를 보여준다.
+- 핵심 슬라이드는 14번: "AI는 제안하고, 규칙이 허가합니다."
+- 점 · 선 · 면 분류를 인식 → 도구 선택 → 경로 → 완료율 검사까지 공통 언어로 쓴다.
+- 중간발표이므로 한 일과 할 일을 정직하게 구분한다.
+- 수치 · 사진 · 영상이 없으면 임의로 채우지 않고 비워 둔다. 설명용 예시 수치는 슬라이드에 '예시'라고 적는다.
+- 시뮬레이터 수치(완료 기준 등)는 실제 산업 품질 기준이 아님을 밝힌다.
+- 데모는 녹화본을 준비하고, 라이브는 여유가 있을 때만 한다.
+
+## 4. 디자인 원칙
+- 16:9 (1280 × 720) 슬라이드, 글꼴 Noto Sans KR.
+- 삼성중공업 청색 계열: 기본 #174a9b, 제목 #0f2f66, 강조 #1f6fd1, 연한 배경 #f4f8fd.
+- 제목은 문장형 헤드라인으로 쓰고 핵심어만 강조색으로 표시한다.
+- 한 장에 메시지 하나. 보고서 표는 그대로 옮기지 않고 핵심 행 2~5개나 그림으로 바꾼다.
+- 장의 결론은 하단 남색 메시지 바에 한 문장으로 쓴다.
+- 하단 푸터: 왼쪽 팀명 · 발표명, 오른쪽 쪽번호(n / 18).
+- 넣을 사진 · 영상은 점선 칸, 채울 텍스트 · 수치는 노란 칸으로 표시한다.
+- 출처는 슬라이드 하단에 작은 글씨로 적는다.
+- 이미지는 img 폴더 상대경로를 쓰고, 보고서와 같은 이미지를 재사용한다.
+
+## 5. 작업 규칙
+- 보고서(index.html)는 수정하지 않는다. 내용 출처로만 쓴다.
+- 슬라이드 노트에는 말할 것 · 시간 · 발표자 · 채울 것을 적는다.
+- 발표자 분담 제안: 김민규(표지~8, 17) · 차재민(10~11) · 배성우 · 박재홍(12, 9) · 박재홍 · 김민규(13~15). 교대는 2~3명 이내로 줄인다.</textarea>
+          <div id="globalCols" class="note-columns" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="발표자료 전체 요청사항" data-placeholder="발표자료 전체 공통 요청사항을 입력하세요."></div>
+          <button id="copyGlobal" class="copy-button" type="button" title="전체 요청사항 복사" aria-label="전체 요청사항 복사">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="8" y="8" width="12" height="12" rx="2"></rect>
+              <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path>
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <div class="dashboard-bottom">
+        <div id="storageState" class="storage-state" role="status">브라우저에 자동 저장</div>
+        <div class="dashboard-actions">
+          <button id="downloadNotes" type="button">기록 다운로드</button>
+          <button class="print-button" id="printCover" type="button">슬라이드 인쇄 / PDF</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="canvas">
+      <section class="sheet page-placeholder" id="pagePlaceholder" hidden="">
+        <div class="topline"></div>
+        <p class="eyebrow">SLIDE PLANNING</p>
+        <h1 id="placeholderTitle"></h1>
+      </section>
+    </div>
+  </div>
+
+  <!-- 슬라이드 데이터: 새 슬라이드를 추가할 때 이 배열에 항목을 추가합니다. -->
+  <script type="application/json" id="slideData">[{"id":"ag01-cover","title":"주간 애자일 리뷰","className":"deck deck-cover cover-sheet","html":"<div class=\"cv-shade\"></div><div class=\"cv-top\"><div class=\"cv-brand\"><span style=\"font-size:20px;font-weight:900;letter-spacing:.12em\">ONBI</span><span style=\"color:#c3d6ef\">선박 표면 작업 오케스트레이션</span></div><span class=\"cv-badge\">AGILE · WEEKLY SPRINT REVIEW</span></div><div class=\"cv-main\"><p class=\"hook1\">한 주 동안 만든 흐름을 돌아봅니다</p><h1 class=\"hook2\">판단하고, 보여주고,<br><em>움직임을 맞추다</em></h1><p style=\"margin:18px 0 0;color:#d3e1f3;font-size:18px;line-height:1.6\">Supervisor · 대시보드/시뮬레이터 · 로봇 경로 조정</p></div><div class=\"cv-team\"><b>SPRINT GOAL</b>세 작업을 실제 동작 흐름으로 연결하고 시뮬레이터에서 확인하기<br><b>REVIEW</b>문제/목표 → 구현 → 확인한 결과</div><div class=\"cv-bgnote\"><b>DEMO VIDEO</b><br>시뮬레이터 촬영 후 삽입 예정</div>","script":"이번 주에는 Supervisor, 대시보드와 시뮬레이터, 로봇 경로 조정 작업을 진행했습니다. 각 작업을 문제와 구현, 확인 결과 순서로 보여드리고, 마지막에는 실제 시뮬레이터 장면을 촬영해 연결한 통합 데모를 보여드릴 예정입니다.","source":"디자인 기준: 첨부된 presentation.html의 16:9 슬라이드, 블루 팔레트, 표지 구성."},{"id":"ag02-sprint","title":"이번 주 스프린트","className":"deck","html":"<div class=\"hd\"><div><p class=\"tag\">SPRINT REVIEW · 01</p><h2 class=\"ttl\">이번 주의 작업을 <em>세 흐름</em>으로 정리했습니다</h2><p class=\"sub\">문제 정의에서 구현, 시뮬레이터 확인까지 이어지는 주간 리뷰</p></div><div class=\"steps\"><span class=\"on\">목표</span><span>구현</span><span>리뷰</span></div></div><div class=\"body\" style=\"flex-direction:column;gap:14px\"><div class=\"kb\" style=\"grid-template-columns:repeat(3,1fr)\"><div class=\"card\"><h3><i style=\"background:#174a9b\"></i>01 · Supervisor</h3><ul class=\"dots\"><li>작업 단계별 판단과 분기</li><li>환경 확인, 경로 계획, 재검사</li><li>실행 이력과 검토 요청 기록</li></ul></div><div class=\"card\"><h3><i style=\"background:#1f6fd1\"></i>02 · 대시보드</h3><ul class=\"dots\"><li>3D 로봇 시뮬레이터 화면</li><li>실행·검사 상태 모니터링</li><li>FastAPI와 SQLite 기록 구조</li></ul></div><div class=\"card\"><h3><i style=\"background:#56a99a\"></i>03 · 로봇 경로</h3><ul class=\"dots\"><li>목표 작업과 로봇 움직임 맞추기</li><li>시뮬레이터에서 경로 확인·조정</li><li>전후 시연 장면으로 결과 검증</li></ul></div></div><div class=\"chain\"><div class=\"node\"><div class=\"no\">PROBLEM</div><div class=\"nm\">문제와 목표</div><div class=\"cr\">01</div></div><div class=\"sep\">→</div><div class=\"node\"><div class=\"no\">BUILD</div><div class=\"nm\">구현</div><div class=\"cr\">02</div></div><div class=\"sep\">→</div><div class=\"node dark\"><div class=\"no\">REVIEW</div><div class=\"nm\">확인한 결과</div><div class=\"cr\">03</div></div></div><div class=\"key\" style=\"margin-top:0\"><em>스프린트 목표</em> — 세 기능의 역할을 설명하고, 실제 시뮬레이터 동작을 영상으로 연결합니다.</div></div><div class=\"foot\"><span>ONBI · 주간 애자일 스프린트 리뷰</span><span>02 / 06</span></div>","script":"각 작업을 문제/목표 → 구현 → 확인한 결과로 통일했습니다. 마지막 영상은 촬영할 시뮬레이터 장면 여러 개를 순서대로 이어서 구성할 예정입니다.","source":"프로젝트 구성: supervisor/, dashboard_web/, backend/, Sim-to-Real/ 및 시뮬레이터 디렉터리."},{"id":"ag03-supervisor","title":"Supervisor · 작업 흐름 판단","className":"deck","html":"<div class=\"hd\"><div><p class=\"tag\">WORKSTREAM · 01</p><h2 class=\"ttl\">Supervisor가 <em>다음 작업을 판단</em>합니다</h2><p class=\"sub\">판단 → 환경 확인 → 경로 계획 → 실행 → 재검사</p></div><div class=\"steps\"><span class=\"on\">Problem</span><span class=\"on\">Build</span><span class=\"on\">Review</span></div></div><div class=\"body\"><div class=\"col\" style=\"width:720px;flex:none;gap:8px\"><div class=\"card tint\" style=\"flex:1;min-height:0;padding:10px 14px;display:flex;align-items:center;justify-content:center\"><pre class=\"mermaid\">flowchart LR\n  A[작업 이미지·구역] --> B[인식·계측]\n  B --> C{작업 판단}\n  C -->|작업 필요| D{환경 조건}\n  D -->|허용| E[경로 계획]\n  E --> F[로봇 제어]\n  F --> G[재인식·검사]\n  G -->|기준 통과| H[다음 단계]\n  G -->|기준 미달·재시도 가능| C\n  G -->|최대 횟수 초과| I[관리자 검토 요청]\n  D -->|조건 미달| J[작업 대기]\n  C -->|대상 없음·기준 충족| H</pre><div class=\"flow-fallback\" style=\"display:none;text-align:center;color:#33475e;font-size:16px;line-height:2\">작업 이미지·구역 → 인식·계측 → 작업 판단 → 환경 조건 → 경로 계획 → 로봇 제어 → 재검사<br>결과에 따라 다음 단계 / 재작업 / 관리자 검토 요청</div></div><p class=\"src\">※ 공정 세부 단계와 완료 판단은 Supervisor의 현재 설정 기준</p></div><div class=\"col grow\" style=\"gap:10px\"><div class=\"card\"><h3><span class=\"num-badge\">1</span>문제 / 목표</h3><p>대상, 환경 조건, 검사 결과를 보고 계속 진행할지 다시 할지 판단해야 합니다.</p></div><div class=\"card tint\"><h3><span class=\"num-badge\">2</span>구현</h3><p>인식·계측 결과를 기준에 넣고 Gate·Planning·Control·Inspection을 순서대로 연결했습니다.</p></div><div class=\"card\"><h3><span class=\"num-badge\">3</span>확인한 결과</h3><p>완료·대기·일시중단을 나누고 회차별 before/path/after와 JSON 실행 로그를 남깁니다.</p></div><div class=\"key\" style=\"margin-top:0;font-size:16px\"><em>확인할 장면</em> — 기준 미달은 재작업, 최대 시도 횟수 초과는 사람의 확인 요청</div></div></div><div class=\"foot\"><span>ONBI · WORKSTREAM 01 · Supervisor</span><span>03 / 06</span></div>","script":"이미지나 구역을 받아 대상을 인식하고 작업 여부를 판단합니다. 환경 조건이 맞으면 경로를 계획하고 작업 뒤 다시 검사합니다. 기준 통과 시 다음 단계로 넘어가며 미달이면 재작업합니다. 환경 조건이 맞지 않거나 최대 시도 횟수를 넘으면 멈추고 확인을 요청합니다.","source":"supervisor/supervisor.py · supervisor/run.py. 산출물은 회차별 before/path/after와 JSON 로그, 구역별 runs.jsonl."},{"id":"ag04-dashboard","title":"대시보드 · 시뮬레이터 · DB","className":"deck","html":"<div class=\"hd\"><div><p class=\"tag\">WORKSTREAM · 02</p><h2 class=\"ttl\">시뮬레이터와 작업 기록을 <em>한 화면에서</em></h2><p class=\"sub\">화면에서 동작을 보고, 백엔드에서 실행·검사 데이터를 관리</p></div><div class=\"steps\"><span class=\"on\">Problem</span><span class=\"on\">Build</span><span class=\"on\">Review</span></div></div><div class=\"body\"><div class=\"col\" style=\"width:520px;flex:none;gap:10px\"><figure class=\"fig grow\"><img src=\"img/sim_hull.png\" alt=\"선박 외판 작업 시뮬레이터\"><figcaption>선박 외판 · 로봇 시뮬레이션</figcaption></figure><div class=\"todo\" style=\"height:86px;flex:none\"><b>대시보드 실제 화면 캡처</b><span>촬영 후 실제 UI 이미지로 교체</span></div></div><div class=\"col grow\" style=\"gap:10px\"><div class=\"card\"><h3><span class=\"num-badge\">1</span>문제 / 목표</h3><p>3D 로봇 시뮬레이션, 작업 진행, 검사 결과를 운영 화면에서 함께 확인합니다.</p></div><div class=\"card tint\"><h3><span class=\"num-badge\">2</span>구현</h3><p>React·Three.js 대시보드에 시뮬레이터·모니터링·QA 화면을 구성하고 데모 데이터 또는 FastAPI를 연결합니다.</p></div><div class=\"card\"><h3><span class=\"num-badge\">3</span>확인한 결과</h3><p>실행 상태와 검사 결과를 읽고 작업 이벤트를 기록하는 구조를 마련했습니다. 화면 시연은 실제 촬영본으로 보강합니다.</p></div><div class=\"chain\"><div class=\"node\"><div class=\"nm\">대시보드</div><div class=\"no\">React · Three.js</div></div><div class=\"sep\">→</div><div class=\"node\"><div class=\"nm\">FastAPI</div><div class=\"no\">읽기·기록 API</div></div><div class=\"sep\">→</div><div class=\"node dark\"><div class=\"nm\">SQLite</div><div class=\"no\">작업 이력</div></div></div><p class=\"src\">SQLite에 run·step·inspection 및 환경·이미지 관련 기록을 저장합니다. UI는 demo 데이터 또는 FastAPI 연결 모드를 지원합니다.</p></div></div><div class=\"foot\"><span>ONBI · WORKSTREAM 02 · Dashboard / Simulator / DB</span><span>04 / 06</span></div>","script":"대시보드는 3D 로봇 시뮬레이션, 진행 모니터링, QA 결과를 보여줍니다. UI는 데모 데이터를 쓰거나 FastAPI에 연결할 수 있습니다. 백엔드는 SQLite에 실행, 단계, 검사와 환경 관련 데이터를 저장합니다. 여기서는 DB 구조 자체보다 작업 상태가 이력으로 남는다는 점을 짧게 설명하겠습니다.","source":"dashboard_web/src/App.tsx · dashboard_web/src/components/RobotSimView.tsx · dashboard_web/src/api/client.ts · backend/db.py · backend/routers/ingest.py"},{"id":"ag05-path","title":"로봇 경로 조정","className":"deck","html":"<div class=\"hd\"><div><p class=\"tag\">WORKSTREAM · 03</p><h2 class=\"ttl\">목표 작업에 맞게 <em>로봇 경로를 조정</em>합니다</h2><p class=\"sub\">작업 대상과 시뮬레이터의 로봇 움직임을 비교하며 보정</p></div><div class=\"steps\"><span class=\"on\">Problem</span><span class=\"on\">Build</span><span>Review</span></div></div><div class=\"body\"><div class=\"col\" style=\"width:540px;flex:none;gap:12px\"><div class=\"todo grow\"><b>경로 조정 전</b><span>문제가 보이는 실제 시뮬레이터 장면을 촬영해 삽입</span></div><div class=\"todo grow\"><b>경로 조정 후</b><span>조정된 경로와 로봇 움직임을 촬영해 삽입</span></div></div><div class=\"col grow\" style=\"gap:12px\"><div class=\"card\"><h3><span class=\"num-badge\">1</span>문제 / 목표</h3><p>계획한 경로가 작업 대상의 위치와 방향에 맞고, 의도대로 움직이는지 확인해야 합니다.</p></div><div class=\"card tint\"><h3><span class=\"num-badge\">2</span>구현</h3><p>목표점과 로봇 경로를 시뮬레이터에서 비교하고, 어긋나는 구간을 조정한 뒤 다시 실행합니다.</p></div><div class=\"card\"><h3><span class=\"num-badge\">3</span>확인한 결과</h3><p><span class=\"fill\">촬영 후 구체 결과 입력</span> 전후 장면이나 수치가 확인되기 전에는 성과를 임의로 단정하지 않습니다.</p></div><div class=\"key\" style=\"margin-top:0\"><em>리뷰 기준</em> — 목표 경로와 실제 움직임을 비교하고 수정 후 재확인</div></div></div><div class=\"foot\"><span>ONBI · WORKSTREAM 03 · Robot Path</span><span>05 / 06</span></div>","script":"로봇 경로 조정은 목표 작업과 실제 움직임을 맞추는 작업입니다. 화면에서 경로가 어긋나는 지점을 확인하고 수정한 뒤 같은 시뮬레이터에서 검증합니다. 실제 전후 결과와 수치는 촬영한 뒤 채웁니다.","source":"경로 조정 전후 결과는 시뮬레이터 촬영 후 추가. 수치 성과는 실제 실행 확인 뒤 작성."},{"id":"ag06-demo","title":"통합 시뮬레이터 데모","className":"deck","html":"<div class=\"hd\"><div><p class=\"tag\">SPRINT REVIEW · END-TO-END DEMO</p><h2 class=\"ttl\">각 시뮬레이터 장면을 <em>하나의 영상</em>으로</h2><p class=\"sub\">촬영할 앱을 실행해 실제 동작을 녹화한 뒤 순서대로 연결합니다.</p></div><div class=\"steps\"><span class=\"on\">Supervisor</span><span class=\"on\">Dashboard</span><span class=\"on\">Robot Path</span></div></div><div class=\"body\" style=\"flex-direction:column;gap:12px\"><div class=\"chain\"><div class=\"node\"><div class=\"no\">CLIP 01</div><div class=\"nm\">Supervisor<br>판단·재작업</div></div><div class=\"sep\">→</div><div class=\"node\"><div class=\"no\">CLIP 02</div><div class=\"nm\">대시보드<br>시뮬레이터</div></div><div class=\"sep\">→</div><div class=\"node\"><div class=\"no\">CLIP 03</div><div class=\"nm\">로봇 경로<br>조정</div></div><div class=\"sep\">→</div><div class=\"node dark\"><div class=\"no\">CLIP 04</div><div class=\"nm\">전체 작업<br>흐름</div></div></div><div class=\"kb\" style=\"grid-template-columns:repeat(2,1fr);gap:12px\"><div class=\"todo\"><b>01 · SUPERVISOR FLOW</b><span>판단 → 실행 → 검사 → 다음 단계/재작업</span><span class=\"fill\">촬영 예정</span></div><div class=\"todo\"><b>02 · DASHBOARD + SIMULATOR</b><span>대시보드에서 실제 시뮬레이터 실행</span><span class=\"fill\">촬영 예정</span></div><div class=\"todo\"><b>03 · ROBOT PATH</b><span>조정 전후 경로와 움직임 확인</span><span class=\"fill\">촬영 예정</span></div><div class=\"todo\"><b>04 · END-TO-END</b><span>여러 시뮬레이터 장면을 잇는 최종 흐름</span><span class=\"fill\">촬영 예정</span></div></div><div class=\"key\" style=\"margin-top:0\"><em>촬영 순서</em> — 시뮬레이터 확정 → 서버 실행 → 장면별 녹화 → 클립 연결 → HTML에 영상 삽입</div></div><div class=\"foot\"><span>ONBI · 다음 작업 · 통합 시연 및 스프린트 리뷰</span><span>06 / 06</span></div>","script":"아직 영상은 촬영되지 않았습니다. 먼저 시연할 앱을 고르고 서버를 실행합니다. Supervisor 판단, 대시보드와 시뮬레이터, 로봇 경로 조정, 전체 연결 순으로 실제 조작 화면을 녹화한 뒤 하나의 영상으로 편집합니다.","source":"촬영 전 영상 자리만 구성. 시연 앱과 서버는 촬영 대상 확정 후 연결."}]</script>
+
+  <script>
+    (() => {
+      // 대시보드 토글 (index.html과 별도 키 사용)
+      const dashToggle = document.getElementById('dashToggle');
+      const workspace = document.querySelector('.workspace');
+      function setDashOff(off) {
+        workspace.classList.toggle('dash-off', off);
+        dashToggle.textContent = off ? '노트 보기' : '노트 숨기기';
+        dashToggle.setAttribute('aria-expanded', String(!off));
+        try { localStorage.setItem('presDashOff', off ? '1' : '0'); } catch {}
+        requestAnimationFrame(updateFitZoom);
+      }
+      dashToggle.addEventListener('click', () => setDashOff(!workspace.classList.contains('dash-off')));
+      // 노트 패널은 기본으로 열어 둔다 (사용자가 숨긴 경우에만 숨김 유지)
+      let initOff = false;
+      try { initOff = localStorage.getItem('presDashOff') === '1'; } catch {}
+      setDashOff(initOff);
+
+      // 대시보드 탭 전환
+      const dashboardTabs = [...document.querySelectorAll('.dashboard-tab')];
+      function activateTab(tab, focus = false) {
+        dashboardTabs.forEach(button => {
+          const selected = button === tab;
+          button.setAttribute('aria-selected', String(selected));
+          button.tabIndex = selected ? 0 : -1;
+          document.getElementById(button.getAttribute('aria-controls')).hidden = !selected;
+        });
+        if (focus) tab.focus();
+      }
+      dashboardTabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => activateTab(tab));
+        tab.addEventListener('keydown', event => {
+          let next = index;
+          if (event.key === 'ArrowRight') next = (index + 1) % dashboardTabs.length;
+          else if (event.key === 'ArrowLeft') next = (index + dashboardTabs.length - 1) % dashboardTabs.length;
+          else if (event.key === 'Home') next = 0;
+          else if (event.key === 'End') next = dashboardTabs.length - 1;
+          else return;
+          event.preventDefault();
+          activateTab(dashboardTabs[next], true);
+        });
+      });
+
+      const canvas = document.querySelector('.canvas');
+      const placeholder = document.getElementById('pagePlaceholder');
+      const list = document.getElementById('pageList');
+      const sourceInput = document.getElementById('source');
+      const sourceCols = document.getElementById('sourceCols');
+      const scriptInput = document.getElementById('script');
+      const scriptCols = document.getElementById('scriptCols');
+      const todoInput = document.getElementById('todo');
+      const todoCols = document.getElementById('todoCols');
+      const todoTab = document.getElementById('tabTodo');
+      const globalRequestsInput = document.getElementById('globalRequests');
+      const globalCols = document.getElementById('globalCols');
+      const status = document.getElementById('storageState');
+
+      const STORAGE_KEY = 'ship-presentation-slides-v1';
+      const GLOBAL_KEY = 'ship-presentation-global-v1';
+      const seedSlides = JSON.parse(document.getElementById('slideData').textContent);
+      const renderedPages = {};
+
+      // 각 슬라이드 DOM 생성
+      for (const slide of seedSlides) {
+        const sheet = document.createElement('section');
+        sheet.className = ('sheet ' + (slide.className || '')).trim();
+        sheet.id = slide.id;
+        sheet.hidden = true;
+        sheet.setAttribute('aria-label', slide.title || slide.id);
+        if (slide.html) sheet.innerHTML = slide.html;
+        canvas.insertBefore(sheet, placeholder);
+        renderedPages[slide.id] = sheet;
+      }
+
+      // 저장된 제목/원문 메타데이터 복원 (seedSlides의 id 목록과 동기화)
+      let pages = seedSlides.map(s => ({ id: s.id, title: s.title, source: s.source || '', todo: s.todo || '', script: s.script || '' }));
+      let selectedId = pages[0]?.id || '';
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && Array.isArray(saved.pages)) {
+          const savedMap = new Map(saved.pages.map(p => [p.id, p]));
+          pages = pages.map(p => {
+            const prev = savedMap.get(p.id);
+            if (!prev) return p;
+            return {
+              id: p.id,
+              title: typeof prev.title === 'string' && prev.title ? prev.title : p.title,
+              source: typeof prev.source === 'string' && prev.source ? prev.source : p.source,
+              todo: typeof prev.todo === 'string' ? prev.todo : p.todo,
+              script: typeof prev.script === 'string' ? prev.script : p.script
+            };
+          });
+          // 내비게이터에서 끌어서 바꾼 순서 복원 (새로 생긴 슬라이드는 파일 순서 자리에 끼움)
+          if (Array.isArray(saved.order) && saved.order.length) {
+            const rank = new Map(saved.order.map((id, i) => [id, i]));
+            const seedIndex = new Map(pages.map((p, i) => [p.id, i]));
+            const known = pages.filter(p => rank.has(p.id)).sort((a, b) => rank.get(a.id) - rank.get(b.id));
+            pages.filter(p => !rank.has(p.id)).forEach(p => known.splice(Math.min(seedIndex.get(p.id), known.length), 0, p));
+            pages = known;
+          }
+          if (saved.selectedId && pages.some(p => p.id === saved.selectedId)) {
+            selectedId = saved.selectedId;
+          }
+        }
+        const savedGlobal = localStorage.getItem(GLOBAL_KEY);
+        // 저장된 값이 비어 있으면 파일에 들어 있는 기본 요청사항(발표 전략)을 보여준다
+        if (typeof savedGlobal === 'string' && savedGlobal.trim()) globalRequestsInput.value = savedGlobal;
+      } catch {
+        status.textContent = '저장된 기록을 불러오지 못했습니다.';
+      }
+
+      // 파일에 들어 있는 기본값과 같은 내용은 저장하지 않는다.
+      // (파일의 노트·요청사항을 고쳤을 때 브라우저에 남은 예전 사본이 덮어쓰지 않도록)
+      const seedById = new Map(seedSlides.map(s => [s.id, s]));
+      const GLOBAL_SEED = globalRequestsInput.defaultValue;
+      function save() {
+        try {
+          const changed = pages.map(p => {
+            const s = seedById.get(p.id) || {};
+            return {
+              id: p.id,
+              title: p.title === s.title ? '' : p.title,
+              source: (p.source || '').trim() === (s.source || '').trim() ? '' : p.source,
+              todo: (p.todo || '') === (s.todo || '') ? null : p.todo,
+              script: (p.script || '').trim() === (s.script || '').trim() ? null : p.script
+            };
+          });
+          const order = pages.map(p => p.id);
+          const reordered = order.some((id, i) => id !== seedSlides[i]?.id);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(reordered ? { pages: changed, selectedId, order } : { pages: changed, selectedId }));
+          if (globalRequestsInput.value.trim() === GLOBAL_SEED.trim()) localStorage.removeItem(GLOBAL_KEY);
+          else localStorage.setItem(GLOBAL_KEY, globalRequestsInput.value);
+          status.textContent = '이 브라우저에 자동 저장됨';
+        } catch {
+          status.textContent = '자동 저장이 불가능합니다. 기록을 다운로드해 주세요.';
+        }
+      }
+
+      function current() {
+        return pages.find(p => p.id === selectedId) || pages[0];
+      }
+
+      function renderImageSources(pageId) {
+        const container = document.getElementById('imageSources');
+        container.replaceChildren();
+        const page = renderedPages[pageId];
+        const images = page ? [...page.querySelectorAll('img[src]')] : [];
+        if (!images.length) {
+          const empty = document.createElement('div');
+          empty.className = 'image-source-empty';
+          empty.textContent = '사용 중인 이미지가 없습니다.';
+          container.append(empty);
+          return;
+        }
+        images.forEach(image => {
+          const card = document.createElement('div');
+          card.className = 'image-source';
+          const preview = document.createElement('img');
+          preview.src = image.getAttribute('src');
+          preview.alt = '';
+          preview.loading = 'lazy';
+          const info = document.createElement('div');
+          info.className = 'image-source-info';
+          const name = document.createElement('strong');
+          name.textContent = image.dataset.imageTitle || image.alt || '이미지';
+          const path = document.createElement('div');
+          path.textContent = '파일: ' + image.getAttribute('src');
+          const origin = document.createElement('div');
+          origin.textContent = '출처: ' + (image.dataset.imageOrigin || 'HTML에 포함된 이미지');
+          info.append(name, path, origin);
+          if (image.dataset.imageUrl) {
+            try {
+              const url = new URL(image.dataset.imageUrl);
+              if (url.protocol === 'https:' || url.protocol === 'http:') {
+                const a = document.createElement('a');
+                a.href = url.href;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.textContent = '원본 주소 보기';
+                info.append(a);
+              }
+            } catch {}
+          }
+          card.append(preview, info);
+          container.append(card);
+        });
+      }
+
+      // 현재 순서대로 슬라이드 DOM(인쇄 순서)과 하단 쪽번호(n / 전체)를 맞춘다
+      function applyOrder() {
+        pages.forEach((page, index) => {
+          const sheet = renderedPages[page.id];
+          if (!sheet) return;
+          canvas.insertBefore(sheet, placeholder);
+          const num = [...sheet.querySelectorAll('.foot span')].find(el => /^\s*\d+\s*\/\s*\d+\s*$/.test(el.textContent));
+          if (num) num.textContent = (index + 1) + ' / ' + pages.length;
+        });
+      }
+
+      // 내비게이터에서 끌어서 순서 바꾸기 (포인터 이벤트: 마우스·터치·펜 공통)
+      let suppressClick = false;
+      list.addEventListener('dragstart', e => e.preventDefault()); // 썸네일 속 이미지의 기본 끌기 막기
+      function startDrag(event, button, id) {
+        if (event.button !== 0) return;
+        const startX = event.clientX, startY = event.clientY;
+        let dragging = false, target = null, side = null;
+        const onMove = e => {
+          if (!dragging) {
+            if (Math.hypot(e.clientX - startX, e.clientY - startY) < 6) return;
+            dragging = true;
+            button.classList.add('dragging');
+            document.body.style.cursor = 'grabbing';
+          }
+          e.preventDefault();
+          const hit = document.elementFromPoint(e.clientX, e.clientY);
+          const over = hit && hit.closest && hit.closest('#pageList .thumbnail-button');
+          clearDropMarks();
+          target = null;
+          if (over && over.dataset.pageId !== id) {
+            target = over.dataset.pageId;
+            side = dropSide(over, e);
+            over.classList.add('drop-' + side);
+          }
+          // 목록 끝 근처에서는 자동 스크롤
+          const lr = list.parentElement.getBoundingClientRect();
+          if (e.clientY < lr.top + 30) list.parentElement.scrollTop -= 12;
+          else if (e.clientY > lr.bottom - 30) list.parentElement.scrollTop += 12;
+        };
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
+          document.body.style.cursor = '';
+          button.classList.remove('dragging');
+          clearDropMarks();
+          if (!dragging) return;
+          suppressClick = true;
+          setTimeout(() => { suppressClick = false; }, 0);
+          if (target) movePage(id, target, side);
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+      }
+      function clearDropMarks() {
+        list.querySelectorAll('.drop-before, .drop-after').forEach(el => el.classList.remove('drop-before', 'drop-after'));
+      }
+      function dropSide(button, event) {
+        const r = button.getBoundingClientRect();
+        const horizontal = list.classList.contains('horizontal');
+        return horizontal ? (event.clientX < r.left + r.width / 2 ? 'before' : 'after')
+                          : (event.clientY < r.top + r.height / 2 ? 'before' : 'after');
+      }
+      function movePage(fromId, toId, side) {
+        if (fromId === toId) return;
+        const moving = pages.find(p => p.id === fromId);
+        if (!moving) return;
+        const rest = pages.filter(p => p.id !== fromId);
+        let at = rest.findIndex(p => p.id === toId);
+        if (at < 0) return;
+        if (side === 'after') at += 1;
+        rest.splice(at, 0, moving);
+        if (rest.every((p, i) => p.id === pages[i].id)) return;
+        pages = rest;
+        applyOrder();
+        renderList();
+        save();
+        status.textContent = '슬라이드 순서를 바꿨습니다 (이 브라우저에 저장됨)';
+      }
+
+      const resetOrderButton = document.getElementById('resetOrder');
+      resetOrderButton.addEventListener('click', () => {
+        const byId = new Map(pages.map(p => [p.id, p]));
+        pages = seedSlides.map(s => byId.get(s.id)).filter(Boolean);
+        applyOrder();
+        renderList();
+        save();
+        status.textContent = '파일에 적힌 순서로 되돌렸습니다';
+      });
+
+      function renderList() {
+        resetOrderButton.hidden = pages.every((p, i) => p.id === seedSlides[i]?.id);
+        list.replaceChildren();
+        const ls = getComputedStyle(list);
+        list.classList.toggle('horizontal', ls.display.includes('flex') && !ls.flexDirection.startsWith('column'));
+        const todoCount = pages.filter(p => (p.todo || '').trim()).length;
+        todoTab.textContent = todoCount ? '미반영 항목 (' + todoCount + ')' : '미반영 항목';
+        pages.forEach((page, index) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'thumbnail-button';
+          if (page.id === selectedId) button.setAttribute('aria-current', 'page');
+
+          const frame = document.createElement('span');
+          frame.className = 'thumbnail-window';
+          frame.setAttribute('aria-hidden', 'true');
+
+          const original = renderedPages[page.id] || placeholder;
+          const preview = original.cloneNode(true);
+          preview.hidden = false;
+          preview.dataset.thumbnailPage = original.id;
+          preview.removeAttribute('id');
+          preview.querySelectorAll('[id]').forEach(el => {
+            if (el.id === 'placeholderTitle') el.textContent = page.title.trim() || '제목 없는 슬라이드';
+            else el.removeAttribute('id');
+          });
+          frame.append(preview);
+
+          const label = document.createElement('span');
+          label.className = 'thumbnail-label';
+          label.textContent = (index + 1) + ' · ' + (page.title.trim() || '제목 없는 슬라이드');
+          button.title = label.textContent;
+          if ((page.todo || '').trim()) {
+            const dot = document.createElement('span');
+            dot.textContent = '● ';
+            dot.style.color = '#e0701b';
+            dot.title = '미반영 항목 있음';
+            label.prepend(dot);
+          }
+          button.append(frame, label);
+          button.dataset.pageId = page.id;
+          button.draggable = false;
+          button.title += ' — 끌어서 순서 바꾸기';
+          button.addEventListener('pointerdown', event => startDrag(event, button, page.id));
+          button.addEventListener('click', event => {
+            if (suppressClick) { suppressClick = false; event.preventDefault(); return; }
+            selectedId = page.id;
+            showPage();
+            canvas.scrollTop = 0;
+            save();
+          });
+          list.append(button);
+        });
+      }
+
+      // 클릭 스텝 슬라이드: [data-stepper] 안의 [data-step] 단계와 [data-step-photo] 사진을 하나씩 보여준다
+      function stepperOf(id) {
+        const sheet = renderedPages[id];
+        return sheet ? sheet.querySelector('[data-stepper]') : null;
+      }
+      function stepInfo(st) {
+        return { n: Number(st.dataset.current || 1), max: Number(st.dataset.steps) || st.querySelectorAll('[data-step]').length };
+      }
+      function setStep(st, n) {
+        const { max } = stepInfo(st);
+        n = Math.max(1, Math.min(max, n));
+        st.dataset.current = String(n);
+        st.querySelectorAll('[data-step]').forEach(el => {
+          const k = Number(el.dataset.step);
+          el.classList.toggle('done', k < n);
+          el.classList.toggle('cur', k === n);
+          el.classList.toggle('later', k > n);
+        });
+        st.querySelectorAll('[data-step-photo]').forEach(el => el.classList.toggle('show', Number(el.dataset.stepPhoto) === n));
+        const count = st.querySelector('.step-count');
+        if (count) count.textContent = n + ' / ' + max;
+      }
+      // 키보드 · 프레젠터 리모컨: 단계가 남아 있으면 슬라이드 대신 단계를 넘긴다
+      function stepBy(delta) {
+        const st = stepperOf(selectedId);
+        if (!st) return false;
+        const { n, max } = stepInfo(st);
+        if (n + delta < 1 || n + delta > max) return false;
+        setStep(st, n + delta);
+        return true;
+      }
+      canvas.addEventListener('click', event => {
+        const st = stepperOf(selectedId);
+        if (!st || !st.contains(event.target)) return;
+        const node = event.target.closest('[data-step]');
+        if (node) setStep(st, Number(node.dataset.step));
+        else stepBy(1);
+      });
+      window.addEventListener('beforeprint', () => {
+        Object.keys(renderedPages).forEach(id => { const st = stepperOf(id); if (st) setStep(st, stepInfo(st).max); });
+      });
+      let shownId = null;
+
+      function showPage() {
+        const page = current();
+        if (!page) return;
+        if (page.id !== shownId) {
+          // 앞으로 들어오면 첫 단계, 뒤로 돌아오면 마지막 단계부터
+          const st = stepperOf(page.id);
+          if (st) {
+            const from = pages.findIndex(p => p.id === shownId);
+            const to = pages.findIndex(p => p.id === page.id);
+            setStep(st, shownId && from > to ? stepInfo(st).max : 1);
+          }
+          shownId = page.id;
+        }
+        sourceInput.value = page.source;
+        sourceCols.textContent = page.source;
+        sourceCols.scrollLeft = 0;
+        scriptInput.value = page.script || '';
+        scriptCols.textContent = page.script || '';
+        scriptCols.scrollLeft = 0;
+        todoInput.value = page.todo || '';
+        todoCols.textContent = page.todo || '';
+        Object.entries(renderedPages).forEach(([id, element]) => {
+          element.hidden = page.id !== id;
+        });
+        placeholder.hidden = Boolean(renderedPages[page.id]);
+        document.getElementById('placeholderTitle').textContent = page.title.trim() || '제목 없는 슬라이드';
+        renderImageSources(page.id);
+        renderList();
+        window.dispatchEvent(new CustomEvent('presentation-slide', { detail: page.id }));
+      }
+
+      // 16:9 슬라이드를 현재 캔버스 크기에 자동 맞춤 (사이드 창에서도 잘리지 않음)
+      function updateFitZoom() {
+        const padX = 48;
+        const padY = 48;
+        const availW = Math.max(240, canvas.clientWidth - padX);
+        const availH = Math.max(135, canvas.clientHeight - padY);
+        const fit = Math.min(1, availW / 1280, availH / 720);
+        document.documentElement.style.setProperty('--fit-zoom', fit.toFixed(4));
+      }
+      new ResizeObserver(updateFitZoom).observe(canvas);
+      window.addEventListener('resize', updateFitZoom);
+      updateFitZoom();
+
+      // Ctrl + 휠 수동 확대/축소, Ctrl + 0 초기화
+      let docZoom = 1;
+      try { docZoom = parseFloat(localStorage.getItem('presDocZoom')) || 1; } catch {}
+      function applyDocZoom() {
+        document.documentElement.style.setProperty('--doc-zoom', docZoom);
+        try { localStorage.setItem('presDocZoom', String(docZoom)); } catch {}
+      }
+      applyDocZoom();
+
+      // 휠 슬라이드 전환 + Ctrl+휠 확대/축소
+      let wheelLocked = false;
+      let wheelResetTimer;
+      canvas.addEventListener('wheel', event => {
+        if (event.ctrlKey) {
+          event.preventDefault();
+          docZoom = Math.min(3, Math.max(0.4, Math.round((docZoom * (event.deltaY < 0 ? 1.1 : 1 / 1.1)) * 100) / 100));
+          applyDocZoom();
+          return;
+        }
+        if (event.metaKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+        const canScroll = event.deltaY > 0
+          ? canvas.scrollTop + canvas.clientHeight < canvas.scrollHeight - 2
+          : canvas.scrollTop > 2;
+        if (canScroll) return;
+        event.preventDefault();
+        clearTimeout(wheelResetTimer);
+        wheelResetTimer = setTimeout(() => { wheelLocked = false; }, 220);
+        if (wheelLocked || Math.abs(event.deltaY) < 2) return;
+        // 클릭 스텝 슬라이드는 휠도 단계를 먼저 넘긴다
+        if (stepBy(event.deltaY > 0 ? 1 : -1)) {
+          wheelLocked = true;
+          return;
+        }
+        const index = pages.findIndex(page => page.id === selectedId);
+        const next = Math.max(0, Math.min(pages.length - 1, index + (event.deltaY > 0 ? 1 : -1)));
+        wheelLocked = true;
+        if (next === index) return;
+        selectedId = pages[next].id;
+        showPage();
+        save();
+        canvas.scrollTop = event.deltaY > 0 ? 0 : canvas.scrollHeight;
+      }, { passive: false });
+
+      // 키보드 화살표 / PageUp·PageDown 슬라이드 전환 & Ctrl+0 줌 초기화
+      window.addEventListener('keydown', event => {
+        if (event.ctrlKey && event.key === '0') {
+          docZoom = 1;
+          applyDocZoom();
+          return;
+        }
+        const tag = document.activeElement && document.activeElement.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable) return;
+        const index = pages.findIndex(page => page.id === selectedId);
+        let delta = 0;
+        if (event.key === 'ArrowRight' || event.key === 'PageDown') delta = 1;
+        else if (event.key === 'ArrowLeft' || event.key === 'PageUp') delta = -1;
+        else return;
+        if (stepBy(delta)) {
+          event.preventDefault();
+          return;
+        }
+        const next = Math.max(0, Math.min(pages.length - 1, index + delta));
+        if (next !== index) {
+          event.preventDefault();
+          selectedId = pages[next].id;
+          showPage();
+          save();
+        }
+      });
+
+      // 제목 / 원문 / 전체 요청사항 입력 저장
+      sourceInput.addEventListener('input', () => {
+        const page = current();
+        if (!page) return;
+        page.source = sourceInput.value;
+        save();
+      });
+      globalRequestsInput.addEventListener('input', save);
+      scriptInput.addEventListener('input', () => {
+        const page = current();
+        if (!page) return;
+        page.script = scriptInput.value;
+        save();
+      });
+      todoInput.addEventListener('input', () => {
+        const page = current();
+        if (!page) return;
+        page.todo = todoInput.value.trim() ? todoInput.value : '';
+        renderList();
+        save();
+      });
+
+      // 3단 편집 영역(view) ↔ 숨긴 textarea(store) 연결. 저장 로직은 textarea 쪽을 그대로 사용한다.
+      function bindColumns(view, store) {
+        view.addEventListener('input', () => {
+          store.value = view.innerText;
+          store.dispatchEvent(new Event('input'));
+        });
+        // 붙여넣기는 서식 없이 텍스트만
+        view.addEventListener('paste', event => {
+          event.preventDefault();
+          const text = (event.clipboardData || window.clipboardData).getData('text/plain');
+          document.execCommand('insertText', false, text);
+        });
+        // 세로 휠은 가로(다음 단) 스크롤로
+        view.addEventListener('wheel', event => {
+          if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+          if (view.scrollWidth <= view.clientWidth) return;
+          event.preventDefault();
+          view.scrollLeft += event.deltaY;
+        }, { passive: false });
+      }
+      bindColumns(sourceCols, sourceInput);
+      bindColumns(scriptCols, scriptInput);
+      bindColumns(todoCols, todoInput);
+      bindColumns(globalCols, globalRequestsInput);
+      globalCols.textContent = globalRequestsInput.value;
+      const columnViews = new Map([[sourceInput, sourceCols], [globalRequestsInput, globalCols]]);
+
+      // 복사 버튼
+      async function copyText(textarea, okMsg) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(textarea.value);
+          } else if (columnViews.has(textarea)) {
+            const range = document.createRange();
+            range.selectNodeContents(columnViews.get(textarea));
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            const ok = document.execCommand('copy');
+            selection.removeAllRanges();
+            if (!ok) throw new Error('copy failed');
+          } else {
+            textarea.focus();
+            textarea.select();
+            if (!document.execCommand('copy')) throw new Error('copy failed');
+            textarea.setSelectionRange(0, 0);
+          }
+          status.textContent = okMsg;
+        } catch {
+          status.textContent = '복사하지 못했습니다. 텍스트를 선택해 Ctrl+C로 복사해 주세요.';
+        }
+      }
+      document.getElementById('copySource').addEventListener('click', () => copyText(sourceInput, '원문과 요청사항을 복사했습니다.'));
+      document.getElementById('copyGlobal').addEventListener('click', () => copyText(globalRequestsInput, '전체 요청사항을 복사했습니다.'));
+
+      // 기록 다운로드
+      document.getElementById('downloadNotes').addEventListener('click', () => {
+        const content = globalRequestsInput.value + '\n\n---\n\n' +
+          pages.map((page, index) => '# ' + (index + 1) + '. ' + (page.title.trim() || '제목 없는 슬라이드') + '\n\n' + ((page.script || '').trim() ? '## 스크립트\n' + page.script + '\n\n' : '') + page.source + ((page.todo || '').trim() ? '\n\n## 미반영 항목\n' + page.todo : '')).join('\n\n---\n\n') + '\n';
+        const url = URL.createObjectURL(new Blob([content], { type: 'text/markdown;charset=utf-8' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = '발표자료_작업기록.md';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      });
+
+      // 인쇄 / PDF
+      document.getElementById('printCover').addEventListener('click', () => window.print());
+
+      // 그림 클릭 확대 모달
+      const figBox = document.createElement('div');
+      figBox.id = 'figZoom';
+      figBox.innerHTML = '<div class="fz-bar">그림을 클릭하면 원래 크기로 확대 · 바깥 클릭 또는 Esc로 닫기</div><button class="fz-x" type="button" aria-label="닫기">×</button><div class="fz-wrap"><img alt=""></div>';
+      document.body.appendChild(figBox);
+      const figBig = figBox.querySelector('img');
+      function closeFig() {
+        figBox.classList.remove('on', 'full');
+        document.documentElement.style.overflow = '';
+      }
+      document.addEventListener('click', e => {
+        const im = e.target.closest && e.target.closest('.canvas figure img');
+        if (!im || e.target.closest('button')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        figBig.src = im.currentSrc || im.src;
+        figBig.alt = im.alt;
+        figBox.style.setProperty('--fz-w', Math.max(1600, im.naturalWidth || 0) + 'px');
+        figBox.classList.add('on');
+        figBox.classList.remove('full');
+        figBox.scrollTop = 0;
+        document.documentElement.style.overflow = 'hidden';
+      }, true);
+      figBox.addEventListener('click', e => {
+        if (e.target === figBig) {
+          figBox.classList.toggle('full');
+          if (figBox.classList.contains('full')) {
+            figBox.scrollLeft = (figBox.scrollWidth - figBox.clientWidth) * (e.clientX / innerWidth);
+            figBox.scrollTop = (figBox.scrollHeight - figBox.clientHeight) * (e.clientY / innerHeight);
+          }
+          return;
+        }
+        closeFig();
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && figBox.classList.contains('on')) closeFig();
+      });
+
+      window.presentationDeck = {
+        get pages() { return pages; },
+        get selectedId() { return selectedId; },
+        renderedPages,
+        show(id) {
+          if (pages.some(p => p.id === id)) {
+            selectedId = id;
+            showPage();
+            canvas.scrollTop = 0;
+            save();
+          }
+        }
+      };
+
+      applyOrder();
+      showPage();
+    })();
+  </script>
+<script type="module">
+(async()=>{
+ const showFallback=()=>{document.querySelectorAll('.mermaid').forEach(x=>x.style.display='none');document.querySelectorAll('.flow-fallback').forEach(x=>x.style.display='block')};
+ try{
+  const {default:mermaid}=await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+  mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:'base',themeVariables:{primaryColor:'#eef3f9',primaryTextColor:'#1b2a3f',primaryBorderColor:'#9db8e0',lineColor:'#6f95cc',secondaryColor:'#f4f8fd',tertiaryColor:'#fff',fontFamily:'Noto Sans KR Local, Malgun Gothic, sans-serif',fontSize:'15px'}});
+  const render=()=>mermaid.run({querySelector:'.mermaid:not([data-processed="true"])'}).catch(showFallback);
+  new MutationObserver(render).observe(document.querySelector('.canvas'),{childList:true,subtree:true});
+  setTimeout(render,500);
+ }catch{showFallback()}
+})();
+</script></body>
+</html>
+
+
