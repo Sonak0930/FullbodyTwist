@@ -22,12 +22,15 @@ const PALETTE: Record<string, Palette> = {
 };
 const FALLBACK: Palette = { fill: "#131a24", stroke: "#2c384d", color: "#f1f5f9" };
 
-const EDGE = "#8b9bb0";
+const EDGE = "#7d8ca1";
 const LABEL_BG = "#0d1219";
 const LABEL_TEXT = "#b4c0d0";
+const LABEL_YES = "#86efac"; // 'Yes' 갈래: 일을 해야 하는 쪽
+const LABEL_NO = "#cbd5e1";
 const SUB_FILL = "rgba(19, 26, 36, 0.55)";
 const SUB_STROKE = "#2c384d";
-const SUB_TITLE = "#8b9bb0";
+const SUB_HEAD = "rgba(44, 56, 77, 0.45)";
+const SUB_TITLE = "#c3cfdd";
 
 const FONT_FAMILY = `"IBM Plex Sans KR", "Pretendard", system-ui, -apple-system, sans-serif`;
 
@@ -77,14 +80,19 @@ export async function buildGridSvg(mermaid: Mermaid, source: string): Promise<st
   }));
   const subs: any[] = (db.getSubGraphs() || []).slice();
 
-  const FS = 13;
-  const LH = 18;
+  // 가독성: 첫 줄(칸 이름)은 굵고 크게, 나머지(도구·경로·기준)는 작고 흐리게
+  const FS = 14; // 칸 이름
+  const DFS = 12; // 설명 줄
+  const LH = 19;
+  const DLH = 16.5;
   const LFS = 12;
   const cv = document.createElement("canvas").getContext("2d")!;
-  const tw = (s: string, fs: number) => {
-    cv.font = `${fs}px ${FONT_FAMILY}`;
+  const tw = (s: string, fs: number, bold = false) => {
+    cv.font = `${bold ? "600 " : ""}${fs}px ${FONT_FAMILY}`;
     return cv.measureText(s).width;
   };
+  const lineW = (l: string, i: number) => (i === 0 ? tw(l, FS, true) : tw(l, DFS));
+  const blockH = (n: number) => LH + Math.max(0, n - 1) * DLH;
 
   // 칸
   const N: Record<string, GNode> = {};
@@ -92,8 +100,8 @@ export async function buildGridSvg(mermaid: Mermaid, source: string): Promise<st
   verts.forEach((v) => {
     if (subIds.has(v.id)) return;
     const lines = plain(v.text != null && v.text !== "" ? v.text : v.id).split("\n");
-    const tW = Math.max(...lines.map((l) => tw(l, FS)), 10);
-    const tH = lines.length * LH;
+    const tW = Math.max(...lines.map(lineW), 10);
+    const tH = blockH(lines.length);
     const shape: GNode["shape"] = v.type === "diamond" ? "diamond" : v.type === "stadium" || v.type === "round" ? "stadium" : "rect";
     let w: number;
     let h: number;
@@ -104,8 +112,8 @@ export async function buildGridSvg(mermaid: Mermaid, source: string): Promise<st
       w = tW + 44;
       h = tH + 16;
     } else {
-      w = tW + 28;
-      h = tH + 18;
+      w = tW + 32;
+      h = tH + 22;
     }
     const cls = ((v.classes || []) as string[]).find((c) => PALETTE[c]);
     N[v.id] = { id: v.id, lines, shape, w, h, pal: cls ? PALETTE[cls] : FALLBACK };
@@ -204,9 +212,14 @@ export async function buildGridSvg(mermaid: Mermaid, source: string): Promise<st
     const bot = N[bl].cy! + Math.max(N[bl].h, side[bl] ? N[side[bl]].h + 8 : 0) / 2 + SUBPAD - 4;
     const x0 = M;
     const x1 = rightEdge + SUBPAD + 40;
+    // 단계 이름은 위쪽 띠에 크게: "① 표면처리 · Surface Preparation" → 한글 이름 굵게, 영문은 흐리게
+    const [ko, en] = plain(s.title || s.id).split(" · ");
     out.push(
-      `<g class="cluster" id="${esc(s.id)}"><rect x="${x0}" y="${top}" width="${x1 - x0}" height="${bot - top}" rx="8" fill="${SUB_FILL}" stroke="${SUB_STROKE}" stroke-dasharray="4 3"/>` +
-        `<text x="${x0 + 12}" y="${top + 20}" font-size="${LFS}" font-weight="600" fill="${SUB_TITLE}">${esc(plain(s.title || s.id))}</text></g>`,
+      `<g class="cluster" id="${esc(s.id)}"><rect x="${x0}" y="${top}" width="${x1 - x0}" height="${bot - top}" rx="10" fill="${SUB_FILL}" stroke="${SUB_STROKE}"/>` +
+        `<path d="M${x0} ${top + 10} a10 10 0 0 1 10 -10 H${x1 - 10} a10 10 0 0 1 10 10 V${top + 28} H${x0} Z" fill="${SUB_HEAD}"/>` +
+        `<text x="${x0 + 14}" y="${top + 19}" font-size="14" font-weight="700" fill="${SUB_TITLE}">${esc(ko)}` +
+        (en ? `<tspan font-size="${LFS}" font-weight="400" fill="#6b7a90" dx="8">${esc(en)}</tspan>` : "") +
+        `</text></g>`,
     );
   });
 
@@ -217,11 +230,16 @@ export async function buildGridSvg(mermaid: Mermaid, source: string): Promise<st
     n.shape === "diamond" ? n.cx! + dir * (n.w / 2) * (1 - Math.min(0.95, Math.abs(dy) / (n.h / 2))) : n.cx! + (dir * n.w) / 2;
   const lab = (x: number, yy: number, t: string, anchor?: "start" | "end") => {
     if (!t) return;
-    const w = tw(t, LFS) + 8;
+    const yes = /^yes$/i.test(t);
+    const no = /^no$/i.test(t);
+    const shown = yes ? "예" : no ? "아니오" : t;
+    const color = yes ? LABEL_YES : no ? LABEL_NO : LABEL_TEXT;
+    const w = tw(shown, LFS) + (yes || no ? 14 : 8);
     const ax = anchor === "start" ? x : anchor === "end" ? x - w : x - w / 2;
     labels.push(
-      `<rect x="${ax}" y="${yy - 9}" width="${w}" height="16" rx="3" fill="${LABEL_BG}" opacity="0.92"/>` +
-        `<text x="${ax + w / 2}" y="${yy + 3}" text-anchor="middle" font-size="${LFS}" fill="${LABEL_TEXT}">${esc(t)}</text>`,
+      `<g class="edgeLabel"><rect x="${ax}" y="${yy - 9}" width="${w}" height="17" rx="${yes || no ? 8.5 : 3}" fill="${LABEL_BG}" opacity="0.95"` +
+        (yes || no ? ` stroke="${color}" stroke-opacity="0.45"` : "") +
+        `/><text x="${ax + w / 2}" y="${yy + 3.5}" text-anchor="middle" font-size="${LFS}"${yes || no ? ' font-weight="600"' : ""} fill="${color}">${esc(shown)}</text></g>`,
     );
   };
   const counter: Record<string, number> = {};
@@ -230,7 +248,7 @@ export async function buildGridSvg(mermaid: Mermaid, source: string): Promise<st
     const idx = (counter[k] = counter[k] ?? 0);
     counter[k]++;
     paths.push(
-      `<path id="L_${esc(k)}_${idx}" class="flowchart-link LS-${esc(e.from)} LE-${esc(e.to)}" d="${d}" fill="none" stroke="${EDGE}" stroke-width="1.4"${e.dotted ? ' stroke-dasharray="5 4"' : ""} marker-end="url(#gArrow)"/>`,
+      `<path id="L_${esc(k)}_${idx}" class="flowchart-link LS-${esc(e.from)} LE-${esc(e.to)}" d="${d}" fill="none" stroke="${EDGE}" stroke-width="${e.dotted ? 1.2 : 1.6}"${e.dotted ? ' stroke-dasharray="4 4" stroke-opacity="0.75"' : ""} marker-end="url(#gArrow)"/>`,
     );
   };
   let loopLane = 0;
@@ -286,10 +304,16 @@ export async function buildGridSvg(mermaid: Mermaid, source: string): Promise<st
       shape = `<polygon points="${cx},${cy - n.h / 2} ${cx + n.w / 2},${cy} ${cx},${cy + n.h / 2} ${cx - n.w / 2},${cy}"`;
     else shape = `<rect x="${cx - n.w / 2}" y="${cy - n.h / 2}" width="${n.w}" height="${n.h}" rx="${n.shape === "stadium" ? n.h / 2 : 4}"`;
     shape += ` fill="${n.pal.fill}" stroke="${n.pal.stroke}" stroke-width="1.2"/>`;
-    const t0 = cy - (n.lines.length * LH) / 2 + LH / 2 + 4;
+    const t0 = cy - blockH(n.lines.length) / 2 + LH / 2 + 5;
     const txt =
       `<text text-anchor="middle" font-size="${FS}" fill="${n.pal.color}">` +
-      n.lines.map((l, i) => `<tspan x="${cx}" y="${t0 + i * LH}">${esc(l)}</tspan>`).join("") +
+      n.lines
+        .map((l, i) =>
+          i === 0
+            ? `<tspan class="t-title" x="${cx}" y="${t0}" font-weight="600">${esc(l)}</tspan>`
+            : `<tspan class="t-sub" x="${cx}" y="${t0 + LH - 1 + (i - 1) * DLH}" font-size="${DFS}" fill-opacity="0.72">${esc(l)}</tspan>`,
+        )
+        .join("") +
       "</text>";
     nodesOut.push(`<g class="node" id="flowchart-${esc(id)}-0">${shape}${txt}</g>`);
   });
