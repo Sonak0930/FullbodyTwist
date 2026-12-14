@@ -341,6 +341,7 @@ export function App() {
         {tab === "monitoring" && (
           <MonitoringView
             dataSource={settings.dataSource}
+            fastapiUrl={settings.fastapiUrl}
             progress={progress}
             results={results}
             error={fetchErr}

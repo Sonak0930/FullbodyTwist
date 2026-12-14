@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { Activity, CheckCircle2, AlertTriangle, RefreshCw } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
+import { ProgressTree } from "./ProgressTree";
 import { PROCESS_SPECS } from "../api/mockData";
 import type { DataSourceMode, ProgressData, ResultsData } from "../types";
 
 interface MonitoringViewProps {
   dataSource: DataSourceMode;
+  fastapiUrl: string;
   progress: ProgressData | null;
   results: ResultsData | null;
   error: string;
@@ -14,6 +16,7 @@ interface MonitoringViewProps {
 
 export function MonitoringView({
   dataSource,
+  fastapiUrl,
   progress,
   results,
   error,
@@ -92,78 +95,13 @@ export function MonitoringView({
         </div>
       </div>
 
-      <div className="charts-grid">
-        <div className="panel chart-card">
-          <div className="block-head">
-            <h3>
-              <Activity size={16} /> 공정별 진행률 (B1~E4·E5 · 15단계)
-            </h3>
-            <button type="button" className="btn btn-xs btn-ghost" onClick={onRefresh}>
-              <RefreshCw size={12} /> 새로고침
-            </button>
-          </div>
-          <div className="bar-list">
-            {progress.processes.map((p) => {
-              const color = p.progress >= 100 ? "#64748b" : p.progress > 0 ? "var(--accent)" : "#334155";
-              return (
-                <div key={p.no} className="bar-row">
-                  <div className="bar-meta">
-                    <span>
-                      {p.no}. {p.name}
-                    </span>
-                    <span className="bar-val">{p.progress.toFixed(0)}%</span>
-                  </div>
-                  <div className="bar-track">
-                    <div
-                      className="bar-fill"
-                      style={{ width: `${Math.min(100, p.progress)}%`, backgroundColor: color }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="panel chart-card">
-          <div className="block-head">
-            <h3>
-              <CheckCircle2 size={16} /> 품질 검사 점수 vs 완료 기준 (%)
-            </h3>
-          </div>
-          <div className="inspection-list">
-            {inspections.map((item) => (
-              <div key={item.no} className="insp-row">
-                <div className="bar-meta">
-                  <span>
-                    {item.no}. {item.process}
-                  </span>
-                  <span>
-                    <strong className={item.passed ? "" : "text-danger"}>
-                      {item.score.toFixed(1)}%
-                    </strong>{" "}
-                    <span className="text-muted">/ 기준 {item.threshold}%</span>
-                  </span>
-                </div>
-                <div className="bar-track bar-track-rel">
-                  <div
-                    className="bar-fill"
-                    style={{
-                      width: `${Math.min(100, item.score)}%`,
-                      backgroundColor: item.passed ? "#64748b" : "#ef4444",
-                    }}
-                  />
-                  <div
-                    className="threshold-tick"
-                    style={{ left: `${Math.min(100, item.threshold)}%` }}
-                    title={`완료 기준 ${item.threshold}%`}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      <ProgressTree
+        dataSource={dataSource}
+        fastapiUrl={fastapiUrl}
+        progressRaw={progress.raw}
+        resultsRaw={results.raw}
+        onRefresh={onRefresh}
+      />
 
       <div className="panel log-panel">
         <div className="block-head">
