@@ -1,4 +1,4 @@
-"""Dataset versions: finetuning/pipeline/data/<name>/{images,labels,meta.json}.
+"""Dataset versions: cv/pipeline/data/<name>/{images,labels,meta.json}.
 meta.json: {classes:[...], status:{stem:{approved:bool, source:str, reviewed:bool}}}
 meta['task'] = 'detect' (labels stored as YOLO boxes; polygons from imports become their bounding box)
                or 'segment' (labels stored as YOLO polygons; boxes become rectangle polygons).

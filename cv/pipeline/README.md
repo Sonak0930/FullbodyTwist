@@ -8,7 +8,7 @@
 저장소 루트에서 (`.venv_yolo`는 CUDA torch + ultralytics + flask 설치된 환경):
 
 ```powershell
-.venv_yolo\Scripts\python.exe finetuning\pipeline\app.py
+.venv_yolo\Scripts\python.exe cv\pipeline\app.py
 ```
 
 http://127.0.0.1:5055 를 연다.
@@ -18,7 +18,7 @@ http://127.0.0.1:5055 를 연다.
 3. **학습**: 버전·epoch·imgsz 선택. 시작 가중치를 비우면 직전 학습의 best.pt(없으면 yolo11n)
 4. **결과**: 평가 실행 → 클래스별 P/R/AP, FP/FN 많은 이미지, 정답·예측 겹쳐보기 → "검수에서 열기"로 고친 뒤 3으로 돌아가 재학습
 
-각 단계는 `finetuning\pipeline\cli.py`로도 실행된다 (`import`, `roboflow`, `label`, `approve`, `train`, `eval`, `stats`).
+각 단계는 `cv\pipeline\cli.py`로도 실행된다 (`import`, `roboflow`, `label`, `approve`, `train`, `eval`, `stats`).
 
 ## 구조
 
@@ -26,7 +26,7 @@ http://127.0.0.1:5055 를 연다.
 - `core/autolabel.py` 학습된 모델 + spatter 블랍·색 분할 규칙으로 초벌 라벨 (`label_tex.py` 로직)
 - `core/train.py` ultralytics 서브프로세스 학습, 진행률
 - `core/evaluate.py` val 지표 + 이미지별 FP/FN
-- 데이터·학습 결과는 `finetuning/pipeline/data/`, `finetuning/pipeline/runs/` (git 제외)
+- 데이터·학습 결과는 `cv/pipeline/data/`, `cv/pipeline/runs/` (git 제외)
 
 ## 알려진 한계
 

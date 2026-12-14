@@ -1,4 +1,4 @@
-"""Claude's DRAFT reference boxes for finetuning/pipeline/data/ref_human (normalised x1,y1,x2,y2). Class ids: 0 excess_weld, 1 slag, 2 spatter, 3 damaged_primer, 4 rust.
+"""Claude's DRAFT reference boxes for cv/pipeline/data/ref_human (normalised x1,y1,x2,y2). Class ids: 0 excess_weld, 1 slag, 2 spatter, 3 damaged_primer, 4 rust.
 Human reviews/edits these in the dashboard before they count as reference."""
 D = {
  'deck_02': {3: [[.09,0,.21,1]], 2: [[.04,0,.30,1]],

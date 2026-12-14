@@ -1,7 +1,7 @@
 """Label a dataset version's images with Claude vision (region boxes) into a NEW version.
 Usage (in your own terminal, so the key never leaves your machine):
   $env:ANTHROPIC_API_KEY = "<your key>"
-  .venv_yolo\Scripts\python.exe finetuning\pipeline\claude_label.py <src_version> <new_version> [--model claude-sonnet-5-5]
+  .venv_yolo\Scripts\python.exe cv\pipeline\claude_label.py <src_version> <new_version> [--model claude-sonnet-5-5]
 Calls the API once per image (image + the prompt below). Cost is small for ~20 images."""
 import argparse, base64, json, re, sys
 from pathlib import Path

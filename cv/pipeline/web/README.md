@@ -1,14 +1,14 @@
 # 대시보드 화면 (index.html + app.js)
 
 이 폴더는 화면 파일입니다. **index.html을 더블클릭해서 열면 동작하지 않습니다.**
-라벨 저장·학습·평가는 `finetuning/pipeline/app.py` 서버가 하므로 서버를 먼저 실행해야 합니다.
+라벨 저장·학습·평가는 `cv/pipeline/app.py` 서버가 하므로 서버를 먼저 실행해야 합니다.
 
 ## 실행 방법
 
 1. 저장소 루트(`FullbodyTwist`)에서 서버 실행
 
    ```powershell
-   .venv_yolo\Scripts\python.exe finetuning\pipeline\app.py
+   .venv_yolo\Scripts\python.exe cv\pipeline\app.py
    ```
 
 2. 브라우저에서 http://127.0.0.1:5055/ 열기
@@ -17,7 +17,7 @@
 ## 필요한 것
 
 - `.venv_yolo` (Python 3.12, CUDA torch, ultralytics, flask). git에 없으므로 다른 PC에서는 직접 설치
-- `finetuning/pipeline/core/` 폴더, `app.js` (화면이 같이 사용)
+- `cv/pipeline/core/` 폴더, `app.js` (화면이 같이 사용)
 
 ## 사용 순서
 

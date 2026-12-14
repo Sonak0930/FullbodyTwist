@@ -5,10 +5,10 @@ import cv2
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent          # pipeline/
-REPO = ROOT.parent.parent                             # 저장소 루트 (finetuning/pipeline 의 두 단계 위)
+REPO = ROOT.parent.parent                             # 저장소 루트 (cv/pipeline 의 두 단계 위)
 DATA = ROOT / 'data'
 RUNS = ROOT / 'runs'
-DEFAULT_WEIGHTS = REPO / 'finetuning' / 'weights' / 'roboflow_v3.pt'
+DEFAULT_WEIGHTS = REPO / 'cv' / 'weights' / 'roboflow_v3.pt'
 CLASSES = ['excess_weld', 'slag', 'spatter', 'damaged_primer', 'rust']
 EXTS = {'.png', '.jpg', '.jpeg', '.bmp'}
 

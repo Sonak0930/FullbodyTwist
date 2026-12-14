@@ -7,7 +7,7 @@ import cv2, numpy as np
 
 REPO = Path(__file__).resolve().parents[2]
 SRC = REPO / 'archive' / 'simulator(ballast tank)' / 'tex_dataset'
-OUT = REPO / 'finetuning' / 'pipeline' / 'runs' / 'seg_exp'
+OUT = REPO / 'cv' / 'pipeline' / 'runs' / 'seg_exp'
 NAMES = ['excess_weld', 'slag', 'spatter', 'damaged_primer', 'rust']
 S = 4                       # work at 1/4 resolution
 R, ER = 8, 5                # dilate / erode radius (px at 1/4 res): merge gap ~ 2*R*S = 64 px full-res
@@ -76,7 +76,7 @@ def build(stem, w, h):
 
 
 def write_dataset():
-    split = json.load(open(REPO / 'finetuning' / 'pipeline' / 'runs' / 'tex_reg2_r01' / 'dataset' / 'split.json'))
+    split = json.load(open(REPO / 'cv' / 'pipeline' / 'runs' / 'tex_reg2_r01' / 'dataset' / 'split.json'))
     ds = OUT / 'dataset'
     if ds.exists():
         shutil.rmtree(ds)

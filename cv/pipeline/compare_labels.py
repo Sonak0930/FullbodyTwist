@@ -1,5 +1,5 @@
 """Compare label sets against a human reference version (per class precision / recall at IoU>=0.5).
-  python finetuning/pipeline/compare_labels.py <human_ref_version> <candidate1> [<candidate2> ...] [--iou 0.5]
+  python cv/pipeline/compare_labels.py <human_ref_version> <candidate1> [<candidate2> ...] [--iou 0.5]
 Only images present in the reference are compared. Candidate versions need the same image stems."""
 import argparse, json, sys
 from pathlib import Path

@@ -9,7 +9,7 @@ from ultralytics import YOLO
 
 ds = OUT / 'dataset' / 'val'
 S = 4; CONF = 0.25
-box_model = YOLO(str(REPO / 'finetuning' / 'pipeline' / 'runs' / 'tex_reg2_r01' / 'best.pt'))
+box_model = YOLO(str(REPO / 'cv' / 'pipeline' / 'runs' / 'tex_reg2_r01' / 'best.pt'))
 seg_model = YOLO(str(OUT / 'seg_640' / 'weights' / 'best.pt'))
 acc = {m: {c: np.zeros(3) for c in range(5)} for m in ('box', 'seg')}   # inter, pred, gt
 for img in sorted((ds / 'images').iterdir()):

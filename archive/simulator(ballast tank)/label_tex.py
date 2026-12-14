@@ -20,7 +20,7 @@ from ultralytics import YOLO
 HERE = Path(__file__).resolve().parent
 SRC = HERE / 'source_tex'
 OUT = HERE / 'tex_dataset'
-WEIGHTS = HERE.parent.parent / 'finetuning' / 'weights' / 'roboflow_v3.pt'
+WEIGHTS = HERE.parent.parent / 'cv' / 'weights' / 'roboflow_v3.pt'
 NAMES = ['excess_weld', 'slag', 'spatter', 'damaged_primer', 'rust']
 COLORS = [(0, 165, 255), (255, 80, 80), (0, 255, 0), (255, 0, 255), (0, 60, 255)]   # BGR
 KINDS = ['wall', 'web', 'erection', 'deck']

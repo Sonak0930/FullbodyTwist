@@ -1,6 +1,6 @@
-# finetuning
+# cv (컴퓨터 비전)
 
-결함 탐지 모델(YOLO)을 우리 데이터로 다시 학습(파인튜닝)하는 곳. 이미 학습된 YOLO나 직전 `best.pt`에서 출발해 선체 결함 5종(excess_weld, slag, spatter, damaged_primer, rust)에 맞춘다.
+선체 결함 탐지 모델(YOLO)을 우리 데이터로 다시 학습(파인튜닝)하는 곳. 이미 학습된 YOLO나 직전 `best.pt`에서 출발해 결함 5종(excess_weld, slag, spatter, damaged_primer, rust)에 맞춘다. 학습한 모델로 실제 탐지하는 일은 `supervisor/`가 한다.
 
 | 폴더 | 내용 |
 |---|---|
