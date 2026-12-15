@@ -5,6 +5,8 @@
 export { TelemetryView } from "./components/TelemetryView";
 export { useTelemetry, TELEMETRY_REFRESH_MS } from "./hooks/useTelemetry";
 export { fetchProgress, fetchResults } from "./api/telemetryApi";
+export { BackendClient, todayIso, stageName } from "./api/backendClient";
+export type { BProgress } from "./api/backendClient";
 export { normalizeProgress, normalizeResults } from "./api/normalize";
 export type {
   EnvironmentGate,

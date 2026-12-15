@@ -44,7 +44,15 @@ OFFLINE_SEC = float(os.getenv("OFFLINE_SEC", "1.0"))  # 이 시간 넘게 새 �
 DETECTOR_VERSION = os.getenv("DETECTOR_VERSION", "yolo-v3")
 MOTION_MODEL_VERSION = os.getenv("MOTION_MODEL_VERSION", "nn-v2")
 
-# --- Gemini (Q&A, 보고서에서만 사용) ---
+# --- LLM 고르기 (Q&A, 보고서에서만 사용) ---
+# 기본은 이 PC 의 로컬 Ollama(qwen3:8b). Gemini 로 되돌리려면 .env 에  LLM_PROVIDER=gemini
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").strip().lower()
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3:8b")
+OLLAMA_TIMEOUT_SEC = float(os.getenv("OLLAMA_TIMEOUT_SEC", "180"))   # 한 번 부르는 최대 시간
+OLLAMA_KEEP_ALIVE = os.getenv("OLLAMA_KEEP_ALIVE", "30m")            # 모델을 메모리에 올려 두는 시간 (다음 질문이 빨라짐)
+
+# --- Gemini (LLM_PROVIDER=gemini 일 때만 사용) ---
 # 키는 여기 적지 말고 backend/.env 파일에 넣는다:  GEMINI_API_KEY=...
 # 무료 등급은 보낸 내용이 Google 제품 개선에 쓰일 수 있음 (민감한 데이터 주의)
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")

@@ -8,6 +8,7 @@
 import base64
 import binascii
 import re
+import sqlite3
 from datetime import datetime
 
 from fastapi import APIRouter, Body, HTTPException
@@ -61,6 +62,17 @@ TIME_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?$")
 
 def _bad(field: str, msg: str):
     raise HTTPException(422, [{"loc": ["body", field], "msg": msg}])
+
+
+# DB 제약(CHECK·외래키)을 어긴 값은 500 이 아니라 422 로 돌려준다. 메시지에 어느 제약인지(ck_표_칸)가 나온다
+def _guard(fn, *args):
+    try:
+        return fn(*args)
+    except sqlite3.IntegrityError as e:
+        msg = str(e)
+        if msg.startswith("FOREIGN KEY"):
+            _bad("run_id", "없는 작업(run_id)")
+        _bad("body", f"DB 제약 위반: {msg}")
 
 
 # 옛 이름 받아 주기: pass_pct → pass_percentage, 옛 9단계 단계 ID(1_slag …) → 새 ID(B1_slag …)
@@ -126,9 +138,9 @@ async def ingest(kind: str, b: dict = Body(...)):
         if s.get("run_id") is None:
             s["run_id"] = await run_in_threadpool(db.open_run_id)
         hub.publish(s)
-        await run_in_threadpool(db.add_state, s["run_id"], s)
+        await run_in_threadpool(_guard, db.add_state, s["run_id"], s)
         return {"ok": True}
-    return await run_in_threadpool(_write, kind, b)
+    return await run_in_threadpool(_guard, _write, kind, b)
 
 
 # DB 에 쓰는 부분 (동기 함수라 스레드에서 돌린다)

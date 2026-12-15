@@ -19,7 +19,16 @@ CREATE TABLE IF NOT EXISTS runs (
     detector          TEXT,            -- YOLO 가중치 버전
     motion_model      TEXT,            -- 동작 모델(신경망) 버전
     conditions_passed INTEGER,         -- 합격한 단계 수
-    conditions_total  INTEGER          -- 수행한 단계 수 (처리 대상이 있던 단계)
+    conditions_total  INTEGER,          -- 수행한 단계 수 (처리 대상이 있던 단계)
+    -- 제약(CHECK): 규칙에 안 맞는 값은 DB 가 직접 거부한다 (자리표시 @…@ 는 db.render_schema 가 채움)
+    CONSTRAINT ck_runs_started    CHECK (@TS:started_at@),
+    CONSTRAINT ck_runs_ended      CHECK (ended_at IS NULL OR @TS:ended_at@),
+    CONSTRAINT ck_runs_result     CHECK (result IN (@RUN_RESULTS@)),
+    CONSTRAINT ck_runs_open_end   CHECK ((ended_at IS NULL) = (result IN (@OPEN_RESULTS@))),
+    CONSTRAINT ck_runs_source     CHECK (source IN ('fake', 'real')),
+    CONSTRAINT ck_runs_cond_pass  CHECK (conditions_passed IS NULL OR (@INT:conditions_passed@ AND conditions_passed >= 0)),
+    CONSTRAINT ck_runs_cond_total CHECK (conditions_total IS NULL OR (@INT:conditions_total@ AND conditions_total >= 0)),
+    CONSTRAINT ck_runs_cond_order CHECK (conditions_passed IS NULL OR conditions_total IS NULL OR conditions_passed <= conditions_total)
 );
 
 -- 판단 기록: 공정 노드 1번 실행당 1줄 ("무엇을, 왜")
@@ -38,7 +47,19 @@ CREATE TABLE IF NOT EXISTS steps (
     decision       TEXT,               -- 예 / 아니오
     reason         TEXT,               -- Q&A "왜?" 의 재료
     confidence     REAL,               -- YOLO 신뢰도 평균 0~1 (OpenCV 규칙만이면 NULL)
-    found_counts   TEXT                -- 검출 기록에만. JSON {단계: 결함 수}. 0 = 대상 없음, null = 개수 없는 공정(B6_blast 등)
+    found_counts   TEXT,                -- 검출 기록에만. JSON {단계: 결함 수}. 0 = 대상 없음, null = 개수 없는 공정(B6_blast 등)
+    -- 제약(CHECK): 규칙에 안 맞는 값은 DB 가 직접 거부한다 (자리표시 @…@ 는 db.render_schema 가 채움)
+    CONSTRAINT ck_steps_t         CHECK (@TS:t@),
+    CONSTRAINT ck_steps_seq       CHECK (@INT:seq@ AND seq >= 1),
+    CONSTRAINT ck_steps_node      CHECK (node IN (@NODES@)),
+    CONSTRAINT ck_steps_stage     CHECK (stage IS NULL OR stage IN (@STAGES@)),
+    CONSTRAINT ck_steps_attempt   CHECK (attempt IS NULL OR (@INT:attempt@ AND attempt >= 1)),
+    CONSTRAINT ck_steps_order     CHECK (order_in_stage IS NULL OR (@INT:order_in_stage@ AND order_in_stage >= 1)),
+    CONSTRAINT ck_steps_tool      CHECK (tool IS NULL OR tool IN (@TOOLS@)),
+    CONSTRAINT ck_steps_path      CHECK (path_type IS NULL OR path_type IN (@PATHS@)),
+    CONSTRAINT ck_steps_decision  CHECK (decision IS NULL OR decision IN (@DECISIONS@)),
+    CONSTRAINT ck_steps_conf      CHECK (confidence IS NULL OR (@NUM:confidence@ AND confidence >= 0 AND confidence <= 1)),
+    CONSTRAINT ck_steps_counts    CHECK (found_counts IS NULL OR @JOBJ:found_counts@)
 );
 
 -- 검사 결과: 단계 1회차 작업 뒤 검사 1번당 1줄. 합격 = left_pct ≤ pass_percentage 또는 남은 결함 0
@@ -55,7 +76,18 @@ CREATE TABLE IF NOT EXISTS inspections (
     left_pct    REAL,                  -- left_count ÷ found_count × 100 (처음 결함 0 이면 NULL)
     pass_percentage REAL,              -- 합격 기준: 남은 비율 % 이하 (기본 10)
     passed      INTEGER NOT NULL,      -- 0 / 1
-    detail      TEXT                   -- JSON 측정값 (예: Q1 {"sa": "Sa 2½", "roughness_um": 52}, E2 {"dft_um": [...]})
+    detail      TEXT,                   -- JSON 측정값 (예: Q1 {"sa": "Sa 2½", "roughness_um": 52}, E2 {"dft_um": [...]})
+    -- 제약(CHECK): 규칙에 안 맞는 값은 DB 가 직접 거부한다 (자리표시 @…@ 는 db.render_schema 가 채움)
+    CONSTRAINT ck_insp_t        CHECK (@TS:t@),
+    CONSTRAINT ck_insp_stage    CHECK (stage IN (@STAGES@)),
+    CONSTRAINT ck_insp_attempt  CHECK (@INT:attempt@ AND attempt >= 1),
+    CONSTRAINT ck_insp_defect   CHECK (defect_type IS NULL OR defect_type IN (@DEFECTS@)),
+    CONSTRAINT ck_insp_found    CHECK (found_count IS NULL OR (@INT:found_count@ AND found_count >= 0)),
+    CONSTRAINT ck_insp_left     CHECK (left_count IS NULL OR (@INT:left_count@ AND left_count >= 0)),
+    CONSTRAINT ck_insp_leftpct  CHECK (left_pct IS NULL OR (@NUM:left_pct@ AND left_pct >= 0)),
+    CONSTRAINT ck_insp_pass_percentage  CHECK (pass_percentage IS NULL OR (@NUM:pass_percentage@ AND pass_percentage >= 0 AND pass_percentage <= 100)),
+    CONSTRAINT ck_insp_passed   CHECK (passed IN (0, 1)),
+    CONSTRAINT ck_insp_detail   CHECK (detail IS NULL OR @JOBJ:detail@)
 );
 
 -- 환경 측정: 슈퍼바이저가 환경 검사를 할 때마다 1줄. 기준: 습도 ≤ 85%, 기온 5~40℃, 표면 ≥ 이슬점 + 3℃
@@ -71,7 +103,18 @@ CREATE TABLE IF NOT EXISTS env_readings (
     dew_point      REAL NOT NULL,      -- 계산한 이슬점 ℃
     ok             INTEGER NOT NULL,   -- 0 / 1 작업 가능 여부
     reasons        TEXT,               -- 안 되는 이유 JSON 목록 (예: ["습도 90% > 85%"])
-    source         TEXT NOT NULL       -- stub(입력값) / sensor(실측)
+    source         TEXT NOT NULL,       -- stub(입력값) / sensor(실측)
+    -- 제약(CHECK): 규칙에 안 맞는 값은 DB 가 직접 거부한다 (자리표시 @…@ 는 db.render_schema 가 채움)
+    CONSTRAINT ck_env_t         CHECK (@TS:t@),
+    CONSTRAINT ck_env_stage     CHECK (stage IS NULL OR stage IN (@STAGES@)),
+    CONSTRAINT ck_env_attempt   CHECK (attempt IS NULL OR (@INT:attempt@ AND attempt >= 1)),
+    CONSTRAINT ck_env_temp      CHECK (@NUM:temp_c@),
+    CONSTRAINT ck_env_humidity  CHECK (@NUM:humidity@ AND humidity >= 0 AND humidity <= 100),
+    CONSTRAINT ck_env_surface   CHECK (surface_temp_c IS NULL OR @NUM:surface_temp_c@),
+    CONSTRAINT ck_env_dew       CHECK (@NUM:dew_point@),
+    CONSTRAINT ck_env_ok        CHECK (ok IN (0, 1)),
+    CONSTRAINT ck_env_reasons   CHECK (reasons IS NULL OR @JARR:reasons@),
+    CONSTRAINT ck_env_source    CHECK (source IN ('stub', 'sensor'))
 );
 
 -- 관리자 확인 요청: 한 단계를 최대 횟수(5회)만큼 해도 기준 미달이면 1줄. 백엔드는 답을 저장만 한다
@@ -86,12 +129,27 @@ CREATE TABLE IF NOT EXISTS reviews (
     left_pct     REAL,
     pass_percentage REAL,
     reason       TEXT NOT NULL,        -- 멈춘 이유
-    status       TEXT NOT NULL DEFAULT 'pending',   -- pending(답 대기) / answered(답함) / done(슈퍼바이저가 반영함)
+    status       TEXT NOT NULL DEFAULT 'waiting',   -- waiting(답 대기) / answered(답함) / done(슈퍼바이저가 반영함)
     answer       TEXT,                 -- retry / accept / abort
     answered_by  TEXT,
     note         TEXT,
+    retry_count  INTEGER,              -- 재작업(retry)일 때 몇 번 더 할지 (그 외엔 NULL)
     requested_at TEXT NOT NULL,
-    answered_at  TEXT
+    answered_at  TEXT,
+    -- 제약(CHECK): 규칙에 안 맞는 값은 DB 가 직접 거부한다 (자리표시 @…@ 는 db.render_schema 가 채움)
+    CONSTRAINT ck_rev_stage     CHECK (stage IN (@STAGES@)),
+    CONSTRAINT ck_rev_attempt   CHECK (@INT:attempt@ AND attempt >= 1),
+    CONSTRAINT ck_rev_found     CHECK (found_count IS NULL OR (@INT:found_count@ AND found_count >= 0)),
+    CONSTRAINT ck_rev_left      CHECK (left_count IS NULL OR (@INT:left_count@ AND left_count >= 0)),
+    CONSTRAINT ck_rev_leftpct   CHECK (left_pct IS NULL OR (@NUM:left_pct@ AND left_pct >= 0)),
+    CONSTRAINT ck_rev_pass_percentage   CHECK (pass_percentage IS NULL OR (@NUM:pass_percentage@ AND pass_percentage >= 0 AND pass_percentage <= 100)),
+    CONSTRAINT ck_rev_reason    CHECK (reason <> ''),
+    CONSTRAINT ck_rev_status    CHECK (status IN ('waiting', 'answered', 'done')),
+    CONSTRAINT ck_rev_answer    CHECK (answer IS NULL OR answer IN (@ANSWERS@)),
+    CONSTRAINT ck_rev_waiting   CHECK ((status = 'waiting') = (answer IS NULL)),
+    CONSTRAINT ck_rev_waiting_t CHECK ((status = 'waiting') = (answered_at IS NULL)),
+    CONSTRAINT ck_rev_req_t     CHECK (@TS:requested_at@),
+    CONSTRAINT ck_rev_ans_t     CHECK (answered_at IS NULL OR @TS:answered_at@)
 );
 
 -- 로봇 상태: 0.1초마다 1줄. goal = 제어 코드 모드, actual = 실제 움직임 모드
@@ -111,7 +169,18 @@ CREATE TABLE IF NOT EXISTS robot_states (
     current_ma   REAL,
     moving       INTEGER,
     estop        INTEGER,
-    link_status  TEXT                  -- connected / offline
+    link_status  TEXT,                  -- connected / offline
+    -- 제약(CHECK): 규칙에 안 맞는 값은 DB 가 직접 거부한다 (자리표시 @…@ 는 db.render_schema 가 채움)
+    CONSTRAINT ck_state_t       CHECK (@TS:t@),
+    CONSTRAINT ck_state_goalj   CHECK (goal_joint IS NULL OR @JARR:goal_joint:5@),
+    CONSTRAINT ck_state_actj    CHECK (actual_joint IS NULL OR @JARR:actual_joint:5@),
+    CONSTRAINT ck_state_goalp   CHECK (goal_pen IS NULL OR @JOBJ:goal_pen@),
+    CONSTRAINT ck_state_actp    CHECK (actual_pen IS NULL OR @JOBJ:actual_pen@),
+    CONSTRAINT ck_state_load    CHECK (load IS NULL OR @JARR:load:5@),
+    CONSTRAINT ck_state_temp    CHECK (temp IS NULL OR @JARR:temp:5@),
+    CONSTRAINT ck_state_moving  CHECK (moving IS NULL OR moving IN (0, 1)),
+    CONSTRAINT ck_state_estop   CHECK (estop IS NULL OR estop IN (0, 1)),
+    CONSTRAINT ck_state_link    CHECK (link_status IS NULL OR link_status IN ('connected', 'offline'))
 );
 
 -- 사진: 1장당 1줄 (칸은 runs.cell_id). 폴더 없이 DB 에만 저장. Q&A 가 요청할 때만 꺼낸다.
@@ -123,7 +192,13 @@ CREATE TABLE IF NOT EXISTS images (
     attempt  INTEGER,                  -- 회차
     mime     TEXT NOT NULL DEFAULT 'image/png',   -- JPG 면 image/jpeg
     data     BLOB NOT NULL,
-    taken_at TEXT NOT NULL
+    taken_at TEXT NOT NULL,
+    -- 제약(CHECK): 규칙에 안 맞는 값은 DB 가 직접 거부한다 (자리표시 @…@ 는 db.render_schema 가 채움)
+    CONSTRAINT ck_img_stage     CHECK (stage IN (@STAGES_SCAN@)),
+    CONSTRAINT ck_img_kind      CHECK (kind IN (@KINDS@)),
+    CONSTRAINT ck_img_attempt   CHECK (attempt IS NULL OR (@INT:attempt@ AND attempt >= 1)),
+    CONSTRAINT ck_img_mime      CHECK (mime IN (@MIMES@)),
+    CONSTRAINT ck_img_taken     CHECK (@TS:taken_at@)
 );
 
 CREATE INDEX IF NOT EXISTS idx_steps_run       ON steps(run_id, seq);
