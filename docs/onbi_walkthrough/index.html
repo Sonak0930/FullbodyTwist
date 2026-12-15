@@ -583,6 +583,21 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 <!-- 7 STEP 4 표면 보기 (YOLO 오염·결함 인식. 이 장의 CSS는 이 section 안에만 있다) -->
 <section class="slide" data-title="STEP 4 표면 보기" id="s4yolo">
 <style>
+#s4yolo .stage{position:relative;height:100%;max-width:100%;aspect-ratio:1600/1132;overflow:hidden}
+#s4yolo .stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+#s4yolo .bx{position:absolute;border:2px solid;border-radius:2px;opacity:0;transform:scale(1.6);transition:opacity .18s,transform .25s cubic-bezier(.2,1.6,.4,1)}
+#s4yolo .bx.on{opacity:1;transform:none}
+#s4yolo .bx.k0{border-width:1.5px}
+#s4yolo .bx b{position:absolute;left:-2px;top:-17px;font:600 11px/15px "Noto Sans KR",sans-serif;color:#05080f;padding:0 4px;border-radius:2px;white-space:nowrap}
+#s4yolo .beam{position:absolute;top:0;bottom:0;left:0;width:3px;margin-left:-1px;background:#7dd3fc;box-shadow:0 0 18px 6px rgba(56,189,248,.55);opacity:0}
+#s4yolo .beam::before{content:"";position:absolute;top:0;bottom:0;right:3px;width:140px;background:linear-gradient(90deg,rgba(56,189,248,0),rgba(56,189,248,.22))}
+#s4yolo .shade{position:absolute;top:0;bottom:0;right:0;left:0;background:rgba(5,8,15,.38)}
+#s4yolo .go{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(5,8,15,.82);border:1px solid var(--acc);color:var(--ink);border-radius:999px;padding:10px 22px;font:inherit;font-size:20px;cursor:pointer}
+#s4yolo .cnt{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:15px;color:var(--mut);align-items:center}
+#s4yolo .cnt i{display:inline-block;width:12px;height:12px;border:2px solid;border-radius:2px;margin-right:5px;vertical-align:-1px}
+#s4yolo .cnt b{font-family:Consolas,monospace;color:var(--ink);margin-left:4px;font-weight:600}
+#s4yolo .cnt .tot{margin-left:auto;color:var(--ink)}
+#s4yolo .cnt .tot b{color:var(--acc);font-size:18px}
 #s4yolo .lg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:15px;color:var(--mut)}
 #s4yolo .lg i{display:inline-block;width:12px;height:12px;border:2px solid;border-radius:2px;margin-right:5px;vertical-align:-1px}
 #s4yolo .bars{display:grid;grid-template-columns:88px 1fr 64px;gap:3px 10px;align-items:center;font-size:15px}
@@ -602,11 +617,8 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   <h2>YOLO가 칸 사진에서 <em>오염과 용접 결함</em>을 찾습니다</h2>
   <div class="row" style="gap:28px">
     <div class="col" style="flex:1.45">
-      <div class="fig" style="flex:1"><img src="media/07_yolo_labels_overlay.jpg" alt="칸 P-c43-r07 렌더 사진 위 결함 7종 상자"><span class="tag">칸 P-c43-r07 · 학습 정답 상자 193개</span></div>
-      <div class="lg">
-        <span><i style="border-color:#facc15"></i>스패터</span><span><i style="border-color:#f59e0b"></i>슬래그</span><span><i style="border-color:#38bdf8"></i>용접 덧살</span>
-        <span><i style="border-color:#f472b6"></i>백청</span><span><i style="border-color:#22c55e"></i>기름</span><span><i style="border-color:#fb7185"></i>마킹</span><span><i style="border-color:#a78bfa"></i>러그 자국</span>
-      </div>
+      <div class="fig" style="flex:1"><div class="stage" id="s4st"><img src="media/07_scan_plate.jpg" alt="칸 P-c43-r07 렌더 사진"><div class="shade"></div><div class="beam"></div><button class="go">▶ 스캔 시작 (→)</button></div><span class="tag">칸 P-c43-r07 · 스캔하며 오염·결함 찾기</span></div>
+      <div class="cnt" id="s4cnt"></div>
     </div>
     <div class="col" style="flex:1;gap:12px">
       <div class="card"><h3>모델: YOLO-World → 우리 결함 7종으로 파인튜닝</h3><ul>
@@ -631,7 +643,34 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
       </div>
     </div>
   </div>
-  <div class="notes">조선소 실제 선체 사진은 구하기 어렵고 라벨도 없어서, 칸마다 결함을 그려 넣어 렌더하고 그때 위치를 같이 적어 정답 상자로 씁니다. 그래서 2,316칸에 상자 55,590개가 검수 없이 생깁니다. 스패터가 3만 6천 개로 압도적으로 많고 크기가 작아서, 사진을 줄이지 않고 1280 px로 학습합니다. 모델은 YOLO-World에서 시작해 우리 7종으로 파인튜닝하고, 대시보드 탐지 메뉴에서 정답, 받은 그대로의 YOLO, 파인튜닝한 YOLO를 바꿔 가며 같은 칸에서 비교할 수 있습니다. 받은 그대로의 YOLO는 우리 결함을 거의 못 찾는다는 점이 파인튜닝이 필요한 이유입니다.</div>
+  <div class="notes">→ 를 누르면 스캔선이 칸을 훑고, 지나간 자리의 오염·결함 상자가 종류별 색으로 뜨며 아래 개수가 올라갑니다 (한 번 더 → 는 끝 장면, R 은 다시). 상자는 이 칸의 학습 정답 라벨 193개입니다. 조선소 실제 선체 사진은 구하기 어렵고 라벨도 없어서, 칸마다 결함을 그려 넣어 렌더하고 그때 위치를 같이 적어 정답 상자로 씁니다. 그래서 2,316칸에 상자 55,590개가 검수 없이 생깁니다. 스패터가 3만 6천 개로 압도적으로 많고 크기가 작아서, 사진을 줄이지 않고 1280 px로 학습합니다. 모델은 YOLO-World에서 시작해 우리 7종으로 파인튜닝하고, 대시보드 탐지 메뉴에서 정답, 받은 그대로의 YOLO, 파인튜닝한 YOLO를 바꿔 가며 같은 칸에서 비교할 수 있습니다. 받은 그대로의 YOLO는 우리 결함을 거의 못 찾는다는 점이 파인튜닝이 필요한 이유입니다.</div>
+<script>
+/* STEP 4 스캔 연출: → 시작(한 번 더 → 끝 장면), ← 처음으로, R 다시. 상자는 이 칸의 학습 정답 라벨 193개 */
+(()=>{const sec=document.getElementById('s4yolo'),st=document.getElementById('s4st'),beam=st.querySelector('.beam'),shade=st.querySelector('.shade'),btn=st.querySelector('.go'),cnt=document.getElementById('s4cnt');
+ const B=[[0.0,60.38,0.24,0.38,0],[0.0,57.81,0.37,9.76,6],[0.07,65.76,0.24,0.33,0],[0.0,62.19,0.64,1.19,1],[0.3,60.95,0.4,0.38,0],[0.71,66.76,0.47,0.57,0],[1.68,60.71,0.27,0.67,0],[1.18,62.1,1.82,1.48,1],[4.28,66.33,0.27,0.76,0],[2.29,61.9,4.44,2.29,1],[2.39,59.71,4.81,5.52,2],[4.65,64.86,0.37,0.57,0],[4.71,67.19,0.37,0.57,0],[5.56,66.81,0.27,0.48,0],[6.87,57.95,0.44,0.81,0],[6.87,61.57,4.01,2.52,1],[8.82,66.62,0.3,0.43,0],[8.86,56.95,0.64,1.29,0],[10.71,56.71,0.24,0.52,0],[10.91,65.29,0.64,1.43,0],[11.78,66.71,0.2,0.33,0],[10.91,61.81,2.36,2.1,1],[12.05,68.19,0.27,0.86,0],[11.62,53.48,3.27,19.52,6],[14.07,67.52,0.61,1.48,0],[13.5,61.95,3.13,2.1,1],[15.22,66.0,0.3,0.52,0],[15.96,61.33,0.47,1.05,0],[17.41,66.62,0.57,0.9,0],[17.17,62.43,2.53,2.1,1],[19.43,63.62,0.84,1.05,1],[20.03,66.0,0.27,0.33,0],[20.77,65.38,0.37,0.43,0],[21.68,68.9,0.47,0.62,0],[16.43,73.33,15.42,6.29,3],[25.56,65.14,0.61,0.9,0],[20.54,62.33,11.14,2.43,1],[26.67,65.33,0.44,0.81,0],[27.44,66.86,0.24,0.71,0],[28.22,65.1,0.34,0.76,0],[28.75,66.52,0.37,0.52,0],[29.06,65.05,0.54,0.76,0],[28.11,55.52,3.13,16.24,6],[29.97,69.05,0.44,0.67,0],[31.11,68.24,0.44,0.81,0],[27.81,76.14,9.7,3.38,3],[33.37,65.86,0.4,0.52,0],[35.93,66.24,0.4,0.52,0],[29.39,52.67,14.78,8.81,3],[31.78,62.38,11.18,2.52,1],[37.21,66.86,0.4,0.67,0],[39.46,56.48,2.56,15.29,6],[41.48,59.76,0.37,0.9,0],[41.55,70.71,0.3,0.57,0],[41.75,61.57,0.34,0.62,0],[42.93,62.81,1.14,1.29,1],[43.64,64.05,0.77,0.76,1],[44.18,62.67,0.94,0.76,1],[44.61,63.57,1.25,1.19,1],[45.22,67.76,0.44,0.43,0],[45.99,62.33,0.77,1.05,1],[46.36,65.62,0.4,0.48,0],[46.67,63.67,0.67,0.86,1],[47.98,62.95,0.84,1.1,1],[48.72,58.71,0.24,0.48,0],[49.16,61.95,1.25,1.43,1],[50.81,68.33,0.44,0.57,0],[51.38,66.71,0.24,0.33,0],[50.27,55.19,3.6,16.24,6],[50.54,61.9,3.4,2.19,1],[50.98,61.48,3.47,3.43,2],[53.13,67.71,0.37,0.76,0],[46.7,50.81,16.77,9.43,3],[57.21,64.81,0.3,0.81,0],[48.25,70.43,20.07,6.67,3],[58.15,59.52,0.47,0.57,0],[52.83,69.48,11.41,7.38,3],[54.88,72.48,8.55,4.19,3],[59.66,67.76,0.37,0.48,0],[52.19,52.14,17.71,6.62,3],[61.92,70.24,2.53,3.62,5],[63.74,58.29,0.88,10.05,6],[57.37,58.33,14.07,19.9,4],[64.21,64.76,1.04,1.05,1],[69.33,64.9,0.27,0.52,0],[71.08,65.38,0.4,0.52,0],[72.63,64.86,0.37,0.57,0],[74.04,59.38,0.4,0.71,0],[74.92,66.81,0.3,0.57,0],[74.92,86.29,0.47,0.52,0],[75.08,67.24,0.24,0.52,0],[75.32,42.1,0.4,0.43,0],[75.56,42.81,0.34,0.33,0],[75.62,66.57,0.3,0.38,0],[73.16,8.29,6.23,6.9,3],[76.53,84.38,0.4,0.43,0],[77.44,38.62,0.47,0.52,0],[77.64,97.05,0.2,0.38,0],[77.85,17.1,0.64,1.0,0],[78.05,95.76,0.27,0.48,0],[77.98,65.0,0.51,0.76,0],[78.18,47.48,0.37,0.71,0],[78.22,89.76,0.57,0.71,0],[78.48,18.29,0.4,0.62,0],[78.69,13.0,0.07,0.14,0],[78.52,58.95,0.44,0.48,0],[78.79,29.29,0.81,0.86,0],[78.96,61.1,0.57,0.76,0],[79.23,55.76,0.3,0.81,0],[79.29,19.81,0.27,0.67,0],[78.52,66.14,1.92,1.86,1],[79.39,68.76,0.34,0.81,0],[79.7,55.62,0.27,0.48,0],[79.8,58.48,0.44,0.52,0],[79.53,40.05,1.31,1.24,1],[80.27,65.1,0.84,1.14,1],[80.27,69.95,0.88,1.95,1],[80.4,37.48,0.67,1.1,1],[80.51,55.29,0.61,1.67,1],[80.74,64.76,0.34,0.38,0],[80.81,65.81,0.3,0.43,0],[80.24,15.19,1.58,3.33,1],[80.27,91.33,1.78,5.48,1],[80.3,82.67,1.75,4.0,1],[75.02,28.95,12.32,4.14,6],[80.3,85.86,1.82,6.48,1],[80.27,66.52,1.92,7.52,1],[80.17,2.95,2.15,13.62,1],[80.3,18.52,1.99,17.29,1],[80.4,40.14,1.82,3.0,1],[80.3,73.62,2.02,6.86,1],[80.47,80.52,1.68,1.95,1],[74.92,86.43,12.79,4.29,6],[80.44,98.33,1.75,1.71,1],[80.61,0.0,1.55,2.14,1],[76.63,10.19,9.53,3.86,6],[80.34,43.14,2.12,9.38,1],[80.84,52.33,1.14,1.05,1],[80.74,58.9,1.45,2.1,1],[80.91,53.81,1.14,1.05,1],[80.81,36.43,1.35,3.67,1],[81.28,65.81,0.61,1.05,1],[80.67,4.38,1.85,5.81,2],[81.14,96.9,1.01,1.38,1],[74.38,47.14,14.58,5.24,6],[80.74,20.62,2.02,5.24,2],[81.31,55.14,0.98,1.81,1],[81.31,1.71,1.08,2.14,1],[81.99,62.48,0.51,1.05,0],[82.22,91.52,0.37,0.52,0],[82.46,98.43,0.3,0.57,0],[82.56,81.29,0.51,0.95,0],[82.69,1.81,0.3,0.33,0],[82.69,3.19,0.34,0.76,0],[82.9,44.86,0.27,0.57,0],[82.86,9.29,0.4,0.57,0],[82.86,52.86,0.47,0.48,0],[83.0,36.86,0.44,0.52,0],[83.03,6.43,0.51,0.57,0],[83.1,78.52,0.51,0.95,0],[83.37,65.52,0.3,0.71,0],[83.33,39.1,0.44,0.57,0],[83.43,87.14,0.44,0.86,0],[75.25,89.05,16.84,9.52,3],[83.57,94.48,0.3,0.52,0],[83.5,70.71,0.44,0.48,0],[83.57,31.52,0.37,0.33,0],[83.7,99.19,0.44,0.81,0],[83.8,76.76,0.64,0.71,0],[84.24,77.48,0.24,0.33,0],[84.24,50.62,0.47,1.0,0],[84.41,58.05,0.34,0.43,0],[84.41,42.24,0.4,0.29,0],[84.44,62.43,0.44,0.76,0],[84.38,46.48,0.57,0.67,0],[84.71,47.81,0.37,0.33,0],[84.88,47.24,0.64,1.05,0],[85.62,56.52,0.47,0.52,0],[86.87,63.14,0.54,0.67,0],[86.53,82.1,2.9,4.14,5],[89.26,64.76,1.21,1.57,2],[80.27,60.29,19.73,5.86,1],[90.47,69.05,0.24,0.38,0],[90.3,46.05,1.92,2.71,5],[91.52,66.81,0.24,0.38,0],[83.97,66.52,15.99,11.38,3],[86.3,66.52,13.67,5.67,3],[86.63,66.62,13.33,5.1,3],[94.85,62.48,0.44,0.95,0],[95.72,71.76,0.3,0.57,0],[95.86,70.71,0.51,0.81,0],[97.37,67.05,0.44,0.43,0],[98.65,58.9,1.31,10.38,6]];
+ const N=['스패터','슬래그','용접 덧살','백청','기름','마킹','러그 자국'],C=['#facc15','#f59e0b','#38bdf8','#f472b6','#22c55e','#fb7185','#a78bfa'];
+ const els=B.map(([x,y,w,h,k])=>{const d=document.createElement('div');d.className='bx k'+k;d.style.cssText=`left:${x}%;top:${y}%;width:${w}%;height:${h}%;border-color:${C[k]}`;
+  if(k&&w>5&&y>2){const t=document.createElement('b');t.textContent=N[k];t.style.background=C[k];d.appendChild(t)}st.insertBefore(d,beam);return d});
+ const cx=B.map(b=>b[0]+b[2]/2);
+ cnt.innerHTML=N.map((n,k)=>`<span><i style="border-color:${C[k]}"></i>${n}<b data-k="${k}">0</b></span>`).join('')+'<span class="tot">찾은 것 <b>0</b> / '+B.length+'</span>';
+ const nums=[...cnt.querySelectorAll('b[data-k]')],totEl=cnt.querySelector('.tot b');
+ const DUR=5200;let s0=0,raf=0,stt=0;
+ function frame(p){const X=p*100;beam.style.left=X+'%';beam.style.opacity=(p>0&&p<1)?1:0;shade.style.left=X+'%';
+  const c=Array(7).fill(0);let n=0;els.forEach((d,i)=>{const on=p>0&&cx[i]<=X;d.classList.toggle('on',on);if(on){c[B[i][4]]++;n++}});
+  nums.forEach((e,k)=>e.textContent=c[k]);totEl.textContent=n;btn.style.display=p>0?'none':''}
+ function loop(t){const p=Math.min(1,(t-s0)/DUR);frame(p);if(p<1)raf=requestAnimationFrame(loop);else stt=2}
+ function go(){if(stt)return;stt=1;s0=performance.now();raf=requestAnimationFrame(loop)}
+ function skip(){cancelAnimationFrame(raf);frame(1);stt=2}
+ function reset(){cancelAnimationFrame(raf);stt=0;frame(0)}
+ btn.addEventListener('click',e=>{e.stopPropagation();go()});
+ let was=sec.classList.contains('on');new MutationObserver(()=>{const on=sec.classList.contains('on');if(on!==was){was=on;reset()}}).observe(sec,{attributes:true,attributeFilter:['class']});
+ addEventListener('keydown',e=>{if(!sec.classList.contains('on'))return;const fwd=['ArrowRight','PageDown',' ','Enter'].includes(e.key),back=['ArrowLeft','PageUp','Backspace'].includes(e.key);
+  if(fwd&&stt<2){e.preventDefault();e.stopImmediatePropagation();stt===0?go():skip()}
+  else if(back&&stt>0){e.preventDefault();e.stopImmediatePropagation();reset()}
+  else if(e.key==='r'||e.key==='R'){e.stopImmediatePropagation();reset();go()}},true);
+ addEventListener('click',e=>{if(!sec.classList.contains('on'))return;if(e.clientX>innerWidth/2&&stt<2){e.stopImmediatePropagation();stt===0?go():skip()}else if(e.clientX<=innerWidth/2&&stt>0){e.stopImmediatePropagation();reset()}},true);
+ reset()})();
+</script>
 </section>
 
 <!-- 8 STEP 5 계획 -->
