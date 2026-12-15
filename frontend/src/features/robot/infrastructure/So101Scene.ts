@@ -662,6 +662,7 @@ export class So101Scene {
   private snapshotDirty = false;
   /** 3D 판 그림이 바뀌어 태블릿에 다시 보내야 함 */
   private plateFrameDirty = true;
+  private labelOverlayKey = "";
   private lastPlateFramePush = 0;
   private readonly plateFrameCanvas = document.createElement("canvas");
   private plateFrameBuf: Uint8Array | null = null;
@@ -1911,6 +1912,10 @@ export class So101Scene {
   /** 라벨 표시 켜기/끄기 (classes = 보여 줄 결함 종류, null이면 끔) */
   setLabelOverlay(classes: string[] | null): void {
     this.labelClasses = classes ? new Set(classes) : null;
+    // 0.8초마다 불린다. 그대로면 건너뛴다: 다시 그리면 태블릿용 판 그림을 GPU에서 읽어 오느라 화면이 멈칫한다
+    const key = JSON.stringify([classes, this.activeTileId, this.getLabelBoxes()]);
+    if (key === this.labelOverlayKey) return;
+    this.labelOverlayKey = key;
     this.redrawMarksOverlay();
   }
 
@@ -4397,7 +4402,9 @@ export class So101Scene {
 
     this.controls.update();
     this.composeContamPlate();
-    this.renderer.render(this.scene, this.camera);
+    // 다른 탭·배치라 안 보이면 그리지 않는다 (공정 계산과 태블릿 판 그림은 계속 돈다)
+    if (this.container.getClientRects().length) this.renderer.render(this.scene, this.camera);
+    else this.scene.updateMatrixWorld();
 
     this.updateReliefGeometry(now);
     // 오염 판정 표본: 공정 중에는 단계마다(advancePipelineStage), 손 작업 중에는 1.5초에 한 번

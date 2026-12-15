@@ -320,7 +320,8 @@ export function RobotSimView({
 
     const s = new So101Scene(el, {
       onStatusChange: (st) => setCadStatus(st.message),
-      onSample: (live) => setSample(live),
+      // 값이 그대로면 화면 전체를 다시 그리지 않는다 (1초에 12번 온다)
+      onSample: (live) => setSample((prev) => (JSON.stringify(prev) === JSON.stringify(live) ? prev : live)),
       onSurfaceClick: (bx, by, err) => {
         setAutoplay(false);
         setManualMode(false);

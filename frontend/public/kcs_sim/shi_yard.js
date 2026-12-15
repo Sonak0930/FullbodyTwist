@@ -312,7 +312,7 @@ function initSamsungShipyard() {
     let last = 0;
     const tick = (t) => {
       requestAnimationFrame(tick);
-      if (document.hidden || t - last < 50) return; // 약 20 fps면 물결엔 충분, 노트북 부담 줄임
+      if (document.hidden || t - last < 100) return; // 약 10 fps: 물결이 움직일 때마다 선박 화면 전체를 다시 그리므로 아낀다
       last = t;
       seaTime.value = t / 1000;
       K.req();

@@ -689,7 +689,9 @@ window.KCS.setAO=setAO;window.KCS.aoPass=()=>gtao;window.KCS.bench=(n=20)=>{cons
 /* 가까운 면(near)을 카메라 거리에 맞춰 밀어낸다: 0.1 m로 고정하면 300 m 밖에서 깊이 해상도가 약 5 cm라 크레인 판·리브가 깜빡였다(z-fighting) */
 function fitNear(){const n=THREE.MathUtils.clamp(cam.position.distanceTo(ctl.target)*0.008,0.1,2.5);if(Math.abs(n-cam.near)>cam.near*0.05){cam.near=n;cam.updateProjectionMatrix()}}
 function draw(){if(aoOn&&composer)composer.render();else R.render(scene,cam)}
-R.setAnimationLoop(()=>{unshiftCam();if(ctl.update())need=true;if(need){need=false;fitNear();placeSkyShadow();shiftCam();draw()}else shiftCam();if(needInset&&sel>=0&&fillMesh){needInset=false;renderInset()}});
+/* 대시보드의 다른 탭·배치에서 이 화면(iframe)이 안 보이면 그리지 않는다. 미리보기(inset)도 옆 패널이 숨겨져 있으면 건너뛴다 */
+const shown=el=>!el||el.getClientRects().length>0;
+R.setAnimationLoop(()=>{if(!shown(window.frameElement))return;unshiftCam();if(ctl.update())need=true;if(need){need=false;fitNear();placeSkyShadow();shiftCam();draw()}else shiftCam();if(needInset&&sel>=0&&fillMesh&&shown(icv)){needInset=false;renderInset()}});
 legend();setTime(10);
 }
 </script>
