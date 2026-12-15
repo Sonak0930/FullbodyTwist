@@ -1,6 +1,6 @@
 /**
  * 칸 더블클릭 → 앱 열리듯 열리는 "칸 작업" 화면 (머메이드 흐름도 기반, 2026-12-15 사용자 결정).
- *  - 가운데: 이 칸의 보호도장 작업 흐름도 (CellFlowView). 노드 색 = 이 칸 단계 상태, 끌어서 위아래로 보고 휠로 확대
+ *  - 가운데: 이 칸의 보호도장 작업 흐름도 (CellFlowView). 노드 색 = 이 칸 단계 상태, 끌거나 휠로 위아래로 본다
  *  - 노드를 누르면 오른쪽에 그 단계 카드 (StageNowPanel): 지금 어떻게 진행되는지 · 회차 막대 · 합격선 · 다음 순서,
  *    통과 못 한 단계는 "통과하지 못한 이유" + 전/후 사진에 표시 (FailureEvidence) + 관리자 인계
  *  - 닫기: ← 선체 버튼 · 아래 선체 띠 (Esc 는 비상정지 단축키라 쓰지 않는다)
@@ -88,7 +88,7 @@ export function CellDetailView({
           {data.runId != null && <span>작업 {data.runId}</span>}
           {usingDemo && <span className="hs3-demo">예시 데이터</span>}
         </div>
-        <span className="cdv-hint">노드를 누르면 오른쪽에 그 단계 진행 상황 · 끌어서 위아래로 · 휠로 확대</span>
+        <span className="cdv-hint">노드를 누르면 오른쪽에 그 단계 진행 상황 · 끌기·휠 = 위아래로</span>
       </div>
       <div className="cdv-body">
         <div className={`cdv-flow ${stage ? "with-panel" : ""}`}>

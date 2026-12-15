@@ -3,7 +3,7 @@
  * - 흐름도 그림은 기존 격자 그리기(buildGridSvg)를 그대로 쓰고, 칸 색만 이 칸의 단계 상태(StageRec.state)로 칠한다.
  * - 단계 → 흐름도 칸은 STAGE_FLOW(judge·work·env·wait·inspect). 한 칸이 두 단계에 걸치면 더 급한 상태가 이긴다.
  * - 칸을 누르면 그 단계 id, 빈 곳을 누르면 null 로 onPickStage. 5px 넘게 움직이면 끌기(옮기기)로 본다.
- * - 휠 = 커서 기준 확대/축소 (0.4~2.5). Esc 키는 비상정지라서 묶지 않는다.
+ * - 배율은 항상 화면 너비에 맞춘다 (확대/축소 없음). 휠·끌기는 위아래로만 움직인다. Esc 키는 비상정지라서 묶지 않는다.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CellAttemptData, StageRec } from "../cellAttemptTypes";
@@ -45,9 +45,6 @@ export function stageOfNode(nodeId: string): string | null {
 
 const toneOfStage = (st: StageRec): Tone => (st.handoff?.status === "requested" ? "handoff" : st.state);
 
-const ZMIN = 0.4;
-const ZMAX = 2.5;
-const clampZ = (z: number) => Math.min(ZMAX, Math.max(ZMIN, z));
 const SVGNS = "http://www.w3.org/2000/svg";
 let instanceSeq = 0;
 
@@ -64,17 +61,14 @@ export function CellFlowView({
   const boxRef = useRef<HTMLDivElement>(null);
   const nodesRef = useRef<Map<string, SVGGElement>>(new Map());
   const natRef = useRef({ w: 0, h: 0 });
-  const zoomRef = useRef(1);
-  const fittedRef = useRef(true); // 사용자가 직접 확대/축소하기 전엔 너비 맞춤을 유지
   const initScrollRef = useRef(false);
   const onPickRef = useRef(onPickStage);
   onPickRef.current = onPickStage;
   const [drawn, setDrawn] = useState(false);
   const [drawErr, setDrawErr] = useState("");
-  const [zoom, setZoom] = useState(1);
   const [boxW, setBoxW] = useState(0);
   const [dragging, setDragging] = useState(false);
-  const dragRef = useRef<{ x: number; y: number; sl: number; st: number; moved: boolean } | null>(null);
+  const dragRef = useRef<{ x: number; y: number; st: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
 
   // 칸 id → 상태 (여러 단계면 급한 쪽)
@@ -154,34 +148,20 @@ export function CellFlowView({
     };
   }, [uid]);
 
-  // ------------------------------------------------------------ 확대/축소
-  const applyZoom = useCallback((zIn: number, clientX?: number, clientY?: number) => {
+  // ------------------------------------------------------------ 너비 맞춤 (보던 높이는 유지)
+  const fitWidth = useCallback(() => {
     const box = boxRef.current;
+    const stage = box?.querySelector<HTMLElement>(".cfv-stage");
     const svg = box?.querySelector("svg");
     const { w, h } = natRef.current;
-    if (!box || !svg || !w) return;
-    const z = clampZ(zIn);
-    const old = zoomRef.current;
-    const b = box.getBoundingClientRect();
-    const px = clientX ?? b.left + b.width / 2;
-    const py = clientY ?? b.top + b.height / 2;
-    const r0 = svg.getBoundingClientRect();
-    const ux = r0.width ? (px - r0.left) / (w * old) : 0.5;
-    const uy = r0.height ? (py - r0.top) / (h * old) : 0;
-    svg.style.width = `${w * z}px`;
-    svg.style.height = `${h * z}px`;
-    const r1 = svg.getBoundingClientRect();
-    box.scrollLeft += r1.left + ux * w * z - px;
-    box.scrollTop += r1.top + uy * h * z - py;
-    zoomRef.current = z;
-    setZoom(z);
-  }, []);
-
-  const fitZoom = useCallback(() => {
-    const box = boxRef.current;
-    const { w } = natRef.current;
-    if (!box || !w) return 1;
-    return clampZ((box.clientWidth - 32) / w);
+    if (!box || !stage || !svg || !w) return;
+    const cs = getComputedStyle(stage);
+    const width = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    if (width <= 0) return;
+    const at = box.scrollHeight ? box.scrollTop / box.scrollHeight : 0;
+    svg.style.width = `${width}px`;
+    svg.style.height = `${(h * width) / w}px`;
+    box.scrollTop = at * box.scrollHeight;
   }, []);
 
   const centerOn = useCallback((el: Element, smooth = true) => {
@@ -191,7 +171,6 @@ export function CellFlowView({
     const r = el.getBoundingClientRect();
     box.scrollTo({
       top: box.scrollTop + (r.top - b.top) - b.height / 2 + r.height / 2,
-      left: box.scrollLeft + (r.left - b.left) - b.width / 2 + r.width / 2,
       behavior: smooth && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto",
     });
   }, []);
@@ -209,30 +188,15 @@ export function CellFlowView({
     [focusStage, centerOn],
   );
 
-  // 너비 맞춤 (처음 + 사용자가 확대하기 전 창 크기 바뀔 때)
+  // 처음 + 창 크기가 바뀔 때
   useEffect(() => {
     if (!drawn || !boxW) return;
-    if (fittedRef.current) applyZoom(fitZoom());
+    fitWidth();
     if (!initScrollRef.current) {
       initScrollRef.current = true;
       if (!goFocus(false) && boxRef.current) boxRef.current.scrollTop = 0;
     }
-  }, [drawn, boxW, applyZoom, fitZoom, goFocus]);
-
-  // 휠 확대/축소 (passive 가 아니어야 페이지 스크롤을 막을 수 있다)
-  useEffect(() => {
-    const box = boxRef.current;
-    if (!box) return;
-    const onWheel = (e: WheelEvent) => {
-      if (!natRef.current.w) return;
-      e.preventDefault();
-      const k = Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015));
-      fittedRef.current = false;
-      applyZoom(zoomRef.current * k, e.clientX, e.clientY);
-    };
-    box.addEventListener("wheel", onWheel, { passive: false });
-    return () => box.removeEventListener("wheel", onWheel);
-  }, [applyZoom]);
+  }, [drawn, boxW, fitWidth, goFocus]);
 
   // ------------------------------------------------------------ 칠하기
   useEffect(() => {
@@ -346,7 +310,7 @@ export function CellFlowView({
     if (e.button !== 0 || !boxRef.current) return;
     if ((e.target as Element).closest(".cfv-tools, .cfv-legend")) return;
     const box = boxRef.current;
-    dragRef.current = { x: e.clientX, y: e.clientY, sl: box.scrollLeft, st: box.scrollTop, moved: false };
+    dragRef.current = { x: e.clientX, y: e.clientY, st: box.scrollTop, moved: false };
     const move = (ev: PointerEvent) => {
       const d = dragRef.current;
       if (!d) return;
@@ -356,10 +320,7 @@ export function CellFlowView({
         d.moved = true;
         setDragging(true);
       }
-      if (d.moved) {
-        box.scrollLeft = d.sl - dx;
-        box.scrollTop = d.st - dy;
-      }
+      if (d.moved) box.scrollTop = d.st - dy;
     };
     const up = () => {
       window.removeEventListener("pointermove", move);
@@ -385,11 +346,6 @@ export function CellFlowView({
     onPickRef.current(id ? stageOfNode(id) : null);
   };
 
-  const step = (k: number) => {
-    fittedRef.current = false;
-    applyZoom(zoomRef.current * k);
-  };
-
   const selTitle = selectedStage ? labelOf(nodesRef.current.get(STAGE_FLOW[selectedStage]?.judge ?? "")).title : "";
   const selTone = selectedStage ? stageTone.get(selectedStage) : undefined;
 
@@ -402,22 +358,6 @@ export function CellFlowView({
       {!drawn && !drawErr && <p className="cfv-msg">흐름도 그리는 중…</p>}
 
       <div className="cfv-tools" role="toolbar" aria-label="흐름도 보기">
-        <button type="button" aria-label="축소" onClick={() => step(1 / 1.2)}>
-          −
-        </button>
-        <span className="cfv-zoom-val">{Math.round(zoom * 100)}%</span>
-        <button type="button" aria-label="확대" onClick={() => step(1.2)}>
-          +
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            fittedRef.current = true;
-            applyZoom(fitZoom());
-          }}
-        >
-          맞춤
-        </button>
         <button type="button" className="cfv-now" disabled={!focusStage} onClick={() => goFocus(true)}>
           ◎ 지금 단계로
         </button>

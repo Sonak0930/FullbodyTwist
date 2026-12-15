@@ -12,7 +12,8 @@
 .cfv-box {
   position: absolute;
   inset: 0;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: scroll; /* 막대 폭이 늘 같아야 너비 맞춤이 흔들리지 않는다 */
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
@@ -22,7 +23,7 @@
   scrollbar-color: #24364f transparent;
 }
 .cfv-box.dragging { cursor: grabbing; }
-.cfv-stage { padding: 56px 16px 64px; width: max-content; min-width: 100%; box-sizing: border-box; }
+.cfv-stage { padding: 56px 8px 64px; width: 100%; box-sizing: border-box; }
 .cfv-stage svg { display: block; margin: 0 auto; max-width: none; overflow: visible; }
 
 .cfv-msg { position: absolute; top: 50%; left: 0; right: 0; text-align: center; margin: 0; font-size: 13px; color: #8b9bb0; pointer-events: none; }
@@ -113,7 +114,6 @@
 .cfv-tools button:hover:not(:disabled) { border-color: #38bdf8; color: #fff; }
 .cfv-tools button:disabled { opacity: 0.4; cursor: default; }
 .cfv-tools button.cfv-now { border-color: rgba(56, 189, 248, 0.6); color: #7dd3fc; }
-.cfv-zoom-val { min-width: 40px; text-align: center; font-size: 12px; color: #8b9bb0; font-variant-numeric: tabular-nums; }
 
 .cfv-picked {
   position: absolute;
