@@ -43,10 +43,13 @@ export function StageCardList({
   data,
   selectedStage,
   onPickStage,
+  showGroup,
 }: {
   data: CellAttemptData;
   selectedStage: string | null;
   onPickStage: (stage: string | null) => void;
+  /** 밖(단계 줄)에서 묶음을 누르면 그 묶음으로 넘긴다. name = "표면처리" 등, n = 누를 때마다 바뀌는 값 */
+  showGroup?: { name: string; n: number } | null;
 }): JSX.Element {
   const looks = useMemo(() => {
     const lastStarted = data.stages.reduce((m, s, i) => (s.attempts.length > 0 || s.state !== "pending" ? i : m), -1);
@@ -67,6 +70,12 @@ export function StageCardList({
     const sel = data.stages.find((s) => s.stage === selectedStage);
     if (sel) setGroup(sel.group);
   }, [selectedStage, data.stages]);
+
+  useEffect(() => {
+    if (!showGroup) return;
+    const g = GROUPS.find((x) => (GROUP_TITLE[x] ?? x) === showGroup.name);
+    if (g) setGroup(g);
+  }, [showGroup]);
 
   const gi = Math.max(0, groups.indexOf(group));
   const stages = data.stages.filter((s) => s.group === group);

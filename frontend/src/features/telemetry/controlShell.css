@@ -474,3 +474,23 @@ button.ctl-chip { cursor: pointer; }
 .ctl-runprog-time b { color: var(--text); }
 
 .ctl-runprog-basis { font-style: normal; font-weight: 400; color: var(--muted); }
+
+.ctl-runprog-now b { color: #ff8a1f; }
+
+/* 선박 화면 아래 요약판: 전체 진행 · 지금까지 작업 · 남은 작업을 크게 */
+.hs3 .hpb.hs3-sum { width: min(640px, 72%); pointer-events: auto; }
+.ctl-sum { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border-radius: 12px;
+  background: rgba(6, 11, 20, 0.78); border: 1px solid rgba(56, 189, 248, 0.25); text-shadow: none; }
+.ctl-sum-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ctl-sum-k { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ctl-sum-k > span { font-size: 12px; color: #94a3b8; }
+.ctl-sum-k > b { font-size: 26px; font-weight: 700; color: #f1f5f9; font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap; }
+.ctl-sum-k > em { font-style: normal; font-size: 11px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctl-sum-bar { height: 6px; border-radius: 3px; background: #1c2836; overflow: hidden; }
+.ctl-sum-bar i { display: block; height: 100%; border-radius: 3px; background: #2f7bff; }
+.ctl-sum-now { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(15, 23, 42, 0.6); color: #cbd5e1; font: inherit; font-size: 12px; cursor: pointer; text-align: left; }
+.ctl-sum-now:hover { border-color: rgba(250, 204, 21, 0.6); }
+.ctl-sum-now b { color: #facc15; }
+.ctl-sum-now .dot { width: 8px; height: 8px; border-radius: 50%; background: #facc15; display: inline-block; }
+.ctl-sum-now .go { margin-left: auto; color: #94a3b8; }

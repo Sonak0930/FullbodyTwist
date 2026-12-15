@@ -305,3 +305,46 @@
 .amp-dead { color: #fca5a5; font-weight: 700; }
 .amp-mock-tag { font-size: 11px; padding: 1px 7px; border-radius: 3px; border: 1px dashed #ff8a1f; color: #ffb877; }
 .amp-note.amp-mock { color: #ffb877; }
+
+/* 종료 단계 진행 요약: 단계별 회차 수·결과 */
+.fdp-endsum { display: flex; flex-direction: column; gap: 6px; }
+.fdp-endsum-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; background: rgba(255,255,255,0.03); color: inherit; text-align: left; cursor: pointer; font-size: 13px; }
+.fdp-endsum-row:hover { border-color: rgba(56,189,248,0.5); }
+
+/* 오른쪽 탭 열고 닫기 (재민 관제처럼) */
+.fdp-body.closed { grid-template-columns: minmax(0, 1fr); }
+.fdp-right-in { animation: fdp-in 0.22s ease-out; }
+@keyframes fdp-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+.fdp-x {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 28px; height: 28px; padding: 0; border-radius: 6px; cursor: pointer;
+  color: #94a3b8; background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(148, 163, 184, 0.25);
+}
+.fdp-x:hover { color: #e2e8f0; border-color: rgba(56, 189, 248, 0.6); }
+.fdp-right .block-head > .btn { margin-left: auto; }
+
+/* 단계 줄: 공정 묶음 4칸 (예전 칩 색감: 완료 초록, 지금 주황, 아직 회색) */
+.fdp-gstrip { display: flex; gap: 4px; }
+.fdp-g { position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 60px; flex-basis: 0; padding: 5px 6px 6px;
+  border-radius: 4px; border: 1px solid #2a3a4c; background: #121b26; color: inherit; font: inherit; cursor: pointer; text-align: center; }
+.fdp-g:not(.done):not(.cur):hover { background: #172230; }
+.fdp-g.done { border-color: #10b981; background: #0f2a22; }
+.fdp-g.done:hover { background: #123629; }
+.fdp-g.cur { border-color: #ff8a1f; background: #1d1a14; }
+.fdp-g.on { box-shadow: inset 0 0 0 1px #e8eef5; }
+.fdp-g-t { font-size: 12px; font-weight: 600; color: #5d6a79; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fdp-g.done .fdp-g-t { color: #c9f5e4; }
+.fdp-g.cur .fdp-g-t { color: #ffe1c2; font-weight: 700; }
+/* 진행바: 둥근 막대, 단계 사이는 작은 틈 */
+.fdp-gbar { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; background: #1c2836; }
+.fdp-gs { position: relative; display: block; flex-basis: 0; min-width: 2px; height: 100%; }
+.fdp-gs.dim { background: #10b981; }
+.fdp-gs.hi { background: #4ade80; } /* 평균보다 오래 걸린 단계 */
+.fdp-gs.todo { background: #1c2836; }
+.fdp-gs.now { background: #3a2306; overflow: hidden; }
+.fdp-gs.now > i { position: absolute; left: 0; top: 0; bottom: 0; background: #ff8a1f; }
+.fdp-gs.now > b { position: absolute; top: 0; bottom: 0; width: 6px; margin-left: -3px; background: #ffd2a6; animation: fdp-head 1.2s ease-in-out infinite; }
+.fdp-gs.now.review { background: #2d1616; }
+.fdp-gs.now.review > i { background: #ef4444; }
+.fdp-gs.now.review > b { background: #fecaca; }
+@keyframes fdp-head { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }

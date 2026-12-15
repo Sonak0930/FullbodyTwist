@@ -6,13 +6,13 @@
  * - 좌클릭 끌기 = 카메라 이동(pan), 휠 = 확대·축소. 회전은 없다 (OrbitControls, 회전 끔).
  * - 백엔드 기록이 없으면 예시 진행을 보여 주고 "예시 데이터" 표시를 띄운다.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Crosshair, Maximize2, Minimize2, X } from "lucide-react";
 import { loadHullGlb, loadTiles, type TileRec } from "../../vessel/ui/HoloShipMap";
 import type { BackendClient, BProgress, BProgressRun } from "../api/backendClient";
-import { CELL_STYLE, cellsFromRuns, useDemoHullCells, type CellInfo, type CellState } from "../hullCellStatus";
+import { CELL_STYLE, cellsFromRuns, useDemoHullCells, type CellInfo, type CellState, progressRunsCache } from "../hullCellStatus";
 import { cellHasHandoff, useHandoffVersion } from "../cellAttempts";
 import { CellDetailView } from "./CellDetailView";
 import { HullProgressBar } from "./HullProgressBar";
@@ -22,7 +22,15 @@ interface Props {
   /** LIVE 일 때 백엔드. 없으면(데모 모드) 예시 진행만 */
   client?: BackendClient | null;
   /** 지금 작업 (LIVE /status) */
-  current?: { cellId: string | null; result: string | null; pct: number | null; task?: string | null } | null;
+  current?: { cellId: string | null; result: string | null; pct: number | null; task?: string | null; remain?: string | null } | null;
+  /** 있으면 칸 더블클릭 때 안에서 공정 화면을 열지 않고 이걸 부른다 (관제·로그 틀에서 흐름도 페이지로) */
+  onOpenCell?: (cellId: string) => void;
+  /** 진행 막대 아래에 붙일 내용 (시간·칸 수 등) */
+  footer?: ReactNode;
+  /** true: 작업 중 칸 정면 미리보기를 마우스 없이도 늘 띄운다 */
+  pinPreview?: boolean;
+  /** true 면 "작업 칸 정면" 미리보기(돋보기)를 아예 안 띄운다 */
+  noPreview?: boolean;
 }
 
 /** 칸 면을 선체 바깥으로 살짝 띄우는 거리 (m) */
@@ -87,8 +95,9 @@ const PCT_NEAR = 32;
 const PV_W = 300;
 const PV_H = 190;
 
-export function HullStatus3D({ client, current }: Props) {
-  const [runs, setRuns] = useState<BProgressRun[] | null>(null);
+export function HullStatus3D({ client, current, onOpenCell, footer, pinPreview = false, noPreview = false }: Props) {
+  // 선박 화면으로 돌아왔을 때 /progress 응답을 기다리지 않고 마지막 기록으로 바로 칠한다
+  const [runs, setRuns] = useState<BProgressRun[] | null>(() => (client ? progressRunsCache.runs : null));
   useEffect(() => {
     if (!client) {
       setRuns(null);
@@ -98,7 +107,10 @@ export function HullStatus3D({ client, current }: Props) {
     const pull = () =>
       client
         .get<BProgress>("/progress")
-        .then((p) => alive && setRuns(p.runs))
+        .then((p) => {
+          progressRunsCache.runs = p.runs;
+          if (alive) setRuns(p.runs);
+        })
         .catch(() => alive && setRuns((r) => r ?? []));
     void pull();
     const id = window.setInterval(pull, 4000);
@@ -117,7 +129,7 @@ export function HullStatus3D({ client, current }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const cellsRef = useRef(cells);
   const applyRef = useRef<((m: Map<string, CellInfo>) => void) | null>(null);
-  const focusRef = useRef<((side?: "P" | "S") => void) | null>(null);
+  const focusRef = useRef<((side?: "P" | "S", instant?: boolean) => boolean) | null>(null);
   const [full, setFull] = useState(false);
   /** 누른 칸 (빈 곳을 누르면 닫힘) */
   const [sel, setSel] = useState<{ id: string; block?: string } | null>(null);
@@ -134,6 +146,11 @@ export function HullStatus3D({ client, current }: Props) {
   const [app, setApp] = useState<{ id: string; block?: string; x: number; y: number } | null>(null);
   const [appClosing, setAppClosing] = useState(false);
   const pausedRef = useRef(false);
+  // 작업 중 칸 % 판에 같이 쓸 남은 시간 (예: "약 7분 남음")
+  const remainRef = useRef<string | null>(current?.remain ?? null);
+  remainRef.current = current?.remain ?? null;
+  const onOpenCellRef = useRef(onOpenCell);
+  onOpenCellRef.current = onOpenCell;
   const openAppRef = useRef<(a: { id: string; block?: string; x: number; y: number }) => void>(() => undefined);
   openAppRef.current = (a) => {
     setAppClosing(false);
@@ -165,6 +182,18 @@ export function HullStatus3D({ client, current }: Props) {
     cellsRef.current = cells;
     applyRef.current?.(cells);
   }, [cells, handoffVer]);
+
+  // 처음 켤 때(작업 중 칸이 생기면 한 번) 그 칸으로 가까이 다가가 시작한다
+  const autoFocused = useRef(false);
+  useEffect(() => {
+    if (autoFocused.current || ![...cells.values()].some((v) => v.state === "active")) return;
+    autoFocused.current = true;
+    // 선체 칸 그림을 읽는 대로 바로 그 칸 앞에 카메라를 둔다 (날아가는 효과 없이)
+    let tries = 0;
+    const id = window.setInterval(() => {
+      if (focusRef.current?.(undefined, true) || ++tries > 100) window.clearInterval(id);
+    }, 50);
+  }, [cells]);
 
   useEffect(() => {
     const onFs = () => setFull(document.fullscreenElement === wrapRef.current);
@@ -276,22 +305,30 @@ export function HullStatus3D({ client, current }: Props) {
     type Decal = { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; tex: THREE.CanvasTexture; cv: HTMLCanvasElement; text: string; p: THREE.Vector3; t: TileRec };
     const decals = new Map<string, Decal>();
     const drawDecal = (d: Decal, pct: number | undefined, id: string) => {
-      const text = `${pct != null ? Math.round(pct) : "–"}%`;
+      const remain = remainRef.current ?? "";
+      const text = `${pct != null ? Math.round(pct) : "–"}%|${remain}`;
       if (text === d.text) return;
       d.text = text;
       const g = d.cv.getContext("2d")!;
       g.clearRect(0, 0, d.cv.width, d.cv.height);
       g.textAlign = "center";
       g.textBaseline = "middle";
-      g.shadowColor = "rgba(56,189,248,0.9)";
+      g.shadowColor = "rgba(250,204,21,0.9)";
       g.shadowBlur = 18;
       g.fillStyle = "rgba(240,249,255,0.95)";
       g.font = "700 120px system-ui, sans-serif";
-      g.fillText(text, d.cv.width / 2, d.cv.height * 0.46);
+      g.fillText(`${pct != null ? Math.round(pct) : "–"}%`, d.cv.width / 2, d.cv.height * 0.36);
       g.shadowBlur = 6;
-      g.font = "600 34px system-ui, sans-serif";
-      g.fillStyle = "rgba(186,230,253,0.85)";
-      g.fillText(id, d.cv.width / 2, d.cv.height * 0.84);
+      g.font = "600 40px system-ui, sans-serif";
+      g.fillStyle = "rgba(186,230,253,0.92)";
+      g.fillText(remain || id, d.cv.width / 2, d.cv.height * 0.66);
+      // 진행 막대
+      const bw = d.cv.width * 0.6, bh = 14, bx = (d.cv.width - bw) / 2, by = d.cv.height * 0.8;
+      g.shadowBlur = 0;
+      g.fillStyle = "rgba(15,23,42,0.75)";
+      g.fillRect(bx, by, bw, bh);
+      g.fillStyle = "rgba(250,204,21,0.95)";
+      g.fillRect(bx, by, bw * Math.max(0, Math.min(1, (pct ?? 0) / 100)), bh);
       d.tex.needsUpdate = true;
     };
     const quadUv = (t: TileRec, c: [number, number, number][]) => {
@@ -413,18 +450,30 @@ export function HullStatus3D({ client, current }: Props) {
     const flyTo = (pos: THREE.Vector3, target: THREE.Vector3) => {
       fly = { from: camera.position.clone(), to: pos, tFrom: controls.target.clone(), tTo: target, t0: performance.now() };
     };
-    const focus = (side?: "P" | "S") => {
+    const focus = (side?: "P" | "S", instant = false) => {
       const act = [...cellsRef.current].find(([, v]) => v.state === "active");
       const t = act ? byId.get(act[0]) : undefined;
       if (!side && t) {
         const c = centerOf(t);
         const s = t.side === "S" ? 1 : -1;
-        flyTo(new THREE.Vector3(c.x - 5, c.y + 5, c.z + s * 17), c);
-        return;
+        // 작업 칸 정면 가까이 (재홍 요청 크기: 칸 4개쯤이 화면 가운데 크게)
+        // 첫 크기 고정 (재홍 2026-12-15 스샷 기준: 넓은 화면에서 칸 4개가 가로의 약 15%).
+        // 화면 비율이 달라도 가로 대비 같은 크기로 보이게 거리를 맞춘다
+        const k = THREE.MathUtils.clamp(2.2 / (camera.aspect || 2.2), 0.6, 2.5);
+        const pos = new THREE.Vector3(c.x - 3 * k, c.y + 4 * k, c.z + s * 14 * k);
+        if (instant) {
+          fly = null;
+          camera.position.copy(pos);
+          controls.target.copy(c);
+          controls.update();
+        } else flyTo(pos, c);
+        return true;
       }
+      if (instant) return false; // 칸 그림이 아직 없음 → 다음에 다시
       const sd = side ?? t?.side ?? "P";
       const s = sd === "S" ? 1 : -1;
       flyTo(new THREE.Vector3(-60, 70, s * 240), new THREE.Vector3(0, 6, 0));
+      return true;
     };
     focusRef.current = focus;
 
@@ -468,6 +517,11 @@ export function HullStatus3D({ client, current }: Props) {
       ray.setFromCamera(ndc, camera);
       const hit = ray.intersectObject(hullMesh, false)[0];
       const t = hit?.faceIndex != null ? tileList[Math.floor(hit.faceIndex / 2)] : undefined;
+      // 관제·로그 틀: 한 번 클릭으로 그 칸 공정 화면을 연다
+      if (t && onOpenCellRef.current) {
+        onOpenCellRef.current(t.id);
+        return;
+      }
       select(t ? t.id : null);
     };
     renderer.domElement.addEventListener("pointerdown", onDown);
@@ -482,7 +536,8 @@ export function HullStatus3D({ client, current }: Props) {
       const t = hit?.faceIndex != null ? tileList[Math.floor(hit.faceIndex / 2)] : undefined;
       if (t) {
         select(null); // 첫 클릭으로 뜬 칸 정보 창은 닫는다
-        openAppRef.current({ id: t.id, block: t.block, x: e.clientX - r.left, y: e.clientY - r.top });
+        if (onOpenCellRef.current) onOpenCellRef.current(t.id);
+        else openAppRef.current({ id: t.id, block: t.block, x: e.clientX - r.left, y: e.clientY - r.top });
       }
     };
     renderer.domElement.addEventListener("dblclick", onDbl);
@@ -664,16 +719,22 @@ export function HullStatus3D({ client, current }: Props) {
     previewRef.current = { on: preview, id: pvId };
   }, [preview, pvId]);
   const openPreview = () => {
+    if (noPreview) return;
     if (closeTimer.current) window.clearTimeout(closeTimer.current);
     closeTimer.current = null;
     setPreview(true);
   };
   // 범례 → 미리보기 창으로 마우스를 옮기는 사이 닫히지 않게 잠깐 기다린다
   const closePreview = () => {
+    if (pinPreview) return; // 늘 띄우는 설정이면 닫지 않는다
     if (closeTimer.current) window.clearTimeout(closeTimer.current);
     closeTimer.current = window.setTimeout(() => setPreview(false), 220);
   };
   const pvInfo = pvId ? cells.get(pvId) : undefined;
+  const hasActive = [...cells.values()].some((v) => v.state === "active");
+  useEffect(() => {
+    if (pinPreview) setPreview(hasActive);
+  }, [pinPreview, hasActive]);
 
   const toggleFull = () => {
     const el = wrapRef.current;
@@ -727,7 +788,11 @@ export function HullStatus3D({ client, current }: Props) {
         </button>
       </div>
       {/* 배 아래 가운데 한 곳: 전체 진행 막대 + 작업 중 배지(마우스 → 미리보기) + 색 뜻(범례)은 마우스 올릴 때만 */}
-      <HullProgressBar cells={cells}>
+      {footer ? (
+        // 관제 화면(재홍): 부모가 만든 요약판(전체 진행·작업 시간·남은 시간)을 그대로 띄운다. 범례·작업 중 배지는 뺌
+        <div className="hpb hs3-sum">{footer}</div>
+      ) : (
+      <HullProgressBar cells={cells} footer={footer}>
         <span
           className={`hs3-chip-active ${preview ? "on" : ""}`}
           onMouseEnter={openPreview}
@@ -740,12 +805,12 @@ export function HullStatus3D({ client, current }: Props) {
         <span className="hs3-key" tabIndex={0} aria-label="색 범례">
           범례 ⓘ
           <span className="hs3-key-pop" role="tooltip">
-            {(["done", "repeat", "problem"] as const).map((k) => (
-              <span key={k}>
-                <i className="hs3-sw-neon" style={{ ["--c" as string]: CELL_STYLE[k].color }} />
-                {CELL_STYLE[k].label} <b>{counts[k]}</b>
-              </span>
-            ))}
+            {/* 색은 완료 vs 미완료 두 가지 (여러 번 했어도 통과면 완료) */}
+            <span>
+              <i className="hs3-sw-neon" style={{ ["--c" as string]: CELL_STYLE.done.color }} />
+              {CELL_STYLE.done.label} <b>{counts.done + counts.repeat + counts.problem}</b>
+            </span>
+
             <span>
               <i className="hs3-sw-active" />
               작업 중 (파랑이 왼쪽→오른쪽으로 칠해짐) <b>{counts.active}</b>
@@ -753,8 +818,9 @@ export function HullStatus3D({ client, current }: Props) {
           </span>
         </span>
       </HullProgressBar>
+      )}
       {sel && <CellDetail id={sel.id} block={sel.block} info={cells.get(sel.id)} demo={demo} onClose={() => selectRef.current?.(null)} />}
-      <div className="hs3-help">클릭 = 칸 정보 · 더블클릭 = 공정 화면 · 끌기 = 좌우 이동 · 휠 = 확대/축소</div>
+      <div className="hs3-help">{onOpenCell ? "클릭 = 그 칸 공정 화면" : "클릭 = 칸 정보 · 더블클릭 = 공정 화면"} · 끌기 = 좌우 이동 · 휠 = 확대/축소 · "작업 칸" = 처음 크기로</div>
       </div>
       {app && (
         <>

@@ -11,13 +11,14 @@
  * 이 파일은 읽기만 한다 (백엔드 호출 없음).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ListTree } from "lucide-react";
+import { ListTree, X } from "lucide-react";
 import { BackendClient, type BEnv, type BImage, type BInspection, type BStatus, type BStep } from "../api/backendClient";
-import { STAGE_FLOW } from "../flow/coatingFlow";
 import { STAGES, stageLabel } from "../stages";
 import { loadMermaid } from "./FlowControlPreview";
 import type { PickedNode } from "./LiveFlowPanel";
-import { FlowCarousel } from "./FlowCarousel";
+import { StageCardList } from "./StageCardList";
+import { demoCellAttempts, liveCellAttempts } from "../cellAttempts";
+import type { CellAttemptData } from "../cellAttemptTypes";
 import { AttemptMotorPanel } from "./AttemptMotorPanel";
 import "../flowDiagramPage.css";
 
@@ -39,16 +40,14 @@ type Tab = "sum" | "att" | "photo" | "flow";
 const START = "_start";
 const END = "_end";
 
-// ---------------------------------------------------------------- 흐름도 칸 → 단계
-const NODE_TO_STAGE: Record<string, string> = (() => {
-  const m: Record<string, string> = { S: START, A: START, M: END };
-  // 앞쪽 단계가 먼저 차지 (B6 는 B6_blast, Q1 은 Q1_blast_check 가 judge 라 따로)
-  for (const [stage, n] of Object.entries(STAGE_FLOW)) {
-    for (const id of [n.judge, n.env, n.wait, n.work, n.inspect]) if (id && !(id in m)) m[id] = stage;
-  }
-  m.Q1 = "Q1_blast_check";
-  return m;
-})();
+
+/** 단계 줄 공정 묶음 (재민 단계 카드와 같은 묶음) */
+const STAGE_GROUPS: { name: string; stages: string[] }[] = [
+  { name: "표면처리", stages: ["B1_slag", "B2_spatter", "B3_bead", "B4_edge", "B5_primer_rust", "BE_blast_env", "B6_blast", "Q1_blast_check"] },
+  { name: "청소", stages: ["C1_dust", "C2_oil_salt"] },
+  { name: "도장", stages: ["D0_paint_env", "D1_coat"] },
+  { name: "검사", stages: ["E1_surface", "E2_dft", "E3_defect", "E4_judge"] },
+];
 
 // ---------------------------------------------------------------- 단계 상태
 type StageState = "cur" | "done" | "skip" | "review" | "todo";
@@ -57,7 +56,6 @@ function stageStates(steps: BStep[], s: BStatus | null): Map<string, StageState>
   const out = new Map<string, StageState>();
   const cur = s?.current_step;
   const finished = cur?.node === "종료" || (s?.run && s.run.result !== "진행중");
-  const curIdx = cur?.stage ? STAGES.findIndex((x) => x.id === cur.stage) : finished ? STAGES.length : -1;
   const seen = new Map<string, BStep[]>();
   steps.forEach((st) => {
     if (!st.stage) return;
@@ -65,6 +63,9 @@ function stageStates(steps: BStep[], s: BStatus | null): Map<string, StageState>
     a.push(st);
     seen.set(st.stage, a);
   });
+  // 끝난 작업: 실제로 기록이 있는 마지막 단계까지만 "끝남". 중단된 작업은 그 뒤 단계를 끝남으로 칠하지 않는다
+  const lastSeen = STAGES.reduce((m, x, i) => (seen.has(x.id) ? i : m), -1);
+  const curIdx = cur?.stage && !finished ? STAGES.findIndex((x) => x.id === cur.stage) : finished ? (s?.run?.result === "통과" ? STAGES.length : lastSeen + 1) : -1;
   STAGES.forEach((sg, i) => {
     const list = seen.get(sg.id) ?? [];
     const skipped = list.length > 0 && list.every((x) => x.node === "작업판단" && x.decision === "아니오");
@@ -750,7 +751,7 @@ function AttemptDetail({
 // ---------------------------------------------------------------- 화면
 const STATE_TXT: Record<StageState, string> = { cur: "지금", done: "끝남", skip: "건너뜀", review: "확인 대기", todo: "아직" };
 
-export function FlowDiagramPage({ s, picked, onPick, steps, insp, baseUrl }: FlowDiagramPageProps) {
+export function FlowDiagramPage({ s, steps, insp, baseUrl }: FlowDiagramPageProps) {
   const client = useMemo(() => new BackendClient(baseUrl ?? "/api"), [baseUrl]);
   const [tab, setTab] = useState<Tab>("sum");
   const run = s?.run ?? null;
@@ -761,22 +762,16 @@ export function FlowDiagramPage({ s, picked, onPick, steps, insp, baseUrl }: Flo
   // 지금 단계 (없으면 시작, 끝났으면 종료)
   const curStage = cur?.node === "종료" ? END : cur?.stage ?? START;
   const [sel, setSel] = useState<string | null>(null); // null = 지금 단계 따라감
-  const shown = sel ?? curStage;
-  const [localPicked, setLocalPicked] = useState<PickedNode | null>(null);
-  const pickedNow = picked !== undefined ? picked : localPicked;
+  // 끝난 작업이면 마지막으로 일한 단계를 먼저 보여 준다 (완료된 칸도 진행 요약·회차 상세가 바로 보이게)
+  const lastWorked = useMemo(() => [...allSteps].reverse().find((x) => x.stage && x.node !== "종료")?.stage ?? null, [allSteps]);
+  const shown = sel ?? (curStage === END && lastWorked ? lastWorked : curStage);
 
   // 다른 칸(run)으로 바뀌면 다시 따라가기
-  useEffect(() => setSel(null), [run?.run_id]);
+  // 오른쪽 탭: 재민 관제처럼 단계를 누르면 열리고 X 로 닫는다
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [cardGroup, setCardGroup] = useState<{ name: string; n: number } | null>(null); // 단계 줄에서 누른 묶음 → 왼쪽 카드
+  useEffect(() => { setSel(null); setPanelOpen(false); }, [run?.run_id]);
 
-  const pickFlowNode = (p: PickedNode | null) => {
-    setLocalPicked(p);
-    onPick?.(p);
-    const st = p ? NODE_TO_STAGE[p.id] : undefined;
-    if (st) {
-      setSel(st === curStage ? null : st);
-      setTab("att"); // 블록을 누르면 회차 상세부터
-    }
-  };
 
   const detail = useMemo(
     () => buildDetail(shown, allSteps, (insp ?? []).filter((x) => !run || x.run_id === run.run_id), cur && cur.run_id === run?.run_id ? cur.step_id : null),
@@ -879,6 +874,26 @@ export function FlowDiagramPage({ s, picked, onPick, steps, insp, baseUrl }: Flo
       alive = false;
     };
   }, [client, runId]);
+  // 왼쪽 단계 카드용 데이터 (재민 cellAttempts): 이 작업(run) 하나로 만든다. 못 받으면 예시
+  const [cardData, setCardData] = useState<CellAttemptData | null>(null);
+  const cardKey = `${run?.run_id ?? ""}|${allSteps.length}|${(insp ?? []).length}`;
+  useEffect(() => {
+    if (!run) {
+      setCardData(null);
+      return;
+    }
+    let alive = true;
+    const one = s?.progress ? [{ ...run, ...s.progress }] : [];
+    liveCellAttempts(client, run.cell_id ?? "", one)
+      .then((d) => alive && setCardData(d ?? demoCellAttempts(run.cell_id ?? "", undefined)))
+      .catch(() => alive && setCardData(demoCellAttempts(run.cell_id ?? "", undefined)));
+    return () => {
+      alive = false;
+    };
+    // 단계 기록이 늘어날 때만 다시 만든다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [client, cardKey]);
+
   // 이 작업의 환경검사 기록 (회차 상세의 환경 판단)
   const [envRows, setEnvRows] = useState<BEnvRow[]>([]);
   useEffect(() => {
@@ -921,6 +936,31 @@ export function FlowDiagramPage({ s, picked, onPick, steps, insp, baseUrl }: Flo
   };
   const chipTimes = new Map(chips.map((c) => [c.id, timeOf(c.id)]));
 
+  // 단계 줄 묶음 계산: 실제 걸린 시간(그 단계 첫 기록 ~ 마지막 기록), 없으면 예상 시간
+  const groupView = STAGE_GROUPS.map((g) => {
+    const items = g.stages.map((id) => {
+      const tm = chipTimes.get(id) ?? { w: 0, d: 0, fixed: true };
+      const st = states.get(id) ?? "todo";
+      const ss = stepsOf(id, allSteps);
+      const t0 = ss.length ? Date.parse(ss[0].t) : NaN, t1 = ss.length ? Date.parse(ss[ss.length - 1].t) : NaN;
+      const real = Number.isFinite(t0) && Number.isFinite(t1) && t1 > t0 ? (t1 - t0) / 1000 : st === "done" && !tm.fixed ? tm.w : 0;
+      const att = new Set(ss.map((y) => y.attempt).filter((y) => y != null)).size;
+      const plan = tm.fixed ? (avgSec ?? 60) * 0.12 : tm.w;
+      const isDone = st === "done" || st === "skip";
+      const w = isDone && real > 0 ? real : plan;
+      const fill = st === "cur" || st === "review" ? (tm.w > 0 ? Math.min(100, (tm.d / tm.w) * 100) : 0) : 0;
+      return { id, st, w, real, att, fill, plan, d: tm.d, long: false };
+    });
+    const reals = items.filter((x) => x.real > 0).map((x) => x.real);
+    const avg = reals.length ? reals.reduce((a, x) => a + x, 0) / reals.length : 0;
+    items.forEach((x) => { x.long = avg > 0 && x.real > avg * 1.2; }); // 평균보다 꽤 오래 걸린 단계만 밝게
+    const allDone = items.every((x) => x.st === "done" || x.st === "skip");
+    const anyStarted = items.some((x) => x.st !== "todo");
+    const gst = allDone ? "done" : anyStarted ? "cur" : "todo";
+    const remainSec = gst === "cur" ? items.reduce((a, x) => a + (x.st === "todo" ? x.plan : x.st === "cur" || x.st === "review" ? Math.max(0, x.plan - x.d) : 0), 0) : null;
+    return { name: g.name, items, gw: items.reduce((a, x) => a + x.w, 0), gst, remainSec };
+  });
+
   return (
     <div className="fdp">
       <div className="fdp-head">
@@ -938,38 +978,64 @@ export function FlowDiagramPage({ s, picked, onPick, steps, insp, baseUrl }: Flo
         )}
       </div>
 
-      <div className="fdp-strip" role="tablist" aria-label="작업 단계">
-        {chips.map((c) => {
-          const st = states.get(c.id) ?? "todo";
-          const tm = chipTimes.get(c.id) ?? { w: 0, d: 0, fixed: true };
-          const fill = st === "done" || st === "skip" ? 100 : tm.w > 0 ? (tm.d / tm.w) * 100 : 0;
-          return (
-            <button
-              key={c.id}
-              type="button"
-              role="tab"
-              aria-selected={shown === c.id}
-              title={`${c.label} · ${STATE_TXT[st]}${tm.fixed ? "" : ` · 예상 ${Math.round(tm.w / 60)}분 · ${Math.round(fill)}%`}`}
-              className={`fdp-chip ${st} ${shown === c.id ? "on" : ""} ${tm.fixed ? "fixed" : ""}`}
-              style={tm.fixed ? undefined : { flexGrow: tm.w }}
-              onClick={() => setSel(c.id === curStage ? null : c.id)}
-            >
-              <span className="fdp-chip-t">{c.label}</span>
-              {!tm.fixed && (
-                <span className="fdp-chip-bar">
-                  <i style={{ width: `${fill}%` }} />
-                </span>
+      {/* 단계 줄: 공정 묶음 4칸(표면처리·청소·도장·검사). 길이 = 예상 시간.
+          끝난 묶음 = 통째로 초록 (단계 길이 = 실제 걸린 시간)
+          진행 중 묶음 = 주황 테두리, 지금 단계 주황 차오름 + 앞머리 깜빡임, 이름 옆 남은 시간
+          아직 묶음 = 회색 통째 */}
+      <div className="fdp-gstrip" role="tablist" aria-label="작업 단계">
+        {groupView.map((g) => (
+          <button
+            key={g.name}
+            type="button"
+            className={`fdp-g ${g.gst}`}
+            style={{ flexGrow: g.gw }}
+            title={`${g.name} 단계 카드 보기`}
+            onClick={() => {
+              setCardGroup({ name: g.name, n: Date.now() }); // 왼쪽 단계 카드를 그 묶음으로
+              if (g.gst === "cur") { setSel(null); setPanelOpen(true); }
+            }}
+          >
+            <span className="fdp-g-t">
+              {g.name}
+              {g.gst === "cur" && g.remainSec != null && g.remainSec > 0 && <> · 약 {Math.max(1, Math.round(g.remainSec / 60))}분 남음</>}
+            </span>
+            <span className="fdp-gbar">
+              {g.items.map((x) =>
+                x.st === "cur" || x.st === "review" ? (
+                  <span key={x.id} className={`fdp-gs now ${x.st}`} style={{ flexGrow: x.w }}>
+                    <i style={{ width: `${x.fill}%` }} />
+                    <b style={{ left: `${x.fill}%` }} />
+                  </span>
+                ) : (
+                  <span key={x.id} className={`fdp-gs ${x.st === "done" || x.st === "skip" ? "dim" : "todo"}`} style={{ flexGrow: x.w }} />
+                ),
               )}
-            </button>
-          );
-        })}
+            </span>
+          </button>
+        ))}
       </div>
 
-      <div className="fdp-body">
+      <div className={`fdp-body ${panelOpen ? "" : "closed"}`}>
         <div className="fdp-left">
-          <FlowCarousel s={s} picked={pickedNow} onPick={pickFlowNode} />
+          {/* 재민 단계 카드 (공정 묶음별). 카드를 누르면 오른쪽 회차 상세 */}
+          {cardData ? (
+            <StageCardList
+              data={cardData}
+              selectedStage={shown === START || shown === END ? null : shown}
+              showGroup={cardGroup}
+              onPickStage={(st) => {
+                if (!st) return;
+                setSel(st === curStage ? null : st);
+                setTab("att");
+                setPanelOpen(true);
+              }}
+            />
+          ) : (
+            <p className="text-muted">단계 기록을 불러오는 중…</p>
+          )}
         </div>
-        <div className="panel fdp-right">
+        {panelOpen && (
+        <div className="panel fdp-right fdp-right-in">
           <div className="block-head">
             <h3>
               <ListTree size={16} /> {shownLabel}
@@ -978,6 +1044,9 @@ export function FlowDiagramPage({ s, picked, onPick, steps, insp, baseUrl }: Flo
             </h3>
             <button type="button" className={`btn btn-xs ${sel ? "btn-primary" : "btn-ghost"}`} onClick={() => setSel(null)} disabled={!sel}>
               {sel ? "◎ 지금 단계로" : "지금 단계 따라가는 중"}
+            </button>
+            <button type="button" className="fdp-x" onClick={() => setPanelOpen(false)} aria-label="닫기" title="닫기">
+              <X size={16} />
             </button>
           </div>
           <div className="fdp-tabs" role="tablist">
@@ -996,8 +1065,24 @@ export function FlowDiagramPage({ s, picked, onPick, steps, insp, baseUrl }: Flo
             {tab === "sum" &&
               (shown !== START && shown !== END ? (
                 <StageSummary stage={shown} s={s} insp={stageInsp} state={states.get(shown) ?? "todo"} />
+              ) : shown === END ? (
+                // 종료: 이 칸 전체 요약 (단계별 회차 수·결과). 누르면 그 단계로
+                <div className="fdp-endsum">
+                  <p className="text-muted">이 칸 작업 결과: <b>{run?.result ?? "-"}</b> · 단계를 누르면 그 단계의 진행 요약·회차 상세로 가요.</p>
+                  {STAGES.filter((x) => stepsOf(x.id, allSteps).length > 0).map((x) => {
+                    const n = new Set(stepsOf(x.id, allSteps).map((y) => y.attempt).filter((y) => y != null)).size;
+                    const st = states.get(x.id) ?? "todo";
+                    return (
+                      <button key={x.id} type="button" className="fdp-endsum-row" onClick={() => { setSel(x.id); }}>
+                        <span>{x.label}</span>
+                        <span className="text-muted">{n > 0 ? `${n}회차` : "-"}</span>
+                        <span className={`fdp-tag ${st}`}>{STATE_TXT[st]}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               ) : (
-                <p className="text-muted">{shown === START ? "칸 확인과 결함 검출 단계예요. 사진 탭에서 처음 찍은 사진을 볼 수 있어요." : "작업이 끝난 뒤 기록이에요."}</p>
+                <p className="text-muted">칸 확인과 결함 검출 단계예요. 사진 탭에서 처음 찍은 사진을 볼 수 있어요.</p>
               ))}
             {tab === "att" && (
               <AttemptDetail
@@ -1055,6 +1140,7 @@ export function FlowDiagramPage({ s, picked, onPick, steps, insp, baseUrl }: Flo
             </div>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

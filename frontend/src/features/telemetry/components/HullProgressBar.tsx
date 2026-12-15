@@ -10,7 +10,7 @@ import "../hullProgressBar.css";
 
 const fmtPct = (v: number) => (v > 0 && v < 0.1 ? "<0.1" : v.toFixed(1));
 
-export function HullProgressBar({ cells, children }: { cells: Map<string, CellInfo>; children?: ReactNode }) {
+export function HullProgressBar({ cells, children, footer }: { cells: Map<string, CellInfo>; children?: ReactNode; footer?: ReactNode }) {
   const [tileTotal, setTileTotal] = useState(0);
   useEffect(() => {
     let alive = true;
@@ -49,6 +49,7 @@ export function HullProgressBar({ cells, children }: { cells: Map<string, CellIn
         <i className={`hpb-seg hpb-one${r.touched > 0 ? " on" : ""}`} style={{ flexBasis: `${r.touchedPct}%` }} />
         <i className="hpb-seg hpb-rest" />
       </div>
+      {footer && <div className="hpb-foot">{footer}</div>}
     </div>
   );
 }

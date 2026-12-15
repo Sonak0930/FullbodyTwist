@@ -5,6 +5,7 @@
  *  - 아래: 모터 그래프 + 시간순 작업 로그 (검사 결과는 접어 둠)
  * 예전 화면으로 되돌리려면 TelemetryView 의 USE_CONTROL_SHELL 을 false 로.
  */
+import { progressRunsCache } from "../hullCellStatus";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ArrowLeft, ClipboardCheck, OctagonAlert, RadioTower, X } from "lucide-react";
 import {
@@ -30,7 +31,8 @@ import { FlowDiagramPage } from "./FlowDiagramPage";
 import { MotorGraphPanel } from "./MotorGraphPanel";
 import { StageLogPanel } from "./StageLogPanel";
 import { HoloShipMap } from "../../vessel/ui/HoloShipMap";
-import { workCellHint, workCellId } from "../../../shared/domain/workCell";
+import { HullStatus3D } from "./HullStatus3D";
+import { workCellHint } from "../../../shared/domain/workCell";
 import "../controlShell.css";
 
 function errText(e: unknown): string {
@@ -167,7 +169,10 @@ function useRunList(client: BackendClient, on: boolean) {
     let alive = true;
     client
       .get<BProgress>("/progress")
-      .then((r) => alive && setRuns(r.runs))
+      .then((r) => {
+        progressRunsCache.runs = r.runs; // 선박 3D 가 다시 열릴 때 바로 쓰게
+        if (alive) setRuns(r.runs);
+      })
       .catch(() => undefined);
     return () => {
       alive = false;
@@ -320,7 +325,7 @@ function OpsView({
   const [viewRun, setViewRun] = useState<number | null>(null);
   const viewExtras = useRunExtras(client, viewRun);
   const viewS = useRunView(client, viewRun, s, viewExtras.steps);
-  const runList = useRunList(client, page === "flow");
+  const runList = useRunList(client, true); // 선체 칸 더블클릭 때도 쓴다
   const shipTimes = useShipTimes(client);
   const tileTotal = useTileTotal();
   // 지금 작업이 없을 때 모터 그래프·검사 결과가 볼 가장 최근 작업
@@ -399,7 +404,7 @@ function OpsView({
   const locTile = run?.cell_id ? run.cell_id.replace(/-(tl|tr|bl|br)$/, "") : null;
   const locQuad = ({ tl: "q1", tr: "q2", bl: "q3", br: "q4" } as Record<string, "q1" | "q2" | "q3" | "q4">)[run?.cell_id?.split("-").pop() ?? ""] ?? "full";
   // 3D 관제와 같은 이름 규칙: 사분면이 있으면 작업 단위(S-U082-06), 없으면 칸 번호(S-c41-r03)
-  const cellName = locTile ? workCellId(locTile, locQuad) : run?.cell_id ?? null;
+  const cellName = run?.cell_id ?? null; // 칸 하나 = cell_id 하나 (사분면 4개 묶음 이름은 쓰지 않음)
   const cellHint = locTile ? workCellHint(locTile, locQuad) : "";
   const hullDone = [...hullStatus.values()].filter((v) => v === "done").length;
   const startedMs = run?.started_at ? new Date(run.started_at).getTime() : NaN;
@@ -448,7 +453,6 @@ function OpsView({
     );
   }
   if (SHIP_ONLY) {
-    const mapTile = locTile ?? [...hullStatus.keys()][0] ?? null;
     // 연결 끊김: 끊겼을 때만 구석에 작게 (평소엔 안 보임). 화면 값이 언제 것인지 같이 적는다
     const lastT = s.robot?.t ? new Date(s.robot.t).getTime() : NaN;
     const agoMin = Number.isFinite(lastT) ? Math.max(0, Math.round((Date.now() - lastT) / 60000)) : null;
@@ -460,83 +464,86 @@ function OpsView({
             <AlertTriangle size={13} /> {lost}
           </div>
         )}
-        {mapTile ? (
-          <section className="mc-loc-card compact loc-v-f ctl-loc" title="끌어서 돌리기 · 휠로 확대/축소 · 더블클릭하면 처음 시점">
-            <HoloShipMap
-              variant="f"
-              rotatable
-              paint={hullStatus}
-              onActiveClick={run && locTile ? () => setPage("flow") : undefined}
-              tileId={mapTile}
-              quadrant={locTile ? locQuad : "full"}
-              cellLabel={locTile ? cellName ?? mapTile : mapTile}
-              cellText={run && locTile ? { pct: pct != null ? pct.toFixed(0) : "-", ratio: pct != null ? pct / 100 : null, remain: remainSec != null ? `${fmtMinutes(remainSec)} 남음` : "계산 중" } : null}
-            />
-            <div className="ctl-hull-legend">
-              <span><i style={{ background: "#ff8a1f" }} />진행 중</span>
-              <span><i style={{ background: "#10b981" }} />완료</span>
-              <span><i style={{ background: "transparent", border: "1px solid #5d6c82" }} />아직</span>
-            </div>
-          </section>
-        ) : (
-          <div className="panel">
-            <p className="text-muted">지금 작업 중인 칸이 없어요.</p>
-          </div>
-        )}
-        {/* 선박 아래: 전체 칸 대비 처리한 칸 */}
-        <div className="ctl-runprog">
-          <div className="ctl-runprog-head">
-            <strong>선체 작업 진행</strong>
-            <button
-              type="button"
-              className="btn btn-xs btn-ghost"
-              title="칸을 골라 그 칸의 작업 흐름도·회차 기록 보기"
-              onClick={() => {
-                setViewRun(run ? null : latest?.id ?? null);
-                setPage("flow");
-              }}
-            >
-              칸별 작업 기록
-            </button>
-            <span>
-              통과 <b>{hullDone.toLocaleString()}</b>
-              {tileTotal != null && <> / {tileTotal.toLocaleString()}칸</>}
-              {tileTotal != null && <em> · {((hullDone / tileTotal) * 100).toFixed(1)}%</em>}
-            </span>
-          </div>
-          <div className="ctl-runprog-bar">
-            <i style={{ width: tileTotal ? `${Math.min(100, (hullDone / tileTotal) * 100)}%` : "0%" }} />
-          </div>
-          {(() => {
+        {/* 선체 3D: 재민 디자인(HullStatus3D). 작업 중 칸으로 가까이 다가가 시작, 칸 더블클릭 → 이 틀의 흐름도 페이지 */}
+        <HullStatus3D
+          client={client}
+          noPreview
+          current={{
+            cellId: run?.cell_id ?? null,
+            result: run?.result ?? null,
+            pct,
+            task: step?.stage ? stageName(step.stage) : null,
+            remain: run ? (remainSec != null ? `${fmtMinutes(remainSec)} 남음` : "계산 중") : null,
+          }}
+          onOpenCell={(tile) => {
+            // 칸 한 개 = cell_id 한 개. 그 칸의 가장 최근 작업으로 흐름도를 연다 (지금 작업 칸이면 지금 작업)
+            const base = (id: string | null) => (id ?? "").replace(/-(tl|tr|bl|br)$/, "");
+            if (run && base(run.cell_id) === tile) setViewRun(null);
+            else {
+              // 그 칸의 가장 최근 작업(run)을 연다 (완료된 칸도 진행 요약·회차 상세가 다 보이게)
+              const hit = runList.filter((r) => base(r.cell_id) === tile).sort((x, y) => y.run_id - x.run_id)[0];
+              if (!hit) return; // 작업 기록이 없는 칸
+              setViewRun(hit.run_id);
+            }
+            setPage("flow");
+          }}
+          footer={(() => {
             // 남은 칸 × 칸 평균 시간 + 지금 칸 남은 시간 = 남은 작업 시간 (쉬지 않고 계속 했을 때)
             const avg = shipTimes.avgCellSec;
-            const leftCells = tileTotal != null ? Math.max(0, tileTotal - hullDone - (run ? 1 : 0)) : null;
+            const doneN = [...hullStatus.values()].filter((v) => v !== "cur").length; // 작업 중 칸 빼고 모두 완료
+            const leftCells = tileTotal != null ? Math.max(0, tileTotal - doneN - (run ? 1 : 0)) : null;
             const remainAll = avg != null && leftCells != null ? leftCells * avg + (remainSec ?? 0) : null;
+            const hullPct = tileTotal ? (doneN / tileTotal) * 100 : null;
+            const pctTxt = hullPct == null ? "-" : hullPct > 0 && hullPct < 0.1 ? "<0.1" : hullPct.toFixed(1);
+            const live = run?.cell_id && run.result === "진행중";
             return (
-              <div className="ctl-runprog-time">
-                {run && (
-                  <span>
-                    지금 칸 <b>{eta ?? "-"}</b> 끝 예상{remainSec != null && ` (${fmtMinutes(remainSec)} 남음)`}
-                  </span>
-                )}
-                <span>
-                  지금까지 작업 <b>{fmtMinutes(shipTimes.spentSec)}</b>
-                </span>
-                <span>
-                  칸당 평균 <b>{avg != null ? fmtMinutes(avg) : "-"}</b>
-                </span>
-                <span title={`남은 칸 수 × 칸당 평균 시간을 하루 작업 ${WORK_HOURS_PER_DAY}시간(08~17시)으로 나눈 값. 환경 대기·쉬는 날은 빼지 않았어요`}>
-                  선체 전체 남은 작업{" "}
-                  <b>{remainAll != null ? `약 ${Math.max(1, Math.ceil(remainAll / 3600 / WORK_HOURS_PER_DAY)).toLocaleString()}일` : "-"}</b>
-                  <em className="ctl-runprog-basis"> (하루 {WORK_HOURS_PER_DAY}시간 작업)</em>
-                </span>
+              <div className="ctl-sum">
+                <div className="ctl-sum-grid">
+                  <div className="ctl-sum-k">
+                    <span>선체 전체 진행</span>
+                    <b>{pctTxt}%</b>
+                    <em>{doneN.toLocaleString()} / {tileTotal != null ? tileTotal.toLocaleString() : "-"}칸 완료</em>
+                  </div>
+                  <div className="ctl-sum-k">
+                    <span>지금까지 작업</span>
+                    <b>{fmtMinutes(shipTimes.spentSec)}</b>
+                    <em>칸당 평균 {avg != null ? fmtMinutes(avg) : "-"}</em>
+                  </div>
+                  <div className="ctl-sum-k" title={`남은 칸 수 × 칸당 평균 시간을 하루 작업 ${WORK_HOURS_PER_DAY}시간으로 나눈 값. 환경 대기·쉬는 날은 빼지 않았어요`}>
+                    <span>남은 작업</span>
+                    <b>{remainAll != null ? `약 ${Math.max(1, Math.ceil(remainAll / 3600 / WORK_HOURS_PER_DAY)).toLocaleString()}일` : "-"}</b>
+                    <em>하루 {WORK_HOURS_PER_DAY}시간 작업 기준</em>
+                  </div>
+                </div>
+                <div className="ctl-sum-bar">
+                  <i style={{ width: `${Math.min(100, Math.max(hullPct ?? 0, doneN > 0 ? 0.6 : 0))}%` }} />
+                </div>
+                {/* 지금 칸은 한 줄만. 누르면 그 칸 공정 화면에서 자세히 */}
+                <button
+                  type="button"
+                  className="ctl-sum-now"
+                  onClick={() => {
+                    setViewRun(run ? null : latest?.id ?? null);
+                    setPage("flow");
+                  }}
+                >
+                  {live ? (
+                    <>
+                      <i className="dot" /> 작업 중 <b>{run!.cell_id}</b>
+                      {step?.stage && <> · {stageName(step.stage)}</>}
+                      {pct != null && <> · {Math.round(pct)}%</>}
+                      <span className="go">자세히 ›</span>
+                    </>
+                  ) : (
+                    <>
+                      지금 작업 중인 칸 없음 <span className="go">칸별 작업 기록 ›</span>
+                    </>
+                  )}
+                </button>
               </div>
             );
           })()}
-          <div className="ctl-runprog-sub">
-            작업 중 {[...hullStatus.values()].filter((v) => v === "cur").length}칸 · 확인대기 {[...hullStatus.values()].filter((v) => v === "review").length}칸 · 중단 {[...hullStatus.values()].filter((v) => v === "stop").length}칸
-          </div>
-        </div>
+        />
       </div>
     );
   }
