@@ -96,7 +96,7 @@ function tabletRelay(): Plugin {
 // 사람마다 다른 값(포트·백엔드 주소)은 frontend/.env.local 에 둔다 (git 에 안 올라감). 없으면 아래 기본값.
 //   VITE_PORT=5180   VITE_API_TARGET=http://127.0.0.1:8000
 const env = loadEnv(process.env.NODE_ENV ?? "development", fileURLToPath(new URL(".", import.meta.url)), "");
-// 수퍼바이저가 작업 기록을 보낼 백엔드 (/api 프록시와 같은 곳). 꺼져 있으면 수퍼바이저가 경고만 내고 기록 없이 진행한다
+// 실물 팔 작업의 기록을 보낼 백엔드 (/api 프록시와 같은 곳). 가상 작업은 진행률·보고서에 섞이지 않게 보내지 않는다 (API 명세서). 꺼져 있으면 수퍼바이저가 경고만 내고 기록 없이 진행한다
 // localhost 는 윈도우 파이썬이 IPv6 부터 시도해 느려서 127.0.0.1 로 바꿈
 const API_TARGET = env.VITE_API_TARGET || "http://localhost:8000";
 const BACKEND_ARGS = ["--backend", API_TARGET.replace("//localhost", "//127.0.0.1")];
@@ -123,12 +123,12 @@ function supervisorRuns(): Plugin {
           const port = q.get("port") ?? "";
           if (real && !PORT_RE.test(port)) return send(400, { error: "실물 팔 포트 (예: COM5)", port });
           if (real && realArmBusy) return send(409, { error: "실물 팔이 이미 다른 작업을 실행 중이에요" });
-          const armArgs = real ? ["--arm", "real", "--port", port] : [];
+          const armArgs = real ? ["--arm", "real", "--port", port, ...BACKEND_ARGS] : [];
           if (real) realArmBusy = true;
           const py = existsSync(YOLO_PY) ? YOLO_PY : "python";
           if (real) {
             // 실물은 끝날 때까지 기다리지 않는다: 실행 폴더가 생기면 이름을 돌려주고, 웹은 ?live=1 로 라벨·경로를 읽어 간다
-            const child = spawn(py, ["-u", "-m", "backend.supervisor.run", img, "--tile", parts[0], "--detect", detect, ...BACKEND_ARGS, ...armArgs],
+            const child = spawn(py, ["-u", "-m", "backend.supervisor.run", img, "--tile", parts[0], "--detect", detect, ...armArgs],
               { cwd: REPO, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: "utf-8" } });
             let run = "", log = "", sent = false;
             const reply = (code: number, body: unknown) => { if (!sent) { sent = true; send(code, body); } };
@@ -149,7 +149,7 @@ function supervisorRuns(): Plugin {
             });
             return;
           }
-          execFile(py, ["-m", "backend.supervisor.run", img, "--tile", parts[0], "--detect", detect, ...BACKEND_ARGS, ...armArgs],
+          execFile(py, ["-m", "backend.supervisor.run", img, "--tile", parts[0], "--detect", detect],
             { cwd: REPO, maxBuffer: 32 << 20, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: "utf-8" } },
             (err, stdout, stderr) => {
               if (real) realArmBusy = false;
