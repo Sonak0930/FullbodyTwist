@@ -207,6 +207,7 @@ export function RobotSimView({
     const bus = createTabletSyncBusForDashboard((msg) => {
       const s = sceneRef.current;
       if (msg.type === "state_request") {
+        s?.requestPlateFrame(); // 새로 붙은 태블릿도 3D 판 그림을 바로 받게
         bus.post({
           type: "scene_state",
           source: "dashboard",
@@ -301,6 +302,9 @@ export function RobotSimView({
         if (tileId === currentTileRef.current.tileId) {
           setWorkDecal({ tileId, dataUrl });
         }
+      },
+      onPlateFrame: (dataUrl, tileId, quadrant) => {
+        bus.post({ type: "plate_frame", source: "dashboard", tileId, quadrant, dataUrl });
       },
       onWorkSnapshot: (dataUrl, dustUrl) => {
         bus.post({

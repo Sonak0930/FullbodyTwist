@@ -71,6 +71,8 @@ export type TabletSyncMessage =
   | { type: "quadrant_change"; source: SyncPeerSource; quadrant: WorkQuadrant }
   | { type: "time_change"; source: SyncPeerSource; timeHour: number; shipSide?: "P" | "S" }
   | { type: "work_snapshot"; source: SyncPeerSource; tileId: string; dataUrl: string; dustUrl?: string }
+  /** EXECUTION CELL 3D 판에 보이는 그림 그대로 (보이는 구역 한 장, JPEG). 태블릿은 받으면 자기 그림 대신 이걸 띄운다 */
+  | { type: "plate_frame"; source: SyncPeerSource; tileId: string; quadrant: WorkQuadrant; dataUrl: string }
   | { type: "clear_work"; source: SyncPeerSource }
   /** 니들에 맞아 떨어져 나가는 슬래그·스패터 조각 (판 mm) */
   | { type: "defect_chips"; source: SyncPeerSource; chips: DefectChip[] }

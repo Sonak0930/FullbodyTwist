@@ -381,6 +381,8 @@ export function TabletApp() {
   /** 라벨 표시: 대시보드가 보내는 바운딩 박스 (판 mm). null이면 끔 */
   const [labelBoxes, setLabelBoxes] = useState<LabelBox[] | null>(null);
   const [pathOverlay, setPathOverlay] = useState<PathOverlay | null>(null);
+  /** EXECUTION CELL 3D 판에 보이는 그림 (대시보드가 보냄). 있으면 판·작업·분진·라벨·경로를 직접 그리지 않고 이걸 그대로 띄운다 */
+  const [plateFrame, setPlateFrame] = useState<string | null>(null);
   const estopRef = useRef<boolean>(false);
   estopRef.current = estopActive;
 
@@ -778,6 +780,8 @@ export function TabletApp() {
           const [tx, ty] = plateToTabletMm(c.xMm, c.yMm, quadrantRef.current);
           if (c.count > 0 && tx >= 0 && tx <= KV_WORK_W && ty >= 0 && ty <= KV_WORK_H) emitChips(tx, ty, c.cls, c.count);
         }
+      } else if (msg.type === "plate_frame") {
+        if (msg.tileId === tileIdRef.current || !tileIdRef.current) setPlateFrame(msg.dataUrl);
       } else if (msg.type === "label_overlay") {
         setLabelBoxes(msg.boxes);
       } else if (msg.type === "path_overlay") {
@@ -1303,7 +1307,7 @@ export function TabletApp() {
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
         >
-          <div className="tablet-lit-layer" style={{ filter: solar.filter }}>
+          <div className="tablet-lit-layer" style={{ filter: solar.filter, visibility: plateFrame ? "hidden" : undefined }}>
             <img
               src={resolvedBg}
               crossOrigin="anonymous"
@@ -1335,7 +1339,12 @@ export function TabletApp() {
               className="tablet-work-canvas"
             />
           </div>
-          <div className="tablet-sun-tint" style={{ background: solar.tintColor }} />
+          {/* EXECUTION CELL과 같은 그림: 3D 판에 입힌 그림을 그대로 (햇빛 색도 3D 쪽 그림을 따름) */}
+          {plateFrame ? (
+            <img src={plateFrame} alt="" className="tablet-mirror-img" draggable={false} />
+          ) : (
+            <div className="tablet-sun-tint" style={{ background: solar.tintColor }} />
+          )}
           {/* 대시보드에 끼운 화면에서는 오른쪽 "현재 선박 작업 위치" 카드에 같은 표시가 있다 */}
           {quadrant !== "full" && !isEmbed && (
             <span className="tablet-quad-badge">{workCellId(tileId, quadrant)} (2×)</span>
@@ -1346,7 +1355,7 @@ export function TabletApp() {
             </div>
           )}
           {/* 작업 경로: 지나간 구간은 흐리게, 지금 구간은 진하게, 남은 구간은 점선 (지금 보는 구역 기준) */}
-          {pathOverlay && (() => {
+          {pathOverlay && !plateFrame && (() => {
             const qm = QUADRANT_META[quadrant];
             const X = (x: number) => ((x - qm.ox) / qm.w) * 100;
             const Y = (y: number) => ((y - qm.oy) / qm.h) * 100;
@@ -1397,7 +1406,7 @@ export function TabletApp() {
             );
           })()}
           {/* 라벨 표시: 결함 바운딩 박스 (지금 보는 구역에 걸치는 것만) */}
-          {labelBoxes?.map((b, i) => {
+          {!plateFrame && labelBoxes?.map((b, i) => {
             const qm = QUADRANT_META[quadrant];
             const l = ((b.box[0] - qm.ox) / qm.w) * 100, t = ((b.box[1] - qm.oy) / qm.h) * 100;
             const r = ((b.box[2] - qm.ox) / qm.w) * 100, bt = ((b.box[3] - qm.oy) / qm.h) * 100;
