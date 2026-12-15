@@ -48,16 +48,13 @@ import {
   type TabletSyncBus,
   type WorkQuadrant,
 } from "../shared/infrastructure/tabletSync";
+import { SCREEN_AREA_MM, screenToContentMm } from "../shared/domain/workCell";
 
 const KV_WORK_W = 300;
 const KV_WORK_H = 200;
-/** 화면에 그림이 놓이는 자리 (작업 좌표 mm). 팔이 구석까지 닿게 300×200 의 85%, 위 맞춤·좌우 가운데.
- *  그림 안 좌표(KV_WORK_W × H)는 그대로고, 펜·로봇 좌표만 toContent 로 바꾼다. backend/supervisor/nodes/control.py AREA 와 같아야 함 */
-const AREA = { x: 22.5, y: 0, w: 255, h: 170 };
-const toContent = (x: number, y: number): [number, number] => [
-  ((x - AREA.x) * KV_WORK_W) / AREA.w,
-  ((y - AREA.y) * KV_WORK_H) / AREA.h,
-];
+// 그림 안 좌표(KV_WORK_W × H)는 그대로고, 펜·로봇 좌표만 toContent 로 바꾼다
+const AREA = SCREEN_AREA_MM;
+const toContent = screenToContentMm;
 interface Spark {
   x: number;
   y: number;
@@ -342,6 +339,8 @@ function slotStyle(range: [number, number, number, number], g: StageGeometry) {
   };
 }
 
+const OWN_RENDER_TOOLS = new Set(["02_disc_grinder", "03_power_wire_brush"]);
+
 export function TabletApp() {
   const params = new URLSearchParams(window.location.search);
   const isEmbed = params.get("embed") === "1";
@@ -383,6 +382,9 @@ export function TabletApp() {
   const [pathOverlay, setPathOverlay] = useState<PathOverlay | null>(null);
   /** EXECUTION CELL 3D 판에 보이는 그림 (대시보드가 보냄). 있으면 판·작업·분진·라벨·경로를 직접 그리지 않고 이걸 그대로 띄운다 */
   const [plateFrame, setPlateFrame] = useState<string | null>(null);
+  // 그라인더·와이어 브러시는 예전처럼 태블릿이 자기 렌더러로 그린 자국을 보인다 (3D 판 그림을 쓰면 자국이 이상했음, 2026-12-15).
+  // 태블릿 작업층은 판 그림을 띄우는 동안에도 계속 그려 두므로 바꿔 보여도 빠진 자국이 없다
+  const showPlateFrame = Boolean(plateFrame) && !OWN_RENDER_TOOLS.has(activeToolId);
   const estopRef = useRef<boolean>(false);
   estopRef.current = estopActive;
 
@@ -1249,7 +1251,7 @@ export function TabletApp() {
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
         >
-          <div className="tablet-lit-layer" style={{ filter: solar.filter, visibility: plateFrame ? "hidden" : undefined }}>
+          <div className="tablet-lit-layer" style={{ filter: solar.filter, visibility: showPlateFrame ? "hidden" : undefined }}>
             <img
               src={resolvedBg}
               crossOrigin="anonymous"
@@ -1282,8 +1284,8 @@ export function TabletApp() {
             />
           </div>
           {/* EXECUTION CELL과 같은 그림: 3D 판에 입힌 그림을 그대로 (햇빛 색도 3D 쪽 그림을 따름) */}
-          {plateFrame ? (
-            <img src={plateFrame} alt="" className="tablet-mirror-img" draggable={false} />
+          {showPlateFrame ? (
+            <img src={plateFrame!} alt="" className="tablet-mirror-img" draggable={false} />
           ) : (
             <div className="tablet-sun-tint" style={{ background: solar.tintColor }} />
           )}
@@ -1297,7 +1299,8 @@ export function TabletApp() {
             </div>
           )}
           {/* 작업 경로: 지나간 구간은 흐리게, 지금 구간은 진하게, 남은 구간은 점선 (지금 보는 구역 기준) */}
-          {pathOverlay && !plateFrame && (() => {
+          {/* 3D 판 그림(plateFrame)에는 경로가 없으므로 그 위에도 그린다 */}
+          {pathOverlay && (() => {
             const segs = pathOverlay.segs.filter((s) => !s.done); // 끝난 구간은 지움
             const qm = QUADRANT_META[quadrant];
             const X = (x: number) => ((x - qm.ox) / qm.w) * 100;
@@ -1355,7 +1358,8 @@ export function TabletApp() {
             );
           })()}
           {/* 라벨 표시: 결함 바운딩 박스 (지금 보는 구역에 걸치는 것만) */}
-          {labelBoxes && !plateFrame && (() => {
+          {/* 시뮬 작업 라벨은 3D 판 그림에 이미 들어 있어 대시보드가 null 을 보낸다. 실물 실행(수퍼바이저 탐지)일 때만 여기 온다 */}
+          {labelBoxes && (() => {
             const tagged = pickLabelTagIndices(labelBoxes);
             return labelBoxes.map((b, i) => {
             if (b.removed) return null; // 작업이 끝난 결함은 지움

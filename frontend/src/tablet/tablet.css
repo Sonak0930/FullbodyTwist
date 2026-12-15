@@ -458,6 +458,7 @@ body,
 /* 라벨 표시: 결함 바운딩 박스 */
 .tablet-label-box {
   position: absolute;
+  z-index: 4; /* 판 그림(tablet-mirror-img 3) 위, 경로(5) 아래 */
   box-sizing: border-box;
   border: 2px solid;
   border-radius: 2px;
@@ -615,6 +616,9 @@ body,
   height: 100%;
   pointer-events: none;
   overflow: visible;
+  /* 라벨 상자(노랑·주황) 위에 그리고, 어두운 테두리로 판 가장자리·상자 안에서도 보이게 */
+  z-index: 5; /* 판 그림(tablet-mirror-img 3)·라벨(4)보다 위 */
+  filter: drop-shadow(0 0 1px rgba(2, 6, 23, 0.95)) drop-shadow(0 0 1px rgba(2, 6, 23, 0.95));
 }
 .tablet-path-svg polyline {
   fill: none;
@@ -630,20 +634,22 @@ body,
   stroke-width: 1.5;
   stroke-dasharray: 5 4;
 }
+/* 지금 단계 경로: 라벨(노랑·주황)과 겹치지 않는 밝은 청록 */
 .tablet-path-svg polyline.cur {
-  stroke: rgba(245, 158, 11, 0.65);
-  stroke-width: 1.5;
+  stroke: #22d3ee;
+  stroke-width: 2.5;
 }
 .tablet-path-svg polyline.done {
   stroke: rgba(148, 163, 184, 0.45);
   stroke-width: 1.2;
 }
 .tablet-path-svg .pt.todo { fill: rgba(56, 189, 248, 0.85); }
-/* 지금 단계의 점 = 작은 빈 고리 (채운 큰 점이 그 밑의 결함·라벨을 가렸음) */
-.tablet-path-svg .pt.cur { fill: none; stroke: #f59e0b; stroke-width: 1.5; stroke-opacity: 0.7; vector-effect: non-scaling-stroke; rx: 0.7px; ry: 1.05px; }
+/* 지금 단계의 점 = 청록 고리 (속은 비워 그 밑의 결함이 보이게) */
+.tablet-path-svg .pt.cur { fill: none; stroke: #22d3ee; stroke-width: 2.5; vector-effect: non-scaling-stroke; rx: 0.9px; ry: 1.35px; }
 .tablet-path-svg .pt.done { fill: rgba(148, 163, 184, 0.45); }
 .tablet-path-tag {
   position: absolute;
+  z-index: 5;
   right: 6px;
   top: 6px;
   padding: 2px 6px;

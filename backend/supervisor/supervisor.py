@@ -32,7 +32,7 @@ from .nodes.decision import DecisionNode, STAGES, FLOW_ID, MEASURED, PHASE
 from .nodes.gate import GateNode
 from .nodes.planning import PlanningNode
 from .nodes.joints import detect_joints
-from .nodes.control import ControlNode
+from .nodes.control import ControlNode, is_mirrored, work_box, work_strokes
 from .nodes.inspection import InspectionNode, Gauge
 from .depth import tile_depth, save_depth
 from .backend_link import NullLink
@@ -124,7 +124,7 @@ def simulate_work(img, boxes):
 class Supervisor:
     def __init__(self, detector=None, decision=None, gate=None, planner=None, control=None, max_attempts=5,
                  pass_pct=10.0, tiles=DEFAULT_TILES, capture_after=None, on_review=None, sim_depth=True, gauge=None,
-                 backend=None, log=print):
+                 backend=None, wait_review=False, log=print):
         self.detect = detector or DetectionNode()
         self.decide = decision or DecisionNode()
         self.gate = gate or GateNode()
@@ -139,6 +139,7 @@ class Supervisor:
         self.capture_after = capture_after   # callable(stage, planned, current_img) -> 작업 후 영상 (실기 연동용)
         self.sim_depth = sim_depth           # 깊이를 안 주면 칸 목록의 3D 곡면·카메라로 깊이 지도를 만든다 (실제 카메라 없을 때)
         self.log = log
+        self.wait_review = wait_review       # 확인 요청을 낸 뒤 관리자 답을 기다렸다가 이어서 진행 (백엔드 필요). 끄면 예전처럼 멈추고 끝냄
         self.bk = backend or NullLink()      # 백엔드(FastAPI /ingest)로 노드 기록 보내기 (backend_link.BackendLink)
 
     def _ev(self, run, kind, **kw):
@@ -149,6 +150,23 @@ class Supervisor:
     def _arm_stopped(self):
         ctrl = getattr(getattr(self.control, 'arm', None), 'ctrl', None)
         return bool(getattr(ctrl, 'halted', None))
+
+    def _wait_answer(self, review_id):
+        """관리자 답이 올 때까지 기다린다. 팔은 펜을 들고 기본 자세로 간다. 정지(F4·비상 정지)가 오면 None."""
+        arm = getattr(self.control, 'arm', None)
+        ctrl = getattr(arm, 'ctrl', None)
+        if hasattr(arm, 'park'):
+            arm.park()
+            arm.parked = False                               # 이어서 작업하므로 끝날 때 다시 복귀해야 함
+        while True:
+            why = ctrl.interrupt() if getattr(ctrl, 'interrupt', None) else None
+            if why:
+                ctrl.halted = str(why)
+                return None
+            ans = self.bk.review_answer(review_id)
+            if ans:
+                return ans
+            time.sleep(1.0)
 
     def run(self, image_path, depth=None, tile_id=None):
         self._t0 = time.time()
@@ -162,6 +180,7 @@ class Supervisor:
         out.mkdir(parents=True)
         print(f'실행 폴더: {out}', flush=True)                # 대시보드가 실행 중에 이 폴더를 읽어 라벨·경로를 띄움
         run_id = f"{tile['id']}_{out.name}" if tile else out.name
+        mirror = is_mirrored(tile['id'] if tile else Path(image_path).stem)   # paths.json 화면 획(strokes_mm)을 팔과 같은 방향으로
         img = imread(image_path)
         run = RunLog(run_id, str(image_path), tile=tile)
         self.measure.reset(tile)
@@ -181,7 +200,8 @@ class Supervisor:
             self._ev(run, 'depth', source=depth_src, min_mm=round(float(depth.min())), max_mm=round(float(depth.max())))
         dets = self.detect(img, depth)                       # 환경 인식 및 작업량 산출
         run.detections = [asdict(d) for d in dets]
-        (out / 'detections.json').write_text(json.dumps(run.detections, ensure_ascii=False), encoding='utf-8')
+        (out / 'detections.json').write_text(json.dumps(                  # box_mm: 팔·대시보드와 같은 화면 좌표 (control.work_box)
+            [dict(d, box_mm=work_box(d['box'], mirror)) for d in run.detections], ensure_ascii=False), encoding='utf-8')
         self._ev(run, 'detected', n=len(dets), by_cls=_count(d.cls for d in dets))
         dets0 = dets                                          # 처음 인식 결과 (스트라이프 코팅할 용접부 위치)
         oil = [d for d in dets if d.cls == 'oil']              # 셀 라벨 모델이 찾은 기름 → 모의 측정 대신 이 위치를 C2 탈지 대상으로
@@ -211,7 +231,9 @@ class Supervisor:
                 self.bk.judge(stage, 1, [], why='기준 충족' if measured else '대상 없음')
                 run.stages.append(summary)
                 continue
-            for round_ in range(1, self.max_attempts + 1):
+            round_, limit = 0, self.max_attempts                    # limit: 관리자가 재작업을 고르면 늘어남
+            while round_ < limit:
+                round_ += 1
                 for t in tasks:
                     t.id, t.attempts = len(all_tasks), round_
                     all_tasks.append(t)
@@ -235,7 +257,7 @@ class Supervisor:
                 rd.mkdir()
                 imwrite(rd / 'before.jpg', current)
                 imwrite(rd / 'path.jpg', draw_paths(current, plans, skip_blast=False))
-                _dump(rd / 'paths.json', plans)
+                _dump(rd / 'paths.json', plans, mirror)
                 self.bk.image(stage, 'before', current, round_)
                 for i, p in enumerate(plans, 1):
                     arm = getattr(self.control, 'arm', None)
@@ -290,8 +312,8 @@ class Supervisor:
                 if stage == '9_coat':                              # 한 층 끝 → 경화 후 다음 층 (D1a 점선)
                     self._ev(run, 'cure', stage=stage, coats=self.measure.state['coats'], hours=self.measure.c['cure_h'])
                 for t in tasks:
-                    t.status = 'failed' if round_ == self.max_attempts else 'done'
-                if round_ == self.max_attempts:                  # 일시 중단 → 관리자 확인 요청
+                    t.status = 'failed' if round_ == limit else 'done'
+                if round_ == limit:                              # 일시 중단 → 관리자 확인 요청
                     why = (f'{round_}회 작업 후에도 기준 미달: ' + '; '.join(info['reasons']) if measured else
                            f'{round_}회 작업 후에도 남은 비율 {pct}% > 기준 {self.pass_pct}%')
                     summary['result'] = 'paused (' + ('; '.join(info['reasons']) if measured else f'{len(left)}/{initial} 남음, {pct}%') + ')'
@@ -306,8 +328,31 @@ class Supervisor:
                     req['backend_review_id'] = self.bk.review(req)   # 대시보드에서 답할 요청 번호 (백엔드 없으면 None)
                     if self.on_review:
                         self.on_review(req)
-                    halted = True
-                    break
+                    rid = req['backend_review_id']
+                    if not self.wait_review or rid is None:
+                        halted = True
+                        break
+                    ans = self._wait_answer(rid)
+                    if ans is None:                              # 기다리는 중 정지
+                        summary['result'] = 'stopped'
+                        halted = True
+                        break
+                    act, note = ans['answer'], ans.get('note')
+                    more = int(ans.get('retry_count') or 1)
+                    text = {'retry': f'재작업 {more}회', 'accept': '통과 처리', 'abort': '이 칸 중단'}[act] + (f' · {note}' if note else '')
+                    self._ev(run, 'answer', stage=stage, answer=act, text=text)
+                    self.bk.review_done(rid, stage, round_, '관리자 답: ' + text, resume=act != 'abort')
+                    if act == 'abort':
+                        summary['result'] = 'stopped'
+                        halted = True
+                        break
+                    if act == 'accept':
+                        summary['result'] = f'done (관리자 {text})'
+                        if not measured:                         # 남은 대상은 다음 단계로 넘기지 않는다
+                            gone = {d.id for d in left}
+                            dets = [d for d in dets if d.id not in gone]
+                        break
+                    limit += more
                 tasks = self.decide(stage, dets0 if measured else dets, self.measure)   # 남은 대상만으로 재작업
             run.stages.append(summary)
             if halted:
@@ -324,7 +369,7 @@ class Supervisor:
         imwrite(out / 'annotated.jpg', annotate(img, all_tasks))
         imwrite(out / 'path.jpg', draw_paths(img, all_plans))
         (out / 'result.json').write_text(json.dumps(run.to_dict(), ensure_ascii=False, indent=1), encoding='utf-8')
-        _dump(out / 'paths.json', all_plans)
+        _dump(out / 'paths.json', all_plans, mirror)
         status = ('paused' if any(s['result'].startswith('paused') for s in run.stages) else
                   'blocked' if any(s['result'] == 'blocked' for s in run.stages) else
                   'stopped' if any(s['result'] == 'stopped' for s in run.stages) else 'done')
@@ -342,11 +387,13 @@ def _mark(path, index, **done):
     path.write_text(json.dumps(rows, ensure_ascii=False), encoding='utf-8')
 
 
-def _dump(path, plans):
+def _dump(path, plans, mirror=False):
+    # strokes_mm: 팔이 긋는 것과 같은 화면 그림 좌표 획 (work_strokes). 대시보드는 이것을 변환 없이 그린다
     path.write_text(json.dumps(
         [dict(task=p.task.id, stage=p.task.stage, flow_id=FLOW_ID[p.task.stage], round=p.task.attempts,
               tool=p.task.tool, action=p.task.action, path_type=p.task.path_type, length=p.length,
-              targets=[d.id for d in p.task.targets], waypoints=p.waypoints)
+              targets=[d.id for d in p.task.targets], waypoints=p.waypoints,
+              strokes_mm=[[[round(x, 2), round(y, 2)] for x, y in s] for s in work_strokes(p.waypoints, mirror)])
          for p in plans], ensure_ascii=False), encoding='utf-8')
 
 

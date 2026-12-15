@@ -24,11 +24,11 @@ import {
   Square,
   Tablet,
 } from "lucide-react";
+import { createPortal } from "react-dom";
 import type { DataSourceMode } from "../../../shared/domain/types";
 import type { RobotTelemetry, SceneLiveSample } from "../domain/types";
 import { FastAPIClient, createRobotWebSocket } from "../../../shared/infrastructure/apiClient";
 import {
-  LABEL_CLASS_META,
   QUADRANT_META,
   workCellId,
   createTabletSyncBus,
@@ -37,9 +37,9 @@ import {
   type TabletSyncBus,
   type WorkQuadrant,
 } from "../../../shared/infrastructure/tabletSync";
+import { screenToContentMm } from "../../../shared/domain/workCell";
 import type { PipelineStatus, RawTileDefect } from "../../surface/application/DefectPipeline";
-import { mapDefectToTool } from "../../surface/application/DefectPipeline";
-import { supervisorPathsToStages, waypointsToSegments, type SupervisorPathEntry } from "../../supervisor";
+import { liveOverlay, supervisorPathsToStages, type LiveDetection, type SupervisorPathEntry } from "../../supervisor";
 import {
   fetchTileLabels,
   DETECTION_LABEL,
@@ -131,7 +131,6 @@ export function RobotSimView({
   const atcAnim = true;
   // 공구를 바꾸면 작업 자국을 지운다 (예전에는 끄고 켜는 체크가 있었다)
   const autoClear = true;
-  const [followTip, setFollowTip] = useState(false);
 
   const [wsConnected, setWsConnected] = useState(false);
   const [wsError, setWsError] = useState("");
@@ -145,6 +144,8 @@ export function RobotSimView({
   const liveRunRef = useRef(false); // 실물 실행 중: 태블릿 라벨·경로를 수퍼바이저 실행 폴더에서 읽어 보냄
   // 작업 경로 보기: 작업 중일 때 지금 단계에서 공구가 지나갈 길을 태블릿 화면에 그린다
   const [pathOn, setPathOn] = useState(true); // 기본: 켜 둠
+  const pathOnRef = useRef(pathOn); // 실물 실행(followLiveRun)은 시작할 때 값이 아니라 지금 버튼 상태를 읽는다
+  pathOnRef.current = pathOn;
   const [shipCtlHost, setShipCtlHost] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!pathOn) {
@@ -160,8 +161,10 @@ export function RobotSimView({
     const id = window.setInterval(push, 500);
     return () => window.clearInterval(id);
   }, [pathOn]);
-  // 라벨 표시: 켬/끔만. 종류는 고르지 않고, 지금 작업 중인 공구가 떼어 내는 결함만 보여 준다
+  // 라벨 표시: 켬/끔만. 종류는 고르지 않고, decision 이 정한 지금 작업의 대상만 보여 준다
   const [labelOn, setLabelOn] = useState(true); // 기본: 켜 둠
+  const labelOnRef = useRef(labelOn);
+  labelOnRef.current = labelOn;
   // 탐지 방식: 정답 / YOLO (기본) / YOLO (파인튜닝). 두 YOLO 는 수퍼바이저 객체 탐지 노드(DetectionNode)로 돈다
   const [detection, setDetection] = useState(getDetectionSetting());
   const [detectionWeights, setDetectionWeights] = useState<{ base: string | null; finetune: string | null }>({ base: null, finetune: null });
@@ -185,15 +188,14 @@ export function RobotSimView({
     const push = () => {
       const s = sceneRef.current;
       if (!s || liveRunRef.current) return;
+      // 지금 할 작업의 대상은 decision 이 정한다 (실물 실행: followLiveRun 이 paths.json targets 로 그림).
+      // 작업 전에는 아직 정해진 대상이 없으므로 그리지 않는다. 고른 공구로 결함 종류를 추측하던 규칙은 뺐다 (2026-12-15).
+      // 탐지 버튼: 탐지 결과 전부. 시연 재생 중: 그 단계의 대상 (getWorkingTargetClasses, 재생 중이 아니면 null)
       const all = s.getLabelBoxes();
-      // 작업 중: 지금 단계가 처리하는 결함만. 작업 전: 고른 공구가 맡는(주 공구인) 결함만
-      const tool = activeToolIdRef.current;
-      const shown = detectAllRef.current
-        ? [...new Set(all.map((b) => b.cls))]
-        : s.getWorkingTargetClasses() ??
-          Object.keys(LABEL_CLASS_META).filter((c) => mapDefectToTool(c) === tool);
-      s.setLabelOverlay(shown);
-      syncBusRef.current?.post({ type: "label_overlay", source: "dashboard", boxes: all.filter((b) => shown.includes(b.cls)) });
+      const shown = detectAllRef.current ? [...new Set(all.map((b) => b.cls))] : s.getWorkingTargetClasses();
+      s.setLabelOverlay(shown); // 대시보드 3D 판
+      // 태블릿: 판 그림에는 라벨이 없으므로 여기서 보낸다 (태블릿 라벨은 이 메시지와 followLiveRun 둘만 보냄)
+      syncBusRef.current?.post({ type: "label_overlay", source: "dashboard", boxes: shown ? all.filter((b) => shown.includes(b.cls)) : null });
     };
     push();
     // 작업으로 지워진 라벨(✓)·판 바뀜·단계(공구) 바뀜을 따라가도록 주기적으로 다시 보낸다
@@ -230,7 +232,6 @@ export function RobotSimView({
   const wsCloseRef = useRef<(() => void) | null>(null);
   const syncBusRef = useRef<TabletSyncBus | null>(null);
   const currentTileRef = useRef<{ tileId: string; surfaceUrl?: string }>({ tileId: "P-c25-r03" });
-  const lastStrokeAtRef = useRef(0);
   const manualModeRef = useRef(manualMode);
   manualModeRef.current = manualMode;
   const dataSourceRef = useRef(dataSource);
@@ -297,14 +298,6 @@ export function RobotSimView({
           if (!liveRunRef.current) s?.moveToTabletPoint(msg.x1, msg.y1, false); // 실물 실행 중 3D 팔은 실물 관절을 따름
           return;
         }
-        // 태블릿에서 새로 작업을 시작하면 EXECUTION CELL 시점을 공구 끝 근처로 맞추고 따라가게 한다
-        const nowMs = performance.now();
-        if (nowMs - lastStrokeAtRef.current > 6000) {
-          setCamPreset("work");
-          s?.setView("work");
-          setFollowTip(true);
-        }
-        lastStrokeAtRef.current = nowMs;
         const strokeQ = msg.quadrant ?? quadrantRef.current;
         if (strokeQ !== "full") {
           setWorkedQuadrants((prev) => (prev[strokeQ] ? prev : { ...prev, [strokeQ]: true }));
@@ -389,7 +382,14 @@ export function RobotSimView({
   useEffect(() => {
     sceneRef.current?.setEmergencyStop(emergencyStop);
     syncBusRef.current?.post({ type: "estop", source: "dashboard", active: emergencyStop });
-    if (emergencyStop && realRunningRef.current) void robotPost("/api/robot/estop", {});   // 실물 실행 중이면 팔 토크도 끔
+    // 실물 실행 중이면 팔도 멈춘다: 펜을 들고 기본 자세로 간 뒤 힘을 푼다 (backend/supervisor/nodes/control.py park)
+    if (emergencyStop && realRunningRef.current) {
+      realEstopSentRef.current = true;
+      void robotPost("/api/robot/estop", {});
+    } else if (!emergencyStop && realEstopSentRef.current) {
+      realEstopSentRef.current = false; // 해제하지 않으면 다음 실물 작업이 시작하자마자 멈춘다
+      void robotPost("/api/robot/estop_clear", {});
+    }
     if (emergencyStop) {
       setAutoplay(false);
       setManualMode(false);
@@ -397,10 +397,6 @@ export function RobotSimView({
       setClickNote("비상정지 해제됨 · 작업판 클릭 또는 재실행 대기");
     }
   }, [emergencyStop]);
-
-  useEffect(() => {
-    sceneRef.current?.setFollowTip(followTip);
-  }, [followTip]);
 
   useEffect(() => {
     sceneRef.current?.setAtcExchangeEnabled(atcAnim);
@@ -534,9 +530,7 @@ export function RobotSimView({
         }
 
         if (manualModeRef.current || emergencyStopRef.current) return;
-        if (frame.masking_zones.length || frame.target_zones.length || frame.planned_path.length) {
-          s.setOverlayData(frame.masking_zones, frame.target_zones, frame.planned_path);
-        }
+        if (frame.planned_path.length) s.setDemoPath(frame.planned_path);
 
         const isFrameContact = frame.contact || frame.z <= 22;
         const hitTool = frame.tool_id ?? (isFrameContact ? s.detectToolSlotAt(frame.x, frame.y) : null);
@@ -616,15 +610,8 @@ export function RobotSimView({
       tileId,
       surfaceUrl: isFinalRender ? dataUrl : undefined,
     };
-    const targetZones = regions.map((r) => ({
-      label: r.kind,
-      x0: r.bbox_mm[0],
-      y0: r.bbox_mm[1],
-      x1: r.bbox_mm[2],
-      y1: r.bbox_mm[3],
-    }));
     if (!runningSame) {
-      sceneRef.current?.setSyncedSurface(dataUrl, targetZones, isNewTile, tileId);
+      sceneRef.current?.setSyncedSurface(dataUrl, isNewTile, tileId);
     }
     if (allDefects) {
       sceneRef.current?.setTileDefects(allDefects, tileId);
@@ -672,18 +659,20 @@ export function RobotSimView({
 
   /**
    * 작업 시작: 작업 판단·경로는 수퍼바이저가 정한다 (backend/supervisor decision.py·planning.py).
-   * 개발 서버가 고른 탐지 방식(--detect)으로 수퍼바이저를 이 칸 사진에 돌리고, 그 경로를 전공정으로 재생한다.
-   * 칸 사진이 아닌 판(시연용 강판·용접 시편)만 웹 규칙으로 짠다.
+   * 고른 탐지 방식(--detect)으로 수퍼바이저가 이 칸 사진을 보고 실물 팔을 움직인다. 대시보드는 지켜보기만 한다
+   * (3D 팔 = 실물 팔 상태, 라벨·경로 = 실행 폴더). 끝난 뒤 3D 로 다시 재생하지 않는다.
    */
   const [supervisorBusy, setSupervisorBusy] = useState(false);
-  // 실물로 실행: 켜면 수퍼바이저가 실물 SO-101 까지 움직인다 (보정 = backend/supervisor/nodes/real_arm.py).
-  // 기본은 꺼짐(대시보드 화면에서만 재생)이고 새로고침하면 다시 꺼진다. 포트만 기억한다
-  const [realArm, setRealArm] = useState(false);
+  // 작업 시작은 항상 실물 SO-101 (보정 = backend/supervisor/nodes/real_arm.py). 포트만 기억한다
   const [realPort, setRealPort] = useState(() =>
     (typeof localStorage !== "undefined" && localStorage.getItem("mingyu.realPort")) || "COM4"
   );
   const [realRunning, setRealRunning] = useState(false);
+  const [realJoints, setRealJoints] = useState<number[] | null>(null); // 실물 실행 중 실제 관절 각도(rad): 3D 팔은 공구 끝에 맞춰 자세가 조금 다르므로 숫자는 실제 값을 보인다
   const realRunningRef = useRef(false);
+  const realEstopSentRef = useRef(false);
+  // 실물 작업이 끝까지 못 가고 멈춘 이유: 가운데 팝업으로 알린다
+  const [stopNotice, setStopNotice] = useState<{ tile: string; stage: string; title: string; reason: string; todo: string } | null>(null);
   realRunningRef.current = realRunning;
   function robotPost(path: string, body: unknown) {
     return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(
@@ -691,21 +680,49 @@ export function RobotSimView({
     );
   }
   /** 실물 실행을 지켜보며 지금 단계의 결함 라벨·경로를 태블릿에 띄운다 (끝날 때까지). 돌려주는 것 = 지금까지의 경로 */
+  /** 끝난 실물 실행이 중간에 멈춘 것이면 팝업을 띄우고 true */
+  async function noticeIfStopped(tile: string, run: string): Promise<boolean> {
+    try {
+      const r = await fetch(`/supervisor-runs/${encodeURIComponent(tile)}/${encodeURIComponent(run)}`);
+      const d = (await r.json()) as { stages?: { name?: string; stage: string; result: string }[]; reason?: string | null };
+      const st = d.stages?.find((s) => s.result === "stopped" || s.result === "blocked");
+      if (!st) return false;
+      const env = st.result === "blocked";
+      setStopNotice({
+        tile,
+        stage: st.name ?? st.stage,
+        title: env ? "환경 조건이 맞지 않아 멈췄어요" : "작업이 멈췄어요",
+        reason: d.reason ?? (env ? "습도·온도 기준 미달" : "정지 요청"),
+        todo: env
+          ? "습도와 온도를 맞춘 뒤 '작업 시작'을 다시 눌러 주세요."
+          : "펜이 태블릿에 닿아 있지 않은지, 팔 주변이 안전한지 본 뒤 '작업 시작'을 다시 눌러 주세요. 저절로 이어지지 않고 처음 단계부터 다시 합니다.",
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async function followLiveRun(tile: string, run: string) {
     const url = `/supervisor-runs/${encodeURIComponent(tile)}/${encodeURIComponent(run)}`;
-    const mirror = isMirroredTile(tile);
     let entries: SupervisorPathEntry[] = [];
     let error = "";
     liveRunRef.current = true;
+    sceneRef.current?.setLabelOverlay(null); // 실행 중 라벨은 수퍼바이저 탐지로 태블릿이 그린다 (3D 판 그림의 시뮬 라벨과 겹치지 않게)
     setManualMode(false);
     setAutoplay(false);
     handleQuadrantChange("full"); // 팔은 칸 전체 사진 기준으로 움직이므로 태블릿도 전체 보기
-    // 3D 팔은 실물 관절 각도(8770)를 따라간다 → 공구 연출이 실제 자리에서 나옴
+    // 3D 팔은 실물 펜 끝(8770)이 있는 자리에 공구 끝을 맞춘다 → 공구 연출이 실제 자리에서 나옴
     const follow = window.setInterval(() => {
       void fetch("/api/robot/state")
         .then((r) => r.json())
-        .then((st: { status?: string; last?: { q?: number[] } }) => {
-          if (liveRunRef.current && st.last?.q) sceneRef.current?.setTargetJoints(st.last.q);
+        .then((st: { last?: { q?: number[]; tip?: { bx: number; by: number; dz: number } }; pen?: { state?: string } }) => {
+          const { q, tip } = st.last ?? {};
+          if (!liveRunRef.current || !q) return;
+          setRealJoints(q);
+          if (!tip) return sceneRef.current?.setTargetJoints(q);
+          const [x, y] = screenToContentMm(tip.bx, tip.by);
+          sceneRef.current?.followRealTip(x, y, tip.dz, st.pen?.state === "down" && tip.dz < 5);
         })
         .catch(() => {});
     }, 100);
@@ -713,32 +730,14 @@ export function RobotSimView({
       for (;;) {
         const live = (await (await fetch(`${url}?live=1`)).json()) as {
           running?: boolean; error?: string; partial?: boolean;
-          entries?: SupervisorPathEntry[]; detections?: { id: number; cls: string; box: number[]; source?: string }[];
+          entries?: SupervisorPathEntry[]; detections?: LiveDetection[];
         };
         if (live.entries) {
           entries = live.entries;
-          const last = entries[entries.length - 1];
-          const now = last ? entries.filter((e) => e.stage === last.stage && e.round === last.round) : [];
-          // 끝난 것은 하나씩 지운다: 끝난 작업의 대상 전부, 점 작업 중에는 찍은 점이 들어 있는 상자
-          const pending = now.filter((e) => !e.done);
-          const ids = new Set(pending.flatMap((e) => e.targets ?? []));
-          const dabbed = now.flatMap((e) => e.waypoints.filter((w) => w[2]).slice(0, e.done_points ?? 0));
-          const hit = (b: number[]) => dabbed.some(([x, y]) => Math.abs(x - b[0]) <= b[2] / 2 + 0.005 && Math.abs(y - b[1]) <= b[3] / 2 + 0.005);
-          const boxes = (live.detections ?? [])
-            .filter((d) => (!now.length || ids.has(d.id)) && !hit(d.box))
-            .map((d) => {
-              const [cx, cy, w, h] = d.box;
-              const mm: [number, number, number, number] = [(cx - w / 2) * 300, (cy - h / 2) * 200, (cx + w / 2) * 300, (cy + h / 2) * 200];
-              return { cls: d.cls, box: mirror ? mirrorBoxMm(mm) : mm, removed: false, source: d.source };
-            });
-          syncBusRef.current?.post({ type: "label_overlay", source: "dashboard", boxes: labelOn || detectAll ? boxes : null });
-          syncBusRef.current?.post({
-            type: "path_overlay",
-            source: "dashboard",
-            path: pathOn && last
-              ? { label: `${last.stage} ${last.round}회차`, segs: pending.flatMap((e) => waypointsToSegments(e.waypoints, mirror).slice(e.done_points ?? 0)).map((sg) => ({ kind: sg.kind as "point" | "line", pts: sg.points as [number, number][], done: false, current: true })) }
-              : null,
-          });
+          // 라벨·경로는 liveOverlay 하나가 만든다 (decision 대상만, 좌표는 수퍼바이저가 적은 화면 mm 그대로)
+          const o = liveOverlay(live.entries, live.detections ?? []);
+          syncBusRef.current?.post({ type: "label_overlay", source: "dashboard", boxes: labelOnRef.current || detectAllRef.current ? o.boxes : null });
+          syncBusRef.current?.post({ type: "path_overlay", source: "dashboard", path: pathOnRef.current ? o.path : null });
         }
         if (live.running === false) error = live.error ?? "";
         if (!live.running && !live.partial) break;
@@ -747,6 +746,7 @@ export function RobotSimView({
     } finally {
       window.clearInterval(follow);
       liveRunRef.current = false;
+      setRealJoints(null);
       syncBusRef.current?.post({ type: "path_overlay", source: "dashboard", path: null });
     }
     if (error) window.alert(`수퍼바이저 실행 실패 (${tile})\n${error}`);
@@ -756,54 +756,29 @@ export function RobotSimView({
   async function handleStartFullPipeline() {
     if (emergencyStopRef.current || supervisorBusy) return;
     const tile = currentTileRef.current.tileId;
-    const real = realArm;
-    if (real) {
-      if (!/^[PS]-c\d+-r\d+$/.test(tile)) {
-        window.alert("실물 실행은 칸 사진(P-/S- 칸)에서만 돼요. 이 판은 '실물로 실행'을 끄고 화면에서만 보세요.");
-        return;
-      }
-      if (!/^(COM\d{1,3}|\/dev\/tty[A-Za-z0-9]+)$/.test(realPort)) {
-        window.alert(`실물 팔 포트를 확인해 주세요 (예: COM4): ${realPort}`);
-        return;
-      }
-      if (!window.confirm(`실물 SO-101 팔이 움직입니다 (${tile}, 포트 ${realPort}).\n태블릿 전체화면·팔 주변을 확인했나요?\n멈추기: 이 화면의 정지/비상정지 또는 F4`)) return;
-    }
-    const begin = (override?: Parameters<So101Scene["startFullPipeline"]>[1], label?: string) => {
-      setManualMode(false);
-      setAutoplay(false);
-      // 작업 단위 = 칸의 4분의 1 구역: 지금 보고 있는 구역 하나만 공정한다 (칸 전체를 보고 있으면 q1)
-      const unit = quadrantRef.current === "full" ? "q1" : quadrantRef.current;
-      handleQuadrantChange(unit);
-      setWorkedQuadrants({ [unit]: true });
-      sceneRef.current?.startFullPipeline(pipelineSpeed, override, label);
-    };
+    // 작업 시작 = 항상 실물 (팔 없는 화면 재생은 2026-12-15 에 뺌). 3D 팔은 실물 팔의 상태를 따라간다
     if (!/^[PS]-c\d+-r\d+$/.test(tile)) {
-      console.info("[작업 시작] 칸 사진이 아닌 판이라 웹 규칙으로 짬", tile);
-      return begin();
+      window.alert("작업 시작은 칸 사진(P-/S- 칸)에서만 돼요 (수퍼바이저가 실물 팔로 실행).");
+      return;
     }
+    if (!/^(COM\d{1,3}|\/dev\/tty[A-Za-z0-9]+)$/.test(realPort)) {
+      window.alert(`실물 팔 포트를 확인해 주세요 (예: COM4): ${realPort}`);
+      return;
+    }
+    if (!window.confirm(`실물 SO-101 팔이 움직입니다 (${tile}, 포트 ${realPort}).\n태블릿 전체화면·팔 주변을 확인했나요?\n멈추기: 이 화면의 정지/비상정지 또는 F4 (펜을 들고 기본 자세로 돌아간 뒤 힘이 풀려요. 돌아가는 중 F4를 또 누르면 그 자리에 섭니다)\n팔에 손이 끼는 등 위급하면 전원 플러그를 뽑으세요.`)) return;
     const mode = DETECTION_MODE[getDetectionSetting().source];
     setSupervisorBusy(true);
     try {
-      if (real) {
-        setRealRunning(true);
-        await robotPost("/api/robot/stop_clear", {});            // 지난 정지 요청이 남아 있으면 바로 멈추므로 지움
-      }
-      const armQ = real ? `&arm=real&port=${encodeURIComponent(realPort)}` : "";
-      const r = await fetch(`/supervisor-runs/${encodeURIComponent(tile)}?detect=${mode}${armQ}`);
-      const data = (await r.json()) as { entries?: SupervisorPathEntry[]; run?: string; detector?: string; error?: string; detail?: string; live?: boolean };
-      if (r.ok && data.live && data.run) data.entries = await followLiveRun(tile, data.run);
-      if (!r.ok || !data.entries) {
+      setRealRunning(true);
+      await robotPost("/api/robot/stop_clear", {});            // 지난 정지 요청이 남아 있으면 바로 멈추므로 지움
+      const r = await fetch(`/supervisor-runs/${encodeURIComponent(tile)}?detect=${mode}&arm=real&port=${encodeURIComponent(realPort)}`);
+      const data = (await r.json()) as { run?: string; error?: string; detail?: string; live?: boolean };
+      if (!r.ok || !data.live || !data.run) {
         window.alert(`수퍼바이저 실행 실패 (${tile}, ${mode}): ${data.error ?? r.status}\n${data.detail ?? ""}`);
         return;
       }
-      begin(
-        (web) => {
-          const { stages, unmatched } = supervisorPathsToStages(data.entries!, web, isMirroredTile(tile));
-          if (unmatched.length) console.warn("[작업 시작] 웹 단계가 없는 수퍼바이저 작업", unmatched);
-          return stages;
-        },
-        `수퍼바이저 · ${data.detector ?? mode}`
-      );
+      await followLiveRun(tile, data.run);
+      await noticeIfStopped(tile, data.run);
     } catch (err) {
       window.alert(`수퍼바이저에 연결하지 못했어요 (개발 서버 필요): ${String(err)}`);
     } finally {
@@ -896,7 +871,7 @@ export function RobotSimView({
       lastSyncedTileIdRef.current = tileId;
       currentTileRef.current = { tileId, surfaceUrl: imgUrl };
       setExternalTileId(tileId);
-      sceneRef.current?.setSyncedSurface(imgUrl, [], true, tileId);
+      sceneRef.current?.setSyncedSurface(imgUrl, true, tileId);
     }
     if (defects?.length) {
       sceneRef.current?.setTileDefects(defects, tileId);
@@ -1007,7 +982,7 @@ export function RobotSimView({
     </>
   );
 
-  // 실물로 실행 스위치: 작업 시작·비상정지 줄 바로 아래 (기본 꺼짐 = 대시보드 화면에서만 재생)
+  // 실물 팔 포트·공구 추적 줄: 작업 시작·비상정지 줄 바로 아래
   useEffect(() => {
     const id = window.setInterval(() => {
       const t = lastStrokeToolRef.current;
@@ -1019,29 +994,21 @@ export function RobotSimView({
     <label
       className="mc-real-arm"
       style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, marginTop: 6 }}
-      title="켜면 수퍼바이저가 실물 SO-101 까지 움직인다 (보정 켬). 끄면 대시보드 화면에서만 재생"
+      title="작업 시작은 수퍼바이저가 실물 SO-101 을 움직인다. 이 칸은 팔 포트"
     >
+      실물 팔 포트
       <input
-        type="checkbox"
-        checked={realArm}
+        type="text"
+        value={realPort}
         disabled={supervisorBusy}
-        onChange={(e) => setRealArm(e.target.checked)}
+        size={7}
+        aria-label="실물 팔 포트"
+        onChange={(e) => {
+          setRealPort(e.target.value.trim());
+          localStorage.setItem("mingyu.realPort", e.target.value.trim());
+        }}
       />
-      실물로 실행
       <span style={{ marginLeft: 8, opacity: 0.65, fontSize: 10 }} title="공구 추적: 선택된 공구 · 설정한 쪽 · 마지막 획의 공구 (⚠ = 서로 다름). 기록은 Sim-to-Real/runs_real/tool_trace.log">{toolTrace}</span>
-      {realArm && (
-        <input
-          type="text"
-          value={realPort}
-          disabled={supervisorBusy}
-          size={7}
-          aria-label="실물 팔 포트"
-          onChange={(e) => {
-            setRealPort(e.target.value.trim());
-            localStorage.setItem("mingyu.realPort", e.target.value.trim());
-          }}
-        />
-      )}
     </label>
   );
 
@@ -1276,22 +1243,13 @@ export function RobotSimView({
 
               <select
                 className="mc-select"
-                value={followTip ? "follow" : camPreset}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  if (v === "follow") {
-                    setFollowTip(true);
-                    return;
-                  }
-                  setFollowTip(false);
-                  handleCameraPreset(v as CameraPreset);
-                }}
+                value={camPreset}
+                onChange={(e) => handleCameraPreset(e.target.value as CameraPreset)}
                 title="3D 카메라 시점"
               >
                 <option value="orbit">시점: 관찰</option>
                 <option value="closeup">시점: 근접</option>
                 <option value="toolcloseup">시점: 초근접</option>
-                <option value="follow">시점: 공구 추적</option>
               </select>
               <select
                 className="mc-select"
@@ -1353,6 +1311,20 @@ export function RobotSimView({
         inspectorOpen ? "with-inspector" : "no-inspector"
       }`}
     >
+      {stopNotice && createPortal(
+        <div className="ri-backdrop">
+          <div className="ri-modal" role="alertdialog" aria-label={stopNotice.title}>
+            <strong className="ri-modal-title">{stopNotice.title}</strong>
+            <div>{stopNotice.tile} · {stopNotice.stage}</div>
+            <div className="ri-item overdue">{stopNotice.reason}</div>
+            <div className="ri-muted">{stopNotice.todo}</div>
+            <div className="ri-actions">
+              <button type="button" className="btn btn-xs btn-primary" autoFocus onClick={() => setStopNotice(null)}>확인</button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
       {/* Zone 1: Top-Left 3rd-Person Ship Context + Bottom-Left Live Tablet Surface */}
       <div className="ship-pane-wrap">
         <div className="left-stack-ship">
@@ -1443,8 +1415,8 @@ export function RobotSimView({
               <>
                 <JointLabels3D
                   getPoints={getJointPoints}
-                  jointsRad={sample.jointsRad}
-                  jointsDeg={sample.jointsDeg}
+                  jointsRad={realJoints ? [...realJoints.slice(0, 5), sample.jointsRad[5]] : sample.jointsRad}
+                  jointsDeg={realJoints ? [...realJoints.slice(0, 5).map((r) => Math.round((r * 1800) / Math.PI) / 10), sample.jointsDeg[5]] : sample.jointsDeg}
                   disabled={emergencyStop}
                   onJoint={handleJointSlider}
                 />
