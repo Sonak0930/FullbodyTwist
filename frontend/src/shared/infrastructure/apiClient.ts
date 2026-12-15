@@ -8,6 +8,23 @@ import type {
   ZoneRect,
 } from "../../types";
 
+/** 우리 백엔드(Gemini) 응답 모양: POST /qa · POST /report */
+interface BackendQaReply {
+  answer: string;
+  used_llm: boolean;
+  llm_error: string | null;
+  calls: { name: string; args: Record<string, unknown> }[];
+  status_text: string | null;
+}
+interface BackendReportReply {
+  title: string;
+  report: string;
+  used_llm: boolean;
+  llm_error: string | null;
+  run_ids: number[];
+  facts: string;
+}
+
 export const DEFAULT_FASTAPI_URL = "/api";
 export const DEFAULT_OLLAMA_URL = "http://localhost:11434";
 
@@ -205,35 +222,58 @@ export class FastAPIClient {
 
   async postQa(
     question: string,
-    history: Pick<QAMessage, "role" | "content">[] = []
-  ): Promise<{ answer: string; image_ids: string[] }> {
+    history: Pick<QAMessage, "role" | "content">[] = [],
+    extra: { review_id?: number } = {}
+  ): Promise<{ answer: string; image_ids: string[]; calls: QAMessage["calls"]; ok: boolean }> {
     const resp = await fetch(this.url("/qa"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, history }),
+      body: JSON.stringify({ question, history, ...extra }),
     });
     if (!resp.ok) throw new Error(`POST /qa HTTP ${resp.status}`);
     const data = (await resp.json()) as Record<string, unknown>;
     const imgs = extractList(data, "image_ids", "images", "evidence_images").map(String);
+    if (typeof data.used_llm === "boolean") {
+      // 우리 백엔드 (Gemini): 못 부르면 이유와 지금 상태를 대신 보여 준다
+      const b = data as unknown as BackendQaReply;
+      return b.used_llm
+        ? { answer: b.answer, image_ids: imgs, calls: b.calls ?? [], ok: true }
+        : {
+            answer: `AI 모델을 못 불러서 답을 만들 수 없어요. (${b.llm_error ?? "이유 모름"})\n\n지금 상태: ${b.status_text ?? "-"}`,
+            image_ids: imgs,
+            calls: [],
+            ok: false,
+          };
+    }
     return {
       answer: String(pick(data, "answer", "response", "text", "content") ?? ""),
       image_ids: imgs,
+      calls: [],
+      ok: true,
     };
   }
 
-  async postReport(focus = ""): Promise<ReportResult> {
+  /** 보고서. 우리 백엔드는 run_id(작업 하나) 또는 date(그날 전체)를 받는다 */
+  async postReport(opts: { focus?: string; run_id?: number; date?: string } = {}): Promise<ReportResult> {
     const resp = await fetch(this.url("/report"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ report_type: "summary", focus }),
+      body: JSON.stringify({ report_type: "summary", focus: opts.focus ?? "", run_id: opts.run_id, date: opts.date }),
     });
+    if (resp.status === 404) throw new Error("조건에 맞는 작업 기록이 없어요.");
     if (!resp.ok) throw new Error(`POST /report HTTP ${resp.status}`);
     const data = (await resp.json()) as Record<string, unknown>;
     const imgs = extractList(data, "image_ids", "images").map(String);
+    const b = data as unknown as Partial<BackendReportReply>;
     return {
       report: String(pick(data, "report", "markdown", "content", "text") ?? ""),
       image_ids: imgs,
       generated_at: String(pick(data, "generated_at", "timestamp") ?? new Date().toLocaleString("ko-KR")),
+      title: b.title,
+      facts: b.facts,
+      run_ids: b.run_ids,
+      used_llm: b.used_llm,
+      llm_error: b.llm_error,
     };
   }
 

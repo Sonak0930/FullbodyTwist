@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 import config
 import db
@@ -28,7 +28,7 @@ def status():
         "progress": db.run_progress(run_id) if run_id else None,   # 개수 기준 + 시간 기준 예상 (단계별 내역 포함)
         "current_step": step,
         "env": db.latest_env(run_id),             # 최근 환경 측정 (작업 중이 아니면 마지막 측정)
-        "pending_reviews": len(db.list_reviews("pending")),
+        "waiting_reviews": len(db.list_reviews("waiting")),
         "robot": None if not state else {
             "t": state["t"], "moving": state["moving"], "estop": state["estop"],
             "track_err_mm": state["track_err_mm"], "temp": state["temp"], "load": state["load"],
@@ -78,7 +78,7 @@ def results(date: str | None = None, run_id: int | None = None, scenario: str | 
 
 # ------------------------------------------------------------ 관리자 확인 (제안: 김민규)
 @router.get("/reviews")
-def reviews(status: Literal["pending", "answered", "done", "all"] = "pending",
+def reviews(status: Literal["waiting", "answered", "done", "all"] = "waiting",
             run_id: int | None = None, cell_id: str | None = None):
     """관리자 확인 요청 목록. 대시보드 "확인 필요" 카드가 부른다."""
     return {"items": db.list_reviews(status=status, run_id=run_id, cell_id=cell_id)}
@@ -88,12 +88,17 @@ class ReviewAnswer(BaseModel):
     answer: Literal["retry", "accept", "abort"]   # 틀린 값이면 422
     answered_by: str | None = None
     note: str | None = None
+    retry_count: int | None = Field(default=None, ge=1, le=20)   # 재작업일 때 몇 번 더 할지 (1~20)
 
 
 @router.post("/reviews/{review_id}")
 def answer_review(review_id: int, body: ReviewAnswer):
     """관리자 답을 저장만 한다. 슈퍼바이저가 이 답을 읽고 움직인다 (백엔드는 로봇에 명령하지 않음)."""
-    r = db.answer_review(review_id, body.answer, body.answered_by, body.note)
+    if body.answer == "retry" and body.retry_count is None:
+        raise HTTPException(422, "재작업(retry)은 retry_count(몇 번 더)가 필요해요")
+    if body.answer != "retry" and body.retry_count is not None:
+        raise HTTPException(422, "retry_count 는 재작업(retry)일 때만 보내요")
+    r = db.answer_review(review_id, body.answer, body.answered_by, body.note, retry_count=body.retry_count)
     if r == "missing":
         raise HTTPException(404, "없는 review_id")
     if r == "answered":

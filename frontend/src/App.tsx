@@ -3,6 +3,7 @@ import { BarChart3, Bot, MessageSquare, OctagonAlert, RotateCcw, Settings, Shiel
 import type { AppSettings } from "./app/settings";
 import { DEFAULT_FASTAPI_URL, DEFAULT_OLLAMA_URL, FastAPIClient, deriveWsUrl } from "./shared/infrastructure/apiClient";
 import { RobotSimView } from "./features/robot";
+import { ReviewInbox } from "./features/review-inbox";
 import { TelemetryView, useTelemetry } from "./features/telemetry";
 import { QaReportView } from "./features/qa-report";
 import { SettingsDrawer } from "./app/SettingsDrawer";
@@ -18,9 +19,9 @@ export function App() {
     fastapiUrl: DEFAULT_FASTAPI_URL,
     wsUrl: deriveWsUrl(DEFAULT_FASTAPI_URL),
     autoRefresh: true,
-    llmEngine: "ollama",
+    llmEngine: "fastapi",
     ollamaUrl: DEFAULT_OLLAMA_URL,
-    ollamaModel: "qwen2.5:7b",
+    ollamaModel: "qwen3:8b",
   }));
 
   const [emergencyStop, setEmergencyStop] = useState(false);
@@ -165,7 +166,7 @@ export function App() {
             className={`tab-btn ${tab === "monitoring" ? "active" : ""}`}
             onClick={() => setTab("monitoring")}
           >
-            <BarChart3 size={14} /> 텔레메트리
+            <BarChart3 size={14} /> 관제·로그
           </button>
           <button
             type="button"
@@ -174,6 +175,8 @@ export function App() {
           >
             <MessageSquare size={14} /> QA 리포트
           </button>
+          {/* 알림함 버튼이 여기에 들어간다 (review-inbox) */}
+          <div id="ri-nav-slot" />
         </nav>
 
         {/* 3D 관제·모사 실험에서는 오른쪽 패널 맨 위에 놓는다 */}
@@ -240,10 +243,12 @@ export function App() {
             statusSlot={statusPills}
           />
         </div>
+        {settings.dataSource === "fastapi" && <ReviewInbox baseUrl={settings.fastapiUrl} />}
         {tab === "monitoring" && (
           <TelemetryView
             dataSource={settings.dataSource}
             telemetry={telemetry}
+            fastapiUrl={settings.fastapiUrl}
             onSwitchDemo={() => setSettings((s) => ({ ...s, dataSource: "demo" }))}
           />
         )}
