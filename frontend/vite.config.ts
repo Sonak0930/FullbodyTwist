@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { readdirSync, readFileSync, existsSync, statSync } from "node:fs";
 import { execFile } from "node:child_process";
 import { join } from "node:path";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
 // 수퍼바이저 실행 결과(backend/supervisor/output/<칸>/<실행>/)를 웹이 읽는 길 (4단계: 수퍼바이저가 짠 경로를 웹이 재생)
@@ -104,6 +104,10 @@ function detectionNode(): Plugin {
   };
 }
 
+// 사람마다 다른 값(포트·백엔드 주소)은 frontend/.env.local 에 둔다 (git 에 안 올라감). 없으면 아래 기본값.
+//   VITE_PORT=5180   VITE_API_TARGET=http://127.0.0.1:8000
+const env = loadEnv(process.env.NODE_ENV ?? "development", fileURLToPath(new URL(".", import.meta.url)), "");
+
 export default defineConfig({
   plugins: [react(), supervisorRuns(), detectionNode()],
   build: {
@@ -116,7 +120,7 @@ export default defineConfig({
     },
   },
   server: {
-    port: 5174,
+    port: Number(env.VITE_PORT) || 5174,
     // 수퍼바이저와 같이 쓰는 계약(backend/supervisor/contract.json)을 읽으려면 저장소 루트까지 열어 둔다
     fs: { allow: [fileURLToPath(new URL("..", import.meta.url))] },
     proxy: {
@@ -126,7 +130,7 @@ export default defineConfig({
         rewrite: (path) => path.replace(/^\/ollama/, ""),
       },
       "/api": {
-        target: "http://localhost:8000",
+        target: env.VITE_API_TARGET || "http://localhost:8000",
         changeOrigin: true,
         ws: true,
         rewrite: (path) => path.replace(/^\/api/, ""),

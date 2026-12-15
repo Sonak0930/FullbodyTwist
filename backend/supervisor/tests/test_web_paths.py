@@ -1,6 +1,6 @@
 """웹 시연 경로와 수퍼바이저 경로가 같은지 보는 기준 시험 (golden test).
 
-기준 파일 fixtures/web_paths_P-c25-r03.json 은 웹(dashboard_mingyu)이 P-c25-r03 판으로 만든 PlannedTask 목록이다
+기준 파일 fixtures/web_paths_P-c25-r03.json 은 웹(frontend)이 P-c25-r03 판으로 만든 PlannedTask 목록이다
 (features/supervisor stagesToPlannedTasks, 이음부는 판 사진에서 찾음). 같은 작업·대상을 수퍼바이저 PlanningNode 에 넣어
 경로점이 같은지 본다. 웹 경로 규칙을 바꾸면 기준 파일을 다시 뽑는다 (README '웹과의 계약').
 

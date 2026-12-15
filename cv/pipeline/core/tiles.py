@@ -1,6 +1,6 @@
 """대시보드 셀(칸) 라벨 → 학습 데이터 버전.
 
-대시보드(dashboard_mingyu)는 선체를 칸으로 나눠 판 사진(`<칸>_tab.jpg`)과 결함 라벨(`<칸>_labels.json`)을 같이 만든다.
+대시보드(frontend)는 선체를 칸으로 나눠 판 사진(`<칸>_tab.jpg`)과 결함 라벨(`<칸>_labels.json`)을 같이 만든다.
 라벨은 결함을 그려 넣으면서 같이 적은 정답이라 사람 검수가 필요 없다 → 바로 승인(approved)으로 넣는다.
 
 라벨 좌표 `box_mm`은 칸 크기 `tile_mm`(2970 × 2100 mm) 기준이고, 판 사진이 칸 전체를 그대로 담고 있어
@@ -19,7 +19,7 @@ from . import dataset
 
 TILE_CLASSES = ['excess_weld', 'slag', 'spatter', 'white_rust', 'lug_mark', 'oil', 'marking']
 SKIP = {'no_work'}
-DEFAULT_ROOT = Path(__file__).resolve().parents[3] / 'dashboard_mingyu' / 'public' / 'assets' / 'rendered_tiles'
+DEFAULT_ROOT = Path(__file__).resolve().parents[3] / 'frontend' / 'public' / 'assets' / 'rendered_tiles'
 
 
 def tile_boxes(meta):

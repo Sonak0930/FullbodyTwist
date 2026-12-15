@@ -32,7 +32,7 @@ python -m backend.supervisor.run cv\pipeline\data\ref_human\images\deck_02.png
 | `--fail` | 로봇이 실패한 것으로 흉내낼 작업 id (쉼표 구분) | 없음 |
 | `--max-attempts` | 한 단계 최대 작업 횟수. 넘으면 일시 중단 후 관리자 확인 요청 | 5 |
 | `--pass-pct` | 남은 결함 비율(%)이 이 값 이하면 done | 10 |
-| `--render` | 작업 후 영상을 대시보드 공구 렌더러로 그림 (아래 '작업 후 영상 렌더'). `dashboard_mingyu` 개발 서버 필요 | 끔 (주변 색 메우기) |
+| `--render` | 작업 후 영상을 대시보드 공구 렌더러로 그림 (아래 '작업 후 영상 렌더'). `frontend` 개발 서버 필요 | 끔 (주변 색 메우기) |
 | `--render-url` | 렌더 페이지 주소 | `http://localhost:5174/render.html` |
 | `--render-show` | 헤드리스로 띄우지 않고, 출력된 주소를 직접 브라우저로 열어 렌더 과정을 봄 | 끔 |
 
@@ -47,7 +47,7 @@ python -m backend.supervisor.run cv\pipeline\data\ref_human\images\deck_02.png
 | `finetune` (기본값) | 탐지: YOLO (파인튜닝) | 같은 YOLO-World를 셀 라벨로 학습한 가중치 중 최신 (`cv/pipeline/runs/tiles_*/best.pt` 중 시작 가중치가 world인 것) |
 
 ```powershell
-.venv_yolo\Scripts\python.exe -m backend.supervisor.run dashboard_mingyu\public\assets\rendered_tiles\P\P-c25-r03_tab.jpg --tile P-c25-r03 --detect labels
+.venv_yolo\Scripts\python.exe -m backend.supervisor.run frontend\public\assets\rendered_tiles\P\P-c25-r03_tab.jpg --tile P-c25-r03 --detect labels
 ```
 
 다른 가중치는 `--weights`로 경로를 직접 준다 (주면 `--detect` 무시). 예: 예전 검토 모델 `cv/weights/roboflow_v3.pt`(생성 이미지 117장, 5종 순서).
@@ -161,7 +161,7 @@ output/
 | 파일 | 역할 |
 |---|---|
 | `schema.py` | 노드끼리 주고받는 데이터 형식 (`Detection`, `Task`, `PlannedTask`, `RunLog` 등) |
-| `contract.json`, `contract.py` | 웹(`dashboard_mingyu`)과 같이 쓰는 계약: 공구·단계·작업·결함 종류 이름 대응표. `python -m backend.supervisor.contract`로 코드와 맞는지 점검 (아래 '웹과의 계약') |
+| `contract.json`, `contract.py` | 웹(`frontend`)과 같이 쓰는 계약: 공구·단계·작업·결함 종류 이름 대응표. `python -m backend.supervisor.contract`로 코드와 맞는지 점검 (아래 '웹과의 계약') |
 | `supervisor.py` | 흐름도 10단계(① 6단계 + ② 2 + ③ 1 + ④ 1)를 순서대로 돌리는 메인 루프, 결과 저장 |
 | `run.py` | 실행 진입점 (명령줄 옵션) |
 | `render_bridge.py` | 작업 후 영상 렌더 연동 (`--render`): 공구 경로를 대시보드 `render.html`에 넘기고 그린 영상을 받음 |
@@ -270,7 +270,7 @@ KY-015에는 표면온도가 없어 기온으로 대신한다. 지금은 `Device
 경로점은 `(x, y, tool_on)`, 좌표는 이미지 기준 0~1. `tool_on=True`로 이어진 점들 = 획 하나(공구를 누른 채 긋기), `False` = 공구를 든 이동.
 모양과 간격은 태블릿 작업 영역 mm(300 × 200, 외판 1:10) 기준으로 계산한다. 점 하나는 (든 채 이동 → 누름 → 듦), 선은 (첫 점까지 든 채 → 누른 채 끝까지 → 듦).
 
-**경로 규칙은 웹 시연(`dashboard_mingyu`)과 같다** (2026-12-14 결정: 웹에서 돌려 보고 다듬은 규칙을 기준으로).
+**경로 규칙은 웹 시연(`frontend`)과 같다** (2026-12-14 결정: 웹에서 돌려 보고 다듬은 규칙을 기준으로).
 `tests/test_web_paths.py`가 같은 판에서 두 쪽 경로점이 같은지 확인한다.
 
 | 작업 | 흐름도 | 경로 | 주요 값 |
@@ -328,17 +328,17 @@ KY-015에는 표면온도가 없어 기온으로 대신한다. 지금은 `Device
 ## 작업 후 영상 렌더 (`render_bridge.py`, `--render`)
 
 카메라가 없을 때 '작업 후 영상'을 기본으로는 결함 박스를 주변 색으로 메워 흉내낸다(`simulate_work`). 이 방식은 공구와 상관없이 박스 사각형을 통째로 번지게 하고, 블라스팅·도장 단계는 영상을 바꾸지 않는다.
-`--render`를 켜면 대시보드(`dashboard_mingyu`)와 같은 공구 효과 코드(팀원의 `src/features/surface/infrastructure/SurfaceWorkRenderer.ts`)로 경로를 따라 그린다. 깎는 공구는 공구 폭만큼 금속면을 드러내고, 블라스팅은 분진층을 깔고, 진공은 분진을 걷고, 붓·스프레이는 도막을 쌓는다.
+`--render`를 켜면 대시보드(`frontend`)와 같은 공구 효과 코드(팀원의 `src/features/surface/infrastructure/SurfaceWorkRenderer.ts`)로 경로를 따라 그린다. 깎는 공구는 공구 폭만큼 금속면을 드러내고, 블라스팅은 분진층을 깔고, 진공은 분진을 걷고, 붓·스프레이는 도막을 쌓는다.
 
 ```
-cd dashboard_mingyu
+cd frontend
 npm run dev
 ```
 ```
 python -m backend.supervisor.run <이미지> --render
 ```
 
-- 구조: 슈퍼바이저가 로컬 HTTP 서버를 열고, 렌더 페이지 `dashboard_mingyu/render.html?bridge=<주소>`(Edge/Chrome 헤드리스 자동 실행)가 작업을 가져가 그린 뒤 결과를 돌려준다. 추가 파이썬 패키지는 없다.
+- 구조: 슈퍼바이저가 로컬 HTTP 서버를 열고, 렌더 페이지 `frontend/render.html?bridge=<주소>`(Edge/Chrome 헤드리스 자동 실행)가 작업을 가져가 그린 뒤 결과를 돌려준다. 추가 파이썬 패키지는 없다.
 - 좌표: 경로점(0~1) × 300 × 200 mm = 대시보드 판 좌표, 작업 레이어 4 px/mm. 결과는 원본 해상도로 합성(판 이미지 + 작업 레이어 + 분진 레이어).
 - 한 번 실행 동안 작업·분진 레이어가 이어진다. 블라스팅 분진은 다음 진공 단계에서 걷힌다.
 - 공구 대응 (대시보드에 없는 공구는 가장 가까운 것으로):
@@ -356,7 +356,7 @@ python -m backend.supervisor.run <이미지> --render
 
 ## 웹과의 계약 (`contract.json`)
 
-웹 대시보드(`dashboard_mingyu`)는 이 수퍼바이저보다 나중에 만들어지면서 판단·경로를 자기 안에 따로 구현했다(`src/features/surface/application/DefectPipeline.ts`).
+웹 대시보드(`frontend`)는 이 수퍼바이저보다 나중에 만들어지면서 판단·경로를 자기 안에 따로 구현했다(`src/features/surface/application/DefectPipeline.ts`).
 두 쪽을 하나의 구조로 맞추는 첫 단계로, **형식은 이 수퍼바이저의 `schema.py`(`Task`, `PlannedTask`)를 기준**으로 삼고 이름이 다른 것을 `contract.json` 한 파일에 모았다.
 
 | 표 | 내용 |
@@ -367,9 +367,9 @@ python -m backend.supervisor.run <이미지> --render
 | `actions` | 작업(`chip_slag` …) → 공구·경로 모양·웹 단계 key. `round_edge`(B4)는 웹에만 있음 |
 | `classes` | 결함 종류. 수퍼바이저 모델 5종 + 웹에만 있는 러그 자국·마킹·백청·작업 금지, 기름은 모의 측정 |
 
-웹은 같은 파일을 읽어 자기 전공정 경로를 `PlannedTask` 모양(JSON)으로 내보낸다 (`dashboard_mingyu/src/features/supervisor/`).
+웹은 같은 파일을 읽어 자기 전공정 경로를 `PlannedTask` 모양(JSON)으로 내보낸다 (`frontend/src/features/supervisor/`).
 이 표를 고치면 `python -m backend.supervisor.contract`로 수퍼바이저 코드(`STAGES`, `TOOL_W_MM`, `CLASSES`)와 어긋나지 않는지 확인한다.
-웹 쪽 판단·경로 코드는 이 수퍼바이저 노드와 같은 이름으로 나뉘어 있다 (`dashboard_mingyu/src/features/surface/application/pipeline/`):
+웹 쪽 판단·경로 코드는 이 수퍼바이저 노드와 같은 이름으로 나뉘어 있다 (`frontend/src/features/surface/application/pipeline/`):
 
 | 웹 파일 | 수퍼바이저 | 내용 |
 |---|---|---|
@@ -386,9 +386,9 @@ python -m backend.supervisor.run <이미지> --render
 기준 시험: `python -m backend.supervisor.tests.test_web_paths` — 웹이 P-c25-r03 판으로 만든 경로(`tests/fixtures/web_paths_P-c25-r03.json`)와 수퍼바이저 경로가 같은지 본다.
 아직 규칙이 다른 작업: `brush_prep`(웹은 붙은 녹끼리 합쳐 훑음), `stripe_coat`(웹은 사진에서 찾은 용접선 + 이음부 테두리), `round_edge`(B4, 수퍼바이저에 없음).
 **수퍼바이저 경로를 웹에서 재생** (2026-12-14): 웹 개발 서버가 `output/<칸>/<실행>/`의 회차 폴더 `paths.json`을 단계·회차 순서로 읽어 준다
-(`GET /supervisor-runs/<칸>` 실행 목록, `GET /supervisor-runs/<칸>/<실행>` 경로, `dashboard_mingyu/vite.config.ts`).
+(`GET /supervisor-runs/<칸>` 실행 목록, `GET /supervisor-runs/<칸>/<실행>` 경로, `frontend/vite.config.ts`).
 대시보드 '시연' 메뉴 → **수퍼바이저 경로 재생**을 누르면 지금 칸의 가장 최근 실행 경로를 전공정으로 재생한다.
-경로점을 판 mm 획으로 되돌려 웹 단계에 넣고(`dashboard_mingyu/src/features/supervisor/application/fromPlannedTasks.ts`), 단계 이름·칠 범위는 웹 단계 것을 쓴다.
+경로점을 판 mm 획으로 되돌려 웹 단계에 넣고(`frontend/src/features/supervisor/application/fromPlannedTasks.ts`), 단계 이름·칠 범위는 웹 단계 것을 쓴다.
 수퍼바이저에 없는 웹 단계(B4 모서리 라운딩, 환경·검사 단계)는 웹 경로 그대로, 수퍼바이저가 건너뛴 단계는 빈 경로로 지나간다.
 되돌린 경로를 다시 경로점으로 바꾸면 `paths.json`과 똑같다 (P-c25-r03 실행 27개 작업으로 확인).
 
@@ -442,6 +442,7 @@ python -m backend.supervisor.run <이미지> --render
 | 2026-12-14 | 폴더를 `supervisor/` → `backend/supervisor/`로 옮김 (아키텍처 그림대로 백엔드 아래). 실행은 저장소 루트에서 `python -m backend.supervisor.run`. 백엔드 API 서버와는 여전히 따로 실행 |
 | 2026-12-14 | `pipeline/` → `cv/pipeline/`, 기본 가중치 → `cv/weights/roboflow_v3.pt` (detection.py import 경로 변경) |
 | 2026-12-14 | `--render` 렌더 페이지를 `dashboard_mingyu`(개발 서버 5174)로 옮김. `dashboard_web`은 `archive/`로 이동 |
+| 2026-12-15 | `dashboard_mingyu/`를 버리고 `frontend/`(개발 서버 기본 5174, 개인 포트는 `.env.local`)로 통일. `--render` 기본 주소·칸 사진 경로·계약 문서의 경로를 모두 `frontend`로 바꿈 |
 | 2026-12-14 | 기본 가중치 위치 변경: `study model(weld defect only)/weights/` → `pipeline/weights/roboflow_v3.pt` (study model 폴더를 `archive/`로 옮김) |
 | 2026-12-13 | 작업 후 영상을 대시보드 공구 렌더러로 그리는 `--render` 추가(`render_bridge.py`, `dashboard_web/render.html`): 공구별로 팀원의 `SurfaceWorkRenderer`가 경로를 따라 깎기·분진·도막을 그림. `--render-url`·`--render-show` |
 | 2026-12-11 | 노드 이름을 아키텍처 그림 박스에 맞춤: `environment.py`→`gate.py`(`GateNode`), `robot.py`→`control.py`(`ControlNode`), `measurement.py`를 `inspection.py`에 합침(`Gauge`). `Supervisor` 인자도 `gate`·`control`·`gauge`로 |
