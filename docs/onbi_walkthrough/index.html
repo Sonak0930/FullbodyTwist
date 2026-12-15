@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ONBI 워크쓰루 — 선박 표면처리·도장 AI 오케스트레이션 시스템</title>
+<!--
+  발표 방법: ← → / PageUp PageDown / 스페이스 로 넘김, F 전체화면, N 발표자 메모, Home·End 처음·끝.
+  사진·영상은 모두 media/ 한 폴더에 있다 (파일 이름 앞 번호 = 쓰이는 장 번호). 목록은 media/README.md.
+  같은 내용의 백업 PPT: ONBI_walkthrough_backup.pptx
+-->
+<style>
+@font-face{font-family:"Noto Sans KR";src:url("../fonts/NotoSansKR.ttf") format("truetype");font-weight:100 900}
+:root{--bg:#0b1220;--panel:#111a2c;--line:#22314d;--ink:#e6edf7;--mut:#8ea0bd;--acc:#38bdf8;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#05080f;color:var(--ink);font-family:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;overflow:hidden}
+#deck{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;}
+.slide{position:absolute;inset:0;background:var(--bg);padding:64px 80px 56px;display:none;flex-direction:column;overflow:hidden}
+.slide.on{display:flex}
+.kicker{font-size:20px;letter-spacing:.12em;color:var(--acc);font-weight:700;margin-bottom:10px}
+h1{font-size:64px;line-height:1.2;font-weight:800}
+h2{font-size:44px;line-height:1.25;font-weight:800;margin-bottom:26px}
+h2 em,h1 em{font-style:normal;color:var(--acc)}
+p,li{font-size:24px;line-height:1.55;color:var(--ink)}
+.mut{color:var(--mut)}
+ul{list-style:none}
+ul li{padding-left:22px;position:relative;margin:6px 0}
+ul li::before{content:"";position:absolute;left:0;top:.66em;width:9px;height:9px;border-radius:2px;background:var(--acc)}
+.row{display:flex;gap:32px;flex:1;min-height:0}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0;min-height:0}
+.fig{background:#000;border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;min-height:0}
+.fig img,.fig video{width:100%;height:100%;object-fit:contain;display:block}
+.fig.cover img{object-fit:cover}
+.cap{font-size:16px;color:var(--mut);margin-top:6px}
+.tag{position:absolute;left:12px;top:12px;background:rgba(5,8,15,.85);border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-size:16px;color:var(--ink)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 22px}
+.card h3{font-size:22px;margin-bottom:8px;color:var(--acc)}
+.card p,.card li{font-size:20px}
+.num{font-size:32px;white-space:nowrap;font-weight:800;color:var(--ok);line-height:1.1}
+.num small{font-size:20px;color:var(--mut);font-weight:500;display:block;margin-top:4px}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;font-size:19px;vertical-align:top}
+th{color:var(--mut);font-weight:600}
+td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.92em}
+.steps{display:flex;gap:10px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 16px;font-size:19px}
+.chip b{color:var(--acc);margin-right:6px}
+.foot{position:absolute;left:80px;right:80px;bottom:18px;display:flex;justify-content:space-between;font-size:15px;color:#51627f}
+.plan{display:inline-block;font-size:15px;border:1px solid var(--warn);color:var(--warn);border-radius:4px;padding:1px 7px;margin-left:6px;vertical-align:middle}
+.ph{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:repeating-linear-gradient(45deg,#0f1728,#0f1728 14px,#111c31 14px,#111c31 28px);color:var(--mut);font-size:22px;text-align:center}
+.fig.missing .ph{display:flex}
+.notes{display:none}
+.sum li{font-size:25px;margin:14px 0}
+#bar{position:fixed;left:0;bottom:0;height:4px;background:var(--acc);transition:width .2s}
+#np{position:fixed;left:0;right:0;bottom:4px;max-height:34vh;overflow:auto;background:rgba(10,16,28,.96);border-top:1px solid var(--line);padding:14px 24px;font-size:17px;line-height:1.6;display:none;color:#cbd5e1}
+#np.on{display:block}
+/* 표지 */
+.cover-bg{position:absolute;inset:0}
+.cover-bg img{width:100%;height:100%;object-fit:cover;filter:brightness(.42) saturate(.9)}
+.cover-in{position:relative;margin-top:auto}
+.brand{font-family:Consolas,monospace;font-size:28px;letter-spacing:.3em;color:var(--acc);margin-bottom:12px}
+</style>
+</head>
+<body>
+<div id="deck">
+
+<!-- 1 표지 -->
+<section class="slide" data-title="표지">
+  <div class="cover-bg"><img src="media/01_cover_yard.jpg" alt="ONBI 3D 관제 화면의 조선소 도크와 LNG 운반선"></div>
+  <div class="cover-in">
+    <div class="brand">● ONBI</div>
+    <h1>선박 표면처리·도장<br><em>AI 오케스트레이션 시스템</em> 워크쓰루</h1>
+    <p class="mut" style="margin-top:18px">작업자가 ONBI를 켜고 선체 한 칸을 처리하는 순서를 따라갑니다</p>
+    <p style="margin-top:28px;font-size:22px">팀 온몸비틀기 · 김민규 · 박재홍 · 배성우 · 차재민</p>
+  </div>
+  <div class="notes">ONBI는 선박 보호도장 공정(표면처리 → 청소 → 도장 → 검사)을 로봇에게 나눠 시키고 결과를 확인하는 관제 시스템입니다. 오늘은 기능을 나열하지 않고, 작업자가 화면을 켜서 칸 하나를 끝낼 때까지의 순서대로 보여 드립니다.</div>
+</section>
+
+<!-- 2 요약 -->
+<section class="slide" data-title="한 장 요약">
+  <div class="kicker">OVERVIEW</div>
+  <h2>ONBI는 <em>보고, 판단하고, 움직이고, 검사</em>합니다</h2>
+  <div class="row" style="flex:0 0 auto;gap:20px;margin-bottom:30px">
+    <div class="card" style="flex:1"><h3>보고</h3><p>카메라·검사 장비로 칸의 표면 상태와 결함을 찾습니다</p></div>
+    <div class="card" style="flex:1"><h3>판단하고</h3><p>슈퍼바이저가 공정 순서, 공구, 경로를 정하고 환경 조건을 확인합니다</p></div>
+    <div class="card" style="flex:1"><h3>움직이고</h3><p>레일 로봇이 칸으로 가고, 팔이 공구로 경로를 따라 작업합니다</p></div>
+    <div class="card" style="flex:1"><h3>검사합니다</h3><p>도막 두께와 결함을 재고, 불합격이면 다시 합니다. 모든 기록은 DB에 남습니다</p></div>
+  </div>
+  <p class="mut" style="margin-bottom:14px">오늘 따라갈 순서</p>
+  <div class="steps">
+    <span class="chip"><b>1</b>접속</span><span class="chip"><b>2</b>칸 고르기</span><span class="chip"><b>3</b>레일 로봇</span>
+    <span class="chip"><b>4</b>표면 보기</span><span class="chip"><b>5</b>계획</span><span class="chip"><b>6</b>실행 (시뮬레이터 + 실물)</span>
+    <span class="chip"><b>7</b>검사·재작업</span><span class="chip"><b>8</b>기록 (DB)</span><span class="chip"><b>9</b>모니터링·Q&amp;A</span>
+  </div>
+  <div class="fig" style="flex:1;margin-top:26px;background:#fff"><img src="media/02_system_concept.png" alt="장면 이해, 로봇팔 제어, 공정 감독"></div>
+  <div class="notes">네 동사로 시스템을 요약하고, 아래 9단계가 오늘 발표의 순서입니다. 각 장 위쪽의 STEP 번호가 이 칩 번호와 같습니다.</div>
+</section>
+
+<!-- 3 배경 -->
+<section class="slide" data-title="배경">
+  <div class="kicker">WHY</div>
+  <h2>보호도장은 네 단계이고, <em>단계 사이를 지휘하는 일</em>이 비어 있습니다</h2>
+  <div class="fig" style="flex:0 0 330px"><img src="media/03_protective_coating_flow.png" alt="보호도장 공정 4단계"></div>
+  <div class="row" style="margin-top:24px;flex:0 0 auto">
+    <div class="col" style="flex:1"><ul>
+      <li>블라스팅·도장 같은 단일 작업 로봇은 이미 있습니다</li>
+      <li>하지만 무엇을 먼저 할지, 환경이 맞는지, 다시 해야 하는지는 아직 사람이 판단합니다</li>
+    </ul></div>
+    <div class="col" style="flex:1"><ul>
+      <li>ONBI는 이 판단과 순서를 맡는 관제 쪽을 만듭니다</li>
+      <li>대상은 세 시나리오 중 <b>선체 외판</b>부터 진행합니다</li>
+    </ul></div>
+  </div>
+  <div class="notes">배경은 본 발표(presentation.html)에서 자세히 다루므로 여기서는 한 장으로 줄였습니다. 핵심은 개별 작업 로봇이 아니라 공정 전체를 지휘하는 두뇌가 없다는 점입니다.</div>
+</section>
+
+<!-- 4 STEP 1 접속 -->
+<section class="slide" data-title="STEP 1 접속">
+  <div class="kicker">STEP 1 · 접속</div>
+  <h2>한 화면에 <em>네 개의 탭</em>과 태블릿 화면이 있습니다</h2>
+  <div class="row">
+    <div class="col" style="flex:1.55"><div class="fig" style="flex:1"><img src="media/04_screen_sim_tab.jpg" alt="ONBI 모사 실험 탭"><span class="tag">모사 실험 탭</span></div></div>
+    <div class="col" style="flex:1">
+      <table>
+        <tr><th>탭</th><th>하는 일</th></tr>
+        <tr><td><b>3D 관제</b></td><td>조선소·선체·레일 로봇 (VESSEL LOCATOR)</td></tr>
+        <tr><td><b>모사 실험</b></td><td>칸 하나를 태블릿 위에 옮겨 SO-101 팔로 작업 (EXECUTION CELL)</td></tr>
+        <tr><td><b>관제·로그</b></td><td>진행률, 공정 흐름, 검사 결과, 작업 로그</td></tr>
+        <tr><td><b>QA 리포트</b></td><td>기록을 근거로 질의응답·보고서</td></tr>
+      </table>
+      <div class="fig" style="flex:1;margin-top:8px"><img src="media/04_screen_tablet.jpg" alt="태블릿 화면"><span class="tag">태블릿 화면</span></div>
+      <p class="cap">오른쪽 패널은 어느 탭에서나 같습니다: 작업 칸, 작업 시작 / 비상정지, 공정 흐름</p>
+    </div>
+  </div>
+  <div class="notes">왼쪽 메뉴의 네 탭이 오늘 순서의 뼈대입니다. 오른쪽 패널(현재 칸, 작업 시작, 비상정지, 공정 흐름)은 탭을 바꿔도 그대로 있어 작업자가 위치를 잃지 않습니다. 태블릿 화면은 실제 SO-101 팔이 펜으로 그리는 화면으로, 가운데가 칸 표면, 좌우가 검사 장비와 공구 버튼입니다.</div>
+</section>
+
+<!-- 5 STEP 2 칸 고르기 -->
+<section class="slide" data-title="STEP 2 칸 고르기">
+  <div class="kicker">STEP 2 · 선박과 작업 칸 고르기</div>
+  <h2>LNG 운반선 외판을 <em>작업 단위</em>로 나눕니다</h2>
+  <div class="row">
+    <div class="col" style="flex:1.5"><div class="fig" style="flex:1"><img src="media/06_rail_station_path_3d.jpg" alt="선체 칸과 작업 단위 경로"><span class="tag">3D 관제: 칸 격자, 지금 단위(주황), 다음 경로(번호)</span></div></div>
+    <div class="col" style="flex:1">
+      <div class="card"><h3>칸과 작업 단위</h3><ul>
+        <li>칸 = 약 2.97 × 2.1 m, 한 현측 82열 × 16줄</li>
+        <li>작업 단위 = 칸의 ¼, <b>1.49 × 1.05 m</b></li>
+        <li>태블릿 300 × 200 mm 경로를 5배 하면 작업 단위 한 개</li>
+      </ul></div>
+      <div class="card"><h3>이름 규칙</h3>
+        <p style="font-family:Consolas,monospace;font-size:34px;color:var(--warn);margin:4px 0 8px">P-U050-07</p>
+        <p>현측(P/S) · 단위 열 000~163 (선미 → 선수) · 단위 줄 00~31 (갑판 → 선저)</p></div>
+      <div class="fig" style="height:150px"><img src="media/05_hull_cell_select.png" alt="오른쪽 패널의 칸 지도"><span class="tag">오른쪽 패널 칸 지도</span></div>
+    </div>
+  </div>
+  <div class="notes">3D 화면에서 칸을 누르면 그 칸의 ¼ 단위 하나가 골라지고, 오른쪽 패널 지도에도 같은 이름이 뜹니다. 배는 컨테이너선이 아니라 멤브레인형 LNG 운반선입니다. 선저 칸은 레일 로봇이 닿지 않아 이번 경로에서 뺐습니다.</div>
+</section>
+
+<!-- 6 STEP 3 레일 로봇 -->
+<section class="slide" data-title="STEP 3 레일 로봇">
+  <div class="kicker">STEP 3 · 레일 로봇 (VESSEL LOCATOR)</div>
+  <h2>도크 바닥 레일 위에서 <em>칸을 찾아갑니다</em></h2>
+  <div class="row">
+    <div class="col" style="flex:1.35">
+      <div class="fig" style="flex:1"><video src="media/06_rail_robot_video.mp4" muted loop playsinline preload="metadata"></video><span class="tag">레일 로봇 주행 영상</span></div>
+    </div>
+    <div class="col" style="flex:1">
+      <div class="fig" style="flex:1"><img src="media/06_rail_robot.jpg" alt="레일 로봇 전체"><span class="tag">스테이션 S7/21</span></div>
+      <div class="card"><ul>
+        <li><b>레일 대차</b>: 선체를 따라 선미 → 선수로 이동</li>
+        <li><b>2.4 m 보강 마스트</b> + 랙·피니언 승강 대차로 높이 이동</li>
+        <li><b>붐 끝 작업 헤드</b>: SO-101 팔과 카메라</li>
+        <li>대차 양옆에 <b>공구 T1~T8</b>과 <b>검사 장비</b> 매거진</li>
+      </ul></div>
+    </div>
+  </div>
+  <div class="notes">로봇 몸체는 선체 부착형·크롤러 대신 바닥 레일 위 탑 형태로 정했습니다. 마스트는 바람과 공구 반력 계산에서 1.6 m 단일 마스트가 허용 오차를 넘어 2.4 m로 보강했고, 쌍마스트까지는 필요 없다고 판단했습니다. 스테이션 = 칸 4열(약 12 m) 묶음이고, 한 현측에 21개입니다. 스테이션 안에서는 단위 열마다 세로 지그재그로 움직여 레일 이동을 줄입니다.</div>
+</section>
+
+<!-- 7 STEP 4 표면 보기 -->
+<section class="slide" data-title="STEP 4 표면 보기">
+  <div class="kicker">STEP 4 · 표면 보기</div>
+  <h2>칸 사진에서 <em>결함과 오염</em>을 찾습니다</h2>
+  <div class="row">
+    <div class="col" style="flex:1.5"><div class="fig" style="flex:1"><img src="media/07_dataset_4states.jpg" alt="칸 4가지 상태 데이터셋"><span class="tag">같은 칸의 4가지 상태 (시뮬레이터 렌더)</span></div></div>
+    <div class="col" style="flex:1">
+      <div class="card"><h3>찾는 것</h3><ul>
+        <li>슬래그, 스패터, 용접 비드, 모서리</li>
+        <li>프라이머 손상·녹, 유분·염분, 분진</li>
+      </ul></div>
+      <div class="card"><h3>데이터는 시뮬레이터에서</h3><ul>
+        <li>학습 사진은 시뮬레이터 렌더로만 만듭니다</li>
+        <li>칸 하나를 작업 전 → 표면처리 후 → 청소 후 → 도장 후 4가지 상태로 찍습니다</li>
+        <li>오염 정보는 사진 색 채널에 함께 담아 화면 전체가 같은 값을 씁니다</li>
+      </ul></div>
+    </div>
+  </div>
+  <div class="notes">실제 조선소 선체 사진은 구하기 어렵고 라벨도 없기 때문에, 칸 단위로 렌더한 사진을 데이터로 씁니다. 오른쪽 위 패널의 탐지 메뉴로 정답 라벨과 모델 탐지를 바꿔 볼 수 있습니다.</div>
+</section>
+
+<!-- 8 STEP 5 계획 -->
+<section class="slide" data-title="STEP 5 계획">
+  <div class="kicker">STEP 5 · 계획</div>
+  <h2>공구, 순서, 경로를 정하고 <em>환경이 맞을 때만</em> 진행합니다</h2>
+  <div class="row">
+    <div class="col" style="flex:1">
+      <table>
+        <tr><th>공정</th><th>단계</th><th>공구</th></tr>
+        <tr><td>① 표면처리</td><td>B1 슬래그 · B2 스패터 · B3 비드 · B4 모서리 · B5 녹</td><td>T2 니들 · T3 그라인더 · T4 와이어</td></tr>
+        <tr><td></td><td><b>BE 블라스팅 환경 확인</b> → B6 블라스팅 → Q1 청정도·조도</td><td>T5 블라스트</td></tr>
+        <tr><td>② 청소</td><td>C1 분진 · C2 유분·염분</td><td>T6 진공·에어 · T1 와이퍼</td></tr>
+        <tr><td>③ 도장</td><td><b>D0 도장 환경 확인</b> → D1 층별 도장</td><td>T7 롤러 · T8 스프레이</td></tr>
+        <tr><td>④ 검사</td><td>E1 표면 · E2 도막 두께 · E3 결함 · E4 판정</td><td>검사 장비</td></tr>
+      </table>
+      <div class="card" style="margin-top:12px"><h3>환경 게이트 (PSPC)</h3>
+        <p>습도 85% 이하, 강판 온도가 이슬점 + 3℃ 이상일 때만 블라스팅·도장. 기상청 거제 날씨 데이터로 시뮬레이션합니다.</p></div>
+    </div>
+    <div class="col" style="flex:0.85">
+      <div class="fig" style="flex:1"><img src="media/08_path_plan.png" alt="스테이션 경로 계획"><span class="tag">스테이션 묶음과 작업 순서</span></div>
+      <p class="cap">환경이 안 맞으면 다음 스테이션 표면처리를 먼저 하는 재계획 <span class="plan">계획</span></p>
+    </div>
+  </div>
+  <div class="notes">공정 흐름은 16단계이고 오른쪽 패널의 흐름도와 같습니다. BE와 D0는 로봇 작업 없이 환경만 확인하는 게이트입니다. 스테이션 안에서는 넓은 공정(블라스팅, 세척, 검사, 도장)을 스테이션 전체에 한 번씩 돌려 공구 교체를 줄이고, 국부 작업은 결함이 있는 칸만 합니다. 환경이 안 맞을 때의 자동 재계획은 아직 설계 단계입니다.</div>
+</section>
+
+<!-- 9 STEP 6 실행: 시뮬레이터 + 실물 -->
+<section class="slide" data-title="STEP 6 실행">
+  <div class="kicker">STEP 6 · 실행 — 시뮬레이터와 실물</div>
+  <h2>같은 경로를 <em>시뮬레이터 팔</em>과 <em>실제 SO-101</em>이 그립니다</h2>
+  <div class="row" style="flex:1">
+    <div class="col" style="flex:1"><div class="fig" style="flex:1"><img src="media/09_exec_cell.jpg" alt="모사 실험 실행 화면"><span class="tag">시뮬레이터: EXECUTION CELL</span></div></div>
+    <div class="col" style="flex:1"><div class="fig" style="flex:1" data-video>
+      <video src="media/09_real_so101_arm.mp4" muted loop playsinline preload="metadata"></video>
+      <div class="ph"><b style="color:var(--ink)">실제 SO-101 팔 영상 (1분)</b>media/09_real_so101_arm.mp4 로 넣으면 여기서 재생됩니다</div>
+      <span class="tag">실물: SO-101 + 태블릿</span></div></div>
+  </div>
+  <div class="row" style="flex:0 0 auto;margin-top:18px;gap:18px;align-items:stretch">
+    <div class="card" style="flex:1"><div class="num">2.93 → 0.83 mm<small>지그재그 작업(W01) 평균 오차, 보정 전 → 최종</small></div></div>
+    <div class="card" style="flex:1"><div class="num">1.23 → 0.82 mm<small>무작위 도형 A/B, 보정 없음 → 최종 모델</small></div></div>
+    <div class="card" style="flex:1"><div class="num">99~100%<small>선이 끊기지 않은 비율 (누름 1.0 → 2.0 mm)</small></div></div>
+    <div class="fig" style="flex:1.3;height:150px;background:#fff"><img src="media/09_s2r_w01_before_after.png" alt="W01 보정 전후 비교"></div>
+  </div>
+  <div class="notes">왼쪽은 ONBI 모사 실험 탭, 오른쪽은 같은 경로를 실제 SO-101 팔이 태블릿 위에 펜으로 그리는 영상입니다. 실물 오차는 세 단계로 줄였습니다. ① 3점 정합, 높이 격자, 펜 방향 같은 캘리브레이션, ② 누름 깊이·접근 방식·서보 적분 보정 등 실물 A/B 실험으로 조건 결정, ③ 그 조건에서 잔차 신경망(residual_p20, 표본 21,553개, 22회차) 학습. 남은 문제: 공구 버튼 칸이 실제로 눌리지 않음, 오른쪽 먼 구석은 계획 거부, 대시보드 시작 버튼이 아직 실물 팔을 부르지 않음.</div>
+</section>
+
+<!-- 10 STEP 7 검사·재작업 -->
+<section class="slide" data-title="STEP 7 검사·재작업">
+  <div class="kicker">STEP 7 · 검사와 재작업</div>
+  <h2>숫자로 검사하고, <em>불합격이면 다시</em> 합니다</h2>
+  <div class="row">
+    <div class="col" style="flex:1"><div class="fig" style="flex:1"><img src="media/10_dft_look_vs_map.jpg" alt="실제 보이는 도장과 DFT 지도"><span class="tag">보이는 도장 vs 도막 두께(DFT) 지도</span></div></div>
+    <div class="col" style="flex:1"><div class="fig" style="flex:1"><img src="media/10_dft_map.jpg" alt="3D DFT 지도"><span class="tag">칸 위 DFT 지도</span></div></div>
+    <div class="col" style="flex:1.05">
+      <div class="card"><h3>검사</h3><ul><li>E1 표면 → E2 도막 두께 → E3 결함 → E4 판정</li><li>빨강 미달 · 초록 규격 · 보라 초과</li></ul></div>
+      <div class="card"><h3>재작업</h3><ul><li>불합격이면 해당 부분만 다시 작업하고 재검사</li><li>반복 불합격이면 관리자에게 확인 요청 (알림함)</li></ul></div>
+      <div class="card" style="border-color:var(--bad)"><h3 style="color:var(--bad)">비상정지</h3><p>버튼 또는 ESC: 모든 관절·펌프·공구 즉시 정지</p></div>
+    </div>
+  </div>
+  <div class="notes">결함 위에 도장해도 그대로 보이도록 두었고, 그걸 검사 단계에서 잡아내는 구조입니다. 관리자 답(재작업 횟수, 통과, 중단)은 DB에 저장되며, 슈퍼바이저가 그 답을 읽어 실제로 반영하는 부분은 다음 단계 작업입니다.</div>
+</section>
+
+<!-- 11 STEP 8 DB -->
+<section class="slide" data-title="STEP 8 기록 (DB)">
+  <div class="kicker">STEP 8 · 기록 (DB)</div>
+  <h2>모든 작업은 <em>한 DB</em>에 쌓이고, 모든 화면이 같은 DB를 봅니다</h2>
+  <div class="row">
+    <div class="col" style="flex:1.15">
+      <div class="fig" style="flex:0 0 auto;background:#fff;height:300px"><img src="media/11_backend_db_flow.png" alt="슈퍼바이저 FastAPI DB 화면 연결"></div>
+      <div class="card"><h3>잘못된 값은 DB가 직접 막습니다</h3>
+        <p>7개 테이블에 CHECK 제약 67개. 규칙 6가지: 음수 불가, 범위, 허용 목록, 예/아니오, 형식, 앞뒤 일관성. 어기면 저장 거부, 서버는 422 오류.</p></div>
+    </div>
+    <div class="col" style="flex:1">
+      <table>
+        <tr><th>테이블 (SQLite)</th><th>담는 것</th></tr>
+        <tr><td><code>runs</code></td><td>작업 1건 = 칸 하나의 공정 전체</td></tr>
+        <tr><td><code>steps</code></td><td>단계별 판단·작업 기록</td></tr>
+        <tr><td><code>inspections</code></td><td>검사 결과 (회차, 결함 수, 합격)</td></tr>
+        <tr><td><code>env_readings</code></td><td>온도·습도·이슬점, 작업 가능 여부</td></tr>
+        <tr><td><code>reviews</code></td><td>관리자 확인 요청과 답</td></tr>
+        <tr><td><code>robot_states</code></td><td>로봇 관절 상태 (모터 5개)</td></tr>
+        <tr><td><code>images</code></td><td>작업 사진</td></tr>
+      </table>
+      <p class="cap" style="margin-top:10px">수집 입구는 <code>POST /ingest/{kind}</code> 하나. 모든 표는 <code>run_id</code>로 이어지고(run &gt; stage &gt; attempt &gt; step), 단계마다 달라지는 값은 JSON 한 칸에 담아 단계가 늘어도 표를 고치지 않습니다.</p>
+    </div>
+  </div>
+  <div class="notes">화면 세 개(관제, 알림함, Q&A·리포트)는 DB를 직접 보지 않고 FastAPI에 물어보기 때문에 어느 화면에서도 같은 숫자가 나옵니다. 서버가 아니라 DB가 값을 검사하는 이유는 어떤 경로로 들어와도 잘못된 값이 저장되지 않게 하기 위해서입니다. 한계: JSON 칸 안의 값은 모양(객체·배열·5개)까지만 DB가 검사합니다.</div>
+</section>
+
+<!-- 12 STEP 9 모니터링·Q&A -->
+<section class="slide" data-title="STEP 9 모니터링·Q&A">
+  <div class="kicker">STEP 9 · 모니터링과 Q&amp;A·보고서</div>
+  <h2>같은 기록으로 <em>진행을 보고, 질문에 답합니다</em></h2>
+  <div class="row">
+    <div class="col" style="flex:1"><div class="fig" style="flex:1"><img src="media/12_monitoring.jpg" alt="관제·로그 탭"><span class="tag">관제·로그</span></div>
+      <p class="cap">전체 진행률은 단계 개수가 아니라 소요시간 기준 · 시간순 로그는 steps + inspections · 확인 요청 뱃지는 reviews</p></div>
+    <div class="col" style="flex:1"><div class="fig" style="flex:1"><img src="media/12_qa_report.jpg" alt="QA 리포트 탭"><span class="tag">QA 리포트</span></div>
+      <p class="cap">로컬 LLM(Ollama qwen3:8b)이 DB 기록만 근거로 답함 · 요청 값이 DB와 다르면 서버가 비교해 ⚠ 안내 · 날짜·작업별 보고서</p></div>
+  </div>
+  <div class="notes">관제 화면의 각 요소는 백엔드 값과 1:1로 이어져 있습니다. Q&A는 외부 무료 키 한도 문제로 로컬 Ollama로 바꿨고, 설정에서 Gemini로 되돌릴 수 있습니다. 알림함에서는 확인 요청에 재작업·통과·중단·질문하기로 답합니다.</div>
+</section>
+
+<!-- 13 정리 -->
+<section class="slide sum" data-title="정리와 다음 단계">
+  <div class="kicker">SUMMARY</div>
+  <h2>지금 된 것과 <em>다음에 할 것</em></h2>
+  <div class="row">
+    <div class="col" style="flex:1"><div class="card" style="flex:1"><h3 style="color:var(--ok)">지금 된 것</h3><ul>
+      <li>LNG 운반선 외판 칸·작업 단위, 레일 로봇 스테이션 경로</li>
+      <li>16단계 공정 흐름과 환경 게이트, 공구 T1~T8</li>
+      <li>시뮬레이터 팔과 실물 SO-101이 같은 경로 (실물 오차 0.8 mm)</li>
+      <li>SQLite 7개 테이블 + CHECK 제약 67개, 관제·알림함·Q&amp;A가 같은 DB 사용</li>
+    </ul></div></div>
+    <div class="col" style="flex:1"><div class="card" style="flex:1"><h3 style="color:var(--warn)">다음에 할 것</h3><ul>
+      <li>대시보드 작업 시작 → 실물 팔 실행 연결 (슈퍼바이저 실물 제어 노드 시험)</li>
+      <li>관리자 답(재작업·통과·중단)을 슈퍼바이저가 읽어 반영</li>
+      <li>환경이 안 맞을 때 스테이션 순서 재계획</li>
+      <li>실물: 공구 버튼 칸 누르기, 먼 구석 도달, 접근 길이 줄인 뒤 재학습</li>
+    </ul></div></div>
+  </div>
+  <div class="notes">정리 장은 계획 중심으로 읽습니다. 강화학습, VLA·월드 모델 같은 방향은 정해진 경로를 실물에서 정확히 그리는 기반을 먼저 만든 뒤 검토할 단계입니다.</div>
+</section>
+
+</div>
+<div id="bar"></div>
+<div id="np"></div>
+<script>
+const S=[...document.querySelectorAll('.slide')],deck=document.getElementById('deck'),bar=document.getElementById('bar'),np=document.getElementById('np');
+let i=Math.max(0,Math.min(S.length-1,(parseInt(location.hash.slice(1))||1)-1));
+S.forEach((s,k)=>{if(k>0){const f=document.createElement('div');f.className='foot';f.innerHTML='<span>ONBI 워크쓰루 · 팀 온몸비틀기</span><span>'+(k+1)+' / '+S.length+'</span>';s.appendChild(f)}});
+document.querySelectorAll('[data-video] video').forEach(v=>{const fig=v.closest('.fig');v.addEventListener('error',()=>fig.classList.add('missing'));v.addEventListener('loadeddata',()=>fig.classList.remove('missing'))});
+function fit(){const k=Math.min(innerWidth/1600,innerHeight/900);deck.style.transform=`translate(-50%,-50%) scale(${k})`}
+function show(n){i=Math.max(0,Math.min(S.length-1,n));S.forEach((s,k)=>{s.classList.toggle('on',k===i);s.querySelectorAll('video').forEach(v=>{if(k===i){v.currentTime=0;v.play().catch(()=>{})}else v.pause()})});
+  bar.style.width=((i+1)/S.length*100)+'%';history.replaceState(null,'','#'+(i+1));const n2=S[i].querySelector('.notes');np.textContent=n2?n2.textContent:''}
+addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();show(i+1)}else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();show(i-1)}
+  else if(e.key==='Home')show(0);else if(e.key==='End')show(S.length-1);else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+  else if(e.key==='n'||e.key==='N')np.classList.toggle('on')});
+addEventListener('click',e=>{if(e.target.closest('video'))return;(e.clientX>innerWidth/2)?show(i+1):show(i-1)});
+addEventListener('hashchange',()=>{const n=(parseInt(location.hash.slice(1))||1)-1;if(n!==i)show(n)});
+addEventListener('resize',fit);fit();show(i);
+</script>
+</body>
+</html>

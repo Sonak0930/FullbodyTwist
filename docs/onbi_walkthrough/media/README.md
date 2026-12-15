@@ -1,0 +1,28 @@
+# ONBI 워크쓰루 발표 미디어
+
+발표(`../index.html`)와 백업 PPT(`../ONBI_walkthrough_backup.pptx`)에 쓰는 사진·영상은 전부 이 폴더에 둔다.
+파일 이름 앞 번호 = 쓰이는 장 번호. 사진을 바꿀 때는 같은 이름으로 덮어쓰면 HTML은 그대로 반영된다 (PPT는 `../build_pptx.py`로 다시 만든다).
+
+| 파일 | 장 | 내용 | 출처 |
+|---|---|---|---|
+| 01_cover_yard.jpg | 1 표지 | 3D 관제 조선소 전경 | ONBI 3D 관제 캡처 (2026-12-15) |
+| 02_system_concept.png | 2 요약 | 장면 이해·팔 제어·공정 감독 | docs/img/초록_시스템개념.png |
+| 03_protective_coating_flow.png | 3 배경 | 보호도장 4단계 | docs/img/보호도장_공정흐름.png |
+| 04_screen_sim_tab.jpg | 4 접속 | 모사 실험 탭 전체 화면 | ONBI 캡처 |
+| 04_screen_tablet.jpg | 4 접속 | 태블릿 화면 | ONBI tablet.html 캡처 |
+| 05_hull_cell_select.png | 5 칸 고르기 | 오른쪽 패널 칸 지도 | ONBI 캡처 |
+| 06_rail_station_path_3d.jpg | 5 칸 고르기 | 칸 격자·작업 단위·다음 경로 | ONBI 3D 관제 캡처 |
+| 06_rail_robot.jpg | 6 레일 로봇 | 레일 로봇 전체 (스테이션 S7/21) | ONBI 3D 관제 캡처 |
+| 06_rail_head.jpg | (예비) | 작업 헤드 근접 | ONBI 3D 관제 캡처 |
+| 06_rail_robot_video.mp4 | 6 레일 로봇 | 레일 로봇 주행 영상 16초 | docs/video/cover_demo.mp4 재인코딩 |
+| 07_dataset_4states.jpg | 7 표면 보기 | 같은 칸 4가지 상태 렌더 | 시뮬레이터 렌더 데이터셋 |
+| 08_path_plan.png | 8 계획 | 스테이션 묶음과 작업 순서 | 경로 계획 그림 (12-12) |
+| 08_blast_boundary_path.jpg | (예비) | 블라스팅 경계 경로 | 12-14 캡처 |
+| 09_exec_cell.jpg | 9 실행 | EXECUTION CELL (시뮬레이터 팔) | ONBI 캡처 |
+| **09_real_so101_arm.mp4** | 9 실행 | **실제 SO-101 팔 영상 1분 — 아직 없음, 이 이름으로 넣으면 됨** | 민규 제공 예정 |
+| 09_s2r_w01_before_after.png | 9 실행 | W01 지그재그 보정 전후 | Sim-to-Real 실험보고서 1215 그림 1 |
+| 10_dft_look_vs_map.jpg | 10 검사 | 보이는 도장 vs DFT 지도 | 12-14 캡처 |
+| 10_dft_map.jpg | 10 검사 | 칸 위 DFT 지도 | 12-14 캡처 |
+| 11_backend_db_flow.png | 11 DB | 슈퍼바이저 → FastAPI → DB → 화면 | 발표자료 핵심 정리 그림 |
+| 12_monitoring.jpg | 12 모니터링 | 관제·로그 탭 | ONBI 캡처 |
+| 12_qa_report.jpg | 12 Q&A | QA 리포트 탭 | ONBI 캡처 |
