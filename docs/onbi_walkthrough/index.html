@@ -613,12 +613,11 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 #s4yolo .beam::before{content:"";position:absolute;top:0;bottom:0;right:3px;width:140px;background:linear-gradient(90deg,rgba(56,189,248,0),rgba(56,189,248,.22))}
 #s4yolo .shade{position:absolute;top:0;bottom:0;right:0;left:0;background:rgba(5,8,15,.38)}
 #s4yolo .dim{position:absolute;inset:0;background:rgba(5,8,15,.45);opacity:0}
-#s4yolo .cell{position:absolute;border:2px solid;border-radius:4px;opacity:0}
-#s4yolo .cell.w{border-color:#f59e0b;background:rgba(245,158,11,.22)}
-#s4yolo .cell.c2{box-shadow:inset 0 0 0 4px rgba(5,8,15,.5),inset 0 0 0 6px #38bdf8}
-#s4yolo .cell.c{border-color:#38bdf8;background:rgba(56,189,248,.2)}
+#s4yolo .wp{position:absolute;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:#f59e0b;border:1.5px solid #fde68a;box-shadow:0 0 0 2px rgba(5,8,15,.55),0 0 8px rgba(245,158,11,.7);opacity:0;transform:scale(.3);transition:opacity .15s,transform .22s cubic-bezier(.2,1.6,.4,1)}
+#s4yolo .wp.on{opacity:1;transform:none}
+#s4yolo .wp.v{background:#fbbf24;box-shadow:0 0 0 2px rgba(5,8,15,.55),0 0 10px rgba(253,230,138,.9)}
 #s4yolo svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#s4yolo svg path{fill:none;stroke:#f8fafc;stroke-width:3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 4px rgba(0,0,0,.9))}
+#s4yolo svg path{fill:none;stroke:#f8fafc;stroke-width:2;stroke-opacity:.9;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 4px rgba(0,0,0,.9))}
 #s4yolo .mk{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#05080f;border:2px solid #f8fafc;color:#f8fafc;font:700 13px/22px Consolas,monospace;text-align:center;opacity:0;transform:scale(.4);transition:opacity .15s,transform .2s}
 #s4yolo .mk.on{opacity:1;transform:none}
 #s4yolo .mk.s{background:#22c55e;border-color:#22c55e;color:#05080f}
@@ -635,9 +634,9 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   <h2>YOLO가 찾은 결함으로 <em>작업 경로</em>를 정합니다</h2>
   <div class="wrap">
     <div class="stage" id="s4st"><img src="media/07_scan_plate.jpg" alt="선체 판 렌더 사진"><div class="shade"></div><div class="dim"></div><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d=""/></svg><div class="beam"></div><button class="go">▶ 스캔 시작 (→)</button></div>
-    <div class="steps" id="s4steps"><span>① YOLO 스캔<b>0</b></span><i>→</i><span>② 판단<em style="font-style:normal"><span class="lg" style="border-color:#f59e0b;padding:0"></span>용접 흔적<span class="lg" style="border-color:#38bdf8;padding:0"></span>오염</em></span><i>→</i><span>③ 작업 경로</span></div>
+    <div class="steps" id="s4steps"><span>① YOLO 스캔<b>0</b></span><i>→</i><span>② 결함 위치 = 경유점<b>0</b></span><i>→</i><span>③ 결함 따라 경로 잇기</span></div>
   </div>
-  <div class="notes">→ 한 번: 스캔선이 판을 훑으며 YOLO가 찾은 오염·결함 상자가 종류별 색으로 뜹니다 (이 판의 정답 라벨 193개). → 두 번째: 판단 단계. 상자를 작업 구역으로 묶습니다. 주황은 용접 흔적(스패터·슬래그·덧살·러그 자국)이 있는 구역이라 표면처리, 안쪽 파랑 테두리는 오염(백청·기름·마킹)도 있어 청소를 더하는 구역입니다. → 세 번째: 결함이 있는 구역만 열마다 세로 지그재그로 잇는 작업 경로가 그려집니다. 레일 로봇의 스테이션 안 순서와 같은 규칙입니다. ← 는 처음으로, R 은 다시.</div>
+  <div class="notes">→ 한 번: 스캔선이 판을 훑으며 YOLO가 찾은 오염·결함 상자가 종류별 색으로 뜹니다 (이 판의 정답 라벨 193개). → 두 번째: 판단 단계. 찾은 결함마다 주황 경유점이 찍힙니다 (붙어 있는 상자는 하나로). → 세 번째: 왼쪽 끝 결함(S)에서 출발해 가까운 결함을 차례로 잇는 작업 경로가 그려집니다. 결함이 없는 곳은 지나가지 않고, 결함이 몰린 용접선은 촘촘하게 따라갑니다. ← 는 처음으로, R 은 다시.</div>
 <script>
 /* STEP 4: → 스캔 → 판단(작업 구역) → 작업 경로. ← 처음, R 다시. 상자는 이 판의 학습 정답 라벨 193개 */
 (()=>{const sec=document.getElementById('s4yolo'),st=document.getElementById('s4st'),beam=st.querySelector('.beam'),shade=st.querySelector('.shade'),dim=st.querySelector('.dim'),btn=st.querySelector('.go'),path=st.querySelector('svg path'),steps=[...document.querySelectorAll('#s4steps>span')],cntEl=steps[0].querySelector('b');
@@ -646,27 +645,33 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
  const els=B.map(([x,y,w,h,k])=>{const d=document.createElement('div');d.className='bx k'+k;d.style.cssText=`left:${x}%;top:${y}%;width:${w}%;height:${h}%;border-color:${C[k]}`;
   if(k&&w>5&&y>2){const t=document.createElement('b');t.textContent=N[k];t.style.background=C[k];d.appendChild(t)}st.insertBefore(d,path.parentNode);return d});
  const cx=B.map(b=>b[0]+b[2]/2);
- /* 판단: 판을 10 × 7 구역으로 나눠 상자가 걸친 구역을 작업 구역으로 (용접 흔적이 하나라도 있으면 표면처리, 오염만 있으면 청소) */
- const GX=8,GY=5,gw=100/GX,gh=100/GY,G=[];
- for(let i=0;i<GX;i++)for(let j=0;j<GY;j++){let w=0,c=0;const x0=i*gw,y0=j*gh,x1=x0+gw,y1=y0+gh;
-  B.forEach(([x,y,bw,bh,k])=>{const ox=Math.min(x1,x+bw)-Math.max(x0,x),oy=Math.min(y1,y+bh)-Math.max(y0,y);if(ox>0&&oy>0){if(k===3||k===4||k===5){if(ox*oy>gw*gh*0.08)c++}else w++}});
-  if(w||c)G.push({i,j,t:w?(c?'w c2':'w'):'c'})}
- const cells=G.map(g=>{const d=document.createElement('div');d.className='cell '+g.t;d.style.cssText=`left:${g.i*gw+0.6}%;top:${g.j*gh+0.8}%;width:${gw-1.2}%;height:${gh-1.6}%`;st.insertBefore(d,path.parentNode);return d});
- /* 경로: 열마다 세로 지그재그 (짝수 열 위→아래, 홀수 열 아래→위), 결함 구역만 */
- const ord=G.map((g,n)=>({...g,n})).sort((a,b)=>a.i-b.i||(a.i%2?b.j-a.j:a.j-b.j));
- const P=ord.map(g=>[(g.i+.5)*gw,(g.j+.5)*gh]);
- const seg=[0];for(let k=1;k<P.length;k++){const dx=(P[k][0]-P[k-1][0])*1.41,dy=P[k][1]-P[k-1][1];seg.push(seg[k-1]+Math.hypot(dx,dy))}const TOT=seg[seg.length-1];
- const mks=P.map((p,k)=>{const d=document.createElement('div');d.className='mk'+(k?'':' s');d.textContent=k?k+1:'S';d.style.left=p[0]+'%';d.style.top=p[1]+'%';st.insertBefore(d,beam);return d});
+ /* 판단: 결함 상자마다 경유점 하나 (가까운 상자끼리는 하나로 합침) */
+ const AX=1600/1132,W=[];
+ B.forEach(([x,y,w,h,k])=>{const px=x+w/2,py=y+h/2;const q=W.find(p=>Math.hypot((p[0]-px)*AX,p[1]-py)<1.6);if(q){q[0]=(q[0]*q[2]+px)/(q[2]+1);q[1]=(q[1]*q[2]+py)/(q[2]+1);q[2]++}else W.push([px,py,1])});
+ /* 경로: 왼쪽 끝 결함에서 출발, 가장 가까운 결함으로 차례로 이동 후 2-opt로 꼬임 풀기 */
+ const dist=(a,b)=>Math.hypot((a[0]-b[0])*AX,a[1]-b[1]);
+ let s0i=0;W.forEach((p,k)=>{if(p[0]<W[s0i][0])s0i=k});
+ const left=W.slice(),P=[left.splice(s0i,1)[0]];
+ while(left.length){const l=P[P.length-1];let bi=0;left.forEach((p,k)=>{if(dist(l,p)<dist(l,left[bi]))bi=k});P.push(left.splice(bi,1)[0])}
+ const dd=(i,j)=>j>=P.length?0:dist(P[i],P[j]);
+ for(let it=0,imp=true;imp&&it<60;it++){imp=false;
+  for(let a=1;a<P.length-1;a++)for(let b=a+1;b<P.length;b++){if(dist(P[a-1],P[b])+dd(a,b+1)<dist(P[a-1],P[a])+dd(b,b+1)-1e-9){P.splice(a,b-a+1,...P.slice(a,b+1).reverse());imp=true}}
+  /* or-opt: 점 하나를 더 가까운 자리로 옮기기 */
+  for(let i=1;i<P.length;i++){const q=P[i],rm=dist(P[i-1],q)+dd(i,i+1)-(i+1<P.length?dist(P[i-1],P[i+1]):0);P.splice(i,1);let bj=-1,bc=rm-1e-9;for(let j=1;j<=P.length;j++){const c=dist(P[j-1],q)+(j<P.length?dist(q,P[j])-dist(P[j-1],P[j]):0);if(c<bc){bc=c;bj=j}}if(bj<0)P.splice(i,0,q);else{P.splice(bj,0,q);imp=true}}}
+ const seg=[0];for(let k=1;k<P.length;k++)seg.push(seg[k-1]+dist(P[k],P[k-1]));const TOT=seg[seg.length-1];
+ const wps=P.map((p,k)=>{const d=document.createElement('div');d.className='wp';d.style.left=p[0]+'%';d.style.top=p[1]+'%';st.insertBefore(d,beam);return d});
+ const mks=[P[0]].map(p=>{const d=document.createElement('div');d.className='mk s';d.textContent='S';d.style.left=p[0]+'%';d.style.top=p[1]+'%';st.insertBefore(d,beam);return d});
+ const wpEl=steps[1].querySelector('b');
  /* 타임라인(초): 스캔 0–5.2, 판단 5.2–6.6, 경로 6.6–10.6 */
- const T1=5.2,T2=6.6,T3=10.6,ENDS=[0,T1,T2,T3];
+ const T1=5.2,T2=6.8,T3=12.8,ENDS=[0,T1,T2,T3];
  function render(T){const p=Math.min(1,Math.max(0,T/T1)),X=p*100;beam.style.left=X+'%';beam.style.opacity=(p>0&&p<1)?1:0;shade.style.left=X+'%';
   let n=0;els.forEach((d,i)=>{const on=p>0&&cx[i]<=X;d.classList.toggle('on',on);if(on)n++});cntEl.textContent=n;btn.style.display=T>0?'none':'';
-  const u=Math.min(1,Math.max(0,(T-T1)/(T2-T1)));els.forEach(d=>d.style.filter=u?`opacity(${1-0.7*u})`:'');dim.style.opacity=u;
-  cells.forEach((d,k)=>{const g=G[k];d.style.opacity=Math.min(1,Math.max(0,u*1.6-g.i/GX*0.6))});
+  const u=Math.min(1,Math.max(0,(T-T1)/(T2-T1)));els.forEach(d=>d.style.filter=u?`opacity(${1-0.75*u})`:'');dim.style.opacity=u;
+  let nw=0;wps.forEach((d,k)=>{const on=u>0&&P[k][0]<=u*104;d.classList.toggle('on',on);if(on)nw++});wpEl.textContent=nw;
   const v=Math.min(1,Math.max(0,(T-T2)/(T3-T2))),L=v*TOT;let d='';
-  if(v>0){d='M'+P[0].join(' ');for(let k=1;k<P.length;k++){if(seg[k]<=L){d+=' L'+P[k].join(' ')}else{const f=(L-seg[k-1])/(seg[k]-seg[k-1]);d+=' L'+(P[k-1][0]+(P[k][0]-P[k-1][0])*f)+' '+(P[k-1][1]+(P[k][1]-P[k-1][1])*f);break}}}
+  if(v>0){d='M'+P[0].slice(0,2).join(' ');for(let k=1;k<P.length;k++){if(seg[k]<=L){d+=' L'+P[k].slice(0,2).join(' ')}else{const f=(L-seg[k-1])/(seg[k]-seg[k-1]);d+=' L'+(P[k-1][0]+(P[k][0]-P[k-1][0])*f)+' '+(P[k-1][1]+(P[k][1]-P[k-1][1])*f);break}}}
   path.setAttribute('d',d);
-  mks.forEach((d,k)=>d.classList.toggle('on',v>0&&seg[k]<=L+1e-6));
+  mks[0].classList.toggle('on',v>0);wps.forEach((d,k)=>d.classList.toggle('v',v>0&&seg[k]<=L+1e-6));
   const ph=T<=0?-1:T<T1?0:T<T2?1:2;steps.forEach((s,k)=>{s.classList.toggle('on',k===ph||(k===2&&T>=T3));s.classList.toggle('done',k<ph)})}
  let cur=0,goal=0,s0=0,t0=0,raf=0;
  function loop(t){const T=Math.min(goal,t0+(t-s0)/1000);cur=T;render(T);if(T<goal)raf=requestAnimationFrame(loop)}
