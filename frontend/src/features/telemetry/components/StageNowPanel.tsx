@@ -208,6 +208,35 @@ function buildTimeline(data: CellAttemptData, st: StageRec): { items: TLItem[]; 
   return { items, end: t, blocked };
 }
 
+// ------------------------------------------------------------ 회차 안 판단 기록 (steps)
+const STEP_HELP: Record<string, string> = {
+  칸확인: "칸 확인", 검출: "결함 검출", 작업판단: "작업 판단", 환경검사: "환경 검사", 작업: "작업", 검사: "검사", 관리자확인: "관리자 확인", 종료: "종료",
+};
+function StepTree({ a, open, onToggle }: { a: AttemptRec; open: boolean; onToggle: (o: boolean) => void }) {
+  const n = a.steps.length;
+  return (
+    <div className={`snp-tree ${open ? "open" : ""}`}>
+      <button type="button" className="snp-tree-h" aria-expanded={open} onClick={() => onToggle(!open)}>
+        {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+        판단 기록 {n}단계
+      </button>
+      {open && (
+        <ol className="snp-steps">
+          {n === 0 && <li className="snp-step none">아직 기록이 없어요</li>}
+          {a.steps.map((x, i) => (
+            <li key={i} className={`snp-step ${x.decision === "아니오" ? "no" : ""}`}>
+              <span className="snp-step-n">{STEP_HELP[x.node] ?? x.node}</span>
+              {x.decision && <em className={x.decision === "예" ? "yes" : "no"}>{x.decision}</em>}
+              <span className="snp-step-r">{x.reason ?? ""}</span>
+              <span className="snp-time">{x.t}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
 // ------------------------------------------------------------ 화면
 export function StageNowPanel(props: StageNowPanelProps): JSX.Element {
   const { cellId, data, stage: st, demo, onClose, onHandoff, onManualDone, onResume } = props;
@@ -223,6 +252,8 @@ export function StageNowPanel(props: StageNowPanelProps): JSX.Element {
 
   const [openFail, setOpenFail] = useState<Record<number, boolean>>({});
   const isOpen = (n: number, i: number) => openFail[n] ?? i === 0;
+  const [openTree, setOpenTree] = useState<Record<number, boolean>>({});
+  const isTreeOpen = (n: number, isLast: boolean) => openTree[n] ?? isLast;
   const [confirm, setConfirm] = useState(false);
   const defaultNote = `${cellId} · ${st.name}: ${need.reason ?? "반복 불합격"}. 로봇 재작업 중지, 수동 작업 요청.`;
   const [note, setNote] = useState(defaultNote);
@@ -337,6 +368,7 @@ export function StageNowPanel(props: StageNowPanelProps): JSX.Element {
                     {r.a.end ? `–${r.a.end}` : " – 진행 중"}
                   </span>
                 </div>
+                <StepTree a={r.a} open={isTreeOpen(r.a.attempt, r.a.attempt === st.attempts[st.attempts.length - 1].attempt)} onToggle={(o) => setOpenTree((m) => ({ ...m, [r.a.attempt]: o }))} />
               </li>
             ))}
           </ul>
@@ -372,27 +404,11 @@ export function StageNowPanel(props: StageNowPanelProps): JSX.Element {
         </section>
       )}
 
-      {/* ---------------- 다음 순서 */}
+      {/* ---------------- 다음 (한 줄) */}
       {tl && (
-        <section className="snp-sec">
-          <div className="snp-tl-h">
-            <h4>다음 순서</h4>
-            <span>{tl.blocked ? "관리자 처리 뒤 이어서" : `${fmt(tl.end)}에 끝나요`}</span>
-          </div>
-          <ol className={`snp-tl ${tl.blocked ? "blocked" : ""}`}>
-            {tl.items.map((it) => (
-              <li key={it.key} className={it.current ? "cur" : it.done ? "fin" : ""}>
-                <i className="snp-dot" />
-                <span className="snp-tl-t">{fmt(it.t)}</span>
-                <span className="snp-tl-l">
-                  {it.label}
-                  {it.optional && <em className="snp-opt">필요할 때만</em>}
-                </span>
-                {it.min > 0 && <span className="snp-tl-m">약 {Math.max(1, Math.round(it.min))}분</span>}
-              </li>
-            ))}
-          </ol>
-        </section>
+        <p className="snp-next">
+          {tl.blocked ? "관리자 처리 뒤 이어서 진행" : <>예상 종료 <b>{fmt(tl.end)}</b> · 남은 단계 {tl.items.filter((x) => !x.done).length}개</>}
+        </p>
       )}
     </aside>
   );

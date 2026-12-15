@@ -151,7 +151,7 @@ export function LiveFlowPanel({ s, picked, onPick }: { s: BStatus | null; picked
         </h3>
         <div className="fp-zoom">
           <span className="kpi-sub">끌어서 옮기고, 칸을 누르면 단계 진행률이 강조돼요</span>
-          <button type="button" className="btn btn-xs btn-ghost" aria-label="축소" onClick={() => setZoom((z) => Math.max(0.8, Math.round((z - 0.2) * 10) / 10))}>
+          <button type="button" className="btn btn-xs btn-ghost" aria-label="축소" onClick={() => setZoom((z) => Math.max(0.4, Math.round((z - 0.2) * 10) / 10))}>
             −
           </button>
           <span className="fp-zoom-val">{Math.round(zoom * 100)}%</span>
