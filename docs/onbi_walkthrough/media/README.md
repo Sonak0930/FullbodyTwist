@@ -17,8 +17,13 @@
 | 04_tab_monitor.jpg | 4 접속 · 탭 3 | 관제·로그 탭 전체 화면 | ONBI 캡처 (main ce76d727, 2026-12-15) |
 | 04_tab_qa.jpg | 4 접속 · 탭 4 | QA 리포트 탭 전체 화면 | ONBI 캡처 (main ce76d727, 2026-12-15) |
 | 04_tab_tablet.jpg | 4 접속 · 탭 5 | 태블릿 화면 | ONBI tablet.html 캡처 |
-| 05_hull_cell_select.png | 5 칸 고르기 | 오른쪽 패널 칸 지도 | ONBI 캡처 |
-| 06_rail_station_path_3d.jpg | 5 칸 고르기 | 칸 격자·작업 단위·다음 경로 | ONBI 3D 관제 캡처 |
+| 05_lngc_side_zoom.mp4 / .webm | 5 칸 고르기 | LNGC 옆모습 → 좌현 외판 칸 P-c25-r03 줌 (5초, 1600×900) | ONBI 시뮬레이터(kcs_sim) 카메라 렌더, 조선소 건물 숨김 |
+| 05_lngc_side.jpg | 5 칸 고르기 | 줌 영상 첫 장면 (처음 화면) | 같은 렌더 첫 프레임 |
+| 05_hull_unit_close.jpg | 5 칸 고르기 | 줌 영상 끝 장면, 떠오르는 작업 단위 판 그림 | 같은 렌더 끝 프레임 |
+| 05_exec_cell_tablet.jpg | 5 칸 고르기 | 모사 실험 EXECUTION CELL 전체 확대 (SO-101 팔 + 태블릿, P-U050-07) | ONBI 캡처 |
+| 05_tablet_plate_flat.jpg | 5 칸 고르기 | 위 그림의 태블릿 판을 펴 놓은 것 (전환 때 판이 태블릿에 딱 맞게 내려앉도록) | 05_exec_cell_tablet.jpg 원근 보정 |
+| 05_step2_cinematic.mp4 | 5 칸 고르기 (PPT) | HTML 시네마틱 전환 전체 녹화 12초 | index.html 5장 녹화 |
+| 06_rail_station_path_3d.jpg | (예비) | 칸 격자·작업 단위·다음 경로 | ONBI 3D 관제 캡처 |
 | 06_rail_robot.jpg | 6 레일 로봇 | 레일 로봇 전체 (스테이션 S7/21) | ONBI 3D 관제 캡처 |
 | 06_rail_head.jpg | (예비) | 작업 헤드 근접 | ONBI 3D 관제 캡처 |
 | 06_rail_robot_video.mp4 | 6 레일 로봇 | 레일 로봇 주행 영상 16초 | docs/video/cover_demo.mp4 재인코딩 |

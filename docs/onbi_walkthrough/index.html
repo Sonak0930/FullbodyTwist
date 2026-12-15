@@ -332,25 +332,128 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 </script>
 </section>
 
-<!-- 5 STEP 2 칸 고르기 -->
-<section class="slide" data-title="STEP 2 칸 고르기">
-  <div class="kicker">STEP 2 · 선박과 작업 칸 고르기</div>
-  <h2>LNG 운반선 외판을 <em>작업 단위</em>로 나눕니다</h2>
-  <div class="row">
-    <div class="col" style="flex:1.5"><div class="fig" style="flex:1"><img src="media/06_rail_station_path_3d.jpg" alt="선체 칸과 작업 단위 경로"><span class="tag">3D 관제: 칸 격자, 지금 단위(주황), 다음 경로(번호)</span></div></div>
-    <div class="col" style="flex:1">
+<!-- 5 STEP 2 칸 고르기: 시네마틱 (LNGC 옆모습 → 외판 줌 → 작업 단위가 떠올라 태블릿으로. 이 장의 CSS·JS는 이 section 안에만 있다) -->
+<section class="slide" data-title="STEP 2 칸 고르기" id="s2cine">
+<style>
+#s2cine{padding:0;background:#0b1220}
+#s2cine .st{position:absolute;inset:0;overflow:hidden}
+#s2cine .hull{position:absolute;inset:0;width:1600px;height:900px;object-fit:cover}
+#s2cine video.hull{pointer-events:none}
+#s2cine .exec{position:absolute;left:0;top:0;width:1439px;height:1008px;transform-origin:0 0;opacity:0;will-change:transform,opacity}
+#s2cine svg.ov{position:absolute;inset:0;width:1600px;height:900px;pointer-events:none}
+#s2cine .plate{position:absolute;left:0;top:0;width:1191px;height:840px;transform-origin:0 0;opacity:0;outline:6px solid rgba(245,158,11,.9);will-change:transform}
+#s2cine .plate div{position:absolute;inset:0}
+#s2cine .plate .pa{background:url(media/05_hull_unit_close.jpg) no-repeat;background-size:5992px 3371px;background-position:-1805px -1685px}
+#s2cine .plate .pb{background:url(media/05_tablet_plate_flat.jpg) 0 0/100% 100% no-repeat;opacity:0}
+#s2cine .lb{position:absolute;left:0;right:0;height:0;background:#000;z-index:5}
+#s2cine .lb.t{top:0}#s2cine .lb.b{bottom:0}
+#s2cine .intro{position:absolute;left:80px;top:64px;z-index:6}
+#s2cine .mk{position:absolute;left:1081px;top:517px;z-index:6}
+#s2cine .mk i{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border:3px solid var(--warn);border-radius:50%;animation:s2p 1.6s ease-out infinite}
+#s2cine .mk i+i{animation-delay:.8s}
+@keyframes s2p{from{transform:scale(.5);opacity:1}to{transform:scale(2.6);opacity:0}}
+#s2cine .mk b{position:absolute;left:22px;top:-58px;white-space:nowrap;font-family:Consolas,monospace;font-size:22px;color:var(--warn);background:rgba(5,8,15,.85);border:1px solid var(--warn);border-radius:6px;padding:3px 10px}
+#s2cine .mk b::after{content:"";position:absolute;left:-14px;top:36px;width:16px;height:2px;background:var(--warn);transform:rotate(-55deg);transform-origin:right}
+#s2cine .hint{position:absolute;left:0;right:0;bottom:70px;text-align:center;font-size:21px;color:var(--mut);z-index:6}
+#s2cine .hint kbd{font-family:Consolas,monospace;border:1px solid var(--line);border-radius:4px;padding:0 6px;color:var(--ink)}
+#s2cine .facts{position:absolute;left:80px;bottom:110px;display:flex;gap:14px;z-index:6}
+#s2cine .cap{position:absolute;left:0;right:0;bottom:92px;text-align:center;z-index:6;margin:0}
+#s2cine .cap span{display:inline-block;font-size:26px;color:var(--ink);background:rgba(5,8,15,.72);border-left:3px solid var(--acc);padding:8px 20px;opacity:0}
+#s2cine .cap span b{color:var(--warn);font-family:Consolas,monospace;font-weight:700}
+#s2cine .fin{position:absolute;inset:0;opacity:0;z-index:6;pointer-events:none}
+#s2cine .fin .hd{position:absolute;left:80px;top:56px}
+#s2cine .fin .side{position:absolute;left:1090px;top:200px;width:450px;display:flex;flex-direction:column;gap:16px}
+#s2cine .fin .card li{font-size:19px}
+#s2cine .fin .tg{position:absolute;font-size:16px;background:rgba(5,8,15,.85);border:1px solid var(--line);border-radius:6px;padding:4px 10px;color:var(--ink)}
+#s2cine .replay{position:absolute;right:60px;top:66px;font-size:15px;color:#51627f;z-index:6;opacity:0}
+</style>
+<div class="st">
+  <video class="hull" poster="media/05_lngc_side.jpg" muted playsinline preload="auto"><source src="media/05_lngc_side_zoom.webm" type="video/webm"><source src="media/05_lngc_side_zoom.mp4" type="video/mp4"></video>
+  <img class="exec" src="media/05_exec_cell_tablet.jpg" alt="모사 실험 EXECUTION CELL: SO-101 팔과 태블릿 위 작업 단위">
+  <svg class="ov" viewBox="0 0 1600 900">
+    <rect class="cell" x="482" y="225" width="636" height="450" fill="none" stroke="#38bdf8" stroke-width="3" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+    <line class="mid" x1="800" y1="225" x2="800" y2="675" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="6 6" opacity="0"/>
+    <line class="mid" x1="482" y1="450" x2="1118" y2="450" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="6 6" opacity="0"/>
+    <rect class="unit" x="482" y="450" width="318" height="225" fill="#f59e0b" fill-opacity=".22" stroke="#f59e0b" stroke-width="3" opacity="0"/>
+  </svg>
+  <div class="plate"><div class="pa"></div><div class="pb"></div></div>
+  <div class="lb t"></div><div class="lb b"></div>
+  <div class="intro">
+    <div class="kicker">STEP 2 · 선박과 작업 칸 고르기</div>
+    <h2>LNG 운반선 외판에서 <em>작업할 칸</em>을 고릅니다</h2>
+  </div>
+  <div class="mk"><i></i><i></i><b>P-U050-07</b></div>
+  <div class="facts">
+    <span class="chip"><b>외판</b>한 현측 82열 × 16줄 칸</span><span class="chip"><b>칸</b>약 2.97 × 2.1 m</span><span class="chip"><b>작업 단위</b>칸의 ¼</span>
+  </div>
+  <p class="hint">화면을 누르거나 <kbd>→</kbd> 를 누르면 이 칸으로 들어갑니다</p>
+  <p class="cap"><span data-a="0.4" data-b="2.5">LNG 운반선 · 좌현(P) 외판, 도크 안</span></p>
+  <p class="cap"><span data-a="2.7" data-b="5.0">외판은 <b>칸</b>으로 나뉩니다 · 칸 하나 약 2.97 × 2.1 m</span></p>
+  <p class="cap"><span data-a="5.2" data-b="7.5">칸의 ¼ = <b>작업 단위 P-U050-07</b> · 1.49 × 1.05 m</span></p>
+  <p class="cap"><span data-a="7.7" data-b="9.7">이 판을 태블릿 300 × 200 mm 위로 옮겨 <b>SO-101 팔</b>이 작업합니다</span></p>
+  <div class="fin">
+    <div class="hd"><div class="kicker">STEP 2 · 선박과 작업 칸 고르기</div>
+      <h2 style="font-size:40px">외판 칸 하나가 <em>태블릿 위 작업 판</em>이 됩니다</h2></div>
+    <div class="side">
       <div class="card"><h3>칸과 작업 단위</h3><ul>
         <li>칸 = 약 2.97 × 2.1 m, 한 현측 82열 × 16줄</li>
         <li>작업 단위 = 칸의 ¼, <b>1.49 × 1.05 m</b></li>
         <li>태블릿 300 × 200 mm 경로를 5배 하면 작업 단위 한 개</li>
       </ul></div>
       <div class="card"><h3>이름 규칙</h3>
-        <p style="font-family:Consolas,monospace;font-size:34px;color:var(--warn);margin:4px 0 8px">P-U050-07</p>
-        <p>현측(P/S) · 단위 열 000~163 (선미 → 선수) · 단위 줄 00~31 (갑판 → 선저)</p></div>
-      <div class="fig" style="height:150px"><img src="media/05_hull_cell_select.png" alt="오른쪽 패널의 칸 지도"><span class="tag">오른쪽 패널 칸 지도</span></div>
+        <p style="font-family:Consolas,monospace;font-size:34px;color:var(--warn);margin:2px 0 6px">P-U050-07</p>
+        <p style="font-size:18px">현측(P/S) · 단위 열 000~163 (선미 → 선수) · 단위 줄 00~31 (갑판 → 선저)</p></div>
     </div>
+    <span class="tg" style="left:80px;top:842px">모사 실험 EXECUTION CELL · SO-101 팔 + 태블릿</span>
   </div>
-  <div class="notes">3D 화면에서 칸을 누르면 그 칸의 ¼ 단위 하나가 골라지고, 오른쪽 패널 지도에도 같은 이름이 뜹니다. 배는 컨테이너선이 아니라 멤브레인형 LNG 운반선입니다. 선저 칸은 레일 로봇이 닿지 않아 이번 경로에서 뺐습니다.</div>
+  <div class="replay">R 다시 보기 · ← 처음으로</div>
+</div>
+<div class="notes">처음에는 LNG 운반선 한 척의 옆모습입니다 (컨테이너선이 아니라 멤브레인형 LNG 운반선). 화면을 누르면 시뮬레이터 카메라가 좌현 외판의 칸 하나로 들어가고, 그 칸의 ¼인 작업 단위 P-U050-07이 떠올라 모사 실험 탭의 태블릿 위 판으로 바뀝니다. 실제 화면에서도 3D 관제에서 칸을 누르면 같은 이름의 단위가 골라지고 태블릿에 그 판이 뜹니다. 선저 칸은 레일 로봇이 닿지 않아 이번 경로에서 뺐습니다. R 다시 보기, ← 처음 장면.</div>
+<script>
+(()=>{const sec=document.getElementById('s2cine'),$=q=>sec.querySelector(q),$$=q=>[...sec.querySelectorAll(q)];
+ const v=$('video.hull'),ex=$('.exec'),pl=$('.plate'),cell=$('.cell'),mids=$$('.mid'),unit=$('.unit'),lbs=$$('.lb'),intro=$('.intro'),mk=$('.mk'),facts=$('.facts'),hint=$('.hint'),caps=$$('.cap span'),fin=$('.fin'),rp=$('.replay');
+ /* 좌표: 마지막 영상 프레임의 작업 단위 (482,450)-(800,675). 실행 셀 그림(1439×1008)에서 태블릿 판 네 모서리 */
+ const U=[[482,450],[800,450],[800,675],[482,675]],PW=1191,PH=840,Q=[[454.6,680.6],[814,448],[1136.6,546],[830,859]],QC=[809,633],pa=sec.querySelector('.plate .pa'),pb=sec.querySelector('.plate .pb');
+ const S0=1.68,C0=[800,470],KF=.68,TF=[62,170],END=10.4;
+ const cl=x=>Math.max(0,Math.min(1,x)),ph=(t,a,b)=>cl((t-a)/(b-a)),io=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,lerp=(a,b,k)=>a+(b-a)*k;
+ function hom(w,h,d){/* (0,0)(w,0)(w,h)(0,h) → d 4점, CSS matrix3d */
+  const s=[[0,0],[w,0],[w,h],[0,h]],A=[],B=[];for(let k=0;k<4;k++){const[x,y]=s[k],[X,Y]=d[k];A.push([x,y,1,0,0,0,-x*X,-y*X]);B.push(X);A.push([0,0,0,x,y,1,-x*Y,-y*Y]);B.push(Y)}
+  for(let c=0;c<8;c++){let p=c;for(let r=c+1;r<8;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];[B[c],B[p]]=[B[p],B[c]];
+   for(let r=0;r<8;r++)if(r!==c){const f=A[r][c]/A[c][c];for(let k=c;k<8;k++)A[r][k]-=f*A[c][k];B[r]-=f*B[c]}}
+  const m=B.map((b,k)=>b/A[k][k]);return`matrix3d(${m[0]},${m[3]},0,${m[6]},${m[1]},${m[4]},0,${m[7]},0,0,1,0,${m[2]},${m[5]},0,1)`}
+ function execT(t){const e=io(ph(t,7.8,9.7)),s=lerp(S0,KF,e),cx=lerp(C0[0],KF*QC[0]+TF[0],e),cy=lerp(C0[1],KF*QC[1]+TF[1],e);return[s,cx-s*QC[0],cy-s*QC[1]]}
+ function frame(t){
+  const lb=Math.min(io(ph(t,0,.9)),1-io(ph(t,9.4,10.2)))*64;lbs.forEach(l=>l.style.height=lb+'px');
+  intro.style.opacity=1-ph(t,0,.5);mk.style.opacity=facts.style.opacity=hint.style.opacity=1-ph(t,0,.35);
+  caps.forEach(c=>{const a=+c.dataset.a,b=+c.dataset.b;c.style.opacity=Math.min(ph(t,a,a+.35),1-ph(t,b-.35,b))});
+  cell.setAttribute('stroke-dashoffset',100-100*io(ph(t,5.0,5.7)));cell.style.opacity=1-ph(t,7.0,7.5);
+  mids.forEach(m=>m.setAttribute('opacity',ph(t,5.5,5.8)*(1-ph(t,7.0,7.5))));unit.setAttribute('opacity',ph(t,5.6,5.9)*(1-ph(t,6.3,6.6)));
+  v.style.opacity=1-ph(t,7.4,7.9);v.style.filter=`brightness(${1-.45*ph(t,6.0,6.6)})`;
+  const[s,tx,ty]=execT(t);ex.style.transform=`translate(${tx}px,${ty}px) scale(${s})`;ex.style.opacity=ph(t,7.3,7.85);
+  const tq=Q.map(([x,y])=>[x*s+tx,y*s+ty]);let d;
+  if(t<6.3){const k=1+.07*io(ph(t,5.8,6.3)),cx=641,cy=562.5;d=U.map(([x,y])=>[cx+(x-cx)*k,cy+(y-cy)*k-14*io(ph(t,5.8,6.3))])}
+  else{const[s0,tx0,ty0]=execT(7.8),q0=Q.map(([x,y])=>[x*s0+tx0,y*s0+ty0]),k=io(ph(t,6.3,7.6)),cx=641,cy=562.5,L=U.map(([x,y])=>[cx+(x-cx)*1.07,cy+(y-cy)*1.07-14]);
+   d=t<7.6?L.map((p,i)=>[lerp(p[0],q0[i][0],k),lerp(p[1],q0[i][1],k)]):tq}
+  pl.style.transform=hom(PW,PH,d);pl.style.opacity=ph(t,5.8,5.95)*(1-ph(t,8.9,9.7));pb.style.opacity=io(ph(t,6.5,7.4));pl.style.outlineColor=`rgba(245,158,11,${.9*(1-ph(t,7.4,7.9))})`;pl.style.boxShadow=`0 ${110*ph(t,5.8,6.6)}px ${220*ph(t,5.8,6.6)}px rgba(0,0,0,.75)`;
+  fin.style.opacity=ph(t,9.5,10.3);rp.style.opacity=ph(t,10,10.4)}
+ let st=0,raf=0,tEnd=0,mine=false;
+ function reset(){cancelAnimationFrame(raf);st=0;tEnd=0;mine=false;v.pause();try{v.currentTime=0}catch(e){}frame(0)}
+ function loop(){let t;const D=v.duration||5;if(!v.ended&&v.currentTime<D-.04&&!tEnd)t=v.currentTime;else{if(!tEnd)tEnd=performance.now();t=D+(performance.now()-tEnd)/1000}
+  frame(t);if(t<END)raf=requestAnimationFrame(loop);else st=2}
+ function go(){if(st)return;st=1;mine=true;tEnd=0;v.currentTime=0;v.play().catch(()=>{tEnd=performance.now()-0});raf=requestAnimationFrame(loop)}
+ function skip(){cancelAnimationFrame(raf);v.pause();frame(END);st=2}
+ /* 덱이 이 장에 들어올 때 영상을 재생시키므로, 그때는 멈추고 처음 장면으로 */
+ v.addEventListener('play',()=>{if(!mine){v.pause();try{v.currentTime=0}catch(e){}}});
+ let wasOn=sec.classList.contains('on');new MutationObserver(()=>{const on=sec.classList.contains('on');if(on!==wasOn){wasOn=on;reset()}}).observe(sec,{attributes:true,attributeFilter:['class']});
+ addEventListener('keydown',e=>{if(!sec.classList.contains('on'))return;const fwd=['ArrowRight','PageDown',' ','Enter'].includes(e.key),back=['ArrowLeft','PageUp','Backspace'].includes(e.key);
+  if(fwd&&st<2){e.preventDefault();e.stopImmediatePropagation();st===0?go():skip()}
+  else if(back&&st>0){e.preventDefault();e.stopImmediatePropagation();reset()}
+  else if(e.key==='r'||e.key==='R'){reset();go()}},true);
+ addEventListener('click',e=>{if(!sec.classList.contains('on'))return;if(e.clientX>innerWidth/2&&st<2){e.stopImmediatePropagation();st===0?go():skip()}else if(e.clientX<=innerWidth/2&&st>0){e.stopImmediatePropagation();reset()}},true);
+ /* 백업 영상 녹화용: ?s2cap 일 때 window.__s2(t) 로 원하는 시각 장면 */
+ window.__s2=async t=>{st=1;mine=true;const D=v.duration||5;const vt=Math.min(t,D-.02);if(Math.abs(v.currentTime-vt)>.001){await new Promise(r=>{v.addEventListener('seeked',r,{once:true});v.currentTime=vt})}frame(t)};
+ frame(0)})();
+</script>
 </section>
 
 <!-- 6 STEP 3 레일 로봇 -->
