@@ -672,29 +672,29 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 </script>
 </section>
 
-<!-- 8 STEP 5 계획 -->
-<section class="slide" data-title="STEP 5 계획">
-  <div class="kicker">STEP 5 · 계획</div>
-  <h2>공구, 순서, 경로를 정하고 <em>환경이 맞을 때만</em> 진행합니다</h2>
-  <div class="row">
-    <div class="col" style="flex:1">
-      <table>
-        <tr><th>공정</th><th>단계</th><th>공구</th></tr>
-        <tr><td>① 표면처리</td><td>B1 슬래그 · B2 스패터 · B3 비드 · B4 모서리 · B5 녹</td><td>T2 니들 · T3 그라인더 · T4 와이어</td></tr>
-        <tr><td></td><td><b>BE 블라스팅 환경 확인</b> → B6 블라스팅 → Q1 청정도·조도</td><td>T5 블라스트</td></tr>
-        <tr><td>② 청소</td><td>C1 분진 · C2 유분·염분</td><td>T6 진공·에어 · T1 와이퍼</td></tr>
-        <tr><td>③ 도장</td><td><b>D0 도장 환경 확인</b> → D1 층별 도장</td><td>T7 롤러 · T8 스프레이</td></tr>
-        <tr><td>④ 검사</td><td>E1 표면 · E2 도막 두께 · E3 결함 · E4 판정</td><td>검사 장비</td></tr>
-      </table>
-      <div class="card" style="margin-top:12px"><h3>환경 게이트 (PSPC)</h3>
-        <p>습도 85% 이하, 강판 온도가 이슬점 + 3℃ 이상일 때만 블라스팅·도장. 기상청 거제 날씨 데이터로 시뮬레이션합니다.</p></div>
-    </div>
-    <div class="col" style="flex:0.85">
-      <div class="fig" style="flex:1"><img src="media/08_path_plan.png" alt="스테이션 경로 계획"><span class="tag">스테이션 묶음과 작업 순서</span></div>
-      <p class="cap">환경이 안 맞으면 다음 스테이션 표면처리를 먼저 하는 재계획 <span class="plan">계획</span></p>
-    </div>
+<!-- 8 STEP 5 태블릿 작업 도구: 공구 8개가 판 표면에 주는 영향을 나란히 반복 재생 (이 장의 CSS는 이 section 안에만 있다) -->
+<section class="slide" data-title="STEP 5 작업 도구" id="s5tools">
+<style>
+#s5tools .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;flex:1;min-height:0;margin-top:4px}
+#s5tools .t{position:relative;border-radius:10px;overflow:hidden;background:#000;border:1px solid var(--line)}
+#s5tools .t video{width:100%;height:100%;object-fit:cover;display:block}
+#s5tools .t b{position:absolute;left:10px;top:10px;font-family:Consolas,monospace;font-size:20px;color:#05080f;background:var(--warn);border-radius:6px;padding:1px 9px}
+#s5tools .t span{position:absolute;left:0;right:0;bottom:0;padding:22px 12px 8px;font-size:21px;font-weight:700;color:var(--ink);background:linear-gradient(transparent,rgba(5,8,15,.88))}
+#s5tools .t span i{font-style:normal;font-weight:500;color:var(--acc);margin-left:8px}
+</style>
+  <div class="kicker">STEP 5 · 태블릿 작업 도구</div>
+  <h2>공구 8개가 <em>판 표면을 바꿉니다</em></h2>
+  <div class="grid">
+    <div class="t"><video src="media/08_tool_T1_wiper.mp4" poster="media/08_tool_T1_wiper.jpg" muted loop playsinline></video><b>T1</b><span>와이퍼<i>탈지</i></span></div>
+    <div class="t"><video src="media/08_tool_T2_needle.mp4" poster="media/08_tool_T2_needle.jpg" muted loop playsinline></video><b>T2</b><span>니들<i>치핑</i></span></div>
+    <div class="t"><video src="media/08_tool_T3_grinder.mp4" poster="media/08_tool_T3_grinder.jpg" muted loop playsinline></video><b>T3</b><span>그라인더<i>연삭</i></span></div>
+    <div class="t"><video src="media/08_tool_T4_wire.mp4" poster="media/08_tool_T4_wire.jpg" muted loop playsinline></video><b>T4</b><span>와이어<i>녹 제거</i></span></div>
+    <div class="t"><video src="media/08_tool_T5_blast.mp4" poster="media/08_tool_T5_blast.jpg" muted loop playsinline></video><b>T5</b><span>블라스트<i>조도</i></span></div>
+    <div class="t"><video src="media/08_tool_T6_vacuum.mp4" poster="media/08_tool_T6_vacuum.jpg" muted loop playsinline></video><b>T6</b><span>진공·에어<i>흡입</i></span></div>
+    <div class="t"><video src="media/08_tool_T7_roller.mp4" poster="media/08_tool_T7_roller.jpg" muted loop playsinline></video><b>T7</b><span>롤러<i>스트라이프</i></span></div>
+    <div class="t"><video src="media/08_tool_T8_spray.mp4" poster="media/08_tool_T8_spray.jpg" muted loop playsinline></video><b>T8</b><span>스프레이<i>도장</i></span></div>
   </div>
-  <div class="notes">공정 흐름은 16단계이고 오른쪽 패널의 흐름도와 같습니다. BE와 D0는 로봇 작업 없이 환경만 확인하는 게이트입니다. 스테이션 안에서는 넓은 공정(블라스팅, 세척, 검사, 도장)을 스테이션 전체에 한 번씩 돌려 공구 교체를 줄이고, 국부 작업은 결함이 있는 칸만 합니다. 환경이 안 맞을 때의 자동 재계획은 아직 설계 단계입니다.</div>
+  <div class="notes">모사 실험 탭의 SO-101 팔이 공구 8개를 바꿔 끼우며 태블릿 위 판을 작업하는 장면을 실제 시뮬레이터에서 녹화했습니다. 공구 크기와 닿는 모양은 실물 크기 그대로이고, 그라인더 불꽃·블라스트 분사·스프레이 도막처럼 공구마다 판 표면이 다르게 바뀝니다. 같은 판 그림이 실물 팔 앞 태블릿에도 뜹니다.</div>
 </section>
 
 <!-- 9 STEP 6 실행: 시뮬레이터 + 실물 -->
