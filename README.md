@@ -15,7 +15,7 @@ flowchart LR
   ARM -->|펜 접촉| TAB["Kamvas 태블릿"]
   TAB -->|pen_hid.py| SIM["Sim-to-Real 서버 :8770<br/>팔·펜 상태, 정지"]
   SIM <-->|/api/robot| UI
-  SUP -->|"기록 POST /ingest"| API["backend :8000<br/>FastAPI, Q&A"]
+  SUP -->|"실물 작업 기록<br/>POST /ingest"| API["backend :8000<br/>FastAPI, Q&A"]
   SIM -->|"로봇 상태 /ws/robot"| API
   API <--> DB[("backend/data<br/>SQLite · 이미지")]
   API -->|"조회 GET /api"| UI
@@ -49,7 +49,8 @@ flowchart LR
 - 대시보드: <http://localhost:5174>, 태블릿: <http://localhost:5174/tablet.html>
 - 백엔드 설정은 `backend/.env.example`을 `backend/.env`로 복사해 채운다. 기본은 가짜 데이터다. 실제 작업을 기록하려면 `PROCESS_SOURCE=ingest`, `ROBOT_SOURCE=sim_ws`로 둔다.
 - DB(`backend/data/work.db`)와 사진은 백엔드를 켠 PC에만 있다 (git에 올라가지 않음). 쓰기도 읽기도 API를 거친다. `recorder.py`는 가짜 데이터를 넣는 개발용이다.
-- 백엔드가 꺼져 있으면 대시보드 작업은 그대로 돌지만 DB에는 남지 않는다. 실물 팔 작업은 `real`, 팔 없이 돌린 작업은 `fake`로 남는다.
+- 대시보드에서는 **실물 팔 작업만** DB에 기록한다. 가상 작업은 화면에서만 재생된다. 백엔드가 꺼져 있으면 작업은 그대로 돌지만 기록은 남지 않는다.
+- 기록을 시험할 때는 명령줄에서 `--backend`를 직접 준다. 실물이 아니면 출처가 `fake`로 남는다.
 - 화면의 포트나 백엔드 주소를 바꾸려면 `frontend/.env.local`에 `VITE_PORT`, `VITE_API_TARGET`을 적는다 (git에 올라가지 않는다).
 - 실물 팔을 움직이기 전에 태블릿이 전체화면인지, 펜 신호가 들어오는지 확인한다. 긴급 정지는 F4.
 
