@@ -506,25 +506,33 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 </script>
 </section>
 
-<!-- 6 STEP 3 레일 로봇 -->
-<section class="slide" data-title="STEP 3 레일 로봇">
+<!-- 6 STEP 3 레일 로봇 (이 장의 CSS는 이 section 안에만 있다) -->
+<section class="slide" data-title="STEP 3 레일 로봇" id="s3rail">
+<style>
+#s3rail .card h3{font-size:24px;margin-bottom:10px}
+#s3rail .card li{font-size:20px;line-height:1.5;margin:6px 0}
+#s3rail .card{flex:1;display:flex;flex-direction:column;justify-content:center}
+</style>
   <div class="kicker">STEP 3 · 레일 로봇 (VESSEL LOCATOR)</div>
-  <h2>도크 바닥 레일 위에서 <em>칸을 찾아갑니다</em></h2>
+  <h2>작업 단위를 고르면 <em>레일 로봇이 찾아갑니다</em></h2>
   <div class="row">
-    <div class="col" style="flex:1.35">
-      <div class="fig" style="flex:1"><video src="media/06_rail_robot_video.mp4" muted loop playsinline preload="metadata"></video><span class="tag">레일 로봇 주행 영상</span></div>
+    <div class="col" style="flex:1.9">
+      <div class="fig" style="flex:1"><video src="media/06_rail_unit_travel.mp4" poster="media/06_rail_unit_travel.jpg" muted loop playsinline preload="auto"></video><span class="tag">작업 단위 선택 → 레일 이동 · 승강 · 붐 (5배속)</span></div>
     </div>
     <div class="col" style="flex:1">
-      <div class="fig" style="flex:1"><img src="media/06_rail_robot.jpg" alt="레일 로봇 전체"><span class="tag">스테이션 S7/21</span></div>
-      <div class="card"><ul>
-        <li><b>레일 대차</b>: 선체를 따라 선미 → 선수로 이동</li>
-        <li><b>2.4 m 보강 마스트</b> + 랙·피니언 승강 대차로 높이 이동</li>
-        <li><b>붐 끝 작업 헤드</b>: SO-101 팔과 카메라</li>
-        <li>대차 양옆에 <b>공구 T1~T8</b>과 <b>검사 장비</b> 매거진</li>
+      <div class="card"><h3>왜 레일형인가</h3><ul>
+        <li>도크 옆 <b>크레인 레일</b>을 그대로 씁니다</li>
+        <li><b>2.4 m 마스트</b>라 흔들림이 적습니다</li>
+        <li>레일을 따라 <b>선체 옆면 전체</b>에 닿습니다</li>
+      </ul></div>
+      <div class="card"><h3>왜 이 경로인가</h3><ul>
+        <li>레일 정지 위치 = <b>스테이션</b></li>
+        <li>붐이 좌우로 돌지 않아 스테이션 안은 <b>열마다 세로 지그재그</b> → 대차 이동 최소</li>
+        <li>공정마다 <b>공구 교체 한 번</b></li>
       </ul></div>
     </div>
   </div>
-  <div class="notes">로봇 몸체는 선체 부착형·크롤러 대신 바닥 레일 위 탑 형태로 정했습니다. 마스트는 바람과 공구 반력 계산에서 1.6 m 단일 마스트가 허용 오차를 넘어 2.4 m로 보강했고, 쌍마스트까지는 필요 없다고 판단했습니다. 스테이션 = 칸 4열(약 12 m) 묶음이고, 한 현측에 21개입니다. 스테이션 안에서는 단위 열마다 세로 지그재그로 움직여 레일 이동을 줄입니다.</div>
+  <div class="notes">작업 단위를 하나 고르면 로봇이 붐을 당기고, 레일 위로 이동하면서 대차를 올리고, 붐을 밀어 헤드를 그 작업 단위 앞에 세웁니다 (영상은 5배속). 레일형으로 정한 이유: 선체에 붙는 크롤러나 고소작업차와 달리 도크 옆에 이미 있는 크레인 레일을 쓰고, 마스트를 2.4 m로 보강해 바람과 공구 반력에도 헤드가 덜 흔들리며, 레일을 따라가면 선체 옆면을 끝까지 덮습니다. 경로: 레일이 멈추는 자리가 스테이션이고, 붐은 앞뒤로만 기울고 좌우로 돌지 않으므로 스테이션 안에서는 작업 단위 열마다 위아래로 지그재그해 대차 이동을 가장 적게 합니다. 넓은 공정은 스테이션 전체를 한 번에 돌아 공구는 공정마다 한 번만 바꿉니다.</div>
 </section>
 
 <!-- 7 STEP 4 표면 보기 (YOLO 오염·결함 인식. 이 장의 CSS는 이 section 안에만 있다) -->

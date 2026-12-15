@@ -29,9 +29,10 @@
 | 05_tablet_plate_flat.jpg | 5 칸 고르기 | 위 그림의 태블릿 판을 펴 놓은 것 (전환 때 판이 태블릿에 딱 맞게 내려앉도록) | 05_exec_cell_tablet.jpg 원근 보정 |
 | 05_step2_cinematic.mp4 | 5 칸 고르기 (PPT) | HTML 시네마틱 전환 전체 녹화 12초 | index.html 5장 녹화 |
 | 06_rail_station_path_3d.jpg | (예비) | 칸 격자·작업 단위·다음 경로 | ONBI 3D 관제 캡처 |
-| 06_rail_robot.jpg | 6 레일 로봇 | 레일 로봇 전체 (스테이션 S7/21) | ONBI 3D 관제 캡처 |
+| 06_rail_robot.jpg | (예비) | 레일 로봇 전체 (스테이션 S7/21) | ONBI 3D 관제 캡처 |
 | 06_rail_head.jpg | (예비) | 작업 헤드 근접 | ONBI 3D 관제 캡처 |
-| 06_rail_robot_video.mp4 | 6 레일 로봇 | 레일 로봇 주행 영상 16초 | docs/video/cover_demo.mp4 재인코딩 |
+| 06_rail_unit_travel.mp4 | 6 레일 로봇 | 작업 단위 선택 → 레일 이동 · 승강 · 붐 → 헤드가 단위 앞에 섬 (15초, 5배속) | 최신 빌드(2.4 m 마스트·새 기중기·새 야드) kcs_sim을 PC 브라우저에서 녹화 (12-15) |
+| 06_rail_unit_travel.jpg | 6 레일 로봇 | 위 영상의 포스터 (첫 장면) | 위 영상에서 추출 |
 | 07_scan_plate.jpg | 7 표면 보기 | 스캔 연출 바탕 칸 사진 (상자는 HTML이 그림) | rendered_tiles P-c43-r07_tab.jpg |
 | 07_yolo_scan.mp4 | 7 표면 보기 (PPT) | 스캔 연출 녹화 7초 | index.html 7장 녹화 |
 | 07_yolo_labels_overlay.jpg | 7 (PPT 영상 포스터) | 칸 P-c43-r07 렌더 위 학습 정답 상자 193개 (결함 7종 색) | rendered_tiles P-c43-r07_tab.jpg + _labels.json 으로 그림 |
