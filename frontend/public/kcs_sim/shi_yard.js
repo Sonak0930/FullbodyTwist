@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { createYardTextures } from './yard_textures.js';
 import { buildShipyardBuildings } from './yard_buildings.js';
+import { addBlockTransporter, setTransporterLamps } from './yard_transporter.js';
 
 function initSamsungShipyard() {
   const K = window.KCS;
@@ -835,47 +836,22 @@ function initSamsungShipyard() {
   const rustBlocks = [];
   const steelBlocks = [];
   const blockSkids = [];
-  const tpDeck = [], tpDark = [], tpTire = [], tpCab = [], tpGlass = [], tpBeacon = [];
   const plates = [], dunnage = [], hbeams = [], rebar = [], straps = [], pipes = [], racks = [];
   const rebarMat = new THREE.MeshStandardMaterial({ color: 0x6b4a36, roughness: 0.82, metalness: 0.45 });
   const plateMat = new THREE.MeshStandardMaterial({ map: tex.hullBlockGrey.map, normalMap: tex.hullBlockGrey.normalMap, color: 0x9aa2aa, roughness: 0.6, metalness: 0.55 });
   const pipeMat = new THREE.MeshStandardMaterial({ map: tex.hullBlockRed.map, color: 0xb9876a, roughness: 0.7, metalness: 0.4 });
-  const tireMat = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.92, metalness: 0.0 });
   const strapMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.6, metalness: 0.1 });
   const G0 = 10.5; // 야드 바닥 높이
 
   const addTransporter = (bx, bz, ry, withBlock, blockMatList, bh) => {
-    const L = 28, W = 6.8, deckY = G0 + 1.55;
-    const rot = (dx, dz) => [bx + dx * Math.cos(ry) + dz * Math.sin(ry), bz - dx * Math.sin(ry) + dz * Math.cos(ry)];
-    // 적재 데크 (노란 상판) + 측면 프레임
-    tpDeck.push({ x: bx, y: deckY, z: bz, ry, sx: L, sy: 0.7, sz: W });
-    tpDark.push({ x: bx, y: deckY - 0.6, z: bz, ry, sx: L - 1.0, sy: 0.5, sz: W - 1.4 });
-    // 축선 10줄 × 바퀴 쌍 4개 (스윙 차축)
-    for (let k = 0; k < 10; k++) {
-      const dx = -L / 2 + 1.8 + k * ((L - 3.6) / 9);
-      for (const dz of [-2.6, -0.9, 0.9, 2.6]) {
-        const [x, z] = rot(dx, dz);
-        tpTire.push({ x, y: G0 + 0.48, z, ry, rx: Math.PI / 2, sx: 0.48, sy: 0.9, sz: 0.48 });
-        const [x2, z2] = rot(dx, dz);
-        tpDark.push({ x: x2, y: G0 + 1.0, z: z2, ry, sx: 0.5, sy: 0.4, sz: 0.5 });
-      }
-    }
-    // 운전실 (앞쪽 끝, 데크 아래로 낮게 붙음) + 창 + 경광등
-    {
-      const [x, z] = rot(L / 2 + 1.0, -W / 2 + 1.3);
-      tpCab.push({ x, y: G0 + 1.7, z, ry, sx: 2.0, sy: 2.2, sz: 2.4 });
-      const [gx, gz] = rot(L / 2 + 2.02, -W / 2 + 1.3);
-      tpGlass.push({ x: gx, y: G0 + 2.1, z: gz, ry, sx: 0.05, sy: 1.0, sz: 2.0 });
-      const [bx2, bz2] = rot(L / 2 + 1.0, -W / 2 + 1.3);
-      tpBeacon.push({ x: bx2, y: G0 + 3.0, z: bz2 });
-    }
+    // 실물 사양 기반 자항식 트랜스포터 (yard_transporter.js): 데크 24 × 6.2 m, 데크 윗면 바닥+1.85 m
+    const { deckTopY } = addBlockTransporter(yard, bx, G0, bz, ry);
     if (withBlock) {
-      // 받침 각목 + 블록
+      // 받침 각목 + 블록 (블록은 데크보다 넓게 걸쳐 실림 — 실제 운반 모습)
       for (const off of [-8, 0, 8]) {
-        const [x, z] = rot(off, 0);
-        blockSkids.push({ x, y: deckY + 0.55, z, ry, sx: 0.8, sy: 0.4, sz: W - 0.4 });
+        blockSkids.push({ x: bx + off * Math.cos(ry), y: deckTopY + 0.2, z: bz - off * Math.sin(ry), ry, sx: 0.8, sy: 0.4, sz: 6.0 });
       }
-      blockMatList.push({ x: bx, y: deckY + 0.75 + bh / 2, z: bz, ry, sx: 22, sy: bh, sz: 9.5 });
+      blockMatList.push({ x: bx, y: deckTopY + 0.4 + bh / 2, z: bz, ry, sx: 20, sy: bh, sz: 9.5 });
     }
   };
 
@@ -933,7 +909,7 @@ function initSamsungShipyard() {
     const ry = (i % 2) * 0.08 - 0.04;
     const kind = i % 7;
     if (kind === 0) addTransporter(bx, bz, ry, true, rustBlocks, 6.0);
-    else if (kind === 3) addTransporter(bx, bz, ry + 0.02, true, steelBlocks, 5.0);
+    else if (kind === 3) addTransporter(bx, bz, ry + 0.02 + Math.PI, false, steelBlocks, 5.0); // 빈 차: 블록 받으러 가는 중(반대 방향)
     else if (kind === 1) addPlateStack(bx, bz, ry, 14);
     else if (kind === 4) addPlateStack(bx, bz, ry, 9);
     else if (kind === 2) addBeamRack(bx, bz, ry, 'H');
@@ -949,24 +925,16 @@ function initSamsungShipyard() {
     metalness: 0.04,
   });
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
-  const unitCyl = new THREE.CylinderGeometry(1, 1, 1, 18);
   addInstanced(unitBox, skidTimberMat, blockSkids);
   addInstanced(unitBox, skidTimberMat, dunnage);
   addInstanced(unitBox, blockRedMat, rustBlocks, yard, true);
   addInstanced(unitBox, blockGreyMat, steelBlocks, yard, true);
-  addInstanced(unitBox, safetyYellowMat, tpDeck, yard, true);
-  addInstanced(unitBox, darkSteelMat, tpDark, yard, true);
-  addInstanced(unitCyl, tireMat, tpTire, yard, true);
-  addInstanced(unitBox, safetyYellowMat, tpCab, yard, true);
-  addInstanced(unitBox, windowGlassMat, tpGlass);
   addInstanced(unitBox, plateMat, plates, yard, true);
   addInstanced(unitBox, darkSteelMat, hbeams, yard, true);
   addInstanced(unitBox, darkSteelMat, racks, yard, true);
   addInstanced(new THREE.CylinderGeometry(1, 1, 1, 6), rebarMat, rebar, yard, true);
   addInstanced(unitBox, strapMat, straps);
   addInstanced(new THREE.CylinderGeometry(1, 1, 1, 20, 1, true), pipeMat, pipes, yard, true);
-  const tpBeaconMat = new THREE.MeshStandardMaterial({ color: 0xffa000, emissive: 0xff8a00, emissiveIntensity: 1.0, roughness: 0.3 });
-  addInstanced(new THREE.SphereGeometry(0.25, 10, 8), tpBeaconMat, tpBeacon);
 
   // Yard Floodlight Masts (Z = ±44.5 m) — cross-arm bracket ON TOP of pole, housing clear in front
   const poles = [];
@@ -1033,6 +1001,7 @@ function initSamsungShipyard() {
     const lampOn = Math.max(0, Math.min(1, 1.0 - day * 1.15));
     floodLampMat.emissiveIntensity = 0.2 + 2.4 * lampOn;
     beaconMat.emissiveIntensity = 0.7 + 1.8 * lampOn;
+    setTransporterLamps(lampOn);
     K.req();
   }
 
