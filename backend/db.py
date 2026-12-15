@@ -120,6 +120,8 @@ def init_db() -> None:
                 c.execute(f"ALTER TABLE {tbl} RENAME COLUMN pass_pct TO pass_percentage")
         if "detail" not in cols("inspections"):
             c.execute("ALTER TABLE inspections ADD COLUMN detail TEXT")
+        if "src" not in cols("images"):                          # 그림 주소 칸 (예전 DB 에 추가, data 는 빈 바이트로 채움)
+            c.execute("ALTER TABLE images ADD COLUMN src TEXT")
         if "retry_count" not in cols("reviews"):                 # 재작업 횟수 칸 (예전 DB 에 추가)
             c.execute("ALTER TABLE reviews ADD COLUMN retry_count INTEGER")
         c.execute("UPDATE reviews SET status='waiting' WHERE status='pending'")   # 예전 DB: pending → waiting
@@ -305,13 +307,18 @@ def finish_review(review_id: int) -> bool:
         return cur.rowcount > 0
 
 
-# 격자 칸 사진 내용(바이트)을 그대로 DB에 저장한다 (칸은 run 이 알고 있음)
-def add_image(run_id: int, stage: str, kind: str, data: bytes, attempt=None,
-              mime="image/png", taken_at=None) -> int:
+# 격자 칸 사진을 저장한다 (칸은 run 이 알고 있음).
+# data = 사진 바이트를 DB 에 그대로, src = git 에 있는 그림 주소만 (/assets/…). 둘 중 하나만 있으면 된다.
+# 예전 DB 는 data 가 NOT NULL 이라 주소만 넣을 때 빈 바이트를 넣는다
+def add_image(run_id: int, stage: str, kind: str, data: bytes | None = None, attempt=None,
+              mime=None, taken_at=None, src: str | None = None) -> int:
+    if mime is None:
+        low = (src or "").lower()
+        mime = "image/jpeg" if low.endswith((".jpg", ".jpeg")) else "image/webp" if low.endswith(".webp") else "image/png"
     with connect() as c:
         cur = c.execute(
-            "INSERT INTO images(run_id, stage, kind, attempt, mime, data, taken_at) VALUES (?,?,?,?,?,?,?)",
-            (run_id, stage, kind, attempt, mime, sqlite3.Binary(data), taken_at or now_iso()))
+            "INSERT INTO images(run_id, stage, kind, attempt, mime, data, src, taken_at) VALUES (?,?,?,?,?,?,?,?)",
+            (run_id, stage, kind, attempt, mime, sqlite3.Binary(data or b""), src, taken_at or now_iso()))
         return cur.lastrowid
 
 

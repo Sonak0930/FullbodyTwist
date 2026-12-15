@@ -183,7 +183,9 @@ CREATE TABLE IF NOT EXISTS robot_states (
     CONSTRAINT ck_state_link    CHECK (link_status IS NULL OR link_status IN ('connected', 'offline'))
 );
 
--- 사진: 1장당 1줄 (칸은 runs.cell_id). 폴더 없이 DB 에만 저장. Q&A 가 요청할 때만 꺼낸다.
+-- 사진: 1장당 1줄 (칸은 runs.cell_id). 두 방식 중 하나:
+--   data = 사진 바이트를 DB 에 그대로 (로봇이 찍은 사진)
+--   src  = git 에 올라간 그림 주소만 (예: /assets/rendered_tiles/P/P-c25-r03_tab.jpg, frontend/public 기준)
 CREATE TABLE IF NOT EXISTS images (
     image_id INTEGER PRIMARY KEY AUTOINCREMENT,
     run_id   INTEGER NOT NULL REFERENCES runs(run_id),
@@ -191,14 +193,17 @@ CREATE TABLE IF NOT EXISTS images (
     kind     TEXT NOT NULL,            -- before / after / depth / path(작업 경로 그림) / annotated(검출 표시 그림)
     attempt  INTEGER,                  -- 회차
     mime     TEXT NOT NULL DEFAULT 'image/png',   -- JPG 면 image/jpeg
-    data     BLOB NOT NULL,
+    data     BLOB,                    -- 사진 바이트 (src 를 쓰면 비워 둠)
+    src      TEXT,                    -- git 에 있는 그림 주소 (/assets/… 로 시작)
     taken_at TEXT NOT NULL,
     -- 제약(CHECK): 규칙에 안 맞는 값은 DB 가 직접 거부한다 (자리표시 @…@ 는 db.render_schema 가 채움)
     CONSTRAINT ck_img_stage     CHECK (stage IN (@STAGES_SCAN@)),
     CONSTRAINT ck_img_kind      CHECK (kind IN (@KINDS@)),
     CONSTRAINT ck_img_attempt   CHECK (attempt IS NULL OR (@INT:attempt@ AND attempt >= 1)),
     CONSTRAINT ck_img_mime      CHECK (mime IN (@MIMES@)),
-    CONSTRAINT ck_img_taken     CHECK (@TS:taken_at@)
+    CONSTRAINT ck_img_taken     CHECK (@TS:taken_at@),
+    CONSTRAINT ck_img_body      CHECK (length(data) > 0 OR src IS NOT NULL),          -- 바이트나 주소 중 하나는 있어야 함
+    CONSTRAINT ck_img_src       CHECK (src IS NULL OR (src LIKE '/assets/%' AND src NOT LIKE '%..%'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_steps_run       ON steps(run_id, seq);

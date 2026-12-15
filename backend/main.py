@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 import config
 import db
-from routers import env, ingest, monitor, qa, sim
+from routers import env, images, ingest, monitor, qa, sim
 
 
 @asynccontextmanager
@@ -40,4 +40,5 @@ app.include_router(monitor.router)   # 관제: GET /status /progress /results /r
 app.include_router(env.router)       # 관제: GET /env/calendar /env/day (작업 환경 달력)
 app.include_router(sim.router)       # 시뮬: GET /robot/history /steps, WS /ws/live
 app.include_router(ingest.router)    # 공정 기록 받기: POST /ingest/{kind}
+app.include_router(images.router)   # 사진: GET /images?run_id=&stage= , GET /images/{id}
 app.include_router(qa.router)        # Q&A: POST /qa (자연어 질문), POST /report (보고서). Gemini 사용, 조회만
