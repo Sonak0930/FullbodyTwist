@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { QUADRANT_META, type WorkQuadrant } from "../../../shared/infrastructure/tabletSync";
+import { QUADRANT_META, hullQuadrant, type WorkQuadrant } from "../../../shared/infrastructure/tabletSync";
 import { nextWorkCells, nextWorkUnits } from "../domain/workPath";
 
 /**
- * 작업 위치 카드 (dashboard_mingyu 기준으로 다시 만듦, 2026-12-14).
+ * 작업 위치 카드 (frontend 기준으로 다시 만듦, 2026-12-14).
  * - 선체 선: VESSEL LOCATOR와 같은 작업 칸 데이터(public/kcs_sim/kcs_tiles.json)의 칸 모서리.
  * - 시점 고정: 작업 칸이 있는 현측을 3/4 위에서 (배 길이 약 1/3이 카드 폭).
  * - 지금 칸(P/S-cXX-rYY)은 주황 + 같은 열·줄 십자 띠 + 블록 태그, 작업 현측 외판 면은 옅게 칠한다.
@@ -13,7 +13,7 @@ import { nextWorkCells, nextWorkUnits } from "../domain/workPath";
  * - 다음 칸: VESSEL LOCATOR ▶ 버튼과 같은 순서(rendered_tiles/manifest.json 의 orderedReachable)로 3칸.
  * 롤백: bessa\_backup_mingyu_workloc_flow_20261214\HoloShipMap.tsx
  */
-interface TileRec {
+export interface TileRec {
   id: string;
   side: "P" | "S";
   row: number;
@@ -27,7 +27,7 @@ interface TileRec {
 }
 
 let tilesCache: Promise<TileRec[]> | null = null;
-function loadTiles(): Promise<TileRec[]> {
+export function loadTiles(): Promise<TileRec[]> {
   if (!tilesCache) {
     tilesCache = fetch("/kcs_sim/kcs_tiles.json")
       .then((r) => (r.ok ? r.json() : []))
@@ -50,7 +50,7 @@ function loadOrder(): Promise<string[]> {
 
 /** 3D 관제(kcs_sim)와 같은 실제 KCS 선형 GLB (base64 텍스트). F안에서만 쓴다 */
 let glbCache: Promise<THREE.Group | null> | null = null;
-function loadHullGlb(): Promise<THREE.Group | null> {
+export function loadHullGlb(): Promise<THREE.Group | null> {
   if (!glbCache) {
     glbCache = fetch("/kcs_sim/kcs_hull_glb.txt")
       .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
@@ -77,7 +77,7 @@ const short = (id: string) => id.replace(/^[PS]-/, "");
 /** 작업 위치 카드 디자인안: a 플랫 카드 · b HUD (지도 꽉 채움, 글은 지도 위) · c 정보 우선 (숫자 줄 + 경로 단계) */
 export type LocCardVariant = "a" | "b" | "c" | "d" | "e" | "f";
 /** F: 작업 칸 둘레 확대 시점 [반폭 m, x, y, z 비율] — 3D 관제처럼 현측 밖 조금 아래 도크 쪽에서 */
-const NEAR_CAM = [26, -0.18, 0.12, 0.95];
+const NEAR_CAM = [17, -0.18, 0.12, 0.95];
 
 export function HoloShipMap({
   tileId,
@@ -326,7 +326,16 @@ export function HoloShipMap({
         setNextIds([]);
         return;
       }
-      const cc = center(t);
+      // 작업 단위 = 칸의 ¼ 구역. 주황 칸·십자 띠·링은 칸 전체가 아니라 지금 ¼ 구역 기준 (2026-12-15)
+      const UQ: Record<string, number[]> = { q1: [0, 0, 0.5, 0.5], q2: [0.5, 0, 1, 0.5], q3: [0, 0.5, 0.5, 1], q4: [0.5, 0.5, 1, 1] };
+      const bilC = (c: [number, number, number][], u: number, v: number): [number, number, number] =>
+        [0, 1, 2].map((j) => (c[0][j] * (1 - u) + c[1][j] * u) * (1 - v) + (c[3][j] * (1 - u) + c[2][j] * u) * v) as [number, number, number];
+      const sub = (c: [number, number, number][], u0: number, v0: number, u1: number, v1: number): [number, number, number][] =>
+        [bilC(c, u0, v0), bilC(c, u1, v0), bilC(c, u1, v1), bilC(c, u0, v1)];
+      const hq0 = hullQuadrant(t.id, quadRef.current as WorkQuadrant);
+      const ub = UQ[hq0] ?? [0, 0, 1, 1];
+      const uc = sub(t.corners, ub[0], ub[1], ub[2], ub[3]);
+      const cc = new THREE.Vector3((uc[0][0] + uc[2][0]) / 2, (uc[0][1] + uc[2][1]) / 2, (uc[0][2] + uc[2][2]) / 2);
       const { x: cx, y: cy, z: cz } = cc;
       swap(active, geo(quad(t.corners, 1.15, cx, cy, cz)));
       {
@@ -357,7 +366,8 @@ export function HoloShipMap({
       for (const o of tiles) {
         if (o.side !== t.side) continue;
         fp.push(...quad(o.corners, 1, 0, 0, 0));
-        if (o.col === t.col || o.row === t.row) bp.push(...quad(o.corners, 1, 0, 0, 0));
+        if (o.col === t.col) bp.push(...quad(sub(o.corners, ub[0], 0, ub[2], 1), 1, 0, 0, 0));
+        if (o.row === t.row) bp.push(...quad(sub(o.corners, 0, ub[1], 1, ub[3]), 1, 0, 0, 0));
       }
       swap(band, geo(bp));
       swap(face, geo(fp));
@@ -377,7 +387,9 @@ export function HoloShipMap({
       // 스테이션 경로(칸 4열, 열마다 세로 지그재그)를 먼저 쓰고, 스테이션 끝이면 예전 렌더 순서로 채운다
       const i0 = order.indexOf(t.id);
       // 작업 단위 기준 (칸의 1/4): 같은 스테이션 안 다음 단위들
-      const units = nextWorkUnits(tiles, t.id, quadRef.current, NEXT_N);
+      // 구역은 판 그림 기준 → 선체 곡면 기준(좌현은 좌우 반대)으로 바꿔서 경로·강조에 쓴다
+      const hq = hullQuadrant(t.id, quadRef.current as WorkQuadrant);
+      const units = nextWorkUnits(tiles, t.id, hq, NEXT_N);
       const UV: Record<string, number[]> = { q1: [0, 0, 0.5, 0.5], q2: [0.5, 0, 1, 0.5], q3: [0, 0.5, 0.5, 1], q4: [0.5, 0.5, 1, 1] };
       const bil = (c: [number, number, number][], u: number, v: number): [number, number, number] =>
         [0, 1, 2].map((j) => (c[0][j] * (1 - u) + c[1][j] * u) * (1 - v) + (c[3][j] * (1 - u) + c[2][j] * u) * v) as [number, number, number];
@@ -394,7 +406,7 @@ export function HoloShipMap({
       }
       nextPos.length = 0;
       const np: number[] = [];
-      const qb = UV[quadRef.current], cu = qb ? bil(t.corners, (qb[0] + qb[2]) / 2, (qb[1] + qb[3]) / 2) : null;
+      const qb = UV[hq], cu = qb ? bil(t.corners, (qb[0] + qb[2]) / 2, (qb[1] + qb[3]) / 2) : null;
       const pts = [cu ? new THREE.Vector3(cu[0], cu[1], cu[2] + out) : new THREE.Vector3(cx, cy, cz + out)];
       for (const o of nx) {
         const oc = center(o);
@@ -471,6 +483,9 @@ export function HoloShipMap({
           const c = t.corners;
           pos.push(...c[0], ...c[1], ...c[2], ...c[0], ...c[2], ...c[3]);
           seg.push(...c[0], ...c[1], ...c[0], ...c[3]);
+          // 작업 단위(¼ 구역) 경계: 칸 가운데 가로·세로선
+          const m = (a: number[], b: number[]) => [0, 1, 2].map((j) => (a[j] + b[j]) / 2);
+          seg.push(...m(c[0], c[1]), ...m(c[3], c[2]), ...m(c[0], c[3]), ...m(c[1], c[2]));
         }
         const sg = geo(pos);
         const occ = new THREE.Mesh(sg, occMat);
@@ -675,7 +690,8 @@ export function HoloShipMap({
           </>
         )}
         {variant === "a" && info && <div className="holo-ship-side">{sideTxt} 외판</div>}
-        {variant !== "c" && quadBox}
+        {/* F안: ¼ 구역은 아래 상하좌우 화살표로 옮기므로 오른쪽 위 4칸 표시는 뺐다 (2026-12-15) */}
+        {variant !== "c" && variant !== "f" && quadBox}
         {variant === "b" && nextChips}
       </div>
       {variant === "a" && nextChips}

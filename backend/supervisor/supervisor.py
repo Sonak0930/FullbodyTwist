@@ -146,6 +146,10 @@ class Supervisor:
         run.events.append(e)
         self.log(f'[{e["t"]:7.2f}s] {kind:<9} ' + ' '.join(f'{k}={v}' for k, v in kw.items()))
 
+    def _arm_stopped(self):
+        ctrl = getattr(getattr(self.control, 'arm', None), 'ctrl', None)
+        return bool(getattr(ctrl, 'halted', None))
+
     def run(self, image_path, depth=None, tile_id=None):
         self._t0 = time.time()
         tile = resolve_tile(image_path, tile_id, self.tiles)
@@ -156,6 +160,7 @@ class Supervisor:
         while out.exists():                                  # 같은 이름이면 덮어쓰지 않고 번호를 붙인다
             out, k = base / f'{name}_{k}', k + 1
         out.mkdir(parents=True)
+        print(f'실행 폴더: {out}', flush=True)                # 대시보드가 실행 중에 이 폴더를 읽어 라벨·경로를 띄움
         run_id = f"{tile['id']}_{out.name}" if tile else out.name
         img = imread(image_path)
         run = RunLog(run_id, str(image_path), tile=tile)
@@ -176,6 +181,7 @@ class Supervisor:
             self._ev(run, 'depth', source=depth_src, min_mm=round(float(depth.min())), max_mm=round(float(depth.max())))
         dets = self.detect(img, depth)                       # 환경 인식 및 작업량 산출
         run.detections = [asdict(d) for d in dets]
+        (out / 'detections.json').write_text(json.dumps(run.detections, ensure_ascii=False), encoding='utf-8')
         self._ev(run, 'detected', n=len(dets), by_cls=_count(d.cls for d in dets))
         dets0 = dets                                          # 처음 인식 결과 (스트라이프 코팅할 용접부 위치)
         oil = [d for d in dets if d.cls == 'oil']              # 셀 라벨 모델이 찾은 기름 → 모의 측정 대신 이 위치를 C2 탈지 대상으로
@@ -232,13 +238,23 @@ class Supervisor:
                 _dump(rd / 'paths.json', plans)
                 self.bk.image(stage, 'before', current, round_)
                 for i, p in enumerate(plans, 1):
+                    arm = getattr(self.control, 'arm', None)
+                    if arm is not None:
+                        arm.progress = lambda k, f=rd / 'paths.json', j=i - 1: _mark(f, j, done_points=k)
                     r = self.control(p)
                     if r.ok and hasattr(self.detect, 'worked'):
                         self.detect.worked(p.task.targets)          # 정답 모드: 작업한 대상은 다음 재인식에서 빠짐
                     self.bk.work(stage, round_, i, p, r)
+                    _mark(rd / 'paths.json', i - 1, done=bool(r.ok))   # 대시보드가 끝난 작업의 라벨을 하나씩 지움
                     self._ev(run, 'work', stage=stage, task=p.task.id, tool=p.task.tool, path=p.task.path_type,
                              points=len(p.waypoints), length=p.length, ok=r.ok, sec=r.duration_s,
                              **({'note': r.note} if r.note else {}))
+                    if self._arm_stopped():
+                        break
+                if self._arm_stopped():                              # 정지·비상 정지: 남은 단계를 헛돌지 않고 끝냄
+                    summary.update(result='stopped', rounds=round_)
+                    halted = True
+                    break
                 if measured:                                         # 작업 효과를 측정값에 반영 → 다시 측정
                     if self.capture_after:
                         current = self.capture_after(stage, plans, current)
@@ -317,6 +333,12 @@ class Supervisor:
                                     finished_at=datetime.now().isoformat(timespec='seconds'),
                                     stages={s['stage']: s['result'] for s in run.stages}), ensure_ascii=False) + '\n')
         return run, out
+
+
+def _mark(path, index, **done):
+    rows = json.loads(path.read_text(encoding='utf-8'))
+    rows[index].update(done)
+    path.write_text(json.dumps(rows, ensure_ascii=False), encoding='utf-8')
 
 
 def _dump(path, plans):

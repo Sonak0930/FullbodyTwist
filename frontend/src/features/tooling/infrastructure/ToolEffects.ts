@@ -70,6 +70,9 @@ function createSoftGlowTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+/** 입자 깊이를 카메라 쪽으로 당기는 거리 (m). 스프라이트 반지름(약 3 mm)보다 조금 크게 */
+const PARTICLE_DEPTH_BIAS_M = 0.004;
+
 function createPool(
   maxCount: number,
   size: number,
@@ -108,8 +111,29 @@ function createPool(
     sizeAttenuation: true,
   });
 
+  // 깜빡임 방지 ①: 판에 닿거나 판 가까이 떠 있는 입자 스프라이트(카메라를 향한 사각형)는 아랫부분이
+  // 판·도막 요철 속으로 들어가 깊이 검사에서 잘린다. 입자가 튀고 흔들릴 때마다 잘리는 모양이 바뀌어
+  // 깜빡여 보이므로, 깊이 값만 카메라 쪽으로 DEPTH_BIAS_M만큼 당긴다 (화면 위치·크기는 그대로).
+  // gl.POINTS에는 polygonOffset이 먹지 않아 셰이더에서 처리한다.
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace(
+      "#include <project_vertex>",
+      `#include <project_vertex>
+      {
+        float dz = length(mvPosition.xyz);
+        vec4 biased = projectionMatrix * vec4(mvPosition.xyz * max(0.0, 1.0 - ${PARTICLE_DEPTH_BIAS_M.toFixed(4)} / max(dz, 1e-4)), 1.0);
+        gl_Position.z = biased.z / biased.w * gl_Position.w;
+      }`
+    );
+  };
+  material.customProgramCacheKey = () => "tool-fx-points-depthbias";
+
   const points = new THREE.Points(geometry, material);
   points.frustumCulled = false;
+  // 깜빡임 방지 ②: 투명 물체끼리는 물체 중심 거리로 그리는 순서를 정한다. 입자 묶음의 중심은 루트 원점이라
+  // 카메라가 움직이면 분사 원뿔·판 표시 레이어(renderOrder 2)와 순서가 프레임마다 뒤바뀌어 먼지가
+  // 사라졌다 나타났다 한다. 입자는 항상 그 뒤에 그린다.
+  points.renderOrder = 3;
 
   return {
     maxCount,
@@ -148,6 +172,8 @@ export class ToolEffectsManager {
   private accumSpawn = 0;
   private effectScale = 1.0;
   private activeGlowCount = 0;
+  private sparkFlickerT = 0;
+  private sparkFlickerTarget = 0.36;
   private activeMatteCount = 0;
 
   // Reusable scratch objects (zero allocations in update loop)
@@ -529,7 +555,15 @@ export class ToolEffectsManager {
       // 깎이는 양이 많을수록 불빛이 세다 (도막·비드를 갈 때 많고, 맨 강판을 문지를 때는 적음)
       const gr = params.grindRate;
       const k = gr === undefined ? 1 : Math.min(1.3, 0.15 + gr / 35);
-      this.sparkLight.intensity = (0.25 + 0.25 * Math.random()) * k;
+      // 깜빡임 방지 ③: 예전에는 매 프레임 무작위 세기(0.25~0.5)라 판 전체가 60 Hz로 번쩍였다.
+      // 목표 세기를 느리게 흔들고(약 8 Hz 이하), 실제 세기는 그쪽으로 부드럽게 따라가게 한다.
+      this.sparkFlickerT += dt;
+      if (this.sparkFlickerT > 0.12) {
+        this.sparkFlickerT = 0;
+        this.sparkFlickerTarget = 0.32 + 0.12 * Math.random();
+      }
+      const target = this.sparkFlickerTarget * k;
+      this.sparkLight.intensity += (target - this.sparkLight.intensity) * Math.min(1, dt * 10);
     } else if (toolId === "08_multi_inspector" && touching) {
       const modeIdx = Math.floor(now / 700) % 3;
       this.sparkLight.color.setHex(modeIdx === 0 ? 0x38bdf8 : modeIdx === 1 ? 0xa855f7 : 0xff3b30);

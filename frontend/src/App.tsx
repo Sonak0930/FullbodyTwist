@@ -187,6 +187,8 @@ export function App() {
           </>
         )}
         <div className="side-foot">
+          {/* 비상정지: 모든 탭에서 사이드바 '태블릿 화면' 바로 위에 고정 */}
+          {estopPod("in-side")}
           <a
             href="/tablet.html"
             target="_blank"
@@ -239,7 +241,7 @@ export function App() {
             activeFsm={emergencyStop ? "Hold" : (progress?.fsm_state ?? "Execution")}
             emergencyStop={emergencyStop}
             view={tab === "control" ? "ship" : "rig"}
-            estopSlot={simLike ? estopPod("in-panel") : null}
+            estopSlot={null}
             statusSlot={statusPills}
           />
         </div>
@@ -273,8 +275,6 @@ export function App() {
         onClose={() => setSettingsOpen(false)}
       />
 
-      {/* 비상정지: 3D 관제 탭에서는 시뮬레이터(EXECUTION CELL) 오른쪽 아래, 다른 탭에서는 화면 오른쪽 아래 */}
-      {!simLike && estopPod("")}
     </div>
   );
 }

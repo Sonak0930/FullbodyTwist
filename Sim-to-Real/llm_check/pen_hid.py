@@ -149,7 +149,7 @@ def main():
 
     d = find_iface(hid)
     if not d:
-        raise SystemExit("Kamvas 펜 인터페이스(usage_page 0xff00)를 못 찾았어요. 태블릿 USB 케이블을 확인하세요.")
+        raise OSError("Kamvas 펜 인터페이스(usage_page 0xff00)를 못 찾았어요. 태블릿 USB 케이블을 확인하세요.")
     h = hid.device()
     h.open_path(d["path"])
     prm, info = read_params(h)
@@ -213,10 +213,17 @@ def main():
     except KeyboardInterrupt:
         print("\n끝")
     finally:
+        post.add(None, None)                                       # 다시 연결할 때 옛 전송 스레드가 지난 값을 계속 보내지 않게
         if rawlog:
             rawlog.flush()
         h.close()
 
 
 if __name__ == "__main__":
-    main()
+    while True:                                                    # USB 가 잠깐 끊겨도(read error) 죽지 않고 다시 연결
+        try:
+            main()
+            break
+        except OSError as e:
+            print(f"[펜 리더] {e} → 2초 뒤 다시 연결", flush=True)
+            time.sleep(2)

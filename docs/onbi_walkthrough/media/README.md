@@ -1,0 +1,56 @@
+# ONBI Walkthrough 발표 미디어
+
+발표(`../index.html`)와 백업 PPT(`../ONBI_walkthrough_backup.pptx`)에 쓰는 사진·영상은 전부 이 폴더에 둔다.
+파일 이름 앞 번호 = 쓰이는 장 번호 (HTML 기준. 4장 STEP 1은 HTML에서 탭 5개, PPT에서는 4~8장 5장으로 펼쳐져 PPT 번호는 그 뒤로 4씩 밀린다). 사진을 바꿀 때는 같은 이름으로 덮어쓰면 HTML은 그대로 반영된다 (PPT는 `../build_pptx.py`로 다시 만든다).
+
+| 파일 | 장 | 내용 | 출처 |
+|---|---|---|---|
+| 01_cover_cinematic.mp4 | 1 표지 | VESSEL LOCATOR 시네마틱 (레일 → 마스트 → 헤드, 10초 반복) | kcs_sim 씬을 스크립트 카메라로 렌더 (12-15) |
+| 01_cover_poster.jpg | 1 표지 | 위 영상 첫 장면 (영상 못 틀 때) | 같은 렌더 |
+| 01_cover_yard.jpg | (예비) | 3D 관제 조선소 전경 | ONBI 3D 관제 캡처 (2026-12-15) |
+| 02_flow_1_see.jpg | 2 요약 | ① 보고: 표면 사진 결함 탐지 (경로 계획 끔) | archive/study model 0023 plan.json에서 박스만 그림 |
+| 02_flow_2_decide.jpg | 2 요약 | ② 판단: 결함별 공구 경로·순서 | 민규 제공 (같은 0023 plan.png) |
+| 02_flow_3_move.jpg, 02_flow_4_inspect.jpg | 2 요약 | 움직임·검사 실제 시뮬레이터 화면 | ONBI 캡처에서 잘라냄 |
+| 02_overview_human_to_onbi.mp4 | 2 요약 (PPT) | 사람 → ONBI 전환 애니메이션 녹화 15초 | index.html 2장 녹화 |
+| 02_overview_final.jpg | 2 요약 (PPT) | 위 영상 마지막 장면 | 같은 녹화 |
+| 03_robot_envirobot.jpg | 3 WHY | 워터젯 자석 크롤러 (표면처리) | CMU NREC "Paint Stripping" 페이지 사진 (nrec.ri.cmu.edu) |
+| 03_robot_ambpr.jpg | 3 WHY | 고소차 블라스트·도장 로봇 AMBPR | Damen Shiprepair "DSDu takes delivery of five AMBPR robots" (2025-02, damen.com) |
+| 03_robot_hhi_spray.jpg | 3 WHY | HHI 선저 자동 도장 스프레이 헤드 | Marine Link "HHI automatic painting" (2014-09) |
+| 03_robot_aicip.jpg | 3 WHY | HD현대중공업 AI CIP 도막 검사 협약 (위쪽 잘라 씀) | 헤럴드경제 2026-10-30, 사진 HD현대중공업 |
+| 03_why_no_conductor.png | 3 WHY (PPT) | 실제 외판 자동화 로봇 4종 + "지휘 계층 없음" 단계 (HTML 화면 캡처) | index.html 3장 2단계. 로봇 사진 출처는 장 아래와 위 표 |
+| 03_why_onbi_conductor.png | 3 WHY (PPT) | 같은 로봇들 위의 ONBI 지휘 계층 단계 | index.html 3장 3단계 |
+| 04_cine_tools.jpg | 4 STEP 1 줌아웃 ① | 가상 공구 T1~T8 한 줄 (3200×1800, 첫 장면은 T7 끝 확대) | ONBI 시뮬레이터 공구 모델을 따로 렌더 (2026-12-15) |
+| 04_cine_arm.jpg | 4 STEP 1 줌아웃 ② | SO-101 팔과 태블릿 실험대 (시뮬레이터) | 05_exec_cell_tablet.jpg 잘라 씀 |
+| 04_cine_rail.jpg | 4 STEP 1 줌아웃 ③ | 레일 로봇과 LNGC 외판 | 01_cover_poster.jpg 잘라 씀 |
+| 04_cine_dock.jpg | 4 STEP 1 줌아웃 ④ | 도크 전체 + LNGC 위에서 본 장면 (3200×1800), 그 위에 DB·API 흐름 | kcs_sim 카메라 렌더 (2026-12-15) |
+| 04_step1_cinematic.mp4 / 04_step1_poster.jpg | 4 STEP 1 (PPT) | HTML 줌아웃 시네마틱 녹화 (약 20초, 1600×900) / 끝 장면 | index.html 4장 녹화 |
+| 05_lngc_side_zoom.mp4 / .webm | 5 칸 고르기 | LNGC 옆모습 → 좌현 외판 칸 P-c25-r03 줌 (5초, 1600×900) | ONBI 시뮬레이터(kcs_sim) 카메라 렌더, 조선소 건물 숨김 |
+| 05_lngc_side.jpg | 5 칸 고르기 | 줌 영상 첫 장면 (처음 화면) | 같은 렌더 첫 프레임 |
+| 05_hull_unit_close.jpg | 5 칸 고르기 | 줌 영상 끝 장면, 떠오르는 작업 단위 판 그림 | 같은 렌더 끝 프레임 |
+| 05_exec_cell_tablet.jpg | 5 칸 고르기 | 모사 실험 EXECUTION CELL 전체 확대 (SO-101 팔 + 태블릿, P-U050-07) | ONBI 캡처 |
+| 05_tablet_plate_flat.jpg | 5 칸 고르기 | 위 그림의 태블릿 판을 펴 놓은 것 (전환 때 판이 태블릿에 딱 맞게 내려앉도록) | 05_exec_cell_tablet.jpg 원근 보정 |
+| 05_step2_cinematic.mp4 | 5 칸 고르기 (PPT) | HTML 시네마틱 전환 전체 녹화 12초 | index.html 5장 녹화 |
+| 06_rail_station_path_3d.jpg | (예비) | 칸 격자·작업 단위·다음 경로 | ONBI 3D 관제 캡처 |
+| 06_rail_robot.jpg | (예비) | 레일 로봇 전체 (스테이션 S7/21) | ONBI 3D 관제 캡처 |
+| 06_rail_head.jpg | (예비) | 작업 헤드 근접 | ONBI 3D 관제 캡처 |
+| 06_rail_unit_travel.mp4 | 6 레일 로봇 | 작업 단위 선택 → 레일 이동·승강·붐 → 작업하며 경로가 그려짐, 설명은 영상 안 라벨 (30초, 5배속) | 최신 빌드(2.4 m 마스트·새 기중기·새 야드) kcs_sim을 PC 브라우저에서 녹화 (12-15) |
+| 06_rail_unit_travel.jpg | 6 레일 로봇 | 위 영상의 포스터 (첫 장면) | 위 영상에서 추출 |
+| 07_scan_plate.jpg | 7 표면 보기 | 스캔 연출 바탕 칸 사진 (상자는 HTML이 그림) | rendered_tiles P-c43-r07_tab.jpg |
+| 07_yolo_scan.mp4 | 7 STEP 4 | 백업 PPT용 녹화: ① YOLO 스캔 → ② 판단(작업 구역) → ③ 작업 경로 (14.6초) | index.html 의 window.__s4(t) 를 headless 로 프레임 캡처 (12-15) |
+| 07_yolo_path_end.jpg | 7 STEP 4 | 위 영상의 끝 장면 (PPT 포스터) | 위 영상에서 추출 |
+| 07_yolo_labels_overlay.jpg | (예비) | 칸 P-c43-r07 렌더 위 학습 정답 상자 193개 (결함 7종 색) | rendered_tiles P-c43-r07_tab.jpg + _labels.json 으로 그림 |
+| 07_dataset_4states.jpg | (예비) | 같은 칸 4가지 상태 렌더 | 시뮬레이터 렌더 데이터셋 |
+| 08_tool_T{1..8}_*.mp4 / .jpg | 8 STEP 5 | 공구별 표면 영향 (T1 와이퍼 … T8 스프레이), 7초 반복 | 모사 실험 탭 SO-101 시뮬레이터 녹화 (12-15, 800×500, 20 fps, 포스터 = 100번째 프레임) |
+| 08_tools_grid.mp4 / .jpg | PPT 8 | 위 8개를 4×2로 합친 영상 | ffmpeg xstack (12-15) |
+| 08_path_plan.png | (예비) | 스테이션 묶음과 작업 순서 | 경로 계획 그림 (12-12) |
+| 08_blast_boundary_path.jpg | (예비) | 블라스팅 경계 경로 | 12-14 캡처 |
+| 09_exec_cell.jpg | 9 실행 | EXECUTION CELL (시뮬레이터 팔) | ONBI 캡처 |
+| **09_real_so101_arm.mp4** | 9 실행 | **실제 SO-101 팔 영상 1분 — 아직 없음, 이 이름으로 넣으면 됨** | 민규 제공 예정 |
+| 09_s2r_w01_before_after.png | 9 실행 | W01 지그재그 보정 전후 | Sim-to-Real 실험보고서 1215 그림 1 |
+| 10_dft_look_vs_map.jpg | (미사용, Step 7 삭제) | 보이는 도장 vs DFT 지도 | 12-14 캡처 |
+| 10_dft_map.jpg | (미사용, Step 7 삭제) | 칸 위 DFT 지도 | 12-14 캡처 |
+| 11_db_blast.webm | 10 STEP 7 | 왼쪽 작업 영상 (08_tool_T5_blast.mp4의 webm, 헤드리스 녹화용) | ffmpeg VP9 (12-15) |
+| 11_db_record.mp4 / .jpg | PPT STEP 7 | HTML STEP 7 클릭 연출 녹화 (이벤트 → 표 7개 → CHECK 거부 → 67개) | Playwright recordVideo, 본문만 crop (12-15) |
+| 11_backend_db_flow.png | (예비) | 슈퍼바이저 → FastAPI → DB → 화면 | 발표자료 핵심 정리 그림 |
+| 12_monitoring.jpg | 12 모니터링 | 관제·로그 탭 | ONBI 캡처 |
+| 12_qa_report.jpg | 12 Q&A | QA 리포트 탭 | ONBI 캡처 |

@@ -1,6 +1,6 @@
 """객체 탐지 노드: 판 사진 → Detection 목록. 탐지 방식(mode) 세 가지를 여기 한곳에 둔다 (2026-12-14 결정).
 
-  labels    정답             칸 정답 라벨(dashboard_mingyu/public/assets/rendered_tiles/<면>/<칸>_labels.json)을 그대로 탐지 결과로.
+  labels    정답             칸 정답 라벨(frontend/public/assets/rendered_tiles/<면>/<칸>_labels.json)을 그대로 탐지 결과로.
                              사진은 보지 않는다. 작업한 대상은 다음 재인식에서 빠진다 (worked)
   base      YOLO (기본)      다운받은 YOLO-World(cv/weights/yolov8s-worldv2.pt)에 결함 7종 이름(TILE_CLASSES)만 글자로 알려 주고 탐지
   finetune  YOLO (파인튜닝)  같은 YOLO-World 를 셀 라벨 7종으로 학습한 가중치 중 최신 (cv/pipeline/runs/tiles_*/best.pt, 시작 가중치가 world)
@@ -18,7 +18,7 @@ from pathlib import Path
 from ..schema import Detection, CLASSES, TILE_CLASSES
 
 REPO = Path(__file__).resolve().parents[3]
-TILES_DIR = REPO / 'dashboard_mingyu' / 'public' / 'assets' / 'rendered_tiles'
+TILES_DIR = REPO / 'frontend' / 'public' / 'assets' / 'rendered_tiles'
 RUNS = REPO / 'cv' / 'pipeline' / 'runs'
 BASE_WEIGHTS = REPO / 'cv' / 'weights' / 'yolov8s-worldv2.pt'
 

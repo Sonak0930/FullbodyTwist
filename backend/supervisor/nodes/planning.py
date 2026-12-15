@@ -1,5 +1,5 @@
 """작업 경로 설정 노드: 작업마다 공구가 지나갈 경로점을 만든다. 경로 모양은 웹 시연 규칙과 같다
-(dashboard_mingyu/src/features/surface/application/pipeline/planning.ts, 2026-12-14 결정: 시연에서 검증된 웹 규칙을 기준으로).
+(frontend/src/features/surface/application/pipeline/planning.ts, 2026-12-14 결정: 시연에서 검증된 웹 규칙을 기준으로).
 
 경로점은 (x, y, tool_on). 좌표는 이미지 정규화 좌표(0~1)로 내보내지만, 모양과 간격은 태블릿 작업 영역
 mm(300 × 200, 외판 1:10) 기준으로 계산한다. tool_on=True로 이어진 점들 = 획 하나, False = 공구를 든 이동.

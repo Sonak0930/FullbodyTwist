@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { createYardTextures } from './yard_textures.js';
 import { buildShipyardBuildings } from './yard_buildings.js';
 import { addBlockTransporter, setTransporterLamps } from './yard_transporter.js';
+import { buildShipBlock } from './yard_blocks.js';
 
 function initSamsungShipyard() {
   const K = window.KCS;
@@ -918,15 +919,23 @@ vec3 cTri(sampler2D t,vec3 p,vec3 w,float s){return texture2D(t,p.zy*s).rgb*w.x+
   const strapMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.6, metalness: 0.1 });
   const G0 = 10.5; // 야드 바닥 높이
 
-  const addTransporter = (bx, bz, ry, withBlock, blockMatList, bh) => {
+  // 선박 블록 놓기 (yard_blocks.js: 외판·내판·웨브 프레임·론지·러그가 있는 실제 블록 토막)
+  const placeShipBlock = (spec, x, y, z, ry) => {
+    const { group } = buildShipBlock(spec.type, spec);
+    group.position.set(x, y, z);
+    group.rotation.y = ry;
+    group.updateMatrixWorld(true);
+    yard.add(group);
+  };
+  const addTransporter = (bx, bz, ry, block) => {
     // 실물 사양 기반 자항식 트랜스포터 (yard_transporter.js): 데크 24 × 6.2 m, 데크 윗면 바닥+1.85 m
     const { deckTopY } = addBlockTransporter(yard, bx, G0, bz, ry);
-    if (withBlock) {
-      // 받침 각목 + 블록 (블록은 데크보다 넓게 걸쳐 실림 — 실제 운반 모습)
-      for (const off of [-8, 0, 8]) {
+    if (block) {
+      // 받침 각목 위에 블록 (블록 폭이 데크보다 넓게 걸쳐 실림 — 실제 운반 모습)
+      for (const off of [-6, 0, 6]) {
         blockSkids.push({ x: bx + off * Math.cos(ry), y: deckTopY + 0.2, z: bz - off * Math.sin(ry), ry, sx: 0.8, sy: 0.4, sz: 6.0 });
       }
-      blockMatList.push({ x: bx, y: deckTopY + 0.4 + bh / 2, z: bz, ry, sx: 20, sy: bh, sz: 9.5 });
+      placeShipBlock(block, bx, deckTopY + 0.4, bz, ry);
     }
   };
 
@@ -977,22 +986,185 @@ vec3 cTri(sampler2D t,vec3 p,vec3 w,float s){return texture2D(t,p.zy*s).rgb*w.x+
     }
   };
 
-  for (let i = 0; i < 14; i++) {
-    const side = i % 2 === 0 ? -1 : 1;
-    const bx = -165 + i * 24;
-    const bz = side * (78 + (i % 3) * 6);
-    const ry = (i % 2) * 0.08 - 0.04;
-    const kind = i % 7;
-    if (kind === 0) addTransporter(bx, bz, ry, true, rustBlocks, 6.0);
-    else if (kind === 3) addTransporter(bx, bz, ry + 0.02 + Math.PI, false, steelBlocks, 5.0); // 빈 차: 블록 받으러 가는 중(반대 방향)
-    else if (kind === 1) addPlateStack(bx, bz, ry, 14);
-    else if (kind === 4) addPlateStack(bx, bz, ry, 9);
-    else if (kind === 2) addBeamRack(bx, bz, ry, 'H');
-    else if (kind === 5) addBeamRack(bx, bz, ry, 'R');
-    else {
-      addPipeBundle(bx - 3, bz, ry);
+  // ---------- 야드 배치: 차량 통로와 자재 적치장을 분리 (민규 실제 도크 견학, 2026-12-15) ----------
+  // 실제 도크 옆 야드: 도크 쪽부터 [크레인 레일] → [보행자 통로] → [차량 통로(양방향 2차선)] → [자재 적치장] → [공장동].
+  // 트랜스포터는 차선 위에서 선박 블록 위주로 옮기고, 자재는 종류별 구역(노란 테두리 + 구역 이름) 안에만 둔다.
+  // 공장 출입문 앞은 비워 두고(문 앞 진입로), 차선과 이어지게 한다. 치수는 사진·현장 설명 기준 추정.
+  const LANE = { walk0: 61.5, walk1: 63.5, in0: 64.5, mid: 72.5, out1: 80.5, zone0: 82.5, zone1: 96.5 };
+  const LANE_IN = (LANE.in0 + LANE.mid) / 2, LANE_OUT = (LANE.mid + LANE.out1) / 2; // 차선 중심 68.5 / 76.5
+  const X0 = -172, X1 = 168; // 통로 x 범위 (선미 끝벽 ~ 케이슨 게이트 앞)
+  // 공장 출입문 x (yard_buildings.js halls 의 x + doors.dx)
+  const DOORS = { '-1': [-142, -94, -22, 58], '1': [-128, -62, 15, 77] };
+  const DOOR_HALF = 11; // 문 앞 진입로 반폭
+  // 구역: 문 앞 진입로 사이 빈칸에 종류별로 묶어 배치
+  const ZONES = [
+    { sg: -1, x0: -170, x1: -155, kind: 'pipe', name: 'S-1 강관' },
+    { sg: -1, x0: -129, x1: -107, kind: 'H', name: 'S-2 H형강' },
+    { sg: -1, x0: -81, x1: -35, kind: 'block', name: 'S-3 블록 대기장' },
+    { sg: -1, x0: -9, x1: 45, kind: 'plate', name: 'S-4 강판 적치장' },
+    { sg: -1, x0: 71, x1: 112, kind: 'container', name: 'S-5 자재 컨테이너' },
+    { sg: -1, x0: 116, x1: 166, kind: 'block', name: 'S-6 블록 대기장' },
+    { sg: 1, x0: -170, x1: -141, kind: 'plate', name: 'N-1 강판 적치장' },
+    { sg: 1, x0: -115, x1: -75, kind: 'R', name: 'N-2 철근' },
+    { sg: 1, x0: -49, x1: 2, kind: 'pipe', name: 'N-3 강관' },
+    { sg: 1, x0: 28, x1: 64, kind: 'container', name: 'N-4 자재 컨테이너' },
+    { sg: 1, x0: 90, x1: 166, kind: 'block', name: 'N-5 블록 대기장' },
+  ];
+
+  // --- 바닥 도색 (한 장의 캔버스 텍스처, 한쪽당 x 350 m × z 38 m, 10 px/m) ---
+  const PPM = 10, MZ0 = 60, MZ1 = 98;
+  const paintSide = (sg) => {
+    const W = 350 * PPM, H = (MZ1 - MZ0) * PPM;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const c = cv.getContext('2d');
+    const X = (x) => (x + 175) * PPM, Y = (d) => (d - MZ0) * PPM; // d = |z|
+    const hline = (d, x0, x1, w, col, dash) => { c.strokeStyle = col; c.lineWidth = w * PPM; c.setLineDash(dash ? dash.map((v) => v * PPM) : []); c.beginPath(); c.moveTo(X(x0), Y(d)); c.lineTo(X(x1), Y(d)); c.stroke(); };
+    const rect = (x0, x1, d0, d1, w, col) => { c.strokeStyle = col; c.lineWidth = w * PPM; c.setLineDash([]); c.strokeRect(X(x0), Y(d0), (x1 - x0) * PPM, (d1 - d0) * PPM); };
+    const text = (s, x, d, size, col, rot = 0, align = 'center') => {
+      c.save(); c.translate(X(x), Y(d)); c.rotate(rot); if (sg < 0) c.scale(1, -1); // z- 쪽은 도크 쪽에서 읽히게
+      c.fillStyle = col; c.font = `700 ${size * PPM}px "Malgun Gothic","Noto Sans KR","Apple SD Gothic Neo","WenQuanYi Zen Hei",sans-serif`;
+      c.textAlign = align; c.textBaseline = 'middle'; c.fillText(s, 0, 0); c.restore();
+    };
+    const arrow = (x, d, dir) => { // 차선 진행 방향 화살표 (길이 6 m)
+      c.save(); c.translate(X(x), Y(d)); c.scale(dir, 1); c.fillStyle = 'rgba(245,245,240,0.9)';
+      c.beginPath(); const p = PPM;
+      c.moveTo(-3 * p, -0.35 * p); c.lineTo(1 * p, -0.35 * p); c.lineTo(1 * p, -1.1 * p); c.lineTo(3 * p, 0); c.lineTo(1 * p, 1.1 * p); c.lineTo(1 * p, 0.35 * p); c.lineTo(-3 * p, 0.35 * p);
+      c.closePath(); c.fill(); c.restore();
+    };
+    const doors = DOORS[String(sg)];
+    // 보행자 통로 (녹색)
+    c.fillStyle = 'rgba(34,139,84,0.55)'; c.fillRect(X(X0), Y(LANE.walk0), (X1 - X0) * PPM, (LANE.walk1 - LANE.walk0) * PPM);
+    hline(LANE.walk0, X0, X1, 0.2, '#f5c518');
+    for (let x = X0 + 20; x < X1; x += 45) text('보행자 통로', x, (LANE.walk0 + LANE.walk1) / 2, 1.3, 'rgba(255,255,255,0.92)');
+    // 차량 통로 바탕 (약간 어두운 포장) + 문 앞 진입로
+    c.fillStyle = 'rgba(46,50,54,0.48)';
+    c.fillRect(X(X0), Y(LANE.in0), (X1 - X0) * PPM, (LANE.out1 - LANE.in0) * PPM);
+    for (const dx of doors) c.fillRect(X(dx - DOOR_HALF), Y(LANE.out1), DOOR_HALF * 2 * PPM, (MZ1 - LANE.out1) * PPM);
+    // 차선: 바깥 흰 실선, 가운데 노란 점선
+    hline(LANE.in0, X0, X1, 0.25, '#f4f4f0');
+    hline(LANE.mid - 0.15, X0, X1, 0.15, '#f5c518', [3, 3]);
+    hline(LANE.mid + 0.15, X0, X1, 0.15, '#f5c518', [3, 3]);
+    // 바깥 경계선: 문 앞 진입로는 끊는다
+    let xs = X0;
+    for (const dx of [...doors].sort((a, b) => a - b)) { hline(LANE.out1, xs, dx - DOOR_HALF, 0.25, '#f4f4f0'); xs = dx + DOOR_HALF; }
+    hline(LANE.out1, xs, X1, 0.25, '#f4f4f0');
+    // 문 앞 진입로 테두리 + 정지선 + 보행자 횡단보도
+    for (const dx of doors) {
+      for (const ex of [dx - DOOR_HALF, dx + DOOR_HALF]) { c.strokeStyle = '#f4f4f0'; c.lineWidth = 0.25 * PPM; c.setLineDash([]); c.beginPath(); c.moveTo(X(ex), Y(LANE.out1)); c.lineTo(X(ex), Y(MZ1)); c.stroke(); }
+      hline(LANE.out1 + 1.0, dx - DOOR_HALF, dx + DOOR_HALF, 0.5, '#f4f4f0');
+      c.fillStyle = 'rgba(245,245,240,0.85)';
+      for (let x = dx - DOOR_HALF + 1; x < dx + DOOR_HALF - 0.5; x += 1.5) c.fillRect(X(x), Y(LANE.out1 + 2.2), 0.75 * PPM, 3.0 * PPM);
+      text('출입로', dx, LANE.out1 + 9, 1.8, 'rgba(255,255,255,0.9)');
     }
+    // 진행 방향 화살표 + 차선 글씨 (우측통행 기준 안쪽 차선 +x, 바깥 차선 −x)
+    const dirIn = sg > 0 ? -1 : 1;
+    for (let x = X0 + 14; x < X1 - 6; x += 32) { arrow(x, LANE_IN, dirIn); arrow(x + 16, LANE_OUT, -dirIn); }
+    for (let x = X0 + 30; x < X1 - 10; x += 96) { text('차량 통로 · 트랜스포터', x, LANE_IN, 1.6, 'rgba(245,245,240,0.85)'); text('제한속도 10 km/h', x + 48, LANE_OUT, 1.6, 'rgba(245,245,240,0.85)'); }
+    // 차선과 적치장 사이 완충 띠 (노랑 실선)
+    hline(LANE.zone0 - 0.6, X0, X1, 0.15, '#f5c518');
+    // 적치 구역: 노란 테두리 + 옅은 바탕 + 구역 이름
+    for (const zn of ZONES.filter((q) => q.sg === sg)) {
+      c.fillStyle = 'rgba(250,204,21,0.10)';
+      c.fillRect(X(zn.x0), Y(LANE.zone0), (zn.x1 - zn.x0) * PPM, (LANE.zone1 - LANE.zone0) * PPM);
+      rect(zn.x0, zn.x1, LANE.zone0, LANE.zone1, 0.45, '#ffd21a');
+      // 모서리 빗금(안전 표시)
+      c.save(); c.beginPath(); c.rect(X(zn.x0), Y(LANE.zone0), 2.2 * PPM, (LANE.zone1 - LANE.zone0) * PPM); c.clip();
+      c.strokeStyle = 'rgba(245,197,24,0.9)'; c.lineWidth = 0.3 * PPM;
+      for (let k = -6; k < 20; k++) { c.beginPath(); c.moveTo(X(zn.x0), Y(LANE.zone0 + k)); c.lineTo(X(zn.x0 + 3), Y(LANE.zone0 + k + 3)); c.stroke(); }
+      c.restore();
+      text(zn.name, zn.x0 + 3, LANE.zone0 + 1.5, 1.9, '#ffd21a', 0, 'left');
+    }
+    // 끝 처리: 선미 쪽 회차 구역 표시
+    text('회차', X0 + 4, (LANE.in0 + LANE.out1) / 2, 2.2, 'rgba(245,245,240,0.8)', sg > 0 ? -Math.PI / 2 : Math.PI / 2);
+    const tx = new THREE.CanvasTexture(cv);
+    tx.colorSpace = THREE.SRGBColorSpace;
+    tx.anisotropy = 8;
+    const g = new THREE.BufferGeometry();
+    const zA = sg * MZ0, zB = sg * MZ1;
+    // uv: u = x, v = 1 − (|z| − MZ0)/(MZ1 − MZ0)  (캔버스 위쪽 = 도크 쪽)
+    g.setAttribute('position', new THREE.Float32BufferAttribute([-175, 0, zA, 175, 0, zA, 175, 0, zB, -175, 0, zB], 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 1, 0, 0, 0], 2));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+    g.setIndex(sg > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]);
+    const m = new THREE.MeshStandardMaterial({ map: tx, transparent: true, roughness: 0.82, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+    const mesh = new THREE.Mesh(g, m);
+    mesh.position.y = G0 + 0.012;
+    mesh.receiveShadow = true;
+    mesh.renderOrder = 1;
+    mesh.name = 'YARD_MARKINGS_' + (sg > 0 ? 'N' : 'S');
+    yard.add(mesh);
+  };
+  paintSide(-1);
+  paintSide(1);
+
+  // --- 적치 구역 채우기 (종류별로 줄 맞춰) ---
+  const containers = [], containerMats = [];
+  const blockStools = [];
+  const ROW_A = LANE.zone0 + 3.6, ROW_B = LANE.zone1 - 3.6; // 구역 안 두 줄 (|z| 86.1, 92.9)
+  const fillZone = (zn) => {
+    const { sg, x0, x1, kind } = zn;
+    const zA = sg * ROW_A, zB = sg * ROW_B;
+    if (kind === 'plate') {
+      for (let x = x0 + 8.5; x + 6.5 <= x1; x += 13.5) {
+        addPlateStack(x, zA, 0, 8 + ((x * 7) & 7));
+        addPlateStack(x, zB, 0, 12 + ((x * 3) & 3));
+      }
+    } else if (kind === 'H' || kind === 'R') {
+      for (let x = x0 + 8.5; x + 6.5 <= x1; x += 13.5) { addBeamRack(x, zA, 0, kind); addBeamRack(x, zB, 0, kind); }
+    } else if (kind === 'pipe') {
+      for (let x = x0 + 7; x + 5.5 <= x1; x += 12) { addPipeBundle(x, zA, 0); addPipeBundle(x, zB, 0); }
+    } else if (kind === 'container') {
+      // 20 ft 컨테이너(6.06 × 2.44 × 2.59 m) 3줄, 일부 2단
+      let n = 0;
+      for (let x = x0 + 5; x + 3.5 <= x1; x += 7.6) {
+        for (const d of [LANE.zone0 + 3.0, LANE.zone0 + 7.0, LANE.zone0 + 11.0]) {
+          const k = n++ % 4;
+          containers.push({ k, x, y: G0 + 1.295, z: sg * d, sx: 6.06, sy: 2.59, sz: 2.44 });
+          if ((n * 5) % 7 === 0) containers.push({ k: (k + 1) % 4, x, y: G0 + 1.295 + 2.59, z: sg * d, sx: 6.06, sy: 2.59, sz: 2.44 });
+        }
+      }
+    } else if (kind === 'block') {
+      // 대기 블록: 받침대(스툴) 위에 종류별 실제 블록 (이중저·호퍼·뒤집은 갑판 블록)
+      const kinds = [
+        { type: 'db', length: 16, primer: 'red' },
+        { type: 'hopper', length: 16, primer: 'red', mirror: sg > 0 },
+        { type: 'deck', length: 16, primer: 'grey' },
+        { type: 'hopper', length: 16, primer: 'grey', mirror: sg < 0 },
+      ];
+      let n = (x0 > 0 ? 1 : 0);
+      const zc = sg * (LANE.zone0 + LANE.zone1) / 2;
+      for (let x = x0 + 10; x + 9 <= x1; x += 19) {
+        for (const ox of [-6, 0, 6]) for (const oz of [-4.5, -1.5, 1.5]) blockStools.push({ x: x + ox, y: G0 + 0.45, z: zc + oz, sx: 1.0, sy: 0.9, sz: 1.0 });
+        placeShipBlock(kinds[n % kinds.length], x, G0 + 0.9, zc, 0);
+        n++;
+      }
+    }
+  };
+  for (const zn of ZONES) fillZone(zn);
+
+  // --- 트랜스포터: 차선 위에서 선박 블록 운반 (빈 차는 블록 받으러 가는 중) ---
+  // 우측통행: 안쪽 차선 진행 방향 = z− 쪽 +x, z+ 쪽 −x (바닥 화살표와 같음)
+  addTransporter(-40, -LANE_IN, 0, { type: 'hopper', length: 16, primer: 'red' });
+  addTransporter(100, -LANE_OUT, Math.PI, null);
+  addTransporter(-110, LANE_IN, Math.PI, { type: 'db', length: 18, primer: 'grey' });
+  addTransporter(120, LANE_OUT, 0, null);
+  // 공장(N 둘째 동) 문에서 블록을 싣고 차선으로 나오는 차 — 뒤집은 상갑판 블록
+  addTransporter(-62, 91.5, -Math.PI / 2, { type: 'deck', length: 18, primer: 'red' });
+
+  const containerPalette = [0x1f5fa8, 0x2f7d4f, 0xb4532a, 0x8a8f96];
+  const corrCv = document.createElement('canvas'); corrCv.width = 256; corrCv.height = 64;
+  {
+    const c = corrCv.getContext('2d');
+    for (let i = 0; i < 256; i += 8) { c.fillStyle = (i / 8) % 2 ? '#d9d9d9' : '#ffffff'; c.fillRect(i, 0, 8, 64); }
+    c.fillStyle = '#9a9a9a'; c.fillRect(0, 0, 256, 3); c.fillRect(0, 61, 256, 3);
   }
+  const corrTex = new THREE.CanvasTexture(corrCv);
+  corrTex.colorSpace = THREE.SRGBColorSpace;
+  containerPalette.forEach((col, k) => {
+    const mat = new THREE.MeshStandardMaterial({ color: col, map: corrTex, roughness: 0.7, metalness: 0.35 });
+    addInstanced(new THREE.BoxGeometry(1, 1, 1), mat, containers.filter((t) => t.k === k), yard, true);
+  });
+
   const skidTimberMat = new THREE.MeshStandardMaterial({
     map: tex.keelTimber.map,
     normalMap: tex.keelTimber.normalMap,
@@ -1002,6 +1174,7 @@ vec3 cTri(sampler2D t,vec3 p,vec3 w,float s){return texture2D(t,p.zy*s).rgb*w.x+
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
   addInstanced(unitBox, skidTimberMat, blockSkids);
   addInstanced(unitBox, skidTimberMat, dunnage);
+  addInstanced(unitBox, darkSteelMat, blockStools, yard, true);
   addInstanced(unitBox, blockRedMat, rustBlocks, yard, true);
   addInstanced(unitBox, blockGreyMat, steelBlocks, yard, true);
   addInstanced(unitBox, plateMat, plates, yard, true);

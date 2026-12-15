@@ -326,6 +326,10 @@ def main():
                 ctrl.aim = lambda p: tuple(float(v) for v in register3.aim(reg, p))
             print(f"획 보정: reg.json {'있음' if reg else '없음'} · 잔차 {a.residual} {'켬' if model and model.get('on') else '없음/꺼짐'}")
         pen_watch = PenWatch(ctrl, backend.inner) if a.backend != "sim" else None
+        if a.backend == "real":                               # 공구 칸은 펜이 닿을 때까지 내려가 누름
+            from so101_control.controller import pen_contact, pen_position
+            ctrl.contact = pen_contact(a.sim_url)
+            ctrl.hover_pos = pen_position(a.sim_url)
         arm, ts = make_arm(a, ctrl, scn)
         if a.backend != "sim":
             keys = KeyStop()

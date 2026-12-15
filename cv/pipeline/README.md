@@ -22,7 +22,7 @@ http://127.0.0.1:5055 를 연다.
 
 ## 대시보드 셀 라벨로 학습 (`tiles`)
 
-대시보드(`dashboard_mingyu/public/assets/rendered_tiles/<P|S>/`)의 칸마다 판 사진(`<칸>_tab.jpg`)과 결함 라벨(`<칸>_labels.json`)이 있다.
+대시보드(`frontend/public/assets/rendered_tiles/<P|S>/`)의 칸마다 판 사진(`<칸>_tab.jpg`)과 결함 라벨(`<칸>_labels.json`)이 있다.
 라벨은 결함을 그려 넣으면서 같이 적은 정답이라 검수 없이 승인으로 넣는다 (`core/tiles.py`).
 
 ```powershell

@@ -12,8 +12,10 @@
 제어 코드는 팀원의 Sim-to-Real/so101_control 을 그대로 쓴다.
 """
 import json
+import math
 import sys
 import time
+import urllib.request
 from pathlib import Path
 
 from ..schema import RobotResult
@@ -22,7 +24,16 @@ SIM_TO_REAL = Path(__file__).resolve().parents[3] / 'Sim-to-Real'
 WORK_MM = (300.0, 200.0)          # 태블릿 작업 영역 (so101_control ControlConfig.work_w, work_h)
 
 TOOL_BUTTONS_JSON = SIM_TO_REAL / 'sim_local' / 'tool_buttons.json'
-TOOL_TAP_S = 0.3                  # 공구 칸을 누르고 있는 시간 (so101_control.weld_tools 와 같음)
+
+
+AREA = (22.5, 0.0, 255.0, 170.0)    # 화면에서 그림이 놓이는 자리 (작업 mm: x, y, 폭, 높이). frontend TabletApp.tsx AREA 와 같아야 함
+
+
+def to_screen(strokes, work_mm=WORK_MM, mirror=False):
+    """그림 좌표 획(300×200) → 화면에서 펜이 갈 자리 (AREA 안). 팔이 구석까지 닿게 85% 로 줄인 것"""
+    x0, y0, w, h = AREA
+    W, H = work_mm
+    return [[(x0 + (W - x if mirror else x) * w / W, y0 + y * h / H) for x, y in s] for s in strokes]
 
 
 def rack_table():
@@ -74,65 +85,45 @@ class SO101Arm:
     """planning.py 경로를 SO-101로 실행한다 (팀원 so101_control 사용).
 
     backend='sim'  가상 팔. 기다리지 않고 궤적만 계산 (duration_s 는 팔이 실제로 걸릴 시간)
-    backend='real' 실물 SO-101. port 필요 (예: COM5). 관절 0점·태블릿 위치는 Sim-to-Real 의
-                   joint_map.json, tablet_pose.json (calibrate.py 결과)을 읽는다. 실물 미확인.
+    backend='real' 실물 SO-101. port 필요 (예: COM5). real_run.py 와 같은 보정을 붙인다 (real_arm.py):
+                   joint_map·tablet_pose(높이 격자)·sag·reg.json·잔차 모델. 보정 파일이 없으면 실행 거부. 실물 미확인.
     """
 
-    def __init__(self, backend='sim', port=None, speed=None, joint_map=None, tablet_pose=None, log=print):
+    def __init__(self, backend='sim', port=None, speed=None, joint_map=None, tablet_pose=None, log=print,
+                 residual='residual_p20.json', sim_url='http://localhost:8770'):
         if str(SIM_TO_REAL) not in sys.path:
             sys.path.insert(0, str(SIM_TO_REAL))
         from so101_control.controller import ArmController, ControlConfig
         from so101_control.backends import SimBackend, LeRobotBackend, JointMap
         from so101_control.frames import Tablet
-        from so101_control.controller import Plan
-        from so101_control.kinematics import HOME
-        self._Plan, self._HOME = Plan, HOME
 
         cfg, tablet = ControlConfig(), Tablet()
         if backend == 'sim':
             be = SimBackend()
         elif backend == 'real':
-            if not port:
-                raise ValueError("실물 팔은 port 가 필요해요 (예: --port COM5)")
-            jm = Path(joint_map or SIM_TO_REAL / 'joint_map.json')
-            tp = Path(tablet_pose or SIM_TO_REAL / 'tablet_pose.json')
-            be = LeRobotBackend(port, joint_map=JointMap.load(str(jm)) if jm.exists() else None)
-            if tp.exists():
-                p = json.loads(tp.read_text(encoding='utf-8'))
-                tablet = Tablet(tilt=p.get('tilt', 0.0), dist=p.get('dist', 1.0), side=p.get('side', 0.0))
-                if p.get('press_mm') is not None:
-                    cfg.press_mm = float(p['press_mm'])
-            else:
-                log(f'[robot] {tp.name} 없음: 태블릿 위치 기본값 사용 (calibrate.py 먼저 권장)')
-            be.connect()
+            # real_run.py 와 같은 드라이버(sts)·높이 격자·누름·접근 조건·3점 맞추기·잔차 보정·정지 (real_arm.py 설명)
+            from .real_arm import connect_real
+            be, tablet, attach = connect_real(cfg, port, joint_map=joint_map, tablet_pose=tablet_pose,
+                                              residual=residual, sim_url=sim_url, log=log)
         else:
             raise ValueError(f'backend 는 sim 또는 real: {backend}')
         self.backend_name, self.speed, self.log = backend, speed, log
         self.ctrl = ArmController(backend=be, tablet=tablet, config=cfg)
+        if backend == 'real':
+            attach(self.ctrl)                                    # 획 보정(correct)·공구 칸 보정(aim)·정지(interrupt)
         self.rack = rack_table()                                 # 공구 → (칸 번호, 칸 자리)
         self.slot = None                                         # 지금 고른 칸 번호
+        self.mirror = False                                      # 좌현(P) 칸: 화면이 판 사진을 좌우 반전해 보여 주므로 획도 반전 (run.py)
         self.history = []                                       # 작업별 실행 결과 (result.json 기록용)
 
     def tap_slot(self, n):
         """공구 칸 n 위로 가서 펜으로 눌렀다 떼고 기본 자세로 (so101_control.weld_tools.select_tool 과 같은 동작)"""
-        c, Plan, HOME = self.ctrl, self._Plan, self._HOME
+        c = self.ctrl
         x0, y0, x1, y1 = self.rack_rects[n]
-
-        def mk():
-            p = Plan()
-            bx, by, lift = (x0 + x1) / 2, (y0 + y1) / 2, c.cfg.lift_mm
-            if getattr(c, 'aim', None):          # 실물: 3점 맞추기(reg)로 태블릿 밀림 고침
-                bx, by = c.aim((bx, by))
-            q_up = c.solve(bx, by, lift, c.q, outside=True)
-            seg = c._joint_move(c.q, q_up, c.t); p.add(f'tool_change:T{n}', False, seg); t, q = seg[-1]
-            seg = c._line([(bx, by, lift), (bx, by, c.cfg.hover_mm)], c.cfg.descend_speed, q, t, outside=True); p.add(f'tool_tap:T{n}', False, seg); t, q = seg[-1]
-            seg = c._line([(bx, by, c.cfg.hover_mm), (bx, by, -c.cfg.press_mm)], c.cfg.approach_speed * 2, q, t, outside=True); p.add(f'tool_tap:T{n}', True, seg); t, q = seg[-1]
-            k = max(1, int(TOOL_TAP_S * c.cfg.rate_hz))
-            p.add(f'tool_tap:T{n}', True, [(t + (i + 1) / c.cfg.rate_hz, q.copy()) for i in range(k)]); t = t + k / c.cfg.rate_hz
-            seg = c._line([(bx, by, -c.cfg.press_mm), (bx, by, lift)], c.cfg.descend_speed, q, t, outside=True); p.add(f'tool:T{n}', False, seg); t, q = seg[-1]
-            seg = c._joint_move(q, HOME, t); p.add(f'tool:T{n}', False, seg)
-            return p
-        return c._run(mk, f'select_tool T{n}')
+        bx, by = center = (x0 + x1) / 2, (y0 + y1) / 2
+        if getattr(c, 'aim', None):              # 실물: 3점 맞추기(reg)로 태블릿 밀림 고침
+            bx, by = c.aim((bx, by))
+        return c.tap(bx, by, f'T{n}', target=center)   # 실물은 가운데로 맞추고 닿을 때까지 내려감
 
     @property
     def rack_rects(self):
@@ -147,7 +138,7 @@ class SO101Arm:
             self.history.append(rec)
             return RobotResult(t.id, True, 0.0, rec['note'])
         n = slot[0]
-        strokes = to_strokes(planned.waypoints)
+        strokes = to_screen(to_strokes(planned.waypoints), mirror=self.mirror)
         sec = 0.0
         if self.slot != n:                                       # 공구가 바뀌면 그 칸을 눌러 교체
             r = self.tap_slot(n)
@@ -159,12 +150,51 @@ class SO101Arm:
             self.slot = n
         if on_state:
             on_state(dict(task_id=t.id, strokes=len(strokes), tool=t.tool, slot=n))
-        r = self.ctrl.draw(strokes, self.speed)                  # 경로 그대로 실행 (전체 IK 계획 후, 문제없을 때만 움직임)
+        if getattr(self.ctrl, 'contact', None) and all(len(s) == 1 for s in strokes):
+            r = self.dab([s[0] for s in strokes])                # 실물 점 작업: 높이 지도 대신 펜이 닿을 때까지 내려가 찍음
+            rec['reached'] = r.pop('reached')                    # 점마다 목표 · 펜이 읽은 자리 · 닿은 높이 (빗나감 확인용)
+        else:
+            r = self.ctrl.draw(strokes, self.speed)              # 경로 그대로 실행 (전체 IK 계획 후, 문제없을 때만 움직임)
         sec += float(r.get('duration_s') or 0)
+        if r.get('tilt_deg'):
+            rec['tilt_deg'] = r['tilt_deg']                      # 펜을 기울인 작업 (이 구간은 잔차 보정 정확도 확인 안 됨)
         rec.update(ok=bool(r.get('ok')), strokes=len(strokes), draw_mm=float(r.get('draw_mm') or 0),
                    duration_s=round(sec, 2), moved=bool(r.get('moved')), error=r.get('error'))
         self.history.append(rec)
         return RobotResult(t.id, rec['ok'], round(sec, 2), r.get('error') or '')
+
+    def dab(self, points):
+        """점들을 하나씩: 떠서 맞추고, 닿을 때까지 내려가 찍고, 든다. 하나라도 안 닿으면 ok=False"""
+        c, reached, sec, error = self.ctrl, [], 0.0, None
+        progress = getattr(self, 'progress', None)                # 점 하나 끝날 때마다 알림 (대시보드가 라벨을 하나씩 지움)
+        for pt in points:
+            cmd = pt
+            if c.correct:
+                cmd = c.correct([pt], c.cfg.draw_speed)[0][:2]   # 3점 맞추기·잔차 보정한 보낼 자리
+            touch = []
+            read = c.contact
+
+            def seen():
+                v = read()
+                if v and not touch and c.hover_pos:
+                    touch.append(c.hover_pos())
+                return v
+            c.contact = seen
+            try:
+                r = c.tap(float(cmd[0]), float(cmd[1]), 'dab', target=pt, home=False)
+            finally:
+                c.contact = read
+            sec += float(r.get('duration_s') or 0)
+            reached.append(dict(target=[round(float(v), 1) for v in pt],
+                                pen=touch and touch[0] and [round(float(v), 1) for v in touch[0]] or None,
+                                contact_mm=r.get('contact_mm'), ok=bool(r.get('ok'))))
+            error = error or r.get('error')
+            if progress and r.get('ok'):
+                progress(len(reached))
+            if c.halted:
+                break
+        return dict(ok=error is None, action='dab', moved=bool(reached), duration_s=round(sec, 2), draw_mm=0.0,
+                    error=error, reached=reached)
 
     def close(self):
         if self.backend_name == 'real':
@@ -172,6 +202,66 @@ class SO101Arm:
                 self.ctrl.backend.disconnect()
             except Exception as e:  # noqa: BLE001 — 끊기 실패는 기록만
                 self.log(f'[robot] 연결 해제 실패: {e}')
+
+
+class TabletMirror:
+    """팔 없이(stub·sim) 돌릴 때 컨트롤 노드의 공구 선택·획을 태블릿 화면에 그려 보인다.
+
+    시뮬레이터 서버(Sim-to-Real/llm_check/sim_server.py)의 /api/robot/pen 에 펜 값(src='supervisor')을 보내면
+    frontend 태블릿 화면이 pen_hid.py 값과 똑같이 처리한다. 실물 팔은 펜이 화면에 직접 닿으므로 쓰지 않는다.
+    """
+
+    def __init__(self, arm, url='http://localhost:8770', speed=100.0, log=print):
+        self.arm, self.url, self.speed, self.log = arm, url.rstrip('/'), float(speed), log
+        self.rack, self.slot, self.seq, self.dead = rack_table(), None, 0, False
+
+    def _send(self, pts, down):
+        """pts(mm)를 50 ms 마다 묶어 보낸다. 서버가 없으면 한 번 알리고 그만둔다(작업은 계속)."""
+        for i in range(0, len(pts), 5):
+            if self.dead:
+                return
+            trail = []
+            for x, y in pts[i:i + 5]:
+                self.seq += 1
+                trail.append([self.seq, round(x, 2), round(y, 2), 0.6 if down else 0.0, 0, 0])
+            body = dict(src='supervisor', state='down' if down else 'hover', seq=self.seq, trail=trail,
+                        bx=trail[-1][1], by=trail[-1][2], p=trail[-1][3])
+            try:
+                urllib.request.urlopen(urllib.request.Request(
+                    self.url + '/api/robot/pen', json.dumps(body).encode(), {'Content-Type': 'application/json'}), timeout=2).close()
+            except OSError as e:
+                self.dead = True
+                self.log(f'[tablet] 태블릿 서버 {self.url} 에 못 보냄: {e}')
+                return
+            time.sleep(0.05)
+
+    def stroke(self, pts):
+        """획 하나: 5묶음(50 ms)마다 speed mm/s 로 나아가게 점을 채우고, 끝에서 펜을 뗀다."""
+        step = self.speed * 0.01                                  # 한 점 = 10 ms
+        dense = [pts[0]]
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            k = max(1, math.ceil(math.hypot(x1 - x0, y1 - y0) / step))
+            dense += [(x0 + (x1 - x0) * j / k, y0 + (y1 - y0) * j / k) for j in range(1, k + 1)]
+        if len(dense) == 1:
+            dense *= 10                                           # 콕 누르기 = 0.1초
+        self._send(dense[:1], False)
+        self._send(dense, True)
+        self._send(dense[-1:], False)
+
+    def execute(self, planned, on_state=None):
+        slot = self.rack.get(planned.task.tool)
+        if slot:
+            n, (x0, y0, x1, y1) = slot
+            if self.slot != n:
+                self.stroke([((x0 + x1) / 2, (y0 + y1) / 2)])
+                self.slot = n
+            for s in to_screen(to_strokes(planned.waypoints), mirror=getattr(self.arm, 'mirror', False)):
+                self.stroke(s)
+        return self.arm.execute(planned, on_state)
+
+    def close(self):
+        if hasattr(self.arm, 'close'):
+            self.arm.close()
 
 
 class ControlNode:

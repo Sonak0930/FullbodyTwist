@@ -1,4 +1,4 @@
-"""탑재 이음부(블록 조인트) 띠 찾기 — 웹 dashboard_mingyu/src/features/surface/domain/JointBands.ts 를 옮긴 것.
+"""탑재 이음부(블록 조인트) 띠 찾기 — 웹 frontend/src/features/surface/domain/JointBands.ts 를 옮긴 것.
 
 블라스팅·분진 제거·스프레이처럼 대상 결함이 없는 작업은 판 전체가 아니라 이음부(도장이 벗겨진 용접 띠)만 한다.
 판 사진을 2 mm 칸으로 나눠 색으로 칸 종류를 정하고(도막 / 흰 경계 / 맨 강판), 판을 가로지르는 곧은 띠 사각형과

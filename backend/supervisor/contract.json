@@ -1,5 +1,5 @@
 {
-  "_about": "수퍼바이저(backend/supervisor)와 웹(dashboard_mingyu)이 같이 쓰는 계약. 형식은 수퍼바이저 schema.py(Task, PlannedTask)가 기준이고, 웹은 이 표로 자기 이름을 바꿔 같은 형식을 낸다. 이 파일을 고치면 backend/supervisor/README.md 변경 이력과 dashboard_mingyu/src/features/supervisor 를 같이 확인한다.",
+  "_about": "수퍼바이저(backend/supervisor)와 웹(frontend)이 같이 쓰는 계약. 형식은 수퍼바이저 schema.py(Task, PlannedTask)가 기준이고, 웹은 이 표로 자기 이름을 바꿔 같은 형식을 낸다. 이 파일을 고치면 backend/supervisor/README.md 변경 이력과 frontend/src/features/supervisor 를 같이 확인한다.",
   "version": 1,
 
   "coords": {

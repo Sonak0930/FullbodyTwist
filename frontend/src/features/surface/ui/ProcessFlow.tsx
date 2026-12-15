@@ -5,7 +5,7 @@ import { CAMERA_SPECS, INSPECTOR_SPECS } from "../../tooling/domain/toolCatalog"
 import type { PipelineStatus } from "../application/DefectPipeline";
 
 /**
- * 공정 흐름 (dashboard_mingyu 기준으로 다시 만듦, 2026-12-14).
+ * 공정 흐름 (frontend 기준으로 다시 만듦, 2026-12-14).
  * - 노드 = 흐름도 기준 4대 공정 · 15개 노드 (mockData PROCESS_SPECS: B1 … E4·E5). 텔레메트리 표와 같은 목록.
  *   전공정 시뮬레이터의 단계(DefectPipeline stage.node)를 노드에 묶는다. D1은 스트라이프·스프레이 두 단계가 한 노드.
  *   A·인지 / B0·탈지 같은 앞 단계는 맨 위 '준비' 노드.

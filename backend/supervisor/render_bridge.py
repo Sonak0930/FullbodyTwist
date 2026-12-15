@@ -1,12 +1,12 @@
 """작업 후 영상 렌더 연동: 공구 경로를 대시보드의 SurfaceWorkRenderer로 판 이미지에 그린다.
 
-카메라가 없을 때 쓰는 '작업 후 영상'을 슈퍼바이저 안에서 흉내내지 않고, 대시보드(dashboard_mingyu)와
-같은 공구 효과 코드로 그린다. 공구별 표면 처리는 팀원의 dashboard_mingyu/src/features/surface/infrastructure/SurfaceWorkRenderer.ts.
+카메라가 없을 때 쓰는 '작업 후 영상'을 슈퍼바이저 안에서 흉내내지 않고, 대시보드(frontend)와
+같은 공구 효과 코드로 그린다. 공구별 표면 처리는 팀원의 frontend/src/features/surface/infrastructure/SurfaceWorkRenderer.ts.
 
 구조 (추가 패키지 없음)
   슈퍼바이저 ── 작업(JSON) ──▶  이 모듈의 로컬 HTTP 서버  ◀── 가져가기(GET /job) ── render.html (브라우저)
              ◀── 결과 이미지 ──                         ── 결과(POST /result) ──▶
-  render.html 은 dashboard_mingyu 개발 서버(npm run dev, 기본 http://localhost:5174)가 서빙한다.
+  render.html 은 frontend 개발 서버(npm run dev, 기본 http://localhost:5174)가 서빙한다.
   브라우저는 Edge/Chrome 헤드리스로 자동 실행하거나(show=False), 사용자가 직접 연다(show=True).
 
 Supervisor(capture_after=DashboardRender(...)) 로 끼운다.
@@ -163,7 +163,7 @@ class DashboardRender:
         with self._cv:
             if not self._cv.wait_for(lambda: job['id'] in self._results, timeout=self.timeout):
                 raise RuntimeError(f'[render] {self.timeout:.0f}초 안에 렌더 결과가 없음. '
-                                   f'dashboard_mingyu 개발 서버(npm run dev)가 켜져 있는지 확인')
+                                   f'frontend 개발 서버(npm run dev)가 켜져 있는지 확인')
             res = self._results.pop(job['id'])
         if 'error' in res:
             raise RuntimeError(f'[render] 렌더 페이지 오류: {res["error"]}')

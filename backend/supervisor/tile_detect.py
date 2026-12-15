@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-TILES = REPO / 'dashboard_mingyu' / 'public' / 'assets' / 'rendered_tiles'
+TILES = REPO / 'frontend' / 'public' / 'assets' / 'rendered_tiles'
 OUT = REPO / 'cv' / 'pipeline' / 'runs' / '_tile_detect'
 CONF = 0.2   # 수퍼바이저 실행(run.py)과 같은 탐지 문턱 → 같은 순서·같은 결과. 작업 대상은 판단 노드가 0.25 이상만 고른다
 

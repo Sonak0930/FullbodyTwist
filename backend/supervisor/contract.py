@@ -1,7 +1,7 @@
-"""수퍼바이저 ↔ 웹(dashboard_mingyu) 계약 (contract.json) 읽기·점검.
+"""수퍼바이저 ↔ 웹(frontend) 계약 (contract.json) 읽기·점검.
 
 형식은 schema.py(Task, PlannedTask)가 기준이고, contract.json 은 두 쪽 이름(공구·단계·작업·결함 종류)을 잇는 표다.
-웹은 같은 파일을 읽어 자기 경로를 PlannedTask 형식으로 내보낸다 (dashboard_mingyu/src/features/supervisor).
+웹은 같은 파일을 읽어 자기 경로를 PlannedTask 형식으로 내보낸다 (frontend/src/features/supervisor).
 
 점검 (저장소 루트에서):
     python -m backend.supervisor.contract

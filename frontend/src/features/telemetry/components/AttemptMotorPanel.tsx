@@ -270,7 +270,7 @@ export function AttemptMotorPanel({
       )}
       {mockAll && (
         <p className="amp-note amp-mock">
-          {err ? `모터 기록을 못 받아서(${err})` : "이 작업에는 모터 기록이 없어서"} 목업 기록으로 그래프 모양만 보여 줘요. 숫자는 진짜 값이 아니에요.
+          {err ? "모터 기록을 못 받아서" : "모터 기록이 없어서"} 목업 그래프예요.
         </p>
       )}
       {frames.length > 0 && (

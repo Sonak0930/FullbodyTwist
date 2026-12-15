@@ -1,0 +1,10 @@
+/* 칸 작업 화면 (CellDetailView). 바탕·열림 애니메이션은 .cpv (hullStatus3D.css) 를 같이 쓴다 */
+.cdv .cpv-head { gap: 14px; }
+.cdv-hint { margin-left: auto; font-size: 11px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cdv-body { position: relative; flex: 1; min-height: 0; }
+.cdv-flow { position: absolute; inset: 0; transition: right 0.3s ease; }
+/* 오른쪽 카드가 열리면 흐름도는 그만큼 비켜 준다 */
+.cdv-flow.with-panel { right: min(420px, 44%); }
+.cdv-body .snp { z-index: 4; }
+@media (prefers-reduced-motion: reduce) { .cdv-flow { transition: none; } }
+.cdv-viewbtn { flex: none; }

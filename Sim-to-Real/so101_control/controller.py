@@ -3,6 +3,7 @@
 """
 from __future__ import annotations
 from dataclasses import dataclass, field
+import json, time, urllib.request
 import numpy as np
 from .frames import Tablet, ScreenMapper, PAN_X
 from dataclasses import replace
@@ -30,6 +31,43 @@ def min_jerk(length, peak_speed, rate_hz, min_s):
     n = max(2, int(np.ceil(dur * rate_hz)))
     u = np.arange(1, n + 1) / n
     return dur * u, length * (10 * u**3 - 15 * u**4 + 6 * u**5)
+
+
+LEAD_OUT_MM = 15.0     # 내려앉는 자리(lead_mm)가 작업 영역 밖으로 나가도 되는 거리
+TILT_STEPS = range(5, 50, 5)   # 수직으로 안 풀릴 때만 펜을 이만큼씩 기울여 봄 (°, 최대 45)
+TAP_HOLD_S = 0.3       # 공구 칸을 누르고 있는 시간
+TAP_FLOOR_MM = -8.0    # 닿기를 찾아 내려가는 한계 (높이 지도 기준). 여기까지 안 닿으면 실패
+TAP_EXTRA_MM = 2.5     # 닿은 뒤 더 누르는 깊이 (12-15 실물 16칸 시험값)
+TAP_CENTER_TOL_MM = 1.5   # 떠 있는 펜이 칸 가운데에서 이 안이면 그대로 누름
+TAP_CENTER_TRIES = 3      # 가운데 맞추기 반복
+TAP_CENTER_MAX_MM = 15.0  # 한 번에 읽은 차이가 이보다 크면 잘못 읽은 것으로 보고 안 옮김
+TAP_CLEARANCE_MM = 30.0   # 누를 때만 손목 여유를 40 → 30 (패널 쪽 실제 면이 지도보다 낮음)
+
+
+def _pen(url):
+    """시뮬레이터 서버의 최신 펜 값. 서버·펜 리더 신호가 없으면 None"""
+    try:
+        with urllib.request.urlopen(url.rstrip('/') + '/api/robot/state', timeout=0.5) as r:
+            p = json.load(r).get('pen')
+    except OSError:
+        return None
+    return p if p and time.time() - p.get('ts', 0) <= 1.5 else None
+
+
+def pen_position(url):
+    """떠 있는(감지 범위 안) 펜의 (bx, by) 작업 mm. 안 보이면 None"""
+    def read():
+        p = _pen(url)
+        return (p['bx'], p['by']) if p and p.get('state') in ('hover', 'down') and 'bx' in p else None
+    return read
+
+
+def pen_contact(url):
+    """시뮬레이터 서버의 펜 값으로 닿음 확인: True/False, 펜 리더 신호가 없으면 None"""
+    def read():
+        p = _pen(url)
+        return None if p is None else p.get('state') == 'down' and p.get('p', 0) > 0
+    return read
 
 
 @dataclass
@@ -90,6 +128,7 @@ class ArmController:
         self.q = self.backend.read_joints()
         self.t = 0.0
         self.stopped = False
+        self.max_tilt = 0      # 이번 동작에서 쓴 가장 큰 펜 기울기 (°). 0 = 전부 수직
         # 움직이는 중에 끊기: interrupt() 가 이유(문자열)를 돌려주면 다음 관절 명령(20 ms 안)에서 멈추고 그 자리에 섬.
         # 멈춘 뒤에는 halted 가 남아서 resume() 전까지 움직이는 명령을 받지 않음 (작업자 확인 전 재출발 금지).
         self.interrupt = None
@@ -98,6 +137,8 @@ class ArmController:
         # 시험 스크립트(residual·ab_shapes 등)는 command_path 를 직접 쓰므로 None 그대로
         self.correct = None
         self.aim = None          # 점 하나 (bx, by) → 보낼 자리 (실물 도구 칸 누르기, real_run 이 reg 로 채움)
+        self.contact = None      # 실물: pen_contact(url). 있으면 tap 이 닿을 때까지 내려감, 없으면 정해진 깊이
+        self.hover_pos = None    # 실물: pen_position(url). 있으면 tap 이 누르기 전에 펜을 칸 가운데로 맞춤
 
     # ---------------- 확인 ----------------
     def _clearance_ok(self, q):
@@ -112,12 +153,35 @@ class ArmController:
     def solve(self, bx, by, dz, q_start, outside=False):
         if not outside and not self._in_work(bx, by):
             raise PlanError(f"작업 영역 밖: ({bx:.1f}, {by:.1f}) mm, 범위 0~{self.cfg.work_w:.0f} × 0~{self.cfg.work_h:.0f}")
-        r = self.arm.ik(self.tablet.work_to_robot(bx, by, dz), -self.tablet.normal, q_start)
-        if not r.ok:
-            raise PlanError(f"도달 불가: ({bx:.1f}, {by:.1f}, 높이 {dz:.1f}) mm, 오차 {r.pos_err_mm:.1f} mm / {r.ang_err_deg:.1f}°")
-        if not self._clearance_ok(r.q):
+        p, n = self.tablet.work_to_robot(bx, by, dz), self.tablet.normal
+        r = self.arm.ik(p, -n, q_start)          # 수직이 먼저 (잔차 모델을 배운 자세)
+        if r.ok:                                 # 수직으로 풀리는데 면에 너무 가까우면 기울이지 않음 (누르는 중 자세가 튐)
+            if self._clearance_ok(r.q):
+                return r.q
             raise PlanError(f"팔이 태블릿에 너무 가까움: ({bx:.1f}, {by:.1f}) mm")
-        return r.q
+        out = self._outward(bx, by)              # 어깨 → 펜 방향. 그쪽(먼저)·반대쪽으로 기울여 봄
+        e = self.tablet.work_to_robot(bx + out[0], by + out[1], dz) - p
+        e /= np.linalg.norm(e)
+        for deg in TILT_STEPS:
+            t = np.radians(deg)
+            for side in (1, -1):
+                r2 = self.arm.ik(p, -np.cos(t) * n + side * np.sin(t) * e, q_start)
+                if r2.ok and self._clearance_ok(r2.q):
+                    self.max_tilt = max(self.max_tilt, deg)
+                    return r2.q
+        raise PlanError(f"도달 불가: ({bx:.1f}, {by:.1f}, 높이 {dz:.1f}) mm, 오차 {r.pos_err_mm:.1f} mm / {r.ang_err_deg:.1f}°")
+
+    def _lead_ok(self, bx, by, h0, q):
+        """내려앉는 자리(획 점 아님)는 작업 영역 밖 LEAD_OUT_MM 까지 허용. 화면에서 뜬 채라 옆 패널에 안 닿음"""
+        m = LEAD_OUT_MM + 1e-6
+        if not (-m <= bx <= self.cfg.work_w + m and -m <= by <= self.cfg.work_h + m):
+            return False
+        try:
+            for h in (self.cfg.lift_mm, self.cfg.hover_mm):
+                self.solve(bx, by, h + h0, q, outside=True)
+        except PlanError:
+            return False
+        return True
 
     # ---------------- 계획 ----------------
     def _joint_move(self, q0, q1, t0):
@@ -173,8 +237,13 @@ class ArmController:
     def plan_strokes(self, strokes, speed=None, q_start=None, t0=0.0, label="draw"):
         c = self.cfg
         speed = speed or c.draw_speed
+        wide = [False] * len(strokes)
         if self.correct:
+            # 보정은 '보낼 자리' 를 몇 mm 옮김 (펜은 원래 점에 닿음) → 원래 획이 안이면 보낼 자리는 LEAD_OUT_MM 밖까지 허용
+            m = LEAD_OUT_MM
+            inside = [all(self._in_work(p[0], p[1]) for p in s) for s in strokes]
             strokes = [self.correct(s, speed) for s in strokes]
+            wide = [ok and all(-m <= p[0] <= c.work_w + m and -m <= p[1] <= c.work_h + m for p in s) for ok, s in zip(inside, strokes)]
         q = self.q if q_start is None else q_start
         plan, t = Plan(), t0
         for i, s in enumerate(strokes):
@@ -185,21 +254,26 @@ class ArmController:
                 continue
             (x0, y0), (xe, ye), h0, he = s[0], s[-1], hz[0], hz[-1]
             lx, ly = x0, y0                      # 내려앉기 시작하는 자리
+            led, out = False, False              # led: 앞에서 내려앉음 · out: 그 자리가 작업 영역 밖
             if c.lead_mm and len(s) > 1:
                 d = np.subtract(s[1], s[0])
                 lx, ly = np.subtract(s[0], d / np.linalg.norm(d) * c.lead_mm)
-            q_up = self.solve(lx, ly, c.lift_mm + h0, q)
+                led, out = True, (wide[i] or self._in_work(x0, y0)) and not self._in_work(lx, ly)
+                if out and not self._lead_ok(lx, ly, h0, q):     # 너무 밖이거나 팔이 못 닿으면 시작점에 바로 내림
+                    lx, ly, led, out = x0, y0, False, False
+            out = out or wide[i]
+            q_up = self.solve(lx, ly, c.lift_mm + h0, q, outside=out)
             seg = self._joint_move(q, q_up, t); plan.add(f"{label}{i}:travel", False, seg); t, q = seg[-1][0], seg[-1][1]
-            seg = self._line([(lx, ly, c.lift_mm + h0), (lx, ly, c.hover_mm + h0)], c.descend_speed, q, t)
+            seg = self._line([(lx, ly, c.lift_mm + h0), (lx, ly, c.hover_mm + h0)], c.descend_speed, q, t, outside=out)
             if seg: plan.add(f"{label}{i}:descend", False, seg); t, q = seg[-1]
             pts = [(lx, ly, c.hover_mm + h0), (x0, y0, h0 - c.press_mm)]
-            if c.land_h and c.lead_mm and len(s) > 1:
+            if c.land_h and led:
                 u = np.subtract(s[0], (lx, ly)); u = u / np.linalg.norm(u)
                 pts = [(lx, ly, c.hover_mm + h0), (x0 - u[0] * c.land_run, y0 - u[1] * c.land_run, c.land_h + h0), (x0, y0, h0 - c.press_mm)]
-            seg = self._line(pts, c.approach_speed, q, t)
+            seg = self._line(pts, c.approach_speed, q, t, outside=out)
             plan.add(f"{label}{i}:touch", True, seg); t, q = seg[-1]
             if len(s) > 1:
-                seg = self._line([(x, y, h - c.press_mm) for (x, y), h in zip(s, hz)], speed, q, t, cruise=c.cruise)
+                seg = self._line([(x, y, h - c.press_mm) for (x, y), h in zip(s, hz)], speed, q, t, outside=wide[i], cruise=c.cruise)
                 plan.add(f"{label}{i}:stroke", True, seg); t, q = seg[-1]
                 plan.draw_mm += P.length([s])
             up = he + c.pop_mm
@@ -209,6 +283,78 @@ class ArmController:
             seg = self._line([(xe + ox, ye + oy, up), (xe + ox, ye + oy, c.lift_mm + he)], c.approach_speed * 2, q, t, outside=True)   # 바깥으로 밀린 만큼 작업 영역 가장자리를 넘을 수 있음
             plan.add(f"{label}{i}:lift", False, seg); t, q = seg[-1]
         return plan
+
+    # ---------------- 공구 칸 누르기 ----------------
+    def tap(self, bx, by, name='tool', target=None, home=True):
+        """공구 칸·점 (bx, by) 를 펜으로 눌렀다 뗌 (home=True 면 끝에 HOME). 결과의 contact_mm = 처음 닿은 높이 (실물)"""
+        c, total = self.cfg, [0.0]
+        old_clear = c.min_clearance_mm
+
+        def go(label, pen, make):
+            def mk():
+                p = Plan(); p.add(f'{label}:{name}', pen, make()); return p
+            r = self._run(mk, label)
+            total[0] += float(r.get('duration_s') or 0)
+            return r
+
+        def line(label, pen, a, b, speed):
+            return go(label, pen, lambda: self._line([(bx, by, a), (bx, by, b)], speed, self.q, self.t, outside=True))
+
+        def hold():
+            return go('tool_tap', True, lambda: [(self.t + (k + 1) / c.rate_hz, self.q.copy()) for k in range(max(1, int(TAP_HOLD_S * c.rate_hz)))])
+
+        h, touched, error = c.hover_mm, None, None
+        try:
+            c.min_clearance_mm = min(old_clear, TAP_CLEARANCE_MM)
+            r = go('tool_change', False, lambda: self._joint_move(self.q, self.solve(bx, by, c.lift_mm, self.q, outside=True), self.t))
+            if r['ok']:
+                r = line('tool_tap', False, c.lift_mm, c.hover_mm, c.descend_speed)
+            if r['ok'] and self.contact is None:          # 가상 팔: 정해진 깊이
+                h = -c.press_mm
+                r = line('tool_tap', True, c.hover_mm, h, c.approach_speed * 2)
+                if r['ok']:
+                    r = hold()
+            elif r['ok']:                                 # 실물: 펜이 닿을 때까지 1 mm 씩
+                for _ in range(TAP_CENTER_TRIES if target and self.hover_pos else 0):
+                    time.sleep(0.35)                      # 팔이 멎고 새 펜 값이 올 때까지
+                    seen_at = self.hover_pos()
+                    if seen_at is None:                   # 뜬 펜이 안 읽히면 그대로 누름
+                        break
+                    dx, dy = target[0] - seen_at[0], target[1] - seen_at[1]
+                    if not TAP_CENTER_TOL_MM < float(np.hypot(dx, dy)) <= TAP_CENTER_MAX_MM:
+                        break
+                    was, bx, by = (bx, by), bx + dx, by + dy
+                    r = go('tool_tap', False, lambda: self._line([(*was, h), (bx, by, h)], 10.0, self.q, self.t, outside=True))
+                    if not r['ok']:
+                        break
+                while r['ok']:
+                    time.sleep(0.12)
+                    seen = self.contact()
+                    if seen is None:
+                        error = '펜 리더 신호 없음 (pen_hid.py 켜기) → 누르지 않음'
+                        break
+                    if seen:
+                        touched = h
+                        r = line('tool_tap', True, h, h - TAP_EXTRA_MM, 5.0)
+                        h -= TAP_EXTRA_MM
+                        if r['ok']:
+                            r = hold()
+                        break
+                    if h <= TAP_FLOOR_MM:
+                        error = f'공구 칸에 닿지 않음 ({TAP_FLOOR_MM:+.0f} mm 까지)'
+                        break
+                    r = line('tool_tap', True, h, h - 1.0, 8.0)
+                    h -= 1.0
+            error = error or r.get('error')
+            if not self.halted:                           # 정지면 그 자리에 둠
+                r = line('tool', False, h, c.lift_mm, c.descend_speed)
+                if r['ok'] and home:
+                    r = go('tool', False, lambda: self._joint_move(self.q, HOME, self.t))
+                error = error or r.get('error')
+        finally:
+            c.min_clearance_mm = old_clear
+        return {'ok': error is None, 'action': f'tap {name}', 'moved': total[0] > 0, 'duration_s': round(total[0], 2),
+                'draw_mm': 0.0, 'contact_mm': touched, 'error': error}
 
     # ---------------- 실행 ----------------
     def execute(self, plan: Plan):
@@ -254,7 +400,7 @@ class ArmController:
         if self.halted:
             return {"ok": False, "action": what, "moved": False, "halted": self.halted,
                     "error": f"정지된 상태라 움직이지 않음 ({self.halted}). 작업자가 확인하고 다시 시작해야 함. 상태 확인·작업자 호출만 가능"}
-        self.stopped = False
+        self.stopped, self.max_tilt = False, 0
         try:
             plan = make_plan()
         except PlanError as e:
@@ -262,7 +408,7 @@ class ArmController:
         t_start = self.t
         done = self.execute(plan)
         r = {"ok": done, "action": what, "moved": True, "duration_s": round(self.t - t_start, 2),
-             "draw_mm": round(plan.draw_mm, 1), "error": None if done else "정지 요청으로 중단"}
+             "draw_mm": round(plan.draw_mm, 1), "tilt_deg": self.max_tilt, "error": None if done else "정지 요청으로 중단"}
         if not done and self.halted:
             r.update(halted=self.halted, error=f"움직이는 중에 멈춤: {self.halted}. 팔은 그 자리에 서 있음", planned_s=round(plan.t_end - t_start, 2))
         return r

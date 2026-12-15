@@ -523,6 +523,8 @@ export interface SceneCallbacks {
   onWorkComposite?: (dataUrl: string, tileId: string) => void;
   /** 작업 레이어(결함이 떨어진 자리 포함)와 분진 레이어를 따로 보낸다 → 태블릿에서도 진공으로 분진을 빨아들일 수 있게 */
   onWorkSnapshot?: (dataUrl: string, dustUrl?: string) => void;
+  /** EXECUTION CELL 3D 판에 지금 보이는 그림 그대로 (보이는 구역, 판 + 작업·오염 합성 + 표시 레이어). 태블릿이 이걸 그대로 띄운다 */
+  onPlateFrame?: (dataUrl: string, tileId: string, quadrant: WorkQuadrant) => void;
   /** 니들이 슬래그·스패터를 쳐서 조각이 떨어져 나감 (판 mm). 태블릿에도 같은 모션을 보내는 용도 */
   onDefectChips?: (chips: DefectChip[]) => void;
   onPipelineStatus?: (status: PipelineStatus) => void;
@@ -658,6 +660,11 @@ export class So101Scene {
   private contamRetries: Record<string, number> = {};
   private workDirty = false;
   private snapshotDirty = false;
+  /** 3D 판 그림이 바뀌어 태블릿에 다시 보내야 함 */
+  private plateFrameDirty = true;
+  private lastPlateFramePush = 0;
+  private readonly plateFrameCanvas = document.createElement("canvas");
+  private plateFrameBuf: Uint8Array | null = null;
   private lastCompositePush = 0;
   private lastSnapshotPush = 0;
   private lastExternalStrokeMs = 0;
@@ -1998,6 +2005,7 @@ export class So101Scene {
   private redrawMarksOverlay(): void {
     const ctx = this.marksCanvas.getContext("2d");
     if (!ctx) return;
+    this.plateFrameDirty = true;
     ctx.clearRect(0, 0, this.marksCanvas.width, this.marksCanvas.height);
 
     const qm = QUADRANT_META[this.quadrant];
@@ -2367,6 +2375,7 @@ export class So101Scene {
   private composeContamPlate(): void {
     const c = this.contam;
     if (!c || !c.plateDirty) return;
+    this.plateFrameDirty = true;
     if (!this.contamWorkTex || this.contamWorkTex.image !== this.fullWorkCanvas) {
       this.contamWorkTex?.dispose();
       this.contamWorkTex = new THREE.CanvasTexture(this.fullWorkCanvas);
@@ -2414,6 +2423,7 @@ export class So101Scene {
     if (this.dftHeat) ctx.drawImage(this.dftHeat, qm.ox * 4, qm.oy * 4, qm.w * 4, qm.h * 4, 0, 0, W, H);
     this.reliefTex.needsUpdate = true;
     this.reliefDirty = true;
+    this.plateFrameDirty = true;
   }
 
   /** 판 위 한 점(태블릿 mm)의 표면 높이(장면 mm): 비드는 +, 깎여 패인 곳은 − */
@@ -3379,8 +3389,49 @@ export class So101Scene {
     this.lastTrailPt = null;
     this.redrawBaseScreen();
     this.attachContamPlate(); // 3D 판의 보이는 사분면
+    this.plateFrameDirty = true;
     this.refreshVisibleWorkCanvas();
     this.redrawMarksOverlay();
+  }
+
+  /** 태블릿이 다시 받아 가야 할 때 (새로 연결된 태블릿 등) */
+  requestPlateFrame(): void {
+    this.plateFrameDirty = true;
+    this.lastPlateFramePush = 0;
+  }
+
+  /**
+   * EXECUTION CELL 판에 입힌 그림을 그대로 한 장으로: 보이는 구역만, 위쪽 = 구역 위쪽.
+   * 오염 저장소가 있으면 GPU 합성 판(plate 렌더 타깃)을, 없으면 요철 판 캔버스를 쓰고, 표시 레이어(라벨·경로 등)를 얹는다.
+   */
+  capturePlateFrame(): string | null {
+    const qm = QUADRANT_META[this.quadrant];
+    const out = this.plateFrameCanvas;
+    const ctx = out.getContext("2d");
+    if (!ctx) return null;
+    if (this.contam) {
+      const rt = this.contam.plate;
+      const x0 = Math.round((qm.ox / KV.workW) * rt.width), y0 = Math.round((qm.oy / KV.workH) * rt.height);
+      const w = Math.max(1, Math.round((qm.w / KV.workW) * rt.width)), h = Math.max(1, Math.round((qm.h / KV.workH) * rt.height));
+      if (!this.plateFrameBuf || this.plateFrameBuf.length !== w * h * 4) this.plateFrameBuf = new Uint8Array(w * h * 4);
+      this.renderer.readRenderTargetPixels(rt, x0, y0, w, h, this.plateFrameBuf);
+      if (out.width !== w || out.height !== h) { out.width = w; out.height = h; }
+      // 렌더 타깃 0행 = 판 위쪽 (ContamField.exportTo와 같은 순서)
+      ctx.putImageData(new ImageData(new Uint8ClampedArray(this.plateFrameBuf.buffer as ArrayBuffer, 0, w * h * 4), w, h), 0, 0);
+    } else {
+      const src = this.reliefCanvas;
+      if (out.width !== src.width || out.height !== src.height) { out.width = src.width; out.height = src.height; }
+      ctx.clearRect(0, 0, out.width, out.height);
+      ctx.drawImage(src, 0, 0);
+    }
+    const [mx0, my0] = this.workToCanvasPx(0, 0);
+    const [mx1, my1] = this.workToCanvasPx(KV.workW, KV.workH);
+    ctx.drawImage(this.marksCanvas, mx0, my0, mx1 - mx0, my1 - my0, 0, 0, out.width, out.height);
+    try {
+      return out.toDataURL("image/jpeg", 0.88);
+    } catch {
+      return null;
+    }
   }
 
   captureWorkCompositeDataUrl(): string | null {
@@ -4373,6 +4424,13 @@ export class So101Scene {
       if (snap) {
         this.callbacks.onWorkSnapshot?.(snap, this.getDustLayerDataUrl() ?? undefined);
       }
+    }
+
+    if (this.plateFrameDirty && this.callbacks.onPlateFrame && now - this.lastPlateFramePush > 200) {
+      this.plateFrameDirty = false;
+      this.lastPlateFramePush = now;
+      const frame = this.capturePlateFrame();
+      if (frame) this.callbacks.onPlateFrame(frame, this.activeTileId, this.quadrant);
     }
 
     if (now - this.lastSamplePush > 80) {
