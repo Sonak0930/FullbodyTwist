@@ -722,32 +722,101 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   <div class="notes">왼쪽은 ONBI 모사 실험 탭, 오른쪽은 같은 경로를 실제 SO-101 팔이 태블릿 위에 펜으로 그리는 영상입니다. 실물 오차는 세 단계로 줄였습니다. ① 3점 정합, 높이 격자, 펜 방향 같은 캘리브레이션, ② 누름 깊이·접근 방식·서보 적분 보정 등 실물 A/B 실험으로 조건 결정, ③ 그 조건에서 잔차 신경망(residual_p20, 표본 21,553개, 22회차) 학습. 남은 문제: 공구 버튼 칸이 실제로 눌리지 않음, 오른쪽 먼 구석은 계획 거부, 대시보드 시작 버튼이 아직 실물 팔을 부르지 않음.</div>
 </section>
 
-<!-- STEP 7 기록 (DB) -->
-<!-- 11 STEP 8 DB -->
-<section class="slide" data-title="STEP 7 기록 (DB)">
+<!-- STEP 7 기록 (DB): → 마다 작업 이벤트 한 개가 데이터 조각으로 날아가 실제 SQLite 표(backend/schema.sql)에 한 줄씩 꽂힌다. 마지막 → 는 습도 120 % 가 CHECK 제약에 튕겨 나가고 "CHECK 제약 67개" (이 장의 CSS·JS는 이 section 안에만 있다) -->
+<section class="slide" data-title="STEP 7 기록 (DB)" id="s7db">
+<style>
+#s7db .wrap{flex:1;min-height:0;display:flex;gap:26px;margin-top:6px}
+#s7db .left{width:450px;display:flex;flex-direction:column;gap:12px}
+#s7db .vid{position:relative;height:250px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#000;flex:0 0 auto}
+#s7db .vid video{width:100%;height:100%;object-fit:cover;display:block}
+#s7db .log{flex:1;display:flex;flex-direction:column;gap:6px}
+#s7db .ev{display:flex;align-items:center;gap:12px;font-size:19px;padding:4px 12px;border-radius:8px;background:var(--panel);border:1px solid var(--line);opacity:0;transform:translateX(-14px);transition:opacity .35s,transform .35s,border-color .3s}
+#s7db .ev.on{opacity:1;transform:none}
+#s7db .ev.cur{border-color:var(--acc)}
+#s7db .ev b{font-family:Consolas,monospace;font-size:16px;color:var(--mut);width:22px}
+#s7db .ev.badv{color:#fca5a5}
+#s7db .ev.badv.cur{border-color:var(--bad)}
+#s7db .grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);gap:12px;min-width:0}
+#s7db .tb{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;min-height:0;transition:border-color .3s,box-shadow .3s}
+#s7db .tb.hit{border-color:var(--acc);box-shadow:0 0 0 2px rgba(56,189,248,.25)}
+#s7db .tb.err{border-color:var(--bad);box-shadow:0 0 0 3px rgba(239,68,68,.35)}
+#s7db .tb h4{font-family:Consolas,monospace;font-size:20px;color:var(--acc);display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+#s7db .ck{font-family:Consolas,monospace;font-size:14px;color:#05080f;background:var(--warn);border-radius:5px;padding:1px 7px;opacity:0;transition:opacity .4s}
+#s7db.fin .ck{opacity:1}
+#s7db table{width:100%;border-collapse:collapse;table-layout:auto;font-family:Consolas,"Noto Sans KR",monospace}
+#s7db th{font-size:13px;color:var(--mut);font-weight:500;text-align:left;padding:2px 4px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#s7db td{font-size:15px;color:var(--ink);padding:4px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#s7db tr.rej td{color:#fca5a5;text-decoration:line-through}
+#s7db tr.nw td{animation:s7in .6s ease-out}
+@keyframes s7in{from{background:rgba(56,189,248,.35)}to{background:transparent}}
+#s7db .msg{position:absolute;left:14px;right:14px;bottom:8px;font-family:Consolas,monospace;font-size:15px;color:#fca5a5;opacity:0;transition:opacity .3s}
+#s7db .tb.err .msg{opacity:1}
+#s7db .chip{position:absolute;left:0;top:0;z-index:5;font-size:18px;font-weight:700;padding:6px 14px;border-radius:20px;background:var(--acc);color:#05080f;white-space:nowrap;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+#s7db .chip.bad{background:var(--bad);color:#fff}
+#s7db .big{display:flex;flex-direction:column;justify-content:center;align-items:center;border:1px dashed var(--line);border-radius:10px;opacity:0;transform:scale(.92);transition:opacity .5s,transform .5s}
+#s7db.fin .big{opacity:1;transform:none;border:1px solid var(--warn);background:rgba(245,158,11,.08)}
+#s7db .big .n{font-size:46px;font-weight:800;color:var(--warn);line-height:1}
+#s7db .big .s{font-size:19px;color:var(--mut);margin-top:6px}
+</style>
   <div class="kicker">STEP 7 · 기록 (DB)</div>
-  <h2>모든 작업은 <em>한 DB</em>에 쌓이고, 모든 화면이 같은 DB를 봅니다</h2>
-  <div class="row">
-    <div class="col" style="flex:1.15">
-      <div class="fig" style="flex:0 0 auto;background:#fff;height:300px"><img src="media/11_backend_db_flow.png" alt="슈퍼바이저 FastAPI DB 화면 연결"></div>
-      <div class="card"><h3>잘못된 값은 DB가 직접 막습니다</h3>
-        <p>7개 테이블에 CHECK 제약 67개. 규칙 6가지: 음수 불가, 범위, 허용 목록, 예/아니오, 형식, 앞뒤 일관성. 어기면 저장 거부, 서버는 422 오류.</p></div>
+  <h2>작업 하나하나가 <em>DB 한 줄</em>로 남습니다</h2>
+  <div class="wrap">
+    <div class="left">
+      <div class="vid"><video muted loop playsinline poster="media/08_tool_T5_blast.jpg"><source src="media/08_tool_T5_blast.mp4" type="video/mp4"><source src="media/11_db_blast.webm" type="video/webm"></video><span class="tag">P-U050-07</span></div>
+      <div class="log"></div>
     </div>
-    <div class="col" style="flex:1">
-      <table>
-        <tr><th>테이블 (SQLite)</th><th>담는 것</th></tr>
-        <tr><td><code>runs</code></td><td>작업 1건 = 칸 하나의 공정 전체</td></tr>
-        <tr><td><code>steps</code></td><td>단계별 판단·작업 기록</td></tr>
-        <tr><td><code>inspections</code></td><td>검사 결과 (회차, 결함 수, 합격)</td></tr>
-        <tr><td><code>env_readings</code></td><td>온도·습도·이슬점, 작업 가능 여부</td></tr>
-        <tr><td><code>reviews</code></td><td>관리자 확인 요청과 답</td></tr>
-        <tr><td><code>robot_states</code></td><td>로봇 관절 상태 (모터 5개)</td></tr>
-        <tr><td><code>images</code></td><td>작업 사진</td></tr>
-      </table>
-      <p class="cap" style="margin-top:10px">수집 입구는 <code>POST /ingest/{kind}</code> 하나. 모든 표는 <code>run_id</code>로 이어지고(run &gt; stage &gt; attempt &gt; step), 단계마다 달라지는 값은 JSON 한 칸에 담아 단계가 늘어도 표를 고치지 않습니다.</p>
-    </div>
+    <div class="grid"></div>
   </div>
-  <div class="notes">화면 세 개(관제, 알림함, Q&A·리포트)는 DB를 직접 보지 않고 FastAPI에 물어보기 때문에 어느 화면에서도 같은 숫자가 나옵니다. 서버가 아니라 DB가 값을 검사하는 이유는 어떤 경로로 들어와도 잘못된 값이 저장되지 않게 하기 위해서입니다. 한계: JSON 칸 안의 값은 모양(객체·배열·5개)까지만 DB가 검사합니다.</div>
+  <div class="notes">왼쪽에서 작업 단위 P-U050-07을 작업하는 동안 생기는 일(작업 시작, 환경 검사, 공구 판단, 로봇 움직임, 사진, 검사, 관리자 확인 요청)이 오른쪽 SQLite 표 7개에 한 줄씩 들어갑니다. 표와 칸 이름은 backend/schema.sql 그대로입니다. 모든 표는 run_id로 이어지고, 수집 입구는 POST /ingest/{kind} 하나입니다. 마지막은 센서가 습도 120 %를 보낸 경우입니다. 서버가 아니라 DB가 직접 CHECK 제약(ck_env_humidity: 0~100)으로 거부하고, 서버는 422를 돌려줍니다. 표 7개에 이런 제약이 67개 있습니다(음수 불가, 범위, 허용 목록, 예/아니오, 형식, 앞뒤 일관성).</div>
+<script>
+(()=>{const sec=document.getElementById('s7db'),log=sec.querySelector('.log'),grid=sec.querySelector('.grid');
+ /* 표·칸 이름은 backend/schema.sql, CHECK 개수는 표마다 실제 개수 (합 67) */
+ const T=[['runs',8,['run_id','cell_id','result','source']],['env_readings',10,['stage','humidity','dew_point','ok']],
+  ['steps',11,['node','stage','tool','path_type']],['robot_states',10,['t','actual_joint','track_err_mm','moving']],
+  ['images',5,['stage','kind','mime','attempt']],['inspections',10,['stage','attempt','passed','detail']],['reviews',13,['stage','attempt','status','reason']]];
+ /* 이벤트: [왼쪽 문구, 날아가는 조각, 표 번호, 들어갈 줄(들)] */
+ const E=[['작업 시작','P-U050-07',0,[['12','P-U050-07','진행중','fake']]],
+  ['환경 검사','습도 62 %',1,[['B6_blast','62','9.8','1']]],
+  ['공구 판단','블라스트 노즐',2,[['작업','B6_blast','블라스트 노즐','면']]],
+  ['로봇 움직임','관절 5개',3,[['09:14:03.1','[5개]','0.4','1'],['09:14:03.2','[5개]','0.3','1']]],
+  ['사진 촬영','after.jpg',4,[['B6_blast','after','image/jpeg','1']]],
+  ['조도 검사','52 µm 합격',5,[['Q1_blast_check','1','1','{"roughness_um":52}']]],
+  ['관리자 확인 요청','두께 5회 미달',6,[['E2_dft','5','waiting','두께 미달']]],
+  ['센서 오류','습도 120 %',1,null]];
+ const tb=T.map(([n,c,cols])=>{const d=document.createElement('div');d.className='tb';
+  d.innerHTML=`<h4>${n}<span class="ck">CHECK ${c}</span></h4><table><tr>${cols.map(x=>`<th>${x}</th>`).join('')}</tr></table><div class="msg"></div>`;grid.appendChild(d);return d});
+ const big=document.createElement('div');big.className='big';big.innerHTML='<div class="n">CHECK 제약 67개</div><div class="s">잘못된 값은 DB가 직접 거부</div>';grid.appendChild(big);
+ tb[1].querySelector('.msg').textContent='CHECK constraint failed: ck_env_humidity';
+ const ev=E.map(([t],k)=>{const d=document.createElement('div');d.className='ev'+(k===7?' badv':'');d.innerHTML=`<b>${k+1}</b>${t}`;log.appendChild(d);return d});
+ let k=0,tm=[];const clr=()=>{tm.forEach(clearTimeout);tm=[];sec.querySelectorAll('.chip').forEach(c=>c.remove())};
+ const rect=el=>{const s=sec.getBoundingClientRect(),r=el.getBoundingClientRect(),z=s.width/1600;return{x:(r.left-s.left)/z,y:(r.top-s.top)/z,w:r.width/z,h:r.height/z}};
+ function rows(j,n){const t=tb[j].querySelector('table');t.querySelectorAll('tr:not(:first-child)').forEach(r=>r.remove());
+  E.slice(0,n).forEach(e=>{if(e[2]===j&&e[3])e[3].forEach(v=>{const r=t.insertRow();v.forEach(x=>r.insertCell().textContent=x)})})}
+ function state(n){clr();k=n;ev.forEach((d,i)=>{d.classList.toggle('on',i<n);d.classList.toggle('cur',i===n-1)});
+  tb.forEach((d,j)=>{rows(j,n);d.classList.remove('hit','err')});sec.classList.toggle('fin',n>=8);if(n>=8){tb[1].classList.add('err');rej()}}
+ const rej=()=>{const r=tb[1].querySelector('table').insertRow();r.className='rej';['B6_blast','120','9.8','1'].forEach(x=>r.insertCell().textContent=x)};
+ function fly(n){/* n = 1..8 : 이벤트 n 을 애니메이션으로 */
+  state(n-1);const e=E[n-1],j=e[2],d=ev[n-1];d.classList.add('on','cur');ev.forEach((x,i)=>{if(i!==n-1)x.classList.remove('cur')});k=n;
+  const c=document.createElement('div');c.className='chip'+(e[3]?'':' bad');c.textContent=e[1];sec.appendChild(c);
+  const a=rect(d),t=tb[j].querySelector('table'),b=rect(t),bt=rect(tb[j]);
+  const x0=a.x+a.w-40,y0=a.y+2,x1=b.x+b.w/2-c.offsetWidth/2,y1=e[3]?b.y+b.h-6:bt.y+bt.h/2-18;
+  c.style.transform=`translate(${x0}px,${y0}px) scale(.6)`;c.style.opacity=0;
+  if(e[3]){c.animate([{transform:`translate(${x0}px,${y0}px) scale(.6)`,opacity:0},{transform:`translate(${x0+60}px,${y0-30}px) scale(1)`,opacity:1,offset:.25},{transform:`translate(${x1}px,${y1}px) scale(.9)`,opacity:1}],{duration:900,easing:'cubic-bezier(.5,0,.3,1)',fill:'forwards'});
+   tm.push(setTimeout(()=>{c.remove();rows(j,n);const t2=tb[j].querySelector('table');[...t2.rows].slice(-e[3].length).forEach(r=>r.classList.add('nw'));tb[j].classList.add('hit');tm.push(setTimeout(()=>tb[j].classList.remove('hit'),900))},900))}
+  else{const xb=x1,yb=y1;c.animate([{transform:`translate(${x0}px,${y0}px) scale(.6)`,opacity:0},{transform:`translate(${x0+60}px,${y0-30}px) scale(1)`,opacity:1,offset:.2},{transform:`translate(${xb}px,${yb}px) scale(1)`,opacity:1,offset:.6},
+     {transform:`translate(${xb-50}px,${yb-40}px) scale(1) rotate(-12deg)`,opacity:1,offset:.75},{transform:`translate(${xb-150}px,${yb+160}px) scale(.8) rotate(-40deg)`,opacity:0}],{duration:1700,easing:'ease-out',fill:'forwards'});
+   tm.push(setTimeout(()=>{tb[1].classList.add('err');rej()},1000));tm.push(setTimeout(()=>{c.remove();sec.classList.add('fin')},2300))}}
+ const fwd=()=>{if(k>=8)return false;fly(k+1);return true};
+ const reset=()=>state(0);
+ let was=sec.classList.contains('on');new MutationObserver(()=>{const on=sec.classList.contains('on');if(on!==was){was=on;reset()}}).observe(sec,{attributes:true,attributeFilter:['class']});
+ addEventListener('keydown',e=>{if(!sec.classList.contains('on'))return;const F=['ArrowRight','PageDown',' ','Enter'].includes(e.key),B=['ArrowLeft','PageUp','Backspace'].includes(e.key);
+  if(F&&k<8){e.preventDefault();e.stopImmediatePropagation();fwd()}else if(B&&k>0){e.preventDefault();e.stopImmediatePropagation();state(k-1)}
+  else if(e.key==='r'||e.key==='R'){e.stopImmediatePropagation();reset()}},true);
+ addEventListener('click',e=>{if(!sec.classList.contains('on'))return;if(e.clientX>innerWidth/2&&k<8){e.stopImmediatePropagation();fwd()}else if(e.clientX<=innerWidth/2&&k>0){e.stopImmediatePropagation();state(k-1)}},true);
+ /* 백업 영상 녹화용: __s7(n) = 애니메이션으로 n 번째 이벤트, __s7(n,true) = 바로 그 상태 */
+ window.__s7=(n,now)=>now?state(n):fly(n);
+ reset()})();
+</script>
 </section>
 
 <!-- STEP 8 모니터링·Q&A -->
