@@ -44,15 +44,19 @@ const M = (c, r = .55, m = .25, o = {}) => new THREE.MeshStandardMaterial({ colo
 const mat = { white: M(0xe9ecef, .42, .1), dark: M(0x2c3137, .5, .35), acc: M(0xf28c18, .45, .1), steel: M(0xa9b0b7, .3, .85), rub: M(0x151719, .85, 0),
   glass: M(0x0b1626, .1, .9), led: M(0xf5f7fa, .3, 0, { emissive: 0xdfe8ff, emissiveIntensity: .7 }), rail: M(0x6d7277, .35, .85), conc: M(0x9a9c98, .95, 0),
   armP: M(0xe9ecef, .42, .1), armS: M(0x2c3137, .5, .35), tool: M(0x2c3137, .45, .5) };
-/** 기중기 외관: 'industrial' = 무광 건메탈 셸 + 블랙 프레임 + 스테인리스 포인트 (탁상 산업용 팔 레퍼런스, 민규 2026-12-14), 'classic' = 흰 도장 + 주황 포인트 */
-const CRANE_SKIN = 'industrial';
-if (CRANE_SKIN === 'industrial') {
+/** 기중기 외관 (민규 2026-12-15): 흰 도장은 그대로, 형태만 탁상 산업용 팔 레퍼런스처럼 (볼트 관절 캡·측판·블랙 인셋 창·방열 핀, 주황 포인트 → 흑연).
+ *  'white' = 지금 안, 'gunmetal' = 건메탈 셸 안(색까지 바꿈), 'classic' = 예전 흰 도장 + 주황 포인트, 디테일 없음 */
+const CRANE_SKIN = 'white';
+if (CRANE_SKIN === 'gunmetal') {
   const re = (m, c, r, mt) => { m.color.setHex(c); m.roughness = r; m.metalness = mt };
   re(mat.white, 0x6c7177, .38, .55);   // 셸·커버: 아노다이징 건메탈
   re(mat.dark, 0x1c1e21, .5, .35);    // 프레임·모서리: 블랙
   re(mat.acc, 0x9aa0a6, .3, .85);     // 포인트(주황) → 스테인리스
+} else if (CRANE_SKIN === 'white') {
+  mat.white.roughness = .34; mat.white.metalness = .12;   // 반무광 도장
+  mat.acc.color.setHex(0x2a2d31); mat.acc.roughness = .4; mat.acc.metalness = .5;   // 주황 띠 → 흑연 (레퍼런스처럼 흰 셸 + 짙은 이음부 두 톤)
 }
-const SAFETY_YEL = CRANE_SKIN === 'industrial' ? 0xc9a227 : 0xf2c418;   // 안전 표시는 남기되 채도를 낮춤
+const SAFETY_YEL = CRANE_SKIN === 'classic' ? 0xf2c418 : 0xc9a227;   // 안전 표시는 남기되 채도를 낮춤
 const mesh = (g, m, p) => { const o = new THREE.Mesh(g, m); o.castShadow = true; o.receiveShadow = true; if (p) p.add(o); return o };
 const box = (w, h, d, m, p, x = 0, y = 0, z = 0) => { const o = mesh(new THREE.BoxGeometry(w, h, d), m, p); o.position.set(x, y, z); return o };
 const cyl = (r, h, m, p, x = 0, y = 0, z = 0, ax = 'y', seg = 24) => { const g = new THREE.CylinderGeometry(r, r, h, seg); if (ax === 'x') g.rotateZ(PI / 2); if (ax === 'z') g.rotateX(PI / 2); const o = mesh(g, m, p); o.position.set(x, y, z); return o };
@@ -128,11 +132,11 @@ const camLocal = new V3(0, -0.9 - TAB_X * ARMK, 0.9 - TAB_Z * ARMK - CAMD);
   RB(0.78, 0.62, 0.72, 0.16, mat.white, headYaw, 0, 0.05, 0);
   for (const sx of [-1, 1]) { const o = lathe([[0, 0], [0.3, 0], [0.33, 0.03], [0.33, 0.16], [0.28, 0.2], [0, 0.2]], mat.dark, headPitch); o.rotation.z = -sx * PI / 2; o.position.x = sx * 0.39 }
   RB(0.42, 0.42, 1.15, 0.12, mat.white, headPitch, 0, 0, 0.45);
-  const pl = new THREE.Group(); pl.position.set(...ARM_B); headPitch.add(pl);
+  const pl = new THREE.Group(); pl.name = 'PROC_ARM_PLATE'; pl.position.set(...ARM_B); headPitch.add(pl);
   RB(0.46, 1.0, 0.42, 0.12, mat.white, pl, 0, 0.55, -0.12);
   RB(1.0, 1.25, 0.1, 0.05, mat.dark, pl, 0, 0.2, 0.05);
   tube(new V3(0, -0.25, -0.25), camLocal.clone().add(new V3(0, 0.25, 0)), 0.09, mat.white, headPitch);
-  const ch = new THREE.Group(); ch.position.copy(camLocal); headPitch.add(ch);
+  const ch = new THREE.Group(); ch.name = 'PROC_CAM_POD'; ch.position.copy(camLocal); headPitch.add(ch);
   RB(1.3, 0.26, 0.3, 0.1, mat.dark, ch); cyl(0.1, 0.02, mat.acc, ch, 0, 0, 0.155, 'z', 32);
   for (const x of [0, -0.2, 0.2]) cyl(x ? 0.035 : 0.05, 0.03, mat.glass, ch, x, 0, 0.165, 'z');
   for (const sx of [-1, 1]) RB(0.34, 0.08, 0.02, 0.01, mat.led, ch, sx * 0.45, 0, 0.155);
@@ -180,10 +184,11 @@ const PROC = []; [robot, trolley, ...bsec, headYaw, headPitch].forEach(g => g.ch
   const MM = { graphite: mat.dark, accent_orange: mat.acc, rubber: mat.rub, paint_white: mat.white, steel: mat.steel, glass: mat.glass, led: mat.led };
   const host = { BASE: robot, TROLLEY: trolley, HEAD_YAW: headYaw, HEAD_PITCH: headPitch, HEAD_ROLL: headRoll, HEAD_CAM: headRoll }; bsec.forEach((g, i) => host['BOOM' + i] = g);
   const nodes = gl.scene.children.slice(); let n = 0;
-  for (const nd of nodes) { const h = host[nd.name]; if (!h) continue; nd.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (MM[o.material.name]) o.material = MM[o.material.name] } }); h.add(nd); n++; if (nd.name === 'BASE') widenMast(nd); if (nd.name === 'TROLLEY') { widenTrolley(nd); if (LIFT_DRIVE) nd.visible = false } if (nd.name === 'HEAD_CAM') { nd.position.z -= CAMD - CAMD_GLB; nd.traverse(o => o.layers.set(1)); K.cam.layers.enable(1) }
+  for (const nd of nodes) { const h = host[nd.name]; if (!h) continue; nd.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (MM[o.material.name]) o.material = MM[o.material.name] } }); h.add(nd); n++; if (nd.name === 'BASE') widenMast(nd); if (nd.name === 'TROLLEY') { widenTrolley(nd); if (LIFT_DRIVE) nd.visible = false } if (nd.name === 'HEAD_CAM') {   // Blender 포드는 팔 10배 기준 자리 → 지금 camLocal(브래킷 마운트 판 앞)로 중심을 옮겨 붙임 (예전엔 z만 옮겨서 팔 5배에서 1.3 m 아래 공중에 떠 있었음)
+      { h.updateMatrixWorld(true); const inv = h.matrixWorld.clone().invert(), bb = new THREE.Box3(); nd.traverse(o => { if (o.isMesh) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld))) } }); nd.position.add(camLocal.clone().sub(bb.getCenter(new V3()))) } nd.traverse(o => o.layers.set(1)); K.cam.layers.enable(1) }
     if (nd.name === 'HEAD_ROLL') {   // Blender 모델의 가는 L자 카메라 막대·옛 받침(헤드 하우징 뒤쪽)은 접어서 숨김 → 카메라는 아래 상자형 브래킷이 받침
       editVerts(nd, v => { if (v.z > -0.42) return false; v.set(0, 0, -0.3); return true }) } }   // pod on layer 1: drawn by the main view only, not by the head-camera inset
-  if (n >= 11) PROC.forEach(o => o.visible = false); K.req() } catch (e) { console.warn('robot.glb', e) } })();
+  if (n >= 11) { PROC.forEach(o => o.visible = false); headPitch.children.forEach(c => { if (c.name.startsWith('PROC_')) c.visible = false }) } K.req() } catch (e) { console.warn('robot.glb', e) } })();   // PROC_*: 예전 대체용 포드·판(그룹이라 PROC에 안 잡힘)이 GLB와 겹쳐 떠 있던 것 숨김
 // work arm = SO-101 (so101_new_calib.urdf) × ARMK(5): 300×200 mm 태블릿 경로가 작업 단위 1.5×1.0 m를 덮음
 const J = [[[0.0388353, 0, 0.0624], [PI, 0, -PI], -1.91986, 1.91986], [[-0.0303992, -0.0182778, -0.0542], [-1.5708, -1.5708, 0], -1.74533, 1.74533],
   [[-0.11257, -0.028, 0], [0, 0, 1.5708], -1.69, 1.69], [[-0.1349, 0.0052, 0], [0, 0, -1.5708], -1.65806, 1.65806], [[0, -0.0611, 0.0181], [1.5708, 0.0486795, PI], -2.74385, 2.84121]];
@@ -404,6 +409,7 @@ function applyToolSelection(toolId) {
   K.req();
 }
 
+K.robotDbg = { robot, trolley, boomPiv, bsec, headYaw, headPitch, headRoll };
 K.robot = {
   setUnit: (uv, quiet) => { const k = JSON.stringify(uv || null); if (k === JSON.stringify(UNIT_UV)) return; UNIT_UV = uv || null; if (quiet) return; const t = K.selected?.(); if (t) onSelect(t) },   // quiet: 곧 칸 선택이 따라올 때(클릭) 이전 칸으로 한 번 더 움직이지 않게
   _dbg: { get rackGrp() { return rackGrp }, get rackCopies() { return rackCopies }, P, apply, get armRoot() { return armRoot }, robot, headYaw, link, toolF, toolGroups, solve, solveQ, get REACH() { return REACH } },
@@ -562,7 +568,7 @@ const mastLift = new THREE.Group(); mastLift.visible = LIFT_DRIVE; robot.add(mas
   for (const sx of [-1, 1]) box(0.02, 0.035, D - 0.2, led, liftGrp, sx * (xo + 0.05), yBot + 0.2, zc);   // 옆 LED 띠
   for (const sx of [-1, 1]) RB(xo - 0.5, H2 - 0.55, 0.04, 0.02, glass, liftGrp, sx * (0.25 + (xo - 0.25) / 2 - 0.12), yc + 0.02, zB + 0.02);   // 뒷면 유리 커버 (가운데 케이블 슬롯)
   RB(1.25, 1.35, 0.35, 0.1, mat.dark, liftGrp, 0, 0, 1.38);   // 붐 루트 플랜지 (러핑 핀 PZ)
-  for (const sx of [-1, 1]) RB(0.14, 0.7, 0.55, 0.04, mat.white, liftGrp, sx * 0.55, -0.1, 1.5);
+  if (CRANE_SKIN === 'classic') for (const sx of [-1, 1]) RB(0.14, 0.7, 0.55, 0.04, mat.white, liftGrp, sx * 0.55, -0.1, 1.5);   // 나머지 안은 아래 측판(레퍼런스 디테일)
   // 뒷면 구동부 장착판 (가운데는 케이블 가이드가 지나가는 슬롯)
   for (const sx of [-1, 1]) box(sxo - 0.25, yTop - yBot - 0.6, 0.05, mat.dark, liftGrp, sx * (0.25 + (sxo - 0.25) / 2), (yTop + yBot) / 2, bz0);
   // 구동 유닛: 피니언(랙 물림) + 직교 감속기 + 모터(바깥쪽) + 브레이크(주황)
@@ -587,6 +593,38 @@ const mastLift = new THREE.Group(); mastLift.visible = LIFT_DRIVE; robot.add(mas
   // 제어함 + 리밋 스위치 (오른쪽 기둥)
    box(0.12, 0.12, 0.12, yel, liftGrp, sxo - 0.1, yBot - 0.06, -0.2) }
 
+// ---------- 레퍼런스(탁상 산업용 팔) 형태 디테일: 흰 셸은 그대로, 볼트 관절 캡·측판·블랙 인셋·방열 핀 ----------
+// 면 겹침(z-파이팅) 규칙: 새 부품은 붙는 면에서 최소 6 mm 띄우거나 확실히 파고들게, 같은 평면을 공유하지 않는다
+if (CRANE_SKIN !== 'classic') {
+  const capRing = M(0x23262a, .38, .55), boltM = M(0xb9bec4, .28, .9);
+  // 축이 +x인 볼트 관절 캡 (r: 캡 반지름). 원점 = 붙는 면, +x = 바깥
+  const jointCapX = (p, r, x, y, z, sx) => { const g = new THREE.Group(); g.position.set(x, y, z); g.scale.x = sx; p.add(g);
+    const h = r * 0.16; cyl(r, h, capRing, g, h / 2 + 0.006, 0, 0, 'x', 48);   // 6 mm 띄움
+    cyl(r * 0.82, 0.01, mat.white, g, h + 0.006 + 0.003, 0, 0, 'x', 48);   // 흰 덮개 원판: 캡 윗면 속 2 mm ~ 위 8 mm (면 공유 없음)
+    cyl(r * 0.2, h * 0.9, boltM, g, h + 0.01 + h * 0.45, 0, 0, 'x', 6);   // 가운데 육각 볼트
+    const bolts = []; for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * 2 * PI; bolts.push([h + 0.02, Math.cos(a) * r * 0.66, Math.sin(a) * r * 0.66, 0, 0, PI / 2]) }
+    inst(new THREE.CylinderGeometry(r * 0.055, r * 0.055, 0.022, 6), boltM, bolts, g); return g };
+  // 1) 헤드 피치 구동 원판 바깥면 (GLB HEAD_PITCH_1: x ±0.60, 반지름 0.32)
+  for (const sx of [-1, 1]) jointCapX(headPitch, 0.27, sx * 0.60, 0, 0, sx);
+  // 2) 헤드 선회 하우징 뒤(-z)면: 블랙 인셋 + 방열 핀 모터 팩 (하우징 GLB HEAD_YAW_3: x ±0.41, y -0.29~0.37, z ±0.38)
+  { const zf = -0.38;
+    RB(0.5, 0.42, 0.06, 0.03, mat.dark, headYaw, 0, 0.04, zf - 0.02);   // 인셋 받침: 하우징 속으로 2 cm 파고듦
+    RB(0.44, 0.36, 0.14, 0.05, mat.white, headYaw, 0, 0.04, zf - 0.1);   // 모터 커버
+    const fins = []; for (let i = 0; i < 7; i++) fins.push([-0.18 + i * 0.06, 0.04, zf - 0.185]);
+    inst(new THREE.BoxGeometry(0.022, 0.3, 0.05), mat.dark, fins, headYaw);   // 핀: 커버 뒷면(zf-0.17)에 1.5 cm 걸침
+    RB(0.36, 0.02, 0.02, 0.008, mat.led, headYaw, 0, -0.125, zf - 0.175) }   // 상태 LED 띠: 커버 뒷면에 5 mm 박힘, 핀 아래
+  // 3) 붐 러핑 핀 측판: 루트 플랜지(흑연, x ±0.625) 바깥에 테이퍼 측판 + 핀 위 볼트 캡 (레퍼런스 팔 링크 측판)
+  { const piv = [PZ, 0], low = [1.24, -0.62], ra = 0.34, rb = 0.4;
+    const d = Math.hypot(low[0] - piv[0], low[1] - piv[1]), th = Math.atan2(low[1] - piv[1], low[0] - piv[0]), ph = Math.acos((ra - rb) / d);
+    const sh = new THREE.Shape(), P = (c, r, a) => [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)];
+    sh.moveTo(...P(piv, ra, th + ph)); sh.lineTo(...P(low, rb, th + ph)); sh.absarc(low[0], low[1], rb, th + ph, th - ph, true);
+    sh.lineTo(...P(piv, ra, th - ph)); sh.absarc(piv[0], piv[1], ra, th - ph, th + ph - 2 * PI, true);
+    const T = 0.07, X0 = 0.615, pg = new THREE.ExtrudeGeometry(sh, { depth: T - 0.02, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2, curveSegments: 40 });
+    pg.rotateY(-PI / 2);   // shape (z, y) → 판 두께 = x
+    for (const sx of [-1, 1]) { const m = mesh(pg, mat.white, liftGrp); m.position.x = sx > 0 ? X0 + T - 0.01 : -X0 - 0.01; jointCapX(liftGrp, 0.25, sx * (X0 + T), 0, PZ, sx) } }
+  // 4) 주행 대차 윗면 네 모서리 볼트 캡 (레퍼런스 베이스의 모서리 볼트). 윗면 y = RAILTOP + 1.725
+  { const yTopB = RAILTOP + 1.725; for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const g = new THREE.Group(); g.position.set(sx * 3.25, yTopB, sz * 2.95); g.rotation.z = PI / 2; robot.add(g); jointCapX(g, 0.2, 0, 0, 0, 1) } }
+}
 // 태블릿과 맞춘 공구: T1 롤식 용제 와이퍼 (WiperToolBuilder 축약 이식), T7 스트라이프 롤러 (RollerToolBuilder 축약 이식). 단위 m, 원점 = ATC 결합면, 공구는 -z
 function addUnifiedTools() {
   const alu = M(0xc9ced6, .3, .85), aBlk = M(0x1d2024, .45, .6), aGry = M(0x5d646c, .45, .6), pBlk = M(0x15171a, .7, 0), stl = M(0xb5bcc4, .3, .9), rub = M(0x151719, .85, 0),
