@@ -33,7 +33,7 @@
 | 06_rail_station_path_3d.jpg | (예비) | 칸 격자·작업 단위·다음 경로 | ONBI 3D 관제 캡처 |
 | 06_rail_robot.jpg | (예비) | 레일 로봇 전체 (스테이션 S7/21) | ONBI 3D 관제 캡처 |
 | 06_rail_head.jpg | (예비) | 작업 헤드 근접 | ONBI 3D 관제 캡처 |
-| 06_rail_unit_travel.mp4 | 6 레일 로봇 | 작업 단위 선택 → 레일 이동 · 승강 · 붐 → 헤드가 단위 앞에 섬 (15초, 5배속) | 최신 빌드(2.4 m 마스트·새 기중기·새 야드) kcs_sim을 PC 브라우저에서 녹화 (12-15) |
+| 06_rail_unit_travel.mp4 | 6 레일 로봇 | 작업 단위 선택 → 레일 이동·승강·붐 → 작업하며 경로가 그려짐, 설명은 영상 안 라벨 (30초, 5배속) | 최신 빌드(2.4 m 마스트·새 기중기·새 야드) kcs_sim을 PC 브라우저에서 녹화 (12-15) |
 | 06_rail_unit_travel.jpg | 6 레일 로봇 | 위 영상의 포스터 (첫 장면) | 위 영상에서 추출 |
 | 07_scan_plate.jpg | 7 표면 보기 | 스캔 연출 바탕 칸 사진 (상자는 HTML이 그림) | rendered_tiles P-c43-r07_tab.jpg |
 | 07_yolo_scan.mp4 | 7 STEP 4 | 백업 PPT용 녹화: ① YOLO 스캔 → ② 판단(작업 구역) → ③ 작업 경로 (14.6초) | index.html 의 window.__s4(t) 를 headless 로 프레임 캡처 (12-15) |
