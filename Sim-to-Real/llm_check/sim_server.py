@@ -148,6 +148,7 @@ def _handler(runs_dir):
             if ROBOT is None or not key:
                 return self.send_error(404)
             acc = base64.b64encode(hashlib.sha1((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()).decode()
+            self.protocol_version = "HTTP/1.1"            # WebSocket 규격: 101 응답은 1.1 이어야 함 (1.0 이면 백엔드 sim_ws 가 거절)
             self.send_response_only(101)
             self.send_header("Upgrade", "websocket")
             self.send_header("Connection", "Upgrade")
