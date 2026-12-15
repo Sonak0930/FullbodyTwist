@@ -1,0 +1,171 @@
+/* 흐름도에서 고른 단계의 오른쪽 패널 (StageNowPanel). 부모가 위치를 덮어쓸 수 있다 */
+.snp {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(420px, 44%);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  z-index: 5;
+  box-sizing: border-box;
+  padding: 14px 16px 20px;
+  color: #e2e8f0;
+  font-size: 13px;
+  line-height: 1.45;
+  background: linear-gradient(180deg, rgba(14, 28, 48, 0.94), rgba(6, 11, 20, 0.95));
+  border-left: 1px solid rgba(56, 189, 248, 0.35);
+  box-shadow: -8px 0 28px rgba(0, 0, 0, 0.45), inset 1px 0 0 rgba(56, 189, 248, 0.12);
+  backdrop-filter: blur(6px);
+  animation: snp-in 0.22s ease-out;
+}
+@keyframes snp-in {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* ---------------- 머리 */
+.snp-head { display: flex; align-items: flex-start; gap: 8px; }
+.snp-title { flex: 1; min-width: 0; }
+.snp-title small { display: flex; align-items: center; gap: 6px; color: #94a3b8; font-size: 11px; }
+.snp-title h3 { margin: 2px 0 0; font-size: 16px; font-weight: 700; color: #f1f5f9; text-shadow: 0 0 10px rgba(56, 189, 248, 0.25); }
+.snp-demo {
+  font-size: 10px; padding: 0 6px; border-radius: 999px;
+  background: rgba(250, 204, 21, 0.15); color: #fde68a; border: 1px solid rgba(250, 204, 21, 0.4);
+}
+.snp-x {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; padding: 0; border-radius: 6px; cursor: pointer;
+  color: #94a3b8; background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(148, 163, 184, 0.25);
+}
+.snp-x:hover { color: #e2e8f0; border-color: rgba(56, 189, 248, 0.6); }
+.snp-x:focus-visible, .snp-btn:focus-visible, .snp-why-h:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+
+.snp-chip {
+  flex: none; margin-top: 2px; font-size: 11px; font-weight: 600; white-space: nowrap;
+  padding: 3px 9px; border-radius: 999px; border: 1px solid;
+}
+.snp-chip.run { color: #fde68a; background: rgba(250, 204, 21, 0.12); border-color: rgba(250, 204, 21, 0.5); box-shadow: 0 0 10px rgba(250, 204, 21, 0.2); }
+.snp-chip.pass { color: #bfdbfe; background: rgba(47, 123, 255, 0.15); border-color: rgba(47, 123, 255, 0.55); }
+.snp-chip.repeat { color: #fde68a; background: rgba(250, 204, 21, 0.1); border-color: rgba(250, 204, 21, 0.45); }
+.snp-chip.fail { color: #fecaca; background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.6); box-shadow: 0 0 10px rgba(239, 68, 68, 0.25); }
+.snp-chip.amber { color: #fed7aa; background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.6); }
+.snp-chip.wait { color: #cbd5e1; background: rgba(100, 116, 139, 0.15); border-color: rgba(100, 116, 139, 0.5); }
+
+.snp-tool { margin: 8px 0 0; color: #94a3b8; font-size: 12px; }
+.snp-tool b { color: #cbd5e1; font-weight: 600; }
+
+/* ---------------- 구역 */
+.snp-sec { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(148, 163, 184, 0.16); }
+.snp-sec h4 { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: #e2e8f0; }
+.snp-explain { margin: 0 0 10px; color: #94a3b8; font-size: 11.5px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.snp-tick-key { display: inline-block; width: 2px; height: 11px; background: #fff; box-shadow: 0 0 4px #fff; }
+.snp-empty { margin: 0; color: #94a3b8; }
+
+/* ---------------- 회차 막대 */
+.snp-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.snp-row { --c: #2f7bff; --cl: #bfdbfe; }
+.snp-row.fail { --c: #ef4444; --cl: #fecaca; }
+.snp-row.run { --c: #facc15; --cl: #fde68a; }
+.snp-row.wait { --c: #64748b; --cl: #cbd5e1; }
+.snp-row-top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.snp-att {
+  flex: none; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 5px;
+  color: var(--cl); border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 14%, transparent);
+}
+.snp-main { flex: 1; min-width: 0; font-weight: 600; color: var(--cl); }
+.snp-right { flex: none; color: #cbd5e1; font-size: 12px; font-variant-numeric: tabular-nums; }
+.snp-bar {
+  position: relative; height: 9px; margin-top: 5px; border-radius: 5px; overflow: visible;
+  background: rgba(148, 163, 184, 0.14); border: 1px solid rgba(148, 163, 184, 0.12);
+}
+.snp-fill {
+  position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px;
+  background: var(--c); box-shadow: 0 0 8px color-mix(in srgb, var(--c) 60%, transparent);
+  transition: width 0.4s ease;
+}
+.snp-row.run .snp-fill {
+  background:
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.28) 0 6px, transparent 6px 12px),
+    linear-gradient(90deg, #38bdf8, #facc15);
+  background-size: 17px 17px, 100% 100%;
+  animation: snp-stripe 0.9s linear infinite;
+}
+@keyframes snp-stripe { to { background-position: 17px 0, 0 0; } }
+.snp-tick {
+  position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px;
+  background: #fff; box-shadow: 0 0 5px rgba(255, 255, 255, 0.85); border-radius: 1px;
+}
+.snp-row-meta { display: flex; gap: 8px; margin-top: 3px; font-size: 11px; color: #94a3b8; }
+.snp-sub { flex: 1; min-width: 0; }
+.snp-time { margin-left: auto; flex: none; font-variant-numeric: tabular-nums; color: #94a3b8; font-size: 11px; }
+
+/* ---------------- 관리자 인계 */
+.snp-banner { margin-top: 12px; padding: 10px 12px; border-radius: 8px; border: 1px solid; }
+.snp-banner.red { background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.55); box-shadow: 0 0 14px rgba(239, 68, 68, 0.15); }
+.snp-banner.amber { background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.55); }
+.snp-banner-h { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.snp-banner.red .snp-banner-h { color: #fecaca; }
+.snp-banner.amber .snp-banner-h { color: #fed7aa; }
+.snp-at { margin-left: auto; font-weight: 400; font-size: 11px; color: #94a3b8; }
+.snp-note { margin: 6px 0 0; color: #e2e8f0; font-size: 12px; white-space: pre-wrap; }
+.snp-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.snp-banner > .snp-btn { margin-top: 8px; }
+.snp-btn {
+  display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+  padding: 5px 11px; border-radius: 6px; font-size: 12px; font-weight: 600;
+  color: #e2e8f0; background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(148, 163, 184, 0.35);
+}
+.snp-btn:hover { border-color: rgba(56, 189, 248, 0.7); }
+.snp-btn.primary { background: rgba(47, 123, 255, 0.25); border-color: rgba(47, 123, 255, 0.7); color: #dbeafe; }
+.snp-btn.danger { background: rgba(239, 68, 68, 0.22); border-color: rgba(239, 68, 68, 0.75); color: #fee2e2; }
+.snp-btn.danger:hover { background: rgba(239, 68, 68, 0.32); }
+.snp-confirm { margin-top: 8px; display: flex; flex-direction: column; gap: 5px; }
+.snp-confirm label { font-size: 11.5px; color: #94a3b8; }
+.snp-confirm textarea {
+  width: 100%; box-sizing: border-box; resize: vertical; font: inherit; font-size: 12px;
+  color: #e2e8f0; background: rgba(2, 6, 14, 0.7); border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 6px; padding: 6px 8px;
+}
+.snp-confirm textarea:focus { outline: none; border-color: #38bdf8; }
+.snp-small { margin: 10px 0 0; font-size: 11.5px; color: #94a3b8; }
+.snp-small.ok { color: #86efac; }
+.snp-rule { margin: 6px 0 0; font-size: 10.5px; color: #64748b; }
+
+/* ---------------- 통과하지 못한 이유 */
+.snp-why { border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; margin-bottom: 6px; background: rgba(239, 68, 68, 0.05); }
+.snp-why-h {
+  display: flex; align-items: center; gap: 6px; width: 100%; cursor: pointer; text-align: left;
+  padding: 7px 10px; font: inherit; font-weight: 600; color: #fecaca; background: none; border: 0; border-radius: 8px;
+}
+.snp-why-b { padding: 0 10px 10px; }
+
+/* ---------------- 다음 순서 */
+.snp-tl-h { display: flex; align-items: baseline; justify-content: space-between; }
+.snp-tl-h span { font-size: 12px; color: #94a3b8; font-variant-numeric: tabular-nums; }
+.snp-tl { list-style: none; margin: 0; padding: 0; position: relative; }
+.snp-tl::before {
+  content: ""; position: absolute; left: 5px; top: 10px; bottom: 10px; width: 1px; background: rgba(148, 163, 184, 0.25);
+}
+.snp-tl li { position: relative; display: flex; align-items: center; gap: 8px; padding: 4px 0 4px 20px; }
+.snp-dot {
+  position: absolute; left: 0; top: 50%; width: 11px; height: 11px; margin-top: -6px; box-sizing: border-box;
+  border-radius: 50%; border: 2px solid #64748b; background: #0b1424;
+}
+.snp-tl li.cur .snp-dot { border-color: #facc15; box-shadow: 0 0 8px rgba(250, 204, 21, 0.6); }
+.snp-tl li.cur .snp-tl-l { color: #fde68a; font-weight: 600; }
+.snp-tl li.fin .snp-dot { border-color: #22c55e; background: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, 0.6); }
+.snp-tl li.fin .snp-tl-l { color: #86efac; font-weight: 600; }
+.snp-tl-t { flex: none; width: 40px; color: #94a3b8; font-size: 12px; font-variant-numeric: tabular-nums; }
+.snp-tl-l { flex: 1; min-width: 0; }
+.snp-tl-m { flex: none; color: #94a3b8; font-size: 11.5px; }
+.snp-opt {
+  margin-left: 6px; font-style: normal; font-size: 10px; padding: 0 6px; border-radius: 999px;
+  color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.4); background: rgba(100, 116, 139, 0.15);
+}
+.snp-tl.blocked { opacity: 0.6; }
+
+@media (prefers-reduced-motion: reduce) {
+  .snp { animation: none; }
+  .snp-row.run .snp-fill { animation: none; }
+  .snp-fill { transition: none; }
+}

@@ -13,7 +13,7 @@ import { nextWorkCells, nextWorkUnits } from "../domain/workPath";
  * - 다음 칸: VESSEL LOCATOR ▶ 버튼과 같은 순서(rendered_tiles/manifest.json 의 orderedReachable)로 3칸.
  * 롤백: bessa\_backup_mingyu_workloc_flow_20261214\HoloShipMap.tsx
  */
-interface TileRec {
+export interface TileRec {
   id: string;
   side: "P" | "S";
   row: number;
@@ -27,7 +27,7 @@ interface TileRec {
 }
 
 let tilesCache: Promise<TileRec[]> | null = null;
-function loadTiles(): Promise<TileRec[]> {
+export function loadTiles(): Promise<TileRec[]> {
   if (!tilesCache) {
     tilesCache = fetch("/kcs_sim/kcs_tiles.json")
       .then((r) => (r.ok ? r.json() : []))
@@ -50,7 +50,7 @@ function loadOrder(): Promise<string[]> {
 
 /** 3D 관제(kcs_sim)와 같은 실제 KCS 선형 GLB (base64 텍스트). F안에서만 쓴다 */
 let glbCache: Promise<THREE.Group | null> | null = null;
-function loadHullGlb(): Promise<THREE.Group | null> {
+export function loadHullGlb(): Promise<THREE.Group | null> {
   if (!glbCache) {
     glbCache = fetch("/kcs_sim/kcs_hull_glb.txt")
       .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))

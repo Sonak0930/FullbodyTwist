@@ -9,6 +9,7 @@ import { HistoryControl, LiveControl } from "./ControlRoom";
 import { FlowChartPanel } from "./FlowChartPanel";
 import { FlowControlPreview } from "./FlowControlPreview";
 import { ControlShell } from "./ControlShell";
+import { HullStatus3D } from "./HullStatus3D";
 import "../telemetry.css";
 
 interface TelemetryViewProps {
@@ -52,6 +53,8 @@ export function TelemetryView({ dataSource, telemetry, onSwitchDemo, fastapiUrl 
 
   return (
     <div className="monitoring-stack">
+      {/* 데모 모드: 3D 선체 칸 상태 (예시 진행) */}
+      <HullStatus3D />
       <div className="panel" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.6rem" }}>
         <span className="text-muted">새 관제 화면 디자인을 미리 볼 수 있어요. 예시 데이터라 아무것도 바뀌지 않아요.</span>
         <button type="button" className="btn btn-xs btn-primary" onClick={() => setPreview(true)}>

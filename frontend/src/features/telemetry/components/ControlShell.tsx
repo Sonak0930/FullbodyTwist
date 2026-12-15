@@ -23,7 +23,7 @@ import { STAGE_FLOW } from "../flow/coatingFlow";
 import type { DataSourceMode } from "../../../types";
 import type { TelemetryState } from "../types";
 import { EnvCalendarPanel, InspectionPanel } from "./ControlRoom";
-import { HullMiniMap } from "./HullMiniMap";
+import { HullStatus3D } from "./HullStatus3D";
 import { LiveFlowPanel, type PickedNode } from "./LiveFlowPanel";
 import { MotorGraphPanel } from "./MotorGraphPanel";
 import { RunTimeline } from "./RunTimeline";
@@ -262,10 +262,14 @@ function OpsView({
   const envBad = env != null && !env.ok;
   const rework = prog?.rework_count ?? 0;
   const linkBad = s.link_status === "offline";
+  const hullCurrent = { cellId: run?.cell_id ?? null, result: run?.result ?? null, pct, task: step?.stage ? stageName(step.stage) : null };
 
 
   return (
     <div className="ctl-ops">
+      {/* 맨 위 전체 크기 3D 선체: 칸 상태 색 (파랑 끝남 · 노랑 여러 번 · 빨강 문제 · 작업 중 슬라이드 + %) */}
+      <HullStatus3D client={client} current={hullCurrent} />
+
       {/* 지금 상황: 전체 진행률(시간 기준) + 4대 공정 막대 + 완료 예정 */}
       <div className="panel ctl-strip ctl-strip2">
         <div className="ctl-strip-main">
@@ -338,9 +342,6 @@ function OpsView({
         <Kpi label="검사 합격률 (현재 작업)" value={inspPass != null ? `${inspPass.toFixed(0)}%` : "-"} sub={insp.length > 0 ? `검사 ${insp.length}번 중 합격 ${insp.filter((i) => i.passed).length}번` : "검사 기록 없음"} />
         <Kpi label="걸린 시간" value={elapsedMin != null ? fmtMinutes(elapsedMin * 60) : "-"} sub={run?.started_at ? `${run.started_at.slice(11, 16)} 시작` : "작업 없음"} />
       </div>
-
-      {/* 작업별 진행: 선체 격자가 작업될 때마다 칠해진다 (시각으로만) */}
-      <HullMiniMap client={client} currentCell={run?.cell_id ?? null} currentResult={run?.result ?? null} />
 
       <div className="ctl-cols">
         {/* 왼쪽: 흐름도 (정해진 영역 안에서 끌기) */}
