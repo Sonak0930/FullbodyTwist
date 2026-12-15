@@ -94,6 +94,112 @@ function useRunExtras(client: BackendClient, runId: number | null) {
   return { steps, insp };
 }
 
+/** 고른 지난 작업(run) 한 건을 흐름도 화면이 쓰는 /status 모양으로. 끝나지 않은 작업이면 계속 새로 받는다 */
+function useRunView(client: BackendClient, runId: number | null, live: BStatus | null, steps: BStep[]): BStatus | null {
+  const [p, setP] = useState<BProgress["runs"][number] | null>(null);
+  useEffect(() => {
+    setP(null);
+    if (runId == null) return;
+    let alive = true;
+    const pull = () =>
+      client
+        .get<BProgress>("/progress", { run_id: runId })
+        .then((r) => alive && setP(r.runs[0] ?? null))
+        .catch(() => undefined);
+    void pull();
+    const id = window.setInterval(pull, 5000);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
+  }, [client, runId]);
+  return useMemo(() => {
+    if (runId == null || !p) return null;
+    const { run_id, cell_id, started_at, ended_at, result, source, ...prog } = p;
+    return {
+      robot_source: live?.robot_source ?? "",
+      link_status: live?.link_status ?? "no_data",
+      run: { run_id, cell_id, started_at, ended_at, result, source },
+      progress: prog,
+      current_step: steps.length ? steps[steps.length - 1] : null,
+      env: null,
+      waiting_reviews: live?.waiting_reviews ?? 0,
+      robot: null,
+    };
+  }, [runId, p, live, steps]);
+}
+
+/** 선체 전체 시간: 칸 하나 평균 시간 · 지금까지 쓴 작업 시간 (끝난 작업 기준) */
+function useShipTimes(client: BackendClient) {
+  const [runs, setRuns] = useState<BProgress["runs"]>([]);
+  useEffect(() => {
+    let alive = true;
+    const pull = () =>
+      client
+        .get<BProgress>("/progress")
+        .then((r) => alive && setRuns(r.runs))
+        .catch(() => undefined);
+    void pull();
+    const id = window.setInterval(pull, 15000);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
+  }, [client]);
+  return useMemo(() => {
+    const dur = (r: BProgress["runs"][number]) => (r.ended_at ? (new Date(r.ended_at).getTime() - new Date(r.started_at).getTime()) / 1000 : NaN);
+    const ended = runs.map(dur).filter((x) => Number.isFinite(x) && x > 0);
+    const passed = runs.filter((r) => r.result === "통과").map(dur).filter((x) => Number.isFinite(x) && x > 0);
+    const base = passed.length ? passed : ended; // 칸 하나 끝까지 걸린 시간: 통과한 작업 평균 (없으면 끝난 작업 전체)
+    return {
+      avgCellSec: base.length ? base.reduce((a, b) => a + b, 0) / base.length : null,
+      spentSec: ended.reduce((a, b) => a + b, 0),
+      firstStart: runs.length ? runs[0].started_at : null,
+    };
+  }, [runs]);
+}
+
+/** 작업 기록이 있는 칸 목록 (칸마다 가장 최근 작업 하나). 흐름도 화면의 "칸 고르기"용 */
+function useRunList(client: BackendClient, on: boolean) {
+  const [runs, setRuns] = useState<BProgress["runs"]>([]);
+  useEffect(() => {
+    if (!on) return;
+    let alive = true;
+    client
+      .get<BProgress>("/progress")
+      .then((r) => alive && setRuns(r.runs))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [client, on]);
+  return useMemo(() => {
+    const last = new Map<string, BProgress["runs"][number]>();
+    for (const r of runs) if (r.cell_id) last.set(r.cell_id, r); // run_id 순 → 마지막이 최근
+    return [...last.values()].sort((a, b) => b.run_id - a.run_id);
+  }, [runs]);
+}
+
+/** 선체 전체 작업 칸 수 (양현 kcs_tiles.json). 한 번만 읽는다 */
+let tileTotalCache: Promise<number> | null = null;
+function useTileTotal(): number | null {
+  const [n, setN] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    if (!tileTotalCache) {
+      tileTotalCache = fetch("/kcs_sim/kcs_tiles.json")
+        .then((r) => (r.ok ? r.json() : []))
+        .then((a: unknown[]) => a.length)
+        .catch(() => 0);
+    }
+    void tileTotalCache.then((v) => alive && setN(v > 0 ? v : null));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return n;
+}
+
 // ---------------------------------------------------------------- 4대 공정 묶기
 const GROUPS = ["표면처리", "청소", "도장", "검사·후속"];
 function groupOf(stage: string | null | undefined): number {
@@ -109,6 +215,9 @@ function fmtMinutes(sec: number): string {
   if (m < 60) return `약 ${m}분`;
   return `약 ${Math.floor(m / 60)}시간 ${m % 60}분`;
 }
+
+/** 선체 전체 남은 작업을 '일'로 바꿀 때 하루 작업 시간 (거제 작업 시간 08~17시 = 9시간, 환경 데이터셋과 같은 기준) */
+const WORK_HOURS_PER_DAY = 9;
 
 /** true: 관제·로그 탭에 선박 격자만 보인다 (옛 전체 화면으로 되돌리려면 false) */
 const SHIP_ONLY = true;
@@ -174,7 +283,7 @@ export function ControlShell({ baseUrl }: ControlShellProps) {
         </div>
       </div>}
 
-      <OpsView client={client} live={live} scrollTo={scrollTo} />
+      <OpsView client={client} baseUrl={baseUrl} live={live} scrollTo={scrollTo} />
     </div>
   );
 }
@@ -191,10 +300,12 @@ function stageOfNode(id: string | null): string | null {
 
 function OpsView({
   client,
+  baseUrl,
   live,
   scrollTo,
 }: {
   client: BackendClient;
+  baseUrl: string;
   live: ReturnType<typeof useLive>;
   scrollTo: (id: string) => void;
 }) {
@@ -205,6 +316,13 @@ function OpsView({
   const [calOpen, setCalOpen] = useState(false);
   // 선박 격자만 보기: 주황 칸을 누르면 흐름도(머메이드) 페이지로, 뒤로가기로 선박 화면으로
   const [page, setPage] = useState<"ship" | "flow">("ship");
+  // 흐름도에서 볼 작업: null = 지금 작업, 숫자 = 고른 지난 작업
+  const [viewRun, setViewRun] = useState<number | null>(null);
+  const viewExtras = useRunExtras(client, viewRun);
+  const viewS = useRunView(client, viewRun, s, viewExtras.steps);
+  const runList = useRunList(client, page === "flow");
+  const shipTimes = useShipTimes(client);
+  const tileTotal = useTileTotal();
   // 지금 작업이 없을 때 모터 그래프·검사 결과가 볼 가장 최근 작업
   const [latest, setLatest] = useState<{ id: number; day: string } | null>(null);
   useEffect(() => {
@@ -294,19 +412,54 @@ function OpsView({
   if (SHIP_ONLY && page === "flow") {
     return (
       <div className="ctl-shiponly-flow">
-        <button type="button" className="ctl-back" onClick={() => setPage("ship")}>
-          <ArrowLeft size={15} /> 선박 화면으로
-        </button>
+        <div className="ctl-flow-top">
+          <button type="button" className="ctl-back" onClick={() => setPage("ship")}>
+            <ArrowLeft size={15} /> 선박 화면으로
+          </button>
+          <label className="ctl-runpick">
+            칸
+            <select value={viewRun ?? ""} onChange={(e) => setViewRun(e.target.value ? Number(e.target.value) : null)}>
+              <option value="">지금 작업{run?.cell_id ? ` (${run.cell_id})` : ""}</option>
+              {runList
+                .filter((r) => r.run_id !== run?.run_id)
+                .map((r) => (
+                  <option key={r.run_id} value={r.run_id}>
+                    {r.cell_id} · #{r.run_id} · {r.result} · {r.started_at.slice(5, 16).replace("T", " ")}
+                  </option>
+                ))}
+            </select>
+          </label>
+        </div>
         <div className="ctl-shiponly-flowbody">
-          <FlowDiagramPage s={s} picked={picked} onPick={setPicked} steps={steps} insp={insp} />
+          {viewRun != null && !viewS ? (
+            <p className="text-muted">고른 작업을 불러오는 중…</p>
+          ) : (
+            <FlowDiagramPage
+              s={viewRun != null ? viewS : s}
+              picked={picked}
+              onPick={setPicked}
+              steps={viewRun != null ? viewExtras.steps : steps}
+              insp={viewRun != null ? viewExtras.insp : insp}
+              baseUrl={baseUrl}
+            />
+          )}
         </div>
       </div>
     );
   }
   if (SHIP_ONLY) {
     const mapTile = locTile ?? [...hullStatus.keys()][0] ?? null;
+    // 연결 끊김: 끊겼을 때만 구석에 작게 (평소엔 안 보임). 화면 값이 언제 것인지 같이 적는다
+    const lastT = s.robot?.t ? new Date(s.robot.t).getTime() : NaN;
+    const agoMin = Number.isFinite(lastT) ? Math.max(0, Math.round((Date.now() - lastT) / 60000)) : null;
+    const lost = linkBad ? `로봇 연결 끊김${agoMin != null ? ` · ${agoMin}분 전 값` : ""}` : err ? "서버 응답 없음 · 마지막 값 표시 중" : null;
     return (
       <div className="ctl-shiponly">
+        {lost && (
+          <div className="ctl-lost" role="status" title={err || "로봇 상태가 들어오지 않아요"}>
+            <AlertTriangle size={13} /> {lost}
+          </div>
+        )}
         {mapTile ? (
           <section className="mc-loc-card compact loc-v-f ctl-loc" title="끌어서 돌리기 · 휠로 확대/축소 · 더블클릭하면 처음 시점">
             <HoloShipMap
@@ -330,6 +483,60 @@ function OpsView({
             <p className="text-muted">지금 작업 중인 칸이 없어요.</p>
           </div>
         )}
+        {/* 선박 아래: 전체 칸 대비 처리한 칸 */}
+        <div className="ctl-runprog">
+          <div className="ctl-runprog-head">
+            <strong>선체 작업 진행</strong>
+            <button
+              type="button"
+              className="btn btn-xs btn-ghost"
+              title="칸을 골라 그 칸의 작업 흐름도·회차 기록 보기"
+              onClick={() => {
+                setViewRun(run ? null : latest?.id ?? null);
+                setPage("flow");
+              }}
+            >
+              칸별 작업 기록
+            </button>
+            <span>
+              통과 <b>{hullDone.toLocaleString()}</b>
+              {tileTotal != null && <> / {tileTotal.toLocaleString()}칸</>}
+              {tileTotal != null && <em> · {((hullDone / tileTotal) * 100).toFixed(1)}%</em>}
+            </span>
+          </div>
+          <div className="ctl-runprog-bar">
+            <i style={{ width: tileTotal ? `${Math.min(100, (hullDone / tileTotal) * 100)}%` : "0%" }} />
+          </div>
+          {(() => {
+            // 남은 칸 × 칸 평균 시간 + 지금 칸 남은 시간 = 남은 작업 시간 (쉬지 않고 계속 했을 때)
+            const avg = shipTimes.avgCellSec;
+            const leftCells = tileTotal != null ? Math.max(0, tileTotal - hullDone - (run ? 1 : 0)) : null;
+            const remainAll = avg != null && leftCells != null ? leftCells * avg + (remainSec ?? 0) : null;
+            return (
+              <div className="ctl-runprog-time">
+                {run && (
+                  <span>
+                    지금 칸 <b>{eta ?? "-"}</b> 끝 예상{remainSec != null && ` (${fmtMinutes(remainSec)} 남음)`}
+                  </span>
+                )}
+                <span>
+                  지금까지 작업 <b>{fmtMinutes(shipTimes.spentSec)}</b>
+                </span>
+                <span>
+                  칸당 평균 <b>{avg != null ? fmtMinutes(avg) : "-"}</b>
+                </span>
+                <span title={`남은 칸 수 × 칸당 평균 시간을 하루 작업 ${WORK_HOURS_PER_DAY}시간(08~17시)으로 나눈 값. 환경 대기·쉬는 날은 빼지 않았어요`}>
+                  선체 전체 남은 작업{" "}
+                  <b>{remainAll != null ? `약 ${Math.max(1, Math.ceil(remainAll / 3600 / WORK_HOURS_PER_DAY)).toLocaleString()}일` : "-"}</b>
+                  <em className="ctl-runprog-basis"> (하루 {WORK_HOURS_PER_DAY}시간 작업)</em>
+                </span>
+              </div>
+            );
+          })()}
+          <div className="ctl-runprog-sub">
+            작업 중 {[...hullStatus.values()].filter((v) => v === "cur").length}칸 · 확인대기 {[...hullStatus.values()].filter((v) => v === "review").length}칸 · 중단 {[...hullStatus.values()].filter((v) => v === "stop").length}칸
+          </div>
+        </div>
       </div>
     );
   }

@@ -7,7 +7,7 @@ import type { QAMessage, ReportResult } from "../domain/types";
 import { FastAPIClient, OllamaClient } from "../../../shared/infrastructure/apiClient";
 import { getDemoImageDataUri, getDemoQaAnswer, getDemoReport } from "../infrastructure/demoQa";
 import { BackendClient, todayIso, type BProgress } from "../../telemetry";
-import { deleteThread, getConv, getQa, selectConv, setQa, updateConv, useQaSession } from "../application/qaSession";
+import { deleteThread, getConv, getQa, newThread, selectConv, setQa, updateConv, useQaSession } from "../application/qaSession";
 
 function callsText(calls: QAMessage["calls"]): string {
   return (calls ?? [])
@@ -256,6 +256,9 @@ export function QaReportView({
 
         <div className="qa-body">
         <nav className="qa-convs" aria-label="대화 목록">
+          <button type="button" className="qa-conv qa-conv-new" onClick={() => newThread()} title="확인 요청과 상관없이 궁금한 걸 새로 물어보기">
+            + 새 대화
+          </button>
           <button type="button" className={`qa-conv ${qa.active === null ? "active" : ""}`} onClick={() => selectConv(null)}>
             일반 대화
           </button>

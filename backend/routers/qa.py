@@ -313,7 +313,8 @@ class ReportIn(BaseModel):
 
 
 REVIEW_SYSTEM = """너는 선박 표면처리 로봇 관제 시스템의 도우미다. 관리자가 로봇의 '확인 요청' 하나에 대해 묻는다.
-[기록]에는 '확인 요청 내용'과 DB 에 저장된 '이 단계의 회차별 검사 기록'이 있다.
+[기록]에는 '확인 요청 내용', DB 에 저장된 '이 단계의 회차별 검사 기록', '이 단계의 회차별 작업 기록'(작업판단·환경검사·작업: 공구, 경로, 순서, 이유)이 있다.
+"어떻게 작업했나" 같은 질문은 작업 기록(공구·경로·대상)으로 답하고, "왜 불합격인가" 같은 질문은 검사 기록 숫자로 답한다.
 규칙:
 1. 질문에 직접 답한다. 근거와 기준은 DB 검사 기록의 숫자다.
 2. 확인 요청에 적힌 값은 DB 기록이 아니다. 둘을 섞어 쓰지 말고, 요청 값을 "기록에 따르면"이라고 하지 않는다. [주의] 줄이 있으면 두 값이 다르다는 뜻이므로(서버가 답 끝에 따로 안내를 붙인다) 답은 DB 기록을 기준으로 한다.
@@ -343,6 +344,22 @@ def review_context(review_id: int) -> tuple[str, str | None] | None:
         pct = f"{r['left_pct']:.1f}%" if r.get("left_pct") is not None else "-"
         lines.append(f"- {r['attempt']}회차: 처음 {r.get('found_count', '-')} → 남음 {r.get('left_count', '-')} ({pct}), "
                      f"기준 {r.get('pass_percentage', '-')}% 이하 → {'합격' if r['passed'] else '불합격'}")
+    # 이 단계의 회차별 작업 기록 ("어떻게 작업했나"의 근거)
+    steps = [x for x in db.query_steps(run_id=rv["run_id"], stage=rv["stage"]) if x["node"] in ("작업판단", "환경검사", "작업", "관리자확인")]
+    lines.append("DB 에 저장된 이 단계의 회차별 작업 기록:" if steps else "DB 에 저장된 이 단계의 작업 기록: 없음")
+    for x in steps[-40:]:
+        bits = [f"- {x['attempt'] or 1}회차 {x['node']}"]
+        if x.get("tool"):
+            bits.append(f"공구 {x['tool']}")
+        if x.get("path_type"):
+            bits.append(f"경로 {x['path_type']}")
+        if x.get("order_in_stage"):
+            bits.append(f"{x['order_in_stage']}번째")
+        if x.get("decision"):
+            bits.append(f"판단 {x['decision']}")
+        if x.get("reason"):
+            bits.append(f"내용: {x['reason']}")
+        lines.append(", ".join(bits))
     notice = _review_mismatch(rv, rows)
     if notice:
         lines.append(f"[주의] {notice}")

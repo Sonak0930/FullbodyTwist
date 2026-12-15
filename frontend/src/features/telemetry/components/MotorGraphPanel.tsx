@@ -20,6 +20,9 @@ interface MotorFrame {
   // 전압·전류: 백엔드가 지금은 서보 전체 값 하나(전압 평균, 전류 합계)로 저장한다. 모터별 목록([5개])으로 바뀌면 자동으로 모터별로 그린다
   volt?: number | number[] | null;
   current_ma?: number | number[] | null;
+  /** 모터별 값 (있으면 이걸로 모터별 그래프를 그린다) */
+  volt_each?: (number | null)[] | null;
+  current_each?: (number | null)[] | null;
 }
 interface MotorHistory {
   run_id: number | null;
@@ -51,7 +54,23 @@ function errText(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
-export function MotorGraphPanel({ client, runId }: { client: BackendClient; runId: number | null }) {
+export function MotorGraphPanel({
+  client,
+  runId,
+  tFrom,
+  tTo,
+  compact = false,
+  title = "모터 그래프",
+}: {
+  client: BackendClient;
+  runId: number | null;
+  /** 있으면 이 시각부터·까지만 (예: 한 회차 동안) */
+  tFrom?: string | null;
+  tTo?: string | null;
+  /** 좁은 패널용: 그래프를 한 줄에 하나씩 */
+  compact?: boolean;
+  title?: string;
+}) {
   const [motor, setMotor] = useState(1);
   const [frames, setFrames] = useState<MotorFrame[]>([]);
   const [err, setErr] = useState("");
@@ -66,10 +85,15 @@ export function MotorGraphPanel({ client, runId }: { client: BackendClient; runI
     let alive = true;
     setLoading(true);
     client
-      .get<MotorHistory>("/robot/history", { run_id: runId, mode: "both", include_motor: "true" })
+      .get<MotorHistory>("/robot/history", { run_id: runId, mode: "both", include_motor: "true", t_from: tFrom ?? null, t_to: tTo ?? null })
       .then((h) => {
         if (!alive) return;
-        setFrames(h.frames ?? []);
+        // 모터별 전압·전류가 있으면 그걸 쓴다 (없으면 예전처럼 전체 값 하나)
+        setFrames((h.frames ?? []).map((f) => ({
+          ...f,
+          volt: Array.isArray(f.volt_each) ? (f.volt_each.map((v) => v ?? NaN) as number[]) : f.volt,
+          current_ma: Array.isArray(f.current_each) ? (f.current_each.map((v) => v ?? NaN) as number[]) : f.current_ma,
+        })));
         setErr("");
       })
       .catch((e) => alive && setErr(errText(e)))
@@ -77,7 +101,7 @@ export function MotorGraphPanel({ client, runId }: { client: BackendClient; runI
     return () => {
       alive = false;
     };
-  }, [client, runId]);
+  }, [client, runId, tFrom, tTo]);
 
   const idx = motor - 1;
   const rows = useMemo(() => thin(frames.filter((f) => f.t)), [frames]);
@@ -113,13 +137,13 @@ export function MotorGraphPanel({ client, runId }: { client: BackendClient; runI
     <div className="panel">
       <div className="block-head">
         <h3>
-          <Activity size={16} /> 모터 그래프
+          <Activity size={16} /> {title}
         </h3>
         <div className="toolbar-group">
           <div className="seg-group">
             {MOTORS.map((m) => (
               <button key={m} type="button" className={`seg-btn ${motor === m ? "active" : ""}`} onClick={() => setMotor(m)}>
-                모터 {m}
+                J{m}
               </button>
             ))}
           </div>
@@ -137,13 +161,13 @@ export function MotorGraphPanel({ client, runId }: { client: BackendClient; runI
       ) : (
         <>
           <p className="kpi-sub">
-            {runId}번 작업 · 모터 {motor} · 마지막 값: 실제 {fmtNum(last(actual))}° (목표 {fmtNum(last(goal))}°, 잔차 {fmtNum(last(resid))}°) · 부하{" "}
+            {runId}번 작업 · J{motor} · 마지막 값: 실제 {fmtNum(last(actual))}° (목표 {fmtNum(last(goal))}°, 잔차 {fmtNum(last(resid))}°) · 부하{" "}
             {fmtNum(last(load))}% · 온도 {fmtNum(last(temp))}℃ · 전류 {fmtNum(last(curr))}mA · 전압 {fmtNum(last(volt))}V
           </p>
           <p className="kpi-sub">
             이 작업 동안 최고: 온도 {fmtNum(maxOf(temp))}℃ · 부하 {fmtNum(maxOf(load, true))}% · 잔차 크기 {fmtNum(maxOf(resid, true))}°
           </p>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "1rem" }}>
+          <div style={{ display: "grid", gridTemplateColumns: compact ? "1fr" : "repeat(auto-fit, minmax(320px, 1fr))", gap: "1rem" }}>
             <div>
               <span className="kpi-label">각도 (°) · 점선 = 목표, 실선 = 실제</span>
               <LineChart
