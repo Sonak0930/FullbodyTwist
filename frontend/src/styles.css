@@ -2684,15 +2684,21 @@ select.mc-select:hover {
 .holo-v-f .holo-ship { background: #0e1a26; }
 
 /* 작업 위치 카드: 칸 고르기 줄 = ◀ 배 옆모습 아이콘(지금 위치) ▶ — 칸 이름 글자 없이 (2026-12-15) */
-.mc-ship-pos { position: relative; flex: 1 1 auto; min-width: 0; height: 30px; display: flex; align-items: center; padding: 0 6px;
+.mc-ship-pos { position: relative; flex: 1 1 auto; min-width: 0; height: 40px; display: flex; align-items: center; padding: 0 6px;
   border-left: 1px solid var(--border); border-right: 1px solid var(--border); background: var(--bg); cursor: pointer; }
 .mc-ship-pos:hover { background: rgba(34, 211, 238, 0.06); }
 .mc-ship-pos .mc-tile-select-hidden { position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; opacity: 0; cursor: pointer; }
-.mc-ship-tile:has(.mc-ship-pos) .mc-seg-btn { height: 30px; }
-.ship-side-icon { width: 100%; height: 26px; display: block; overflow: visible; }
+.mc-ship-tile:has(.mc-ship-pos) .mc-seg-btn { height: 40px; }
+.ship-side-icon { width: 100%; height: 36px; display: block; overflow: visible; }
 .ssi-hull { fill: rgba(148, 163, 184, 0.30); stroke: #94a3b8; stroke-width: 1; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .ssi-house { fill: rgba(148, 163, 184, 0.45); stroke: #94a3b8; stroke-width: 0.8; vector-effect: non-scaling-stroke; }
-.ssi-box rect { fill: rgba(148, 163, 184, 0.22); stroke: rgba(148, 163, 184, 0.55); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+.ssi-trunk { fill: rgba(148, 163, 184, 0.38); stroke: #94a3b8; stroke-width: 0.8; vector-effect: non-scaling-stroke; }
+.ssi-dome { fill: rgba(148, 163, 184, 0.55); stroke: #94a3b8; stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+.ssi-mast { stroke: #94a3b8; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.mc-ud { display: flex; flex-direction: column; border-left: 1px solid var(--border); }
+.mc-ud .mc-seg-btn { height: 20px !important; padding-top: 0; padding-bottom: 0; }
+.mc-ud .mc-seg-btn + .mc-seg-btn { border-top: 1px solid var(--border); }
+.mc-ship-tile .mc-seg-btn:disabled { opacity: 0.3; cursor: default; }
 .ssi-water { stroke: rgba(34, 211, 238, 0.35); stroke-width: 0.8; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
 .ssi-mark-line { stroke: rgba(255, 138, 31, 0.6); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .ssi-dot { fill: #ff8a1f; stroke: #fff3e0; stroke-width: 1; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 3px rgba(255, 138, 31, 0.9)); }

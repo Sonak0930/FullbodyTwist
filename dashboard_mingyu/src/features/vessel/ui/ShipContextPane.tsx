@@ -4,6 +4,8 @@ import {
   Camera,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
+  ChevronDown,
   Layers,
   Maximize2,
   Minimize2,
@@ -62,7 +64,6 @@ type KcsCamPreset = "robot" | "head" | "fit";
 
 
 /** 작업 단위(칸의 4분의 1 구역) 순서와 이름 */
-const UNIT_ORDER: WorkQuadrant[] = ["q1", "q2", "q3", "q4"];
 const UNIT_LABEL: Partial<Record<WorkQuadrant, string>> = { q1: "좌상", q2: "우상", q3: "좌하", q4: "우하" };
 
 interface ShipContextPaneProps {
@@ -445,14 +446,36 @@ export function ShipContextPane({
     postToSim({ type: "parent:selectTile", tileId });
   }
 
-  function handleStepRenderedTile(delta: number) {
-    if (!renderedList.length) return;
-    const idx = renderedList.indexOf(tile.id);
-    const nextIdx =
-      idx < 0
-        ? 0
-        : (idx + delta + renderedList.length) % renderedList.length;
-    handleSelectRenderedTile(renderedList[nextIdx]);
+  const unitTileRef = useRef(tile.id);
+  useEffect(() => { unitTileRef.current = tile.id; }, [tile.id]);
+  /** 상하좌우로 ¼ 작업 구역 옮기기. 구역 q1 좌상·q2 우상·q3 좌하·q4 우하 = 밖에서 본 방향.
+   *  밖에서 보면 좌현(P)은 선수가 왼쪽(왼쪽 = 열 +1), 우현(S)은 선수가 오른쪽(왼쪽 = 열 −1). 행 0 = 맨 위. */
+  function unitTarget(dir: "left" | "right" | "up" | "down"): { tileId: string; q: WorkQuadrant } | null {
+    const curId = unitTileRef.current;
+    const m = /^([PS])-c(\d+)-r(\d+)$/.exec(curId);
+    if (!m) return null;
+    const q = quadrant === "full" ? "q1" : quadrant;
+    const isL = q === "q1" || q === "q3", isT = q === "q1" || q === "q2";
+    let col = Number(m[2]), row = Number(m[3]), nL = isL, nT = isT;
+    const leftDc = m[1] === "P" ? 1 : -1;
+    if (dir === "left") { if (isL) col += leftDc; nL = !isL; }
+    else if (dir === "right") { if (!isL) col -= leftDc; nL = !isL; }
+    else if (dir === "up") { if (isT) row -= 1; nT = !isT; }
+    else { if (!isT) row += 1; nT = !isT; }
+    if (col < 0 || row < 0) return null;
+    const id = `${m[1]}-c${String(col).padStart(2, "0")}-r${String(row).padStart(2, "0")}`;
+    if (id !== curId && !renderedMap[id]) return null;
+    return { tileId: id, q: nT ? (nL ? "q1" : "q2") : nL ? "q3" : "q4" };
+  }
+  const canMove = (dir: "left" | "right" | "up" | "down") => unitTarget(dir) != null;
+  function moveUnit(dir: "left" | "right" | "up" | "down") {
+    const t = unitTarget(dir);
+    if (!t) return;
+    if (t.tileId !== unitTileRef.current) {
+      unitTileRef.current = t.tileId; // 선박 화면이 새 칸을 알려 주기 전에 또 눌러도 이어서 움직이게
+      handleSelectRenderedTile(t.tileId);
+    }
+    onQuadrantChange(t.q);
   }
 
   function handleProjectToTablet() {
@@ -478,12 +501,14 @@ export function ShipContextPane({
   const controls = (
     <div className="mc-ship-ctl">
       <div className="mc-ship-row">
+        {/* 상하좌우 화살표 하나로: ¼ 작업 구역을 배 표면 위에서 밖에서 본 방향대로 옮긴다.
+            칸 끝에서 더 가면 옆 칸(좌우 = 배 길이 방향, 상하 = 높이 방향)으로 넘어간다 (2026-12-15) */}
         <div className="mc-seg mc-ship-tile">
-          <button type="button" className="mc-seg-btn" onClick={() => handleStepRenderedTile(-1)} title="이전 칸">
-            <ChevronLeft size={11} />
+          <button type="button" className="mc-seg-btn" onClick={() => moveUnit("left")} disabled={!canMove("left")} title="왼쪽 작업 구역">
+            <ChevronLeft size={12} />
           </button>
           {/* 칸 이름 글자 대신 배 옆모습 아이콘 + 지금 위치. 아이콘을 누르면 칸 목록(투명 select)이 열린다 */}
-          <label className="mc-ship-pos" title={`${tile.side === "S" ? "우현" : "좌현"} ${tile.block} · ${tile.id} · AP ${tile.x[0].toFixed(0)}m · Z ${tile.z.toFixed(1)}m (눌러서 칸 고르기)`}>
+          <label className="mc-ship-pos" title={`${tile.side === "S" ? "우현" : "좌현"} ${tile.block} · ${tile.id} · ${UNIT_LABEL[quadrant] ?? ""} · AP ${tile.x[0].toFixed(0)}m · Z ${tile.z.toFixed(1)}m (눌러서 칸 고르기)`}>
             <ShipSideIcon side={tile.side} x={tile.x} z={tile.z} />
           <select
             className="mc-tile-select mc-tile-select-hidden"
@@ -502,38 +527,27 @@ export function ShipContextPane({
             })}
           </select>
           </label>
-          <button type="button" className="mc-seg-btn" onClick={() => handleStepRenderedTile(1)} title="다음 칸">
-            <ChevronRight size={11} />
+          <button type="button" className="mc-seg-btn" onClick={() => moveUnit("right")} disabled={!canMove("right")} title="오른쪽 작업 구역">
+            <ChevronRight size={12} />
           </button>
+          <span className="mc-ud">
+            <button type="button" className="mc-seg-btn" onClick={() => moveUnit("up")} disabled={!canMove("up")} title="위 작업 구역">
+              <ChevronUp size={12} />
+            </button>
+            <button type="button" className="mc-seg-btn" onClick={() => moveUnit("down")} disabled={!canMove("down")} title="아래 작업 구역">
+              <ChevronDown size={12} />
+            </button>
+          </span>
         </div>
         <span className="mc-meta-dim" title={tile.railX != null ? `레일 ${tile.railX}m · 붐 ${tile.boomY}m` : undefined}>
           {tile.side === "S" ? "우현" : "좌현"} {tile.block} · AP {tile.x[0].toFixed(0)}m · Z {tile.z.toFixed(1)}m
         </span>
       </div>
       <div className="mc-ship-row">
-        <span className="mc-ship-key">구역</span>
-        {/* 4등분 고르기 버튼 대신: 작업 단위 = 칸의 4분의 1 구역 (1.49 × 1.05 m, 태블릿 축척 약 1/5).
-            구역은 작업 순서(좌상 → 우상 → 좌하 → 우하)대로 앞뒤로만 옮긴다 */}
-        <button
-          type="button"
-          className="mc-btn"
-          title="이전 작업 구역"
-          onClick={() => onQuadrantChange(UNIT_ORDER[(UNIT_ORDER.indexOf(quadrant) + 3) % 4] ?? "q1")}
-        >
-          ◀
-        </button>
         <span className="mc-meta-dim" title="태블릿 한 화면 = 한 작업 구역 1.49 × 1.05 m (축척 약 1/5)">
           {workedQuadrants[quadrant] ? "✓ " : ""}
-          {UNIT_LABEL[quadrant] ?? "구역"} · {Math.max(1, UNIT_ORDER.indexOf(quadrant) + 1)}/4
+          {UNIT_LABEL[quadrant] ?? "구역"}
         </span>
-        <button
-          type="button"
-          className="mc-btn"
-          title="다음 작업 구역"
-          onClick={() => onQuadrantChange(UNIT_ORDER[(UNIT_ORDER.indexOf(quadrant) + 1) % 4] ?? "q1")}
-        >
-          ▶
-        </button>
         <button
           type="button"
           className="mc-btn"
