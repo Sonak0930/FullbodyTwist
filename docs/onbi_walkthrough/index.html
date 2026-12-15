@@ -79,6 +79,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 .oscreen{position:relative;aspect-ratio:4/3;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#0e1626}
 .oscreen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;clip-path:inset(0 100% 0 0);transition:clip-path 1.1s cubic-bezier(.65,0,.35,1)}
 .oc.w .oscreen img{clip-path:inset(0 0 0 0)}
+.oscreen.fit{background:#05080f}.oscreen.fit img{object-fit:contain}
 .ohuman{position:absolute;z-index:2;left:0;right:0;top:150px;aspect-ratio:4/3;display:flex;flex-direction:column;align-items:center;justify-content:center;
   border-radius:10px;background:#0e1626;border:1px solid var(--line);opacity:0;transform:translateY(16px);
   transition:opacity .6s ease,transform 1.1s cubic-bezier(.65,0,.35,1),top 1.1s cubic-bezier(.65,0,.35,1),background .8s,border-color .8s}
@@ -118,6 +119,15 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 .oc.h .probe{animation:probe 1.4s ease-in-out infinite alternate}
 @keyframes probe{from{transform:translateX(-5px)}to{transform:translateX(1px)}}
 .otag{margin-top:6px;font-size:16px;color:#fca5a5;border:1px solid rgba(239,68,68,.5);background:rgba(239,68,68,.08);border-radius:999px;padding:3px 12px;opacity:0;transition:opacity .6s ease}
+.otag{display:none}
+.oprob{position:absolute;z-index:4;left:0;top:0;transform:translateX(-50%);white-space:nowrap;font-size:19px;font-weight:600;color:#fecaca;
+  border:1px solid rgba(239,68,68,.6);background:rgba(127,29,29,.35);border-radius:999px;padding:6px 18px;opacity:0;
+  transition:left .9s cubic-bezier(.65,0,.35,1),opacity .5s ease}
+.oprob::before{content:"";position:absolute;left:50%;top:-7px;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom:7px solid rgba(239,68,68,.6)}
+.oprob em{font-style:normal;color:#f87171;margin-right:8px}
+.oprob.on{opacity:1}
+.oprob span{display:inline-block;transition:opacity .35s ease}
+.oprob span.sw{opacity:0}
 .oc.h .otag{opacity:1;transition-delay:1s}
 .oc.w .otag{opacity:0;transition-delay:0s}
 .oc b{font-size:22px;color:var(--acc);margin-top:12px;opacity:.3;transition:opacity .6s ease}
@@ -151,22 +161,23 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 <section class="slide ov" data-title="한 장 요약">
   <div class="kicker">OVERVIEW</div>
   <div class="ovt">
-    <h2 class="t1">지금은 <em>사람이</em> 보고, 판단하고, 움직이고, 검사합니다</h2>
-    <h2 class="t2">ONBI는 <em>보고, 판단하고, 움직이고, 검사</em>합니다</h2>
+    <h2 class="t1">지금은 <em>사람이</em> 선체 표면을 보고, 판단하고, 움직이고, 검사합니다</h2>
+    <h2 class="t2">ONBI가 선체 표면을 <em>보고, 판단하고, 움직이고, 검사</em>합니다</h2>
   </div>
   <div class="ovgrid">
+    <div class="oprob"><em>현재 문제</em><span></span></div>
     <!-- 1 보고 -->
     <div class="oc" style="--i:0">
       <div class="ohuman"><div class="wkbox" data-pose="see"></div><span class="otag">눈으로 확인 · 사람마다 다름</span></div>
-      <div class="oscreen"><img src="media/02_flow_1_see.jpg" alt="카메라 헤드가 칸 표면을 봄"></div>
-      <b>① 보고</b><span class="ocap">카메라 헤드가 칸 표면을 찍고 결함·오염 칸(빨강)을 찾음</span>
+      <div class="oscreen fit"><img src="media/02_flow_1_see.jpg" alt="표면 사진에서 결함 탐지"></div>
+      <b>① 보고</b><span class="ocap">표면 사진에서 결함 22개(슬래그 7·스패터 12·과다 용접 3)를 찾음</span>
     </div>
     <div class="oarrow">→</div>
     <!-- 2 판단 -->
     <div class="oc" style="--i:1">
       <div class="ohuman"><div class="wkbox" data-pose="decide"></div><span class="otag">숙련공 감각에 의존</span></div>
-      <div class="oscreen"><img src="media/02_flow_2_decide.jpg" alt="작업 순서 판단"></div>
-      <b>② 판단하고</b><span class="ocap">이번 작업 단위(주황)와 다음 순서(①~⑤), 공정·공구를 정함</span>
+      <div class="oscreen fit"><img src="media/02_flow_2_decide.jpg" alt="결함별 공구 경로와 작업 순서"></div>
+      <b>② 판단하고</b><span class="ocap">결함마다 공구 경로(슬래그 면 래스터·스패터 점·과다 용접 선 따라가기)와 작업 순서(1~22)를 정함</span>
     </div>
     <div class="oarrow">→</div>
     <!-- 3 움직이고 -->
@@ -245,13 +256,13 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
     <span class="s1hint">탭을 누르거나 → 로 다음 탭</span>
   </div>
 
-  <div class="s1pane on" data-note="3D 관제는 처음 켜면 보이는 화면입니다. 조선소 도크와 LNG 운반선, 바닥 레일 위의 레일 로봇을 3D로 보여 줍니다. 선체는 ¼ 칸 작업 단위로 나뉘어 있고, 지금 단위는 주황, 다음 순서는 번호로 표시됩니다. 오른쪽 패널의 칸 지도와 작업 시작, 공정 흐름은 어느 탭에서나 그대로입니다.">
+  <div class="s1pane on" data-note="3D 관제는 처음 켜면 보이는 화면입니다. 조선소 도크와 LNG 운반선, 바닥 레일 위의 레일 로봇을 3D로 보여 줍니다. 선체 외판은 작업 단위로 나뉘어 있고, 지금 단위는 주황, 다음 순서는 번호로 표시됩니다. 오른쪽 패널의 칸 지도와 작업 시작, 공정 흐름은 어느 탭에서나 그대로입니다.">
     <div class="fig"><img src="media/04_tab_3d.jpg" alt="ONBI 3D 관제 탭: 레일 로봇과 선체 작업 칸"><span class="tag">3D 관제 · VESSEL LOCATOR</span></div>
     <div class="card">
       <h3>3D 관제</h3><div class="sub">VESSEL LOCATOR</div>
       <ul>
         <li>조선소 도크, LNG 운반선, 바닥 레일 위 레일 로봇을 3D로 봅니다</li>
-        <li>선체 외판은 ¼ 칸 작업 단위로 나뉘고, 지금 단위(주황)와 다음 순서(①~⑤)가 표시됩니다</li>
+        <li>선체 외판은 작업 단위로 나뉘고, 지금 단위(주황)와 다음 순서(①~⑤)가 표시됩니다</li>
         <li>레일 로봇이 서 있는 스테이션(예: S7/21)이 함께 뜹니다</li>
         <li>오른쪽 패널: 작업 칸 지도 P-U051-07, 작업 시작, 공정 흐름 15노드</li>
       </ul>
@@ -370,12 +381,12 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   </div>
   <div class="mk"><i></i><i></i><b>P-U050-07</b></div>
   <div class="facts">
-    <span class="chip"><b>외판</b>한 현측 82열 × 16줄 칸</span><span class="chip"><b>칸</b>약 2.97 × 2.1 m</span><span class="chip"><b>작업 단위</b>칸의 ¼</span>
+    <span class="chip"><b>외판</b>한 현측 82열 × 16줄 칸</span><span class="chip"><b>칸</b>약 2.97 × 2.1 m</span><span class="chip"><b>작업 단위</b>1.49 × 1.05 m</span>
   </div>
   <p class="hint">화면을 누르거나 <kbd>→</kbd> 를 누르면 이 칸으로 들어갑니다</p>
   <p class="cap"><span data-a="0.4" data-b="2.5">LNG 운반선 · 좌현(P) 외판, 도크 안</span></p>
   <p class="cap"><span data-a="2.7" data-b="5.0">외판은 <b>칸</b>으로 나뉩니다 · 칸 하나 약 2.97 × 2.1 m</span></p>
-  <p class="cap"><span data-a="5.2" data-b="7.5">칸의 ¼ = <b>작업 단위 P-U050-07</b> · 1.49 × 1.05 m</span></p>
+  <p class="cap"><span data-a="5.2" data-b="7.5"><b>작업 단위 P-U050-07</b> · 1.49 × 1.05 m</span></p>
   <p class="cap"><span data-a="7.7" data-b="9.7">이 판을 태블릿 300 × 200 mm 위로 옮겨 <b>SO-101 팔</b>이 작업합니다</span></p>
   <div class="fin">
     <div class="hd"><div class="kicker">STEP 2 · 선박과 작업 칸 고르기</div>
@@ -383,7 +394,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
     <div class="side">
       <div class="card"><h3>칸과 작업 단위</h3><ul>
         <li>칸 = 약 2.97 × 2.1 m, 한 현측 82열 × 16줄</li>
-        <li>작업 단위 = 칸의 ¼, <b>1.49 × 1.05 m</b></li>
+        <li>작업 단위 = <b>1.49 × 1.05 m</b></li>
         <li>태블릿 300 × 200 mm 경로를 5배 하면 작업 단위 한 개</li>
       </ul></div>
       <div class="card"><h3>이름 규칙</h3>
@@ -394,7 +405,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   </div>
   <div class="replay">R 다시 보기 · ← 처음으로</div>
 </div>
-<div class="notes">처음에는 LNG 운반선 한 척의 옆모습입니다 (컨테이너선이 아니라 멤브레인형 LNG 운반선). 화면을 누르면 시뮬레이터 카메라가 좌현 외판의 칸 하나로 들어가고, 그 칸의 ¼인 작업 단위 P-U050-07이 떠올라 모사 실험 탭의 태블릿 위 판으로 바뀝니다. 실제 화면에서도 3D 관제에서 칸을 누르면 같은 이름의 단위가 골라지고 태블릿에 그 판이 뜹니다. 선저 칸은 레일 로봇이 닿지 않아 이번 경로에서 뺐습니다. R 다시 보기, ← 처음 장면.</div>
+<div class="notes">처음에는 LNG 운반선 한 척의 옆모습입니다 (컨테이너선이 아니라 멤브레인형 LNG 운반선). 화면을 누르면 시뮬레이터 카메라가 좌현 외판의 칸 하나로 들어가고, 작업 단위 P-U050-07이 떠올라 모사 실험 탭의 태블릿 위 판으로 바뀝니다. 실제 화면에서도 3D 관제에서 칸을 누르면 같은 이름의 단위가 골라지고 태블릿에 그 판이 뜹니다. 선저 칸은 레일 로봇이 닿지 않아 이번 경로에서 뺐습니다. R 다시 보기, ← 처음 장면.</div>
 <script>
 (()=>{const sec=document.getElementById('s2cine'),$=q=>sec.querySelector(q),$$=q=>[...sec.querySelectorAll(q)];
  const v=$('video.hull'),ex=$('.exec'),pl=$('.plate'),cell=$('.cell'),mids=$$('.mid'),unit=$('.unit'),lbs=$$('.lb'),intro=$('.intro'),mk=$('.mk'),facts=$('.facts'),hint=$('.hint'),caps=$$('.cap span'),fin=$('.fin'),rp=$('.replay');
@@ -643,6 +654,8 @@ function ovWorker(P){
   // 다리 (뒤쪽 다리 먼저)
   for(const g of [P.legB,P.legF]){const [hip,knee,ank]=g;s+=tube(L([hip,knee,ank]),11);
     s+=`<path d="M${ank[0]-5} ${ank[1]-3} h${13} q5 0 5 5 v2 h-${19} z" class="wo2"/>`;} // 안전화
+  // 뒤쪽 팔은 몸통 뒤에 (몸통이 가림 → 팔이 몸통 위로 겹쳐 보이지 않게)
+  {const [a,b,c]=P.armB;s+=tube(L([a,b,c]),8);s+=`<circle cx="${c[0]}" cy="${c[1]}" r="4.2" class="acc glove"/>`;}
   // 몸통 (작업복): 어깨-엉덩이 굵은 관 + 반사띠 + 지퍼 + 허리띠
   const [sh,hp]=P.torso;
   s+=tube(L([sh,hp]),24);
@@ -650,8 +663,8 @@ function ovWorker(P){
   s+=`<g transform="rotate(${ang} ${mx} ${my})"><path d="M${mx-12} ${my-6} h24 M${mx-12} ${my-1} h24" class="acc thin2"/>
       <path d="M${mx} ${sh[1]+ (my-sh[1])*0 - (my-sh[1]) +4} v${(my-sh[1])*2-8}" class="ln thin1"/>
       <path d="M${mx-12} ${my+12} h24" class="ln thin2"/><rect x="${mx+3}" y="${my-17}" width="7" height="6" rx="1" class="ln thin1"/></g>`;
-  // 팔 (뒤쪽 팔 먼저)
-  for(const g of [P.armB,P.armF]){const [a,b,c]=g;s+=tube(L([a,b,c]),8);s+=`<circle cx="${c[0]}" cy="${c[1]}" r="4.2" class="acc glove"/>`;}
+  // 앞쪽 팔
+  for(const g of [P.armF]){const [a,b,c]=g;s+=tube(L([a,b,c]),8);s+=`<circle cx="${c[0]}" cy="${c[1]}" r="4.2" class="acc glove"/>`;}
   // 머리 + 안전모
   s+=`<g transform="rotate(${tilt} ${hx} ${hy+8})">
       <path d="M${hx-3} ${hy+9} q0 5 3 6" class="ln thin2"/>
@@ -664,13 +677,13 @@ function ovWorker(P){
 }
 const OV_POSES={
   see:{head:[86,42],tilt:-4,torso:[[84,60],[80,104]],legB:[[78,104],[74,133],[70,160]],legF:[[82,104],[90,133],[94,160]],
-       armB:[[80,64],[74,86],[78,104]],armF:[[86,62],[104,66],[122,60]]},
+       armB:[[80,64],[70,86],[68,104]],armF:[[90,64],[106,66],[122,60]]},
   decide:{head:[88,43],tilt:14,torso:[[84,60],[80,104]],legB:[[78,104],[76,133],[72,160]],legF:[[82,104],[88,133],[92,160]],
-       armB:[[80,64],[84,86],[102,84]],armF:[[86,62],[96,82],[108,76]]},
+       armB:[[80,64],[88,88],[104,86]],armF:[[90,64],[104,84],[110,74]]},
   move:{head:[98,46],tilt:8,torso:[[92,63],[80,104]],legB:[[78,104],[68,132],[62,160]],legF:[[82,104],[98,128],[100,160]],
-       armB:[[88,68],[106,84],[128,82]],armF:[[94,65],[114,76],[136,76]]},
+       armB:[[88,68],[110,86],[128,82]],armF:[[98,66],[116,74],[136,76]]},
   inspect:{head:[88,43],tilt:2,torso:[[84,60],[80,104]],legB:[[78,104],[74,133],[70,160]],legF:[[82,104],[90,133],[94,160]],
-       armB:[[80,64],[80,88],[92,98]],armF:[[86,62],[112,72],[138,76]]}
+       armB:[[80,64],[88,90],[104,98]],armF:[[90,64],[114,70],[138,76]]}
 };
 const OV_PROPS={
   see:`<g class="cone"><path d="M130 58 L160 30 L160 98 Z" class="light"/></g>
@@ -683,7 +696,6 @@ const OV_PROPS={
        <ellipse cx="155" cy="76" rx="3" ry="11" class="acc thin2 prop"/></g>
        <path d="M159 66 l12 -9 M160 75 l15 -1 M159 85 l12 9 M158 70 l9 -14" class="spark"/>`,
   inspect:`<g class="probe"><rect x="134" y="71" width="16" height="11" rx="2.5" class="acc thin2 prop"/><path d="M150 76.5 h9" class="ln thin2"/></g>
-       <rect x="120" y="102" width="40" height="17" rx="3" class="readout"/><text x="140" y="114" class="rtxt">--- μm</text>
        <g transform="rotate(10 96 100)"><rect x="88" y="94" width="16" height="12" rx="1.5" class="ln thin1"/></g><text x="104" y="96" class="misst">?</text>`
 };
 function ovFigure(k){return `<svg viewBox="0 0 220 165" class="wk"><rect x="160" y="18" width="46" height="142" class="plate"/>${OV_PROPS[k]}${ovWorker(OV_POSES[k])}</svg>`}
@@ -692,9 +704,14 @@ function ovFigure(k){return `<svg viewBox="0 0 220 165" class="wk"><rect x="160"
 const OV=document.querySelector('.ov'),OVC=OV?[...OV.querySelectorAll('.oc')]:[],OV_MAX=9;let ovB=0;
 OV&&OV.querySelectorAll('.wkbox').forEach(b=>{b.innerHTML=ovFigure(b.dataset.pose);
   b.querySelectorAll('.wo,.ln,.acc').forEach(e=>{if(!e.classList.contains('prop')||e.tagName!=='text'){e.setAttribute('pathLength','1');e.classList.add('pl')}})});
+const OVP=OV?OV.querySelector('.oprob'):null;let ovPk=-1;
+function ovProb(){if(!OVP)return;const k=ovB>=1&&ovB<=4?ovB-1:-1;OVP.classList.toggle('on',k>=0);if(k<0){ovPk=-1;return}
+  const c=OVC[k],lb=c.querySelector('b'),txt=c.querySelector('.otag').textContent,sp=OVP.querySelector('span');
+  if(ovPk<0){OVP.style.transition='none';void OVP.offsetWidth}OVP.style.left=(c.offsetLeft+c.offsetWidth/2)+'px';OVP.style.top=(c.offsetTop+lb.offsetTop+lb.offsetHeight+18)+'px';if(ovPk<0){void OVP.offsetWidth;OVP.style.transition=''}
+  if(ovPk<0){sp.textContent=txt}else if(ovPk!==k){sp.classList.add('sw');setTimeout(()=>{sp.textContent=txt;sp.classList.remove('sw')},350)}ovPk=k}
 function ovSet(n){if(!OV)return;ovB=Math.max(0,Math.min(OV_MAX,n));
   OVC.forEach((c,k)=>{c.classList.toggle('h',ovB>=k+1);c.classList.toggle('w',ovB>=k+6)});
-  OV.classList.toggle('bn',ovB===5);OV.classList.toggle('ws',ovB>=6);OV.classList.toggle('fin',ovB>=OV_MAX)}
+  ovProb();OV.classList.toggle('bn',ovB===5);OV.classList.toggle('ws',ovB>=6);OV.classList.toggle('fin',ovB>=OV_MAX)}
 function ovStep(d){if(!OV||!OV.classList.contains('on'))return false;const n=ovB+d;if(n<0||n>OV_MAX)return false;ovSet(n);return true}
 function fit(){const k=Math.min(innerWidth/1600,innerHeight/900);deck.style.transform=`translate(-50%,-50%) scale(${k})`}
 function show(n){const prev=i;i=Math.max(0,Math.min(S.length-1,n));if(S[i]===OV&&prev!==i)ovSet(prev>i?OV_MAX:0);S.forEach((s,k)=>{s.classList.toggle('on',k===i);s.querySelectorAll('video').forEach(v=>{if(k===i){v.currentTime=0;v.play().catch(()=>{})}else v.pause()})});

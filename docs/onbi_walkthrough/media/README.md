@@ -8,7 +8,9 @@
 | 01_cover_cinematic.mp4 | 1 표지 | VESSEL LOCATOR 시네마틱 (레일 → 마스트 → 헤드, 10초 반복) | kcs_sim 씬을 스크립트 카메라로 렌더 (12-15) |
 | 01_cover_poster.jpg | 1 표지 | 위 영상 첫 장면 (영상 못 틀 때) | 같은 렌더 |
 | 01_cover_yard.jpg | (예비) | 3D 관제 조선소 전경 | ONBI 3D 관제 캡처 (2026-12-15) |
-| 02_flow_1_see.jpg ~ 02_flow_4_inspect.jpg | 2 요약 | 보고·판단·움직임·검사 실제 시뮬레이터 화면 | ONBI 캡처에서 잘라냄 |
+| 02_flow_1_see.jpg | 2 요약 | ① 보고: 표면 사진 결함 탐지 (경로 계획 끔) | archive/study model 0023 plan.json에서 박스만 그림 |
+| 02_flow_2_decide.jpg | 2 요약 | ② 판단: 결함별 공구 경로·순서 | 민규 제공 (같은 0023 plan.png) |
+| 02_flow_3_move.jpg, 02_flow_4_inspect.jpg | 2 요약 | 움직임·검사 실제 시뮬레이터 화면 | ONBI 캡처에서 잘라냄 |
 | 02_overview_human_to_onbi.mp4 | 2 요약 (PPT) | 사람 → ONBI 전환 애니메이션 녹화 15초 | index.html 2장 녹화 |
 | 02_overview_final.jpg | 2 요약 (PPT) | 위 영상 마지막 장면 | 같은 녹화 |
 | 03_protective_coating_flow.png | 3 배경 | 보호도장 4단계 | docs/img/보호도장_공정흐름.png |
