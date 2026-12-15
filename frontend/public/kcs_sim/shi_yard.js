@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { createYardTextures } from './yard_textures.js';
 import { buildShipyardBuildings } from './yard_buildings.js';
 import { addBlockTransporter, setTransporterLamps } from './yard_transporter.js';
+import { buildShipBlock } from './yard_blocks.js';
 
 function initSamsungShipyard() {
   const K = window.KCS;
@@ -918,15 +919,23 @@ vec3 cTri(sampler2D t,vec3 p,vec3 w,float s){return texture2D(t,p.zy*s).rgb*w.x+
   const strapMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.6, metalness: 0.1 });
   const G0 = 10.5; // 야드 바닥 높이
 
-  const addTransporter = (bx, bz, ry, withBlock, blockMatList, bh) => {
+  // 선박 블록 놓기 (yard_blocks.js: 외판·내판·웨브 프레임·론지·러그가 있는 실제 블록 토막)
+  const placeShipBlock = (spec, x, y, z, ry) => {
+    const { group } = buildShipBlock(spec.type, spec);
+    group.position.set(x, y, z);
+    group.rotation.y = ry;
+    group.updateMatrixWorld(true);
+    yard.add(group);
+  };
+  const addTransporter = (bx, bz, ry, block) => {
     // 실물 사양 기반 자항식 트랜스포터 (yard_transporter.js): 데크 24 × 6.2 m, 데크 윗면 바닥+1.85 m
     const { deckTopY } = addBlockTransporter(yard, bx, G0, bz, ry);
-    if (withBlock) {
-      // 받침 각목 + 블록 (블록은 데크보다 넓게 걸쳐 실림 — 실제 운반 모습)
-      for (const off of [-8, 0, 8]) {
+    if (block) {
+      // 받침 각목 위에 블록 (블록 폭이 데크보다 넓게 걸쳐 실림 — 실제 운반 모습)
+      for (const off of [-6, 0, 6]) {
         blockSkids.push({ x: bx + off * Math.cos(ry), y: deckTopY + 0.2, z: bz - off * Math.sin(ry), ry, sx: 0.8, sy: 0.4, sz: 6.0 });
       }
-      blockMatList.push({ x: bx, y: deckTopY + 0.4 + bh / 2, z: bz, ry, sx: 20, sy: bh, sz: 9.5 });
+      placeShipBlock(block, bx, deckTopY + 0.4, bz, ry);
     }
   };
 
@@ -1115,13 +1124,18 @@ vec3 cTri(sampler2D t,vec3 p,vec3 w,float s){return texture2D(t,p.zy*s).rgb*w.x+
         }
       }
     } else if (kind === 'block') {
-      // 대기 블록: 받침대(스툴) 4개 위, 16 × 10 m, 높이 번갈아
-      let n = 0;
+      // 대기 블록: 받침대(스툴) 위에 종류별 실제 블록 (이중저·호퍼·뒤집은 갑판 블록)
+      const kinds = [
+        { type: 'db', length: 16, primer: 'red' },
+        { type: 'hopper', length: 16, primer: 'red', mirror: sg > 0 },
+        { type: 'deck', length: 16, primer: 'grey' },
+        { type: 'hopper', length: 16, primer: 'grey', mirror: sg < 0 },
+      ];
+      let n = (x0 > 0 ? 1 : 0);
       const zc = sg * (LANE.zone0 + LANE.zone1) / 2;
       for (let x = x0 + 10; x + 9 <= x1; x += 19) {
-        const h = n % 2 ? 5.0 : 6.5;
-        for (const ox of [-5.5, 5.5]) for (const oz of [-3, 3]) blockStools.push({ x: x + ox, y: G0 + 0.45, z: zc + oz, sx: 1.2, sy: 0.9, sz: 1.2 });
-        (n % 3 === 1 ? steelBlocks : rustBlocks).push({ x, y: G0 + 0.9 + h / 2, z: zc, sx: 16, sy: h, sz: 10 });
+        for (const ox of [-6, 0, 6]) for (const oz of [-4.5, -1.5, 1.5]) blockStools.push({ x: x + ox, y: G0 + 0.45, z: zc + oz, sx: 1.0, sy: 0.9, sz: 1.0 });
+        placeShipBlock(kinds[n % kinds.length], x, G0 + 0.9, zc, 0);
         n++;
       }
     }
@@ -1130,12 +1144,12 @@ vec3 cTri(sampler2D t,vec3 p,vec3 w,float s){return texture2D(t,p.zy*s).rgb*w.x+
 
   // --- 트랜스포터: 차선 위에서 선박 블록 운반 (빈 차는 블록 받으러 가는 중) ---
   // 우측통행: 안쪽 차선 진행 방향 = z− 쪽 +x, z+ 쪽 −x (바닥 화살표와 같음)
-  addTransporter(-40, -LANE_IN, 0, true, rustBlocks, 6.0);
-  addTransporter(100, -LANE_OUT, Math.PI, false, steelBlocks, 5.0);
-  addTransporter(-110, LANE_IN, Math.PI, true, steelBlocks, 5.5);
-  addTransporter(120, LANE_OUT, 0, false, steelBlocks, 5.0);
-  // 공장(N 둘째 동) 문에서 블록을 싣고 차선으로 나오는 차
-  addTransporter(-62, 91.5, -Math.PI / 2, true, rustBlocks, 6.0);
+  addTransporter(-40, -LANE_IN, 0, { type: 'hopper', length: 16, primer: 'red' });
+  addTransporter(100, -LANE_OUT, Math.PI, null);
+  addTransporter(-110, LANE_IN, Math.PI, { type: 'db', length: 18, primer: 'grey' });
+  addTransporter(120, LANE_OUT, 0, null);
+  // 공장(N 둘째 동) 문에서 블록을 싣고 차선으로 나오는 차 — 뒤집은 상갑판 블록
+  addTransporter(-62, 91.5, -Math.PI / 2, { type: 'deck', length: 18, primer: 'red' });
 
   const containerPalette = [0x1f5fa8, 0x2f7d4f, 0xb4532a, 0x8a8f96];
   const corrCv = document.createElement('canvas'); corrCv.width = 256; corrCv.height = 64;
