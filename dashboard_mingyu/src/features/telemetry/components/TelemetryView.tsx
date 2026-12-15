@@ -8,6 +8,7 @@ import { WorkLogTable } from "./WorkLogTable";
 import { HistoryControl, LiveControl } from "./ControlRoom";
 import { FlowChartPanel } from "./FlowChartPanel";
 import { FlowControlPreview } from "./FlowControlPreview";
+import { ControlShell } from "./ControlShell";
 import "../telemetry.css";
 
 interface TelemetryViewProps {
@@ -19,6 +20,9 @@ interface TelemetryViewProps {
   /** 우리 백엔드 주소. LIVE 일 때 관제 칸(현재 작업·흐름도·환경 달력·모터 추종 …)이 직접 조회한다 */
   fastapiUrl?: string;
 }
+
+/** true 면 새 관제·로그 화면([운영 | 진단]). 예전 화면으로 되돌리려면 false */
+const USE_CONTROL_SHELL = true;
 
 /** 텔레메트리 탭 화면 전체. 배치만 하고 각 칸은 하위 컴포넌트가 그린다. */
 export function TelemetryView({ dataSource, telemetry, onSwitchDemo, fastapiUrl }: TelemetryViewProps) {
@@ -43,6 +47,10 @@ export function TelemetryView({ dataSource, telemetry, onSwitchDemo, fastapiUrl 
         )}
       </div>
     );
+  }
+
+  if (USE_CONTROL_SHELL && isLive) {
+    return <ControlShell baseUrl={fastapiUrl!} dataSource={dataSource} telemetry={telemetry} />;
   }
 
   if (preview) return <FlowControlPreview onClose={() => setPreview(false)} />;

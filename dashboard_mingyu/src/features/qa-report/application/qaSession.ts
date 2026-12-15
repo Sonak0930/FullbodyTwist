@@ -11,7 +11,27 @@ const KEY = "hull_qa_session_v2";
 const OLD_CHAT_KEY = "hull_qa_chat_v1"; // 예전 버전(브라우저 탭 동안만 저장)의 대화
 const MAX_MESSAGES = 300;
 
+/** 확인 요청 하나에 대한 질문·답 (일반 대화와 따로 쌓인다) */
+export interface QaThread {
+  id: string; // 예: review-5
+  title: string;
+  messages: QAMessage[];
+  pending: string | null;
+  updated: number;
+}
+
+/** 대화 하나의 내용 (일반 대화 또는 thread) */
+export interface Conv {
+  messages: QAMessage[];
+  pending: string | null;
+  interrupted: string | null;
+}
+
 export interface QaSession {
+  /** 확인 요청별 대화 목록 */
+  threads: QaThread[];
+  /** 지금 보는 대화: null 이면 일반 대화, 아니면 thread id */
+  active: string | null;
   messages: QAMessage[];
   /** 답을 기다리는 질문 (없으면 null) */
   pending: string | null;
@@ -23,14 +43,17 @@ export interface QaSession {
   reportInterrupted: boolean;
 }
 
-const EMPTY: QaSession = { messages: [], pending: null, interrupted: null, report: null, reportPending: false, reportInterrupted: false };
+const EMPTY: QaSession = { threads: [], active: null, messages: [], pending: null, interrupted: null, report: null, reportPending: false, reportInterrupted: false };
 
 function read(): QaSession {
   try {
     const raw = window.localStorage.getItem(KEY);
     if (raw) {
       const v = JSON.parse(raw) as Partial<QaSession>;
+      const threads = (Array.isArray(v.threads) ? v.threads : []).map((t) => ({ ...t, pending: null }));
       return {
+        threads,
+        active: v.active && threads.some((t) => t.id === v.active) ? v.active : null,
         messages: Array.isArray(v.messages) ? v.messages : [],
         // 저장돼 있던 '기다리는 중'은 이전 페이지의 요청이라 이미 끊겼다
         pending: null,
@@ -77,7 +100,7 @@ if (typeof window !== "undefined") {
   window.addEventListener("storage", (e) => {
     if (e.key !== KEY) return;
     const other = read();
-    state = { ...other, pending: state.pending, reportPending: state.reportPending, interrupted: state.interrupted, reportInterrupted: state.reportInterrupted };
+    state = { ...other, threads: other.threads.map((t) => ({ ...t, pending: state.threads.find((x) => x.id === t.id)?.pending ?? null })), pending: state.pending, reportPending: state.reportPending, interrupted: state.interrupted, reportInterrupted: state.reportInterrupted };
     listeners.forEach((l) => l());
   });
 }
@@ -91,4 +114,47 @@ function subscribe(l: () => void) {
 
 export function useQaSession(): QaSession {
   return useSyncExternalStore(subscribe, getQa, getQa);
+}
+
+// ---------------------------------------------------------------- 대화 여러 개 (일반 + 확인 요청별)
+
+export function getConv(s: QaSession, id: string | null): Conv {
+  if (id === null) return { messages: s.messages, pending: s.pending, interrupted: s.interrupted };
+  const t = s.threads.find((x) => x.id === id);
+  return { messages: t?.messages ?? [], pending: t?.pending ?? null, interrupted: null };
+}
+
+/** 대화 하나만 고친다. id 가 null 이면 일반 대화. 없는 thread 면 아무것도 안 바꾼다 */
+export function updateConv(s: QaSession, id: string | null, fn: (c: Conv) => Partial<Conv>): Partial<QaSession> {
+  if (id === null) return fn(getConv(s, null));
+  if (!s.threads.some((t) => t.id === id)) return {};
+  return {
+    threads: s.threads.map((t) => {
+      if (t.id !== id) return t;
+      const p = fn({ messages: t.messages, pending: t.pending, interrupted: null });
+      return {
+        ...t,
+        messages: (p.messages ?? t.messages).slice(-MAX_MESSAGES),
+        pending: p.pending === undefined ? t.pending : p.pending,
+        updated: Date.now(),
+      };
+    }),
+  };
+}
+
+/** 확인 요청 대화를 만든다 (이미 있으면 제목만 맞춘다) */
+export function ensureThread(id: string, title: string) {
+  setQa((s) =>
+    s.threads.some((t) => t.id === id)
+      ? {}
+      : { threads: [{ id, title, messages: [], pending: null, updated: Date.now() }, ...s.threads] }
+  );
+}
+
+export function selectConv(id: string | null) {
+  setQa(() => ({ active: id }));
+}
+
+export function deleteThread(id: string) {
+  setQa((s) => ({ threads: s.threads.filter((t) => t.id !== id), active: s.active === id ? null : s.active }));
 }

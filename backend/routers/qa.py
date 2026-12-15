@@ -303,6 +303,7 @@ class Turn(BaseModel):
 class QaIn(BaseModel):
     question: str = Field(min_length=1, max_length=500)
     history: list[Turn] = Field(default_factory=list, max_length=20)   # 앞선 대화 (화면이 들고 있다가 보냄)
+    review_id: int | None = None   # 알림함 "질문하기": 이 확인 요청에 대한 질문이면 그 요청의 기록만 붙여 짧게 답한다
 
 
 class ReportIn(BaseModel):
@@ -311,9 +312,81 @@ class ReportIn(BaseModel):
     date: str | None = Field(None, pattern=DATE)   # 없으면 가장 최근 작업이 있던 날
 
 
+REVIEW_SYSTEM = """너는 선박 표면처리 로봇 관제 시스템의 도우미다. 관리자가 로봇의 '확인 요청' 하나에 대해 묻는다.
+[기록]에는 '확인 요청 내용'과 DB 에 저장된 '이 단계의 회차별 검사 기록'이 있다.
+규칙:
+1. 질문에 직접 답한다. 근거와 기준은 DB 검사 기록의 숫자다.
+2. 확인 요청에 적힌 값은 DB 기록이 아니다. 둘을 섞어 쓰지 말고, 요청 값을 "기록에 따르면"이라고 하지 않는다. [주의] 줄이 있으면 두 값이 다르다는 뜻이므로(서버가 답 끝에 따로 안내를 붙인다) 답은 DB 기록을 기준으로 한다.
+3. 한국어로 3문장 이내. 작업 전체 요약, 다른 단계 이야기, 추천 조치 나열은 하지 않는다.
+4. 숫자는 기록에 있는 그대로 쓴다. 기록에 없는 내용은 "기록에 없습니다"라고 한다.
+5. 재작업·통과·중단을 대신 정하지 않는다. 판단에 도움이 되는 근거만 알려 준다.
+6. 로봇을 움직이거나 기록을 바꾸라는 요청에는 "Q&A 는 기록 조회만 합니다"라고 답한다."""
+
+
+def review_context(review_id: int) -> tuple[str, str | None] | None:
+    """확인 요청 하나와, 그 칸·그 단계의 회차별 검사 기록을 글로 만든다. (글, 요청과 DB 가 다를 때의 안내 문장).
+    없는 요청이면 None."""
+    rv = db.get_review(review_id)
+    if rv is None:
+        return None
+    run = db.get_run(rv["run_id"]) or {}
+    lines = [f"확인 요청 {review_id}번: 작업 {rv['run_id']}, 칸 {rv.get('cell_id') or run.get('cell_id') or '-'}, "
+             f"단계 {_st(rv['stage'])}, {rv['attempt']}회 작업 뒤 멈춤",
+             f"멈춘 이유: {rv.get('reason') or '-'}"]
+    if rv.get("found_count") is not None or rv.get("left_count") is not None:
+        pct = f" ({rv['left_pct']:.1f}%)" if rv.get("left_pct") is not None else ""
+        lines.append(f"확인 요청에 적힌 값: 처음 {rv.get('found_count', '-')} → 남음 {rv.get('left_count', '-')}{pct}, "
+                     f"합격 기준 {rv.get('pass_percentage', '-')}% 이하")
+    rows = sorted(db.query_results(run_id=rv["run_id"], stage=rv["stage"]), key=lambda r: r["attempt"])
+    lines.append("DB 에 저장된 이 단계의 회차별 검사 기록:" if rows else "DB 에 저장된 이 단계의 검사 기록: 없음")
+    for r in rows:
+        pct = f"{r['left_pct']:.1f}%" if r.get("left_pct") is not None else "-"
+        lines.append(f"- {r['attempt']}회차: 처음 {r.get('found_count', '-')} → 남음 {r.get('left_count', '-')} ({pct}), "
+                     f"기준 {r.get('pass_percentage', '-')}% 이하 → {'합격' if r['passed'] else '불합격'}")
+    notice = _review_mismatch(rv, rows)
+    if notice:
+        lines.append(f"[주의] {notice}")
+    return "\n".join(lines), notice
+
+
+def _review_mismatch(rv: dict, rows: list[dict]) -> str | None:
+    """확인 요청에 적힌 값과 DB 검사 기록(같은 회차)이 다르면 그 내용을 한 문장으로 돌려준다 (같으면 None)."""
+    a = rv["attempt"]
+    mine = next((r for r in rows if r["attempt"] == a), None)
+    if mine is None:
+        have = ", ".join(f"{r['attempt']}회차" for r in rows) or "없음"
+        return f"요청은 {a}회 작업 뒤 멈췄다고 하지만 DB 에는 {a}회차 검사 기록이 없습니다 (있는 회차: {have})."
+    diffs = []
+    if rv.get("found_count") is not None and mine.get("found_count") is not None and rv["found_count"] != mine["found_count"]:
+        diffs.append(f"처음 {rv['found_count']} ↔ {mine['found_count']}")
+    if rv.get("left_count") is not None and mine.get("left_count") is not None and rv["left_count"] != mine["left_count"]:
+        diffs.append(f"남음 {rv['left_count']} ↔ {mine['left_count']}")
+    if (rv.get("left_pct") is not None and mine.get("left_pct") is not None
+            and abs(rv["left_pct"] - mine["left_pct"]) > 0.1):
+        diffs.append(f"남은 비율 {rv['left_pct']:.1f}% ↔ {mine['left_pct']:.1f}%")
+    if not diffs:
+        return None
+    return f"요청에 적힌 값과 DB {a}회차 기록이 다릅니다 (요청 ↔ DB): " + ", ".join(diffs) + "."
+
+
 @router.post("/qa")
 def qa(body: QaIn):
     """작업 기록에 대해 자연어로 묻고 답한다. 조회만 하고 로봇에는 아무것도 보내지 않는다."""
+    if body.review_id is not None:        # 알림함 질문: 그 요청의 기록만 붙여 조회 없이 한 번에 답한다
+        found = review_context(body.review_id)
+        ctx, notice = found if found else (None, None)
+        if ctx is None:
+            return {"question": body.question, "answer": f"{body.review_id}번 확인 요청을 찾지 못했어요.", "used_llm": False,
+                    "llm_error": "없는 review_id", "calls": [], "status_text": None}
+        prev = "\n".join(f"{'관리자' if t.role == 'user' else '도우미'}: {t.text}" for t in body.history[-6:])
+        prompt = f"[기록]\n{ctx}\n\n" + (f"[앞선 대화]\n{prev}\n\n" if prev else "") + f"질문: {body.question}"
+        answer = llm.ask(REVIEW_SYSTEM, prompt)
+        if answer is not None and notice:      # 다른 점은 모델에 맡기지 않고 서버가 직접 덧붙인다
+            answer += f"\n\n⚠ {notice}"
+        st = None if answer is not None else status_text()
+        return {"question": body.question,
+                "answer": answer if answer is not None else f"AI 모델({llm.provider_name()})을 못 불러서 답을 만들 수 없어요 ({llm.last_error}). 지금 상태: {st}",
+                "used_llm": answer is not None, "llm_error": llm.last_error, "calls": [], "status_text": st}
     today = Date.today()
     system = QA_SYSTEM.format(today=today.isoformat(), weekday=WEEKDAYS[today.weekday()])
     contents = [{"role": "model" if t.role == "assistant" else "user", "parts": [{"text": t.text}]}
@@ -322,7 +395,7 @@ def qa(body: QaIn):
     answer, calls = llm.ask_tools(system, contents, TOOLS, run_tool)
     st = None if answer is not None else status_text()
     return {"question": body.question,
-            "answer": answer if answer is not None else f"Gemini 를 못 불러서 답을 만들 수 없어요 ({llm.last_error}). 지금 상태: {st}",
+            "answer": answer if answer is not None else f"AI 모델({llm.provider_name()})을 못 불러서 답을 만들 수 없어요 ({llm.last_error}). 지금 상태: {st}",
             "used_llm": answer is not None, "llm_error": llm.last_error, "calls": calls, "status_text": st}
 
 
@@ -343,6 +416,6 @@ def report(body: ReportIn):
     facts = build_facts(runs)
     title = f"{date} 작업 보고서" if date and body.run_id is None else f"작업 {runs[0]['run_id']} 보고서"
     text = llm.ask(REPORT_SYSTEM, f"제목: {title}\n\n기록:\n{facts}", temperature=0.3)
-    report = text if text is not None else f"# {title}\n\n(Gemini 를 못 불러서 기록만 정리했어요: {llm.last_error})\n\n{facts}"
+    report = text if text is not None else f"# {title}\n\n(AI 모델을 못 불러서 기록만 정리했어요: {llm.last_error})\n\n{facts}"
     return {"title": title, "report": report, "used_llm": text is not None, "llm_error": llm.last_error,
             "run_ids": [r["run_id"] for r in runs], "facts": facts}

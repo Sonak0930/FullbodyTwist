@@ -120,6 +120,8 @@ def init_db() -> None:
                 c.execute(f"ALTER TABLE {tbl} RENAME COLUMN pass_pct TO pass_percentage")
         if "detail" not in cols("inspections"):
             c.execute("ALTER TABLE inspections ADD COLUMN detail TEXT")
+        if "retry_count" not in cols("reviews"):                 # 재작업 횟수 칸 (예전 DB 에 추가)
+            c.execute("ALTER TABLE reviews ADD COLUMN retry_count INTEGER")
         c.execute("UPDATE reviews SET status='waiting' WHERE status='pending'")   # 예전 DB: pending → waiting
         _migrate_stage_names(c)
         old_runs = c.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='runs'").fetchone()
@@ -284,15 +286,15 @@ def add_review(run_id: int, stage: str, attempt: int, reason: str, cell_id=None,
 
 
 # 관리자 답을 적는다. 결과: "ok" / "missing"(없는 요청) / "answered"(이미 답함)
-def answer_review(review_id: int, answer: str, answered_by=None, note=None, answered_at=None) -> str:
+def answer_review(review_id: int, answer: str, answered_by=None, note=None, answered_at=None, retry_count=None) -> str:
     with connect() as c:
         r = c.execute("SELECT status FROM reviews WHERE review_id=?", (review_id,)).fetchone()
         if r is None:
             return "missing"
         if r[0] != "waiting":
             return "answered"
-        c.execute("UPDATE reviews SET status='answered', answer=?, answered_by=?, note=?, answered_at=?"
-                  " WHERE review_id=?", (answer, answered_by, note, answered_at or now_iso(), review_id))
+        c.execute("UPDATE reviews SET status='answered', answer=?, answered_by=?, note=?, retry_count=?, answered_at=?"
+                  " WHERE review_id=?", (answer, answered_by, note, retry_count, answered_at or now_iso(), review_id))
         return "ok"
 
 

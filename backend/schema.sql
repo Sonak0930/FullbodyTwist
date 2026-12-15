@@ -133,6 +133,7 @@ CREATE TABLE IF NOT EXISTS reviews (
     answer       TEXT,                 -- retry / accept / abort
     answered_by  TEXT,
     note         TEXT,
+    retry_count  INTEGER,              -- 재작업(retry)일 때 몇 번 더 할지 (그 외엔 NULL)
     requested_at TEXT NOT NULL,
     answered_at  TEXT,
     -- 제약(CHECK): 규칙에 안 맞는 값은 DB 가 직접 거부한다 (자리표시 @…@ 는 db.render_schema 가 채움)

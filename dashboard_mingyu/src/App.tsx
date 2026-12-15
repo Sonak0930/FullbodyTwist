@@ -27,9 +27,9 @@ export function App() {
     fastapiUrl: DEFAULT_FASTAPI_URL,
     wsUrl: deriveWsUrl(DEFAULT_FASTAPI_URL),
     autoRefresh: true,
-    llmEngine: "ollama",
+    llmEngine: "fastapi",
     ollamaUrl: DEFAULT_OLLAMA_URL,
-    ollamaModel: "qwen2.5:7b",
+    ollamaModel: "qwen3:8b",
   }));
 
   const [emergencyStop, setEmergencyStop] = useState(false);
@@ -183,6 +183,8 @@ export function App() {
           >
             <MessageSquare size={14} /> QA 리포트
           </button>
+          {/* 알림함 버튼이 여기에 들어간다 (review-inbox) */}
+          <div id="ri-nav-slot" />
         </nav>
 
         {/* 3D 관제·모사 실험에서는 오른쪽 패널 맨 위에 놓는다 */}
@@ -249,7 +251,7 @@ export function App() {
             statusSlot={statusPills}
           />
         </div>
-        {simLike && settings.dataSource === "fastapi" && <ReviewInbox baseUrl={settings.fastapiUrl} />}
+        {settings.dataSource === "fastapi" && <ReviewInbox baseUrl={settings.fastapiUrl} />}
         {tab === "monitoring" && (
           <TelemetryView
             dataSource={settings.dataSource}
