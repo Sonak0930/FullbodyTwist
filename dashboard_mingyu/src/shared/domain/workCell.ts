@@ -15,6 +15,16 @@ export const QUADRANT_META: Record<
 };
 
 /**
+ * 구역(q1~q4)은 대시보드·태블릿에서 판 그림 기준(밖에서 본 모습)이다. 좌현(P) 판은 좌우 반전해서 보여 주므로
+ * (retouchTile isMirroredTile), 선체 곡면 기준(u 증가 = 선수 쪽: 3D·경로 계획·단위 이름)으로 바꾸면 좌우가 바뀐다.
+ * 서로 역함수라 양쪽 변환에 같이 쓴다. kcs_sim/kcs_bridge.js hullQ와 같은 규칙 (2026-12-15).
+ */
+export function hullQuadrant(tileId: string | null | undefined, q: WorkQuadrant): WorkQuadrant {
+  if (!tileId || !/^P-c\d+-r\d+$/.test(tileId)) return q;
+  return ({ full: "full", q1: "q2", q2: "q1", q3: "q4", q4: "q3" } as const)[q];
+}
+
+/**
  * 작업 단위 이름 (2026-12-14 결정): P-U050-07 = 현측 - 단위 열(000~163, 선미→선수) - 단위 줄(00~31, 갑판→선저).
  * 작업 단위 = 칸(2.97 × 2.1 m)의 4분의 1 구역(1.49 × 1.05 m). 단위 열 = 칸 열 × 2 + (오른쪽 반 1),
  * 단위 줄 = 칸 줄 × 2 + (아래 반 1). 칸 전체(full)를 볼 때는 칸 번호(P-c25-r03) 그대로.
@@ -23,6 +33,7 @@ export const QUADRANT_META: Record<
 export function workCellId(tileId: string, q: WorkQuadrant): string {
   const m = /^([PS])-c(\d+)-r(\d+)$/.exec(tileId);
   if (q === "full" || !m) return tileId;
+  q = hullQuadrant(tileId, q); // 단위 열은 선체 기준(선미→선수)
   const ucol = Number(m[2]) * 2 + (q === "q2" || q === "q4" ? 1 : 0);
   const urow = Number(m[3]) * 2 + (q === "q3" || q === "q4" ? 1 : 0);
   return `${m[1]}-U${String(ucol).padStart(3, "0")}-${String(urow).padStart(2, "0")}`;

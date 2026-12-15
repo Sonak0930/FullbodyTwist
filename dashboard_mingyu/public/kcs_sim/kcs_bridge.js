@@ -86,7 +86,12 @@ const QUAD_UV_BOUNDS = {
   q4: [0.5, 0.5, 1.0, 1.0],
 };
 
-let activeQuadrant = "q3";
+// 구역 이름은 두 가지: 대시보드·태블릿 = 판 그림 기준(밖에서 본 모습, 좌현 판은 좌우 반전해서 보여 줌),
+// 3D = 칸 곡면 u 기준(u 증가 = 선수 쪽, 양현 같음). 좌현에선 좌우가 반대라 경계에서 q1↔q2, q3↔q4로 바꾼다 (2026-12-15)
+let activeQuadrant = "q3"; // 대시보드(판 그림) 기준
+const FLIP_Q = { q1: "q2", q2: "q1", q3: "q4", q4: "q3" };
+const hullQ = (tile, q) => (tile && tile.side === "P" && FLIP_Q[q]) || q; // 판 기준 ↔ 3D 기준 (서로 역함수)
+window.KCS_hullQ = hullQ;
 let quadGroup = null;
 
 function clearQuadGroup() {
@@ -169,10 +174,11 @@ function renderQuadrantOverlay(tile, q) {
 window.addEventListener("kcs:pickunit", (e) => {
   const q = e.detail?.q;
   if (!QUAD_UV_BOUNDS[q]) return;
-  activeQuadrant = q;
+  const t = window.KCS?.selected();
+  activeQuadrant = hullQ(t, q); // 3D에서 고른 구역 → 판 기준
   window.KCS?.robot?.setUnit?.(QUAD_UV_BOUNDS[q]);
-  renderQuadrantOverlay(window.KCS?.selected(), q);
-  post({ type: "kcs:quadrant", quadrant: q });
+  renderQuadrantOverlay(t, q);
+  post({ type: "kcs:quadrant", quadrant: activeQuadrant });
 });
 
 function syncSelectedTile(tile) {
@@ -183,7 +189,7 @@ function syncSelectedTile(tile) {
     insetTimer = null;
   }
   sendTile(tile);
-  renderQuadrantOverlay(tile, activeQuadrant);
+  renderQuadrantOverlay(tile, hullQ(tile, activeQuadrant));
   const entry = renderedManifest?.tiles?.[tile.id];
   if (entry) {
     K.setDecalImage?.(entry.imgUrl, tile.id);
@@ -312,8 +318,9 @@ async function initBridge() {
       }
     } else if (d.type === "parent:setQuadrant" && typeof d.quadrant === "string") {
       activeQuadrant = d.quadrant;
-      renderQuadrantOverlay(K.selected(), activeQuadrant);
-      K.robot?.setUnit?.(QUAD_UV_BOUNDS[activeQuadrant] || null);   // 로봇도 그 작업 단위 앞으로
+      const hq = hullQ(K.selected(), activeQuadrant);
+      renderQuadrantOverlay(K.selected(), hq);
+      K.robot?.setUnit?.(QUAD_UV_BOUNDS[hq] || null);   // 로봇도 그 작업 단위 앞으로
     } else if (d.type === "parent:syncArm") {
       K.robot.setLiveArm(d.joints5, Boolean(d.contact), d.colorHex, d.toolYaw);
     } else if (d.type === "parent:setTool" && typeof d.toolId === "string") {

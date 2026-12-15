@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { QUADRANT_META, type WorkQuadrant } from "../../../shared/infrastructure/tabletSync";
+import { QUADRANT_META, hullQuadrant, type WorkQuadrant } from "../../../shared/infrastructure/tabletSync";
 import { nextWorkCells, nextWorkUnits } from "../domain/workPath";
 
 /**
@@ -259,7 +259,9 @@ export function HoloShipMap({
       // 스테이션 경로(칸 4열, 열마다 세로 지그재그)를 먼저 쓰고, 스테이션 끝이면 예전 렌더 순서로 채운다
       const i0 = order.indexOf(t.id);
       // 작업 단위 기준 (칸의 1/4): 같은 스테이션 안 다음 단위들
-      const units = nextWorkUnits(tiles, t.id, quadRef.current, NEXT_N);
+      // 구역은 판 그림 기준 → 선체 곡면 기준(좌현은 좌우 반대)으로 바꿔서 경로·강조에 쓴다
+      const hq = hullQuadrant(t.id, quadRef.current as WorkQuadrant);
+      const units = nextWorkUnits(tiles, t.id, hq, NEXT_N);
       const UV: Record<string, number[]> = { q1: [0, 0, 0.5, 0.5], q2: [0.5, 0, 1, 0.5], q3: [0, 0.5, 0.5, 1], q4: [0.5, 0.5, 1, 1] };
       const bil = (c: [number, number, number][], u: number, v: number): [number, number, number] =>
         [0, 1, 2].map((j) => (c[0][j] * (1 - u) + c[1][j] * u) * (1 - v) + (c[3][j] * (1 - u) + c[2][j] * u) * v) as [number, number, number];
@@ -276,7 +278,7 @@ export function HoloShipMap({
       }
       nextPos.length = 0;
       const np: number[] = [];
-      const qb = UV[quadRef.current], cu = qb ? bil(t.corners, (qb[0] + qb[2]) / 2, (qb[1] + qb[3]) / 2) : null;
+      const qb = UV[hq], cu = qb ? bil(t.corners, (qb[0] + qb[2]) / 2, (qb[1] + qb[3]) / 2) : null;
       const pts = [cu ? new THREE.Vector3(cu[0], cu[1], cu[2] + out) : new THREE.Vector3(cx, cy, cz + out)];
       for (const o of nx) {
         const oc = center(o);
@@ -495,7 +497,8 @@ export function HoloShipMap({
           </>
         )}
         {variant === "a" && info && <div className="holo-ship-side">{sideTxt} 외판</div>}
-        {variant !== "c" && quadBox}
+        {/* F안: ¼ 구역은 아래 상하좌우 화살표로 옮기므로 오른쪽 위 4칸 표시는 뺐다 (2026-12-15) */}
+        {variant !== "c" && variant !== "f" && quadBox}
         {variant === "b" && nextChips}
       </div>
       {variant === "a" && nextChips}

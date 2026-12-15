@@ -56,6 +56,8 @@ function boot() {
   const sprite = (tex, pos, sx, sy) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); s.position.set(...pos); s.scale.set(sx, sy, 1); s.renderOrder = 25; return s; };
   const uctr = (u, off = 0.35) => { const b = UV[u.q]; return new THREE.Vector3(...P(u.tile, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, off)); };
 
+  // 대시보드 구역(판 그림 기준) ↔ 3D 구역(u 기준): 좌현만 좌우 반대 (kcs_bridge.js hullQ)
+  const hq = (t, q) => (window.KCS_hullQ ? window.KCS_hullQ(t, q) : q);
   let curQ = "q1";
   function draw(tile, q) {
     clear(g);
@@ -113,7 +115,7 @@ function boot() {
   let run = 0;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const fast = document.getElementById("rb-fast"); if (fast) fast.checked = true;
-  function setQ(q) { curQ = q; K.robot?.setUnit?.(UV[q]); tell({ type: "kcs:quadrant", quadrant: q }); }
+  function setQ(q) { curQ = q; K.robot?.setUnit?.(UV[q]); tell({ type: "kcs:quadrant", quadrant: hq(K.selected(), q) }); }
   async function goTo(u) {
     setQ(u.q);
     if (K.selected()?.id !== u.tile.id) K.selectById(u.tile.id);
@@ -154,7 +156,7 @@ function boot() {
     const d = ev.data; if (!d) return;
     if (d.type === "parent:stationDemo") { const on = btn.textContent.startsWith("■"); if (d.on && !on) btn.click(); else if (!d.on && on) stop(); }
     else if (d.type === "parent:setPathVisible") { g.visible = !!d.on; K.req(); }
-    else if (d.type === "parent:setQuadrant" && UV[d.quadrant]) { curQ = d.quadrant; redraw(); }
+    else if (d.type === "parent:setQuadrant" && UV[d.quadrant]) { curQ = hq(K.selected(), d.quadrant); redraw(); }
   });
   window.STATION_PATH = { g, demoG, start: () => btn.textContent.startsWith("▶") && btn.click(), stop, setQ };
 }
