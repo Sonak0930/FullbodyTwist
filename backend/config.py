@@ -29,6 +29,8 @@ PROCESS_SOURCE = os.getenv("PROCESS_SOURCE", "fake")
 # --- 팀원 쪽 주소·경로 (참고 코드 기준, 확정 전) ---
 SIM_SERVER_URL = os.getenv("SIM_SERVER_URL", "http://localhost:8770")
 RESULT_DIR = Path(os.getenv("RESULT_DIR", BASE_DIR / "data" / "results"))
+# 로봇이 찍은 사진 파일을 두는 폴더 (DB 에는 이 폴더 기준 경로만 적는다. data/ 는 git 에 안 올라간다)
+IMAGE_DIR = Path(os.getenv("IMAGE_DIR", BASE_DIR / "data" / "images"))
 
 # --- 온습도 (기상청 거제 294 데이터셋, tools/kma_env_dataset.py 로 만듦) ---
 #   과거 날씨 달력에 쓰고, 가짜 온습도 센서(sources/env_stub.py)가 이 데이터에서 그 달의 범위를 정한다

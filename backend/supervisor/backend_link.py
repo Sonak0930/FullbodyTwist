@@ -137,7 +137,7 @@ class BackendLink:
     def env(self, stage, attempt, info):
         g = GATE_STAGE.get(stage, STAGE.get(stage))
         self._run('env', t=now_iso(), stage=g, attempt=attempt, temp_c=info['temp_c'], humidity=info['humidity'],
-                  dew_point=info['dew_point'], ok=info['paint_ok'], reasons=info['reasons'] or None,
+                  surface_temp_c=info.get('surface_temp_c'), dew_point=info['dew_point'], ok=info['paint_ok'], reasons=info['reasons'] or None,
                   source='sensor' if info.get('source') == 'sensor' else 'stub')
         self.step('환경검사', g, attempt=attempt, decision='예' if info['paint_ok'] else '아니오',
                   reason='; '.join(info['reasons']) or '조건 충족')
