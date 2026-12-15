@@ -732,7 +732,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   <div class="notes">왼쪽은 ONBI 모사 실험 탭, 오른쪽은 같은 경로를 실제 SO-101 팔이 태블릿 위에 펜으로 그리는 영상입니다. 실물 오차는 세 단계로 줄였습니다. ① 3점 정합, 높이 격자, 펜 방향 같은 캘리브레이션, ② 누름 깊이·접근 방식·서보 적분 보정 등 실물 A/B 실험으로 조건 결정, ③ 그 조건에서 잔차 신경망(residual_p20, 표본 21,553개, 22회차) 학습. 남은 문제: 공구 버튼 칸이 실제로 눌리지 않음, 오른쪽 먼 구석은 계획 거부, 대시보드 시작 버튼이 아직 실물 팔을 부르지 않음.</div>
 </section>
 
-<!-- STEP 7 기록 (DB): → 마다 작업 이벤트 한 개가 데이터 조각으로 날아가 실제 SQLite 표(backend/schema.sql)에 한 줄씩 꽂힌다. 마지막 → 는 습도 120 % 가 CHECK 제약에 튕겨 나가고 "CHECK 제약 67개" (이 장의 CSS·JS는 이 section 안에만 있다) -->
+<!-- STEP 7 기록 (DB): → 마다 작업 이벤트 한 개가 데이터 조각으로 날아가 실제 SQLite 표(backend/schema.sql)에 한 줄씩 꽂힌다. 마지막 → 는 습도 120 % 가 CHECK 제약에 튕겨 나가고 "CHECK 제약 71개" (이 장의 CSS·JS는 이 section 안에만 있다) -->
 <section class="slide" data-title="STEP 7 기록 (DB)" id="s7db">
 <style>
 #s7db .wrap{flex:1;min-height:0;display:flex;gap:26px;margin-top:6px}
@@ -777,13 +777,13 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
     </div>
     <div class="grid"></div>
   </div>
-  <div class="notes">왼쪽에서 작업 단위 P-U050-07을 작업하는 동안 생기는 일(작업 시작, 환경 검사, 공구 판단, 로봇 움직임, 사진, 검사, 관리자 확인 요청)이 오른쪽 SQLite 표 7개에 한 줄씩 들어갑니다. 표와 칸 이름은 backend/schema.sql 그대로입니다. 모든 표는 run_id로 이어지고, 수집 입구는 POST /ingest/{kind} 하나입니다. 마지막은 센서가 습도 120 %를 보낸 경우입니다. 서버가 아니라 DB가 직접 CHECK 제약(ck_env_humidity: 0~100)으로 거부하고, 서버는 422를 돌려줍니다. 표 7개에 이런 제약이 67개 있습니다(음수 불가, 범위, 허용 목록, 예/아니오, 형식, 앞뒤 일관성).</div>
+  <div class="notes">왼쪽에서 작업 단위 P-U050-07을 작업하는 동안 생기는 일(작업 시작, 환경 검사, 공구 판단, 로봇 움직임, 사진, 검사, 관리자 확인 요청)이 오른쪽 SQLite 표 7개에 한 줄씩 들어갑니다. 표와 칸 이름은 backend/schema.sql 그대로입니다. 모든 표는 run_id로 이어지고, 수집 입구는 POST /ingest/{kind} 하나입니다. 마지막은 센서가 습도 120 %를 보낸 경우입니다. 서버가 아니라 DB가 직접 CHECK 제약(ck_env_humidity: 0~100)으로 거부하고, 서버는 422를 돌려줍니다. 표 7개에 이런 제약이 71개 있습니다(음수 불가, 범위, 허용 목록, 예/아니오, 형식, 앞뒤 일관성).</div>
 <script>
 (()=>{const sec=document.getElementById('s7db'),log=sec.querySelector('.log'),grid=sec.querySelector('.grid');
- /* 표·칸 이름은 backend/schema.sql, CHECK 개수는 표마다 실제 개수 (합 67) */
+ /* 표·칸 이름은 backend/schema.sql, CHECK 개수는 표마다 실제 개수 (합 71) */
  const T=[['runs',8,['run_id','cell_id','result','source']],['env_readings',10,['stage','humidity','dew_point','ok']],
   ['steps',11,['node','stage','tool','path_type']],['robot_states',10,['t','actual_joint','track_err_mm','moving']],
-  ['images',5,['stage','kind','mime','attempt']],['inspections',10,['stage','attempt','passed','detail']],['reviews',13,['stage','attempt','status','reason']]];
+  ['images',9,['stage','kind','mime','attempt']],['inspections',10,['stage','attempt','passed','detail']],['reviews',13,['stage','attempt','status','reason']]];
  /* 이벤트: [왼쪽 문구, 날아가는 조각, 표 번호, 들어갈 줄(들)] */
  const E=[['작업 시작','P-U050-07',0,[['12','P-U050-07','진행중','fake']]],
   ['환경 검사','습도 62 %',1,[['B6_blast','62','9.8','1']]],
@@ -795,7 +795,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   ['센서 오류','습도 120 %',1,null]];
  const tb=T.map(([n,c,cols])=>{const d=document.createElement('div');d.className='tb';
   d.innerHTML=`<h4>${n}<span class="ck">CHECK ${c}</span></h4><table><tr>${cols.map(x=>`<th>${x}</th>`).join('')}</tr></table><div class="msg"></div>`;grid.appendChild(d);return d});
- const big=document.createElement('div');big.className='big';big.innerHTML='<div class="n">CHECK 제약 67개</div><div class="s">잘못된 값은 DB가 직접 거부</div>';grid.appendChild(big);
+ const big=document.createElement('div');big.className='big';big.innerHTML='<div class="n">CHECK 제약 71개</div><div class="s">잘못된 값은 DB가 직접 거부</div>';grid.appendChild(big);
  tb[1].querySelector('.msg').textContent='CHECK constraint failed: ck_env_humidity';
  const ev=E.map(([t],k)=>{const d=document.createElement('div');d.className='ev'+(k===7?' badv':'');d.innerHTML=`<b>${k+1}</b>${t}`;log.appendChild(d);return d});
  let k=0,tm=[];const clr=()=>{tm.forEach(clearTimeout);tm=[];sec.querySelectorAll('.chip').forEach(c=>c.remove())};
