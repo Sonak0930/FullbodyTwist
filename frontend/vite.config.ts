@@ -93,6 +93,13 @@ function tabletRelay(): Plugin {
   };
 }
 
+// 사람마다 다른 값(포트·백엔드 주소)은 frontend/.env.local 에 둔다 (git 에 안 올라감). 없으면 아래 기본값.
+//   VITE_PORT=5180   VITE_API_TARGET=http://127.0.0.1:8000
+const env = loadEnv(process.env.NODE_ENV ?? "development", fileURLToPath(new URL(".", import.meta.url)), "");
+// 수퍼바이저가 작업 기록을 보낼 백엔드 (/api 프록시와 같은 곳). 꺼져 있으면 수퍼바이저가 경고만 내고 기록 없이 진행한다
+// localhost 는 윈도우 파이썬이 IPv6 부터 시도해 느려서 127.0.0.1 로 바꿈
+const API_TARGET = env.VITE_API_TARGET || "http://localhost:8000";
+const BACKEND_ARGS = ["--backend", API_TARGET.replace("//localhost", "//127.0.0.1")];
 const liveRuns = new Map<string, { running: boolean; error: string }>(); // "칸/실행" → 실물 실행 상태
 function supervisorRuns(): Plugin {
   return {
@@ -121,7 +128,7 @@ function supervisorRuns(): Plugin {
           const py = existsSync(YOLO_PY) ? YOLO_PY : "python";
           if (real) {
             // 실물은 끝날 때까지 기다리지 않는다: 실행 폴더가 생기면 이름을 돌려주고, 웹은 ?live=1 로 라벨·경로를 읽어 간다
-            const child = spawn(py, ["-u", "-m", "backend.supervisor.run", img, "--tile", parts[0], "--detect", detect, ...armArgs],
+            const child = spawn(py, ["-u", "-m", "backend.supervisor.run", img, "--tile", parts[0], "--detect", detect, ...BACKEND_ARGS, ...armArgs],
               { cwd: REPO, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: "utf-8" } });
             let run = "", log = "", sent = false;
             const reply = (code: number, body: unknown) => { if (!sent) { sent = true; send(code, body); } };
@@ -142,7 +149,7 @@ function supervisorRuns(): Plugin {
             });
             return;
           }
-          execFile(py, ["-m", "backend.supervisor.run", img, "--tile", parts[0], "--detect", detect, ...armArgs],
+          execFile(py, ["-m", "backend.supervisor.run", img, "--tile", parts[0], "--detect", detect, ...BACKEND_ARGS, ...armArgs],
             { cwd: REPO, maxBuffer: 32 << 20, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: "utf-8" } },
             (err, stdout, stderr) => {
               if (real) realArmBusy = false;
@@ -218,9 +225,6 @@ function detectionNode(): Plugin {
   };
 }
 
-// 사람마다 다른 값(포트·백엔드 주소)은 frontend/.env.local 에 둔다 (git 에 안 올라감). 없으면 아래 기본값.
-//   VITE_PORT=5180   VITE_API_TARGET=http://127.0.0.1:8000
-const env = loadEnv(process.env.NODE_ENV ?? "development", fileURLToPath(new URL(".", import.meta.url)), "");
 
 export default defineConfig({
   plugins: [react(), supervisorRuns(), detectionNode(), tabletRelay()],
@@ -247,7 +251,7 @@ export default defineConfig({
       "/api/robot": { target: "http://localhost:8770" },
       "/api/tablet_state": { target: "http://localhost:8770" },
       "/api": {
-        target: env.VITE_API_TARGET || "http://localhost:8000",
+        target: API_TARGET,
         changeOrigin: true,
         ws: true,
         rewrite: (path) => path.replace(/^\/api/, ""),

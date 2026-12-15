@@ -326,7 +326,8 @@ class Supervisor:
         (out / 'result.json').write_text(json.dumps(run.to_dict(), ensure_ascii=False, indent=1), encoding='utf-8')
         _dump(out / 'paths.json', all_plans)
         status = ('paused' if any(s['result'].startswith('paused') for s in run.stages) else
-                  'blocked' if any(s['result'] == 'blocked' for s in run.stages) else 'done')
+                  'blocked' if any(s['result'] == 'blocked' for s in run.stages) else
+                  'stopped' if any(s['result'] == 'stopped' for s in run.stages) else 'done')
         self.bk.finish(status, run.stages)
         with open(base / 'runs.jsonl', 'a', encoding='utf-8') as f:   # 칸별 실행 이력
             f.write(json.dumps(dict(run_id=run_id, dir=out.name, image=str(image_path), status=status,

@@ -185,7 +185,7 @@ def _write(kind: str, b: dict) -> dict:
                                            **_pick(b, "cell_id", "found_count", "left_count", "left_pct",
                                                    "pass_percentage", "requested_at"))}
     if kind == "run_end":
-        db.end_run(b["run_id"], b["result"], b.get("conditions_passed"), b.get("ended_at"))
+        db.end_run(b["run_id"], b["result"], b.get("conditions_passed"), b.get("ended_at"), b.get("conditions_total"))
         return {"ok": True}
     if kind == "review_done":
         if not db.finish_review(b["review_id"]):

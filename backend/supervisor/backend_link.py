@@ -62,8 +62,9 @@ class NullLink:
 
 
 class BackendLink:
-    def __init__(self, url='http://localhost:8010', timeout=2.0, send_images=True, log=print):
+    def __init__(self, url='http://localhost:8010', timeout=2.0, send_images=True, log=print, source='real'):
         self.url, self.timeout, self.send_images, self.log = url.rstrip('/'), timeout, send_images, log
+        self.source = source        # real = 실물 팔, fake = 팔 없음·가상 팔 (DB runs.source)
         self.run_id = None          # 백엔드가 매긴 작업 번호 (run_start 응답)
         self.cell_id = None
         self.failed = 0             # 실패한 보내기 수
@@ -101,10 +102,10 @@ class BackendLink:
 
     # ---- 노드별 기록 -----------------------------------------------------
     @_safe
-    def start(self, tile, detector=None, source='real'):
+    def start(self, tile, detector=None):
         """작업 시작 (칸 하나 = 작업 하나). 백엔드가 꺼져 있으면 이번 작업은 보내지 않는다."""
         self.cell_id = tile['id'] if tile else None
-        r = self.post('run_start', dict(source=source, cell_id=self.cell_id, detector=detector, started_at=now_iso()))
+        r = self.post('run_start', dict(source=self.source, cell_id=self.cell_id, detector=detector, started_at=now_iso()))
         self.run_id = (r or {}).get('run_id')
         if self.run_id is None:
             self.log(f'[backend] 작업 시작을 못 보냄 → 이번 실행은 백엔드 기록 없이 진행 ({self.url})')
@@ -185,10 +186,11 @@ class BackendLink:
 
     @_safe
     def finish(self, status, stages):
-        """끝: done 이면 '통과'로 닫는다. paused(확인대기)·blocked(환경대기)는 기다리는 중이라 열어 둔다."""
+        """끝: done 은 '통과', stopped(정지·비상 정지·오류)는 '중단'으로 닫는다. paused(확인대기)·blocked(환경대기)는 기다리는 중이라 열어 둔다."""
         worked = [s for s in stages if s.get('rounds')]
         self.step('종료', reason=f'{status}: ' + ', '.join(f"{STAGE.get(s['stage'], s['stage'])}={s['result']}"
                                                           for s in stages))
-        if status == 'done':
-            self._run('run_end', result='통과', ended_at=now_iso(), conditions_total=len(worked),
+        if status in ('done', 'stopped'):
+            self._run('run_end', result='통과' if status == 'done' else '중단', ended_at=now_iso(), conditions_total=len(worked),
                       conditions_passed=sum(s['result'].startswith('done') for s in worked))
+        self.run_id = None                                 # 닫은 뒤 오류가 나도 결과를 덮어쓰지 않게
