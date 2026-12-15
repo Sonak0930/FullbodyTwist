@@ -32,6 +32,7 @@ import {
   QUADRANT_META,
   workCellId,
   createTabletSyncBus,
+  DASHBOARD_PEER_ID,
   type TabletSyncBus,
   type WorkQuadrant,
 } from "../../../shared/infrastructure/tabletSync";
@@ -60,6 +61,10 @@ import {
   type CameraPreset,
 } from "../infrastructure/So101Scene";
 import { ShipContextPane, type KcsInsetRegion, type KcsTileSummary } from "../../vessel/ui/ShipContextPane";
+
+/** 이 대시보드 창과 그 안의 내장 태블릿끼리만 주고받는 동기화 버스 */
+const createTabletSyncBusForDashboard = (onMessage: Parameters<typeof createTabletSyncBus>[1]) =>
+  createTabletSyncBus("dashboard", onMessage, DASHBOARD_PEER_ID);
 
 interface RobotSimViewProps {
   dataSource: DataSourceMode;
@@ -230,7 +235,7 @@ export function RobotSimView({
   wsUrlRef.current = wsUrl;
 
   useEffect(() => {
-    const bus = createTabletSyncBus("dashboard", (msg) => {
+    const bus = createTabletSyncBusForDashboard((msg) => {
       const s = sceneRef.current;
       if (msg.type === "state_request") {
         bus.post({
@@ -1230,7 +1235,7 @@ export function RobotSimView({
           <div className="mc-pane-body">
             <iframe
               ref={tabletEmbedRef}
-              src="/tablet.html?embed=1"
+              src={`/tablet.html?embed=1&peer=${DASHBOARD_PEER_ID}`}
               className="tablet-embed-iframe"
               title="실시간 작업 태블릿 화면"
             />

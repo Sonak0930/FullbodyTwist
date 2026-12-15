@@ -176,9 +176,18 @@ export interface TabletSyncBus {
   close: () => void;
 }
 
+/**
+ * 짝 번호: 같은 브라우저에 대시보드 창(탭)이 둘 이상 열려 있으면 BroadcastChannel이 모든 창에 퍼져서,
+ * 내장 태블릿이 두 대시보드의 판 상태를 번갈아 받아 화면이 깜빡였다.
+ * 대시보드 창마다 번호를 하나 만들고 내장 태블릿 주소(?peer=)로 넘겨, 서로 짝인 창끼리만 주고받는다.
+ * 번호가 없는 쪽(따로 연 태블릿 화면)은 예전처럼 아무하고나 주고받는다.
+ */
+export const DASHBOARD_PEER_ID: string = Math.random().toString(36).slice(2, 10);
+
 export function createTabletSyncBus(
   selfSource: SyncPeerSource,
-  onMessage: (msg: TabletSyncMessage) => void
+  onMessage: (msg: TabletSyncMessage) => void,
+  peerId?: string
 ): TabletSyncBus {
   if (typeof BroadcastChannel === "undefined") {
     return {
@@ -192,13 +201,15 @@ export function createTabletSyncBus(
     const data = evt.data as TabletSyncMessage | null;
     if (!data || typeof data !== "object") return;
     if (data.source === selfSource) return;
+    const from = (data as { peer?: string }).peer;
+    if (peerId && from && from !== peerId) return; // 다른 대시보드 창의 짝
     onMessage(data);
   };
 
   return {
     post: (msg) => {
       try {
-        ch.postMessage(msg);
+        ch.postMessage(peerId ? { ...msg, peer: peerId } : msg);
       } catch {
         // Ignore channel post errors when tab is closing
       }

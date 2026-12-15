@@ -805,7 +805,7 @@ export function TabletApp() {
         setCursorMm([msg.x1, msg.y1]);
         setCursorContact(msg.contact);
       }
-    });
+    }, new URLSearchParams(window.location.search).get("peer") || undefined); // 내장일 때는 부모 대시보드 창과만 짝
     syncBusRef.current = bus;
     bus.post({ type: "state_request", source: "tablet" });
     return () => {
