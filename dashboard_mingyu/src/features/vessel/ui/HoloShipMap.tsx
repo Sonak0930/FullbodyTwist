@@ -77,7 +77,7 @@ const short = (id: string) => id.replace(/^[PS]-/, "");
 /** 작업 위치 카드 디자인안: a 플랫 카드 · b HUD (지도 꽉 채움, 글은 지도 위) · c 정보 우선 (숫자 줄 + 경로 단계) */
 export type LocCardVariant = "a" | "b" | "c" | "d" | "e" | "f";
 /** F: 작업 칸 둘레 확대 시점 [반폭 m, x, y, z 비율] — 3D 관제처럼 현측 밖 조금 아래 도크 쪽에서 */
-const NEAR_CAM = [26, -0.18, 0.12, 0.95];
+const NEAR_CAM = [17, -0.18, 0.12, 0.95];
 
 export function HoloShipMap({
   tileId,
@@ -230,16 +230,26 @@ export function HoloShipMap({
         setNextIds([]);
         return;
       }
-      const cc = center(t);
+      // 작업 단위 = 칸의 ¼ 구역. 주황 칸·십자 띠·링은 칸 전체가 아니라 지금 ¼ 구역 기준 (2026-12-15)
+      const UQ: Record<string, number[]> = { q1: [0, 0, 0.5, 0.5], q2: [0.5, 0, 1, 0.5], q3: [0, 0.5, 0.5, 1], q4: [0.5, 0.5, 1, 1] };
+      const bilC = (c: [number, number, number][], u: number, v: number): [number, number, number] =>
+        [0, 1, 2].map((j) => (c[0][j] * (1 - u) + c[1][j] * u) * (1 - v) + (c[3][j] * (1 - u) + c[2][j] * u) * v) as [number, number, number];
+      const sub = (c: [number, number, number][], u0: number, v0: number, u1: number, v1: number): [number, number, number][] =>
+        [bilC(c, u0, v0), bilC(c, u1, v0), bilC(c, u1, v1), bilC(c, u0, v1)];
+      const hq0 = hullQuadrant(t.id, quadRef.current as WorkQuadrant);
+      const ub = UQ[hq0] ?? [0, 0, 1, 1];
+      const uc = sub(t.corners, ub[0], ub[1], ub[2], ub[3]);
+      const cc = new THREE.Vector3((uc[0][0] + uc[2][0]) / 2, (uc[0][1] + uc[2][1]) / 2, (uc[0][2] + uc[2][2]) / 2);
       const { x: cx, y: cy, z: cz } = cc;
-      swap(active, geo(quad(t.corners, 1.15, cx, cy, cz)));
-      // 같은 늑골 열(용골~갑판)과 같은 높이 줄을 옅게 칠해 십자로 위치를 잡는다
+      swap(active, geo(quad(uc, 1.1, cx, cy, cz)));
+      // 같은 단위 열(용골~갑판)과 같은 단위 줄을 옅게 칠해 십자로 위치를 잡는다
       const bp: number[] = [];
       const fp: number[] = [];
       for (const o of tiles) {
         if (o.side !== t.side) continue;
         fp.push(...quad(o.corners, 1, 0, 0, 0));
-        if (o.col === t.col || o.row === t.row) bp.push(...quad(o.corners, 1, 0, 0, 0));
+        if (o.col === t.col) bp.push(...quad(sub(o.corners, ub[0], 0, ub[2], 1), 1, 0, 0, 0));
+        if (o.row === t.row) bp.push(...quad(sub(o.corners, 0, ub[1], 1, ub[3]), 1, 0, 0, 0));
       }
       swap(band, geo(bp));
       swap(face, geo(fp));
@@ -354,6 +364,9 @@ export function HoloShipMap({
           const c = t.corners;
           pos.push(...c[0], ...c[1], ...c[2], ...c[0], ...c[2], ...c[3]);
           seg.push(...c[0], ...c[1], ...c[0], ...c[3]);
+          // 작업 단위(¼ 구역) 경계: 칸 가운데 가로·세로선
+          const m = (a: number[], b: number[]) => [0, 1, 2].map((j) => (a[j] + b[j]) / 2);
+          seg.push(...m(c[0], c[1]), ...m(c[3], c[2]), ...m(c[0], c[3]), ...m(c[1], c[2]));
         }
         const sg = geo(pos);
         const occ = new THREE.Mesh(sg, occMat);

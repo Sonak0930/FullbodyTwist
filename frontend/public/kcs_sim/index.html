@@ -408,7 +408,8 @@ const icam=new THREE.PerspectiveCamera(50,297/210,0.05,600);const lumRT=new THRE
 function v3(a){return new THREE.Vector3(a[0],a[1]+LIFT,a[2])}
 function select(i){sel=i;decalSeq++;workOverlaySeq++;decalBaseImg=null;decalWorkImg=null;const t=tiles[i];if(!t)return;
  ship.updateMatrixWorld(true);const lp=[];const addEdge=(u0,v0,u1,v1)=>{let pr=evalTilePoint(t,u0,v0,0.026);for(let s=1;s<=8;s++){const f=s/8,nx=evalTilePoint(t,u0+(u1-u0)*f,v0+(v1-v0)*f,0.026);lp.push(...pr,...nx);pr=nx}};
- addEdge(0,0,1,0);addEdge(1,0,1,1);addEdge(1,1,0,1);addEdge(0,1,0,0);
+ // 작업 단위(¼ 구역)를 쓰면 칸 전체 테두리는 그리지 않는다: 단위 테두리는 kcs_bridge.js가 주황으로 그림 (2026-12-15)
+ if(!(window.KCS_unitMode&&window.KCS_unitMode())){addEdge(0,0,1,0);addEdge(1,0,1,1);addEdge(1,1,0,1);addEdge(0,1,0,0)}
  hl.geometry.dispose();hl.geometry=new THREE.BufferGeometry();hl.geometry.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));
  const c=v3(t.c),p=v3(t.cam);icam.position.copy(p);icam.up.set(...t.cam_up);icam.lookAt(c);icam.fov=2*Math.atan(2.10*0.56/2.2)*180/Math.PI;icam.updateProjectionMatrix();
  const rz=t.side==='S'?24:-24;carriage.visible=false;

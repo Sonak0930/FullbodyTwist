@@ -92,6 +92,7 @@ let activeQuadrant = "q3"; // 대시보드(판 그림) 기준
 const FLIP_Q = { q1: "q2", q2: "q1", q3: "q4", q4: "q3" };
 const hullQ = (tile, q) => (tile && tile.side === "P" && FLIP_Q[q]) || q; // 판 기준 ↔ 3D 기준 (서로 역함수)
 window.KCS_hullQ = hullQ;
+window.KCS_unitMode = () => activeQuadrant !== "full"; // index.html select(): 칸 전체 테두리 생략
 let quadGroup = null;
 
 function clearQuadGroup() {
@@ -136,18 +137,7 @@ function renderQuadrantOverlay(tile, q) {
     }
   };
 
-  // Curved cyan 2x2 cross divider hugging the hull surface
-  const crossPts = [];
-  pushSubdividedLine(crossPts, 0.5, 0.0, 0.5, 1.0, 8);
-  pushSubdividedLine(crossPts, 0.0, 0.5, 1.0, 0.5, 8);
-  const crossGeo = new THREE.BufferGeometry();
-  crossGeo.setAttribute("position", new THREE.Float32BufferAttribute(crossPts, 3));
-  quadGroup.add(
-    new THREE.LineSegments(
-      crossGeo,
-      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.58 })
-    )
-  );
+  // 칸 전체를 4등분하는 십자선은 그리지 않는다: 작업 단위 = ¼ 구역 하나만 테두리로 (2026-12-15)
 
   // Curved amber highlight perimeter around the selected sub-quadrant
   const qb = QUAD_UV_BOUNDS[q];
