@@ -13,7 +13,11 @@
 | 02_flow_3_move.jpg, 02_flow_4_inspect.jpg | 2 요약 | 움직임·검사 실제 시뮬레이터 화면 | ONBI 캡처에서 잘라냄 |
 | 02_overview_human_to_onbi.mp4 | 2 요약 (PPT) | 사람 → ONBI 전환 애니메이션 녹화 15초 | index.html 2장 녹화 |
 | 02_overview_final.jpg | 2 요약 (PPT) | 위 영상 마지막 장면 | 같은 녹화 |
-| 03_why_no_conductor.png | 3 WHY (PPT) | 실제 외판 자동화 로봇 4종 + "지휘 계층 없음" 단계 (HTML 화면 캡처) | index.html 3장 2단계. 로봇 그림은 직접 그린 선 그림, 출처는 장 아래 |
+| 03_robot_envirobot.jpg | 3 WHY | 워터젯 자석 크롤러 (표면처리) | CMU NREC "Paint Stripping" 페이지 사진 (nrec.ri.cmu.edu) |
+| 03_robot_ambpr.jpg | 3 WHY | 고소차 블라스트·도장 로봇 AMBPR | Damen Shiprepair "DSDu takes delivery of five AMBPR robots" (2025-02, damen.com) |
+| 03_robot_hhi_spray.jpg | 3 WHY | HHI 선저 자동 도장 스프레이 헤드 | Marine Link "HHI automatic painting" (2014-09) |
+| 03_robot_aicip.jpg | 3 WHY | HD현대중공업 AI CIP 도막 검사 협약 (위쪽 잘라 씀) | 헤럴드경제 2026-10-30, 사진 HD현대중공업 |
+| 03_why_no_conductor.png | 3 WHY (PPT) | 실제 외판 자동화 로봇 4종 + "지휘 계층 없음" 단계 (HTML 화면 캡처) | index.html 3장 2단계. 로봇 사진 출처는 장 아래와 위 표 |
 | 03_why_onbi_conductor.png | 3 WHY (PPT) | 같은 로봇들 위의 ONBI 지휘 계층 단계 | index.html 3장 3단계 |
 | 04_tab_3d.jpg | 4 접속 · 탭 1 | 3D 관제 탭 전체 화면 | ONBI 캡처 (main ce76d727, 2026-12-15) |
 | 04_tab_sim.jpg | 4 접속 · 탭 2 | 모사 실험 탭 전체 화면 | ONBI 캡처 (main ce76d727, 2026-12-15) |
