@@ -2704,3 +2704,20 @@ select.mc-select:hover {
 .ssi-dot { fill: #ff8a1f; stroke: #fff3e0; stroke-width: 1; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 3px rgba(255, 138, 31, 0.9)); }
 .ssi-pulse { fill: none; stroke: #ff8a1f; stroke-width: 1.2; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center;
   animation: lmPulse 1.6s ease-out infinite; }
+
+/* 비상정지: 사이드바 '태블릿 화면' 바로 위 고정 (모든 탭) */
+.side-foot .estop-floating-pod.in-side {
+  position: static;
+  z-index: auto;
+  padding: 4px;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1.5px rgba(234, 179, 8, 0.65);
+  margin-bottom: 0.15rem;
+}
+.side-foot .estop-floating-pod.in-side .estop-big-btn {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 7px;
+}
+.side-foot .estop-floating-pod.in-side .estop-label-ko { font-size: 15px; }
