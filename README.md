@@ -46,6 +46,7 @@ flowchart LR
 
 - 대시보드: <http://localhost:5174>, 태블릿: <http://localhost:5174/tablet.html>
 - 백엔드 설정은 `backend/.env.example`을 `backend/.env`로 복사해 채운다. 기본은 가짜 데이터다.
+- 화면의 포트나 백엔드 주소를 바꾸려면 `frontend/.env.local`에 `VITE_PORT`, `VITE_API_TARGET`을 적는다 (git에 올라가지 않는다).
 - 실물 팔을 움직이기 전에 태블릿이 전체화면인지, 펜 신호가 들어오는지 확인한다. 긴급 정지는 F4.
 
 ## 폴더 사이의 약속

@@ -32,3 +32,7 @@ backend/supervisor/output/
 # 다운받은 YOLO-World 기본 가중치·CLIP (cv/weights, 용량 큼)
 cv/weights/yolov8s-worldv2.pt
 cv/weights/weights/
+
+# 개인 개발 설정 (포트·백엔드 주소)
+.env.local
+*.env.local

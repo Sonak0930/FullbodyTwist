@@ -442,6 +442,7 @@ python -m backend.supervisor.run <이미지> --render
 | 2026-12-14 | 폴더를 `supervisor/` → `backend/supervisor/`로 옮김 (아키텍처 그림대로 백엔드 아래). 실행은 저장소 루트에서 `python -m backend.supervisor.run`. 백엔드 API 서버와는 여전히 따로 실행 |
 | 2026-12-14 | `pipeline/` → `cv/pipeline/`, 기본 가중치 → `cv/weights/roboflow_v3.pt` (detection.py import 경로 변경) |
 | 2026-12-14 | `--render` 렌더 페이지를 `dashboard_mingyu`(개발 서버 5174)로 옮김. `dashboard_web`은 `archive/`로 이동 |
+| 2026-12-15 | `dashboard_mingyu/`를 버리고 `frontend/`(개발 서버 기본 5174, 개인 포트는 `.env.local`)로 통일. `--render` 기본 주소·칸 사진 경로·계약 문서의 경로를 모두 `frontend`로 바꿈 |
 | 2026-12-14 | 기본 가중치 위치 변경: `study model(weld defect only)/weights/` → `pipeline/weights/roboflow_v3.pt` (study model 폴더를 `archive/`로 옮김) |
 | 2026-12-13 | 작업 후 영상을 대시보드 공구 렌더러로 그리는 `--render` 추가(`render_bridge.py`, `dashboard_web/render.html`): 공구별로 팀원의 `SurfaceWorkRenderer`가 경로를 따라 깎기·분진·도막을 그림. `--render-url`·`--render-show` |
 | 2026-12-11 | 노드 이름을 아키텍처 그림 박스에 맞춤: `environment.py`→`gate.py`(`GateNode`), `robot.py`→`control.py`(`ControlNode`), `measurement.py`를 `inspection.py`에 합침(`Gauge`). `Supervisor` 인자도 `gate`·`control`·`gauge`로 |

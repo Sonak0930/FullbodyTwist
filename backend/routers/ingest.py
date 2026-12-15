@@ -14,6 +14,7 @@ from datetime import datetime
 from fastapi import APIRouter, Body, HTTPException
 from fastapi.concurrency import run_in_threadpool
 
+import config
 import db
 from routers.sim import hub
 from sources.base import trim_joints
@@ -25,7 +26,7 @@ REQUIRED = {
     "run_start": (),
     "step": ("run_id", "node"),
     "inspection": ("run_id", "stage", "attempt", "passed"),
-    "image": ("run_id", "stage", "kind", "data_base64"),
+    "image": ("run_id", "stage", "kind"),   # + data_base64(사진 바이트) 또는 src(git 그림 주소) 중 하나
     "run_status": ("run_id", "result"),
     "env": ("run_id", "temp_c", "humidity", "dew_point", "ok", "source"),
     "review": ("run_id", "stage", "attempt", "reason"),
@@ -156,11 +157,21 @@ def _write(kind: str, b: dict) -> dict:
                                              **_pick(b, "defect_type", "found_count", "left_count", "left_pct",
                                                      "pass_percentage", "t", "detail"))}
     if kind == "image":
-        try:
-            data = base64.b64decode(b["data_base64"], validate=True)
-        except (binascii.Error, ValueError):
-            _bad("data_base64", "base64 가 아님")
-        return {"image_id": db.add_image(b["run_id"], b["stage"], b["kind"], data,
+        data, src = None, b.get("src")
+        if (b.get("data_base64") is None) == (src is None):
+            _bad("data_base64", "data_base64(사진 바이트)와 src(그림 주소) 중 하나만 보내야 함")
+        if src is not None:
+            # git 의 frontend/public 아래 실제로 있는 파일만 받는다 (예: /assets/rendered_tiles/P/P-c25-r03_tab.jpg)
+            if not isinstance(src, str) or not src.startswith("/assets/") or ".." in src:
+                _bad("src", "/assets/ 로 시작하는 주소여야 함")
+            if not (config.BASE_DIR.parent / "frontend" / "public" / src.lstrip("/")).is_file():
+                _bad("src", "frontend/public 에 없는 파일")
+        else:
+            try:
+                data = base64.b64decode(b["data_base64"], validate=True)
+            except (binascii.Error, ValueError):
+                _bad("data_base64", "base64 가 아님")
+        return {"image_id": db.add_image(b["run_id"], b["stage"], b["kind"], data, src=src,
                                          **_pick(b, "attempt", "mime", "taken_at"))}
     if kind == "run_status":
         if not db.set_run_status(b["run_id"], b["result"]):

@@ -5,6 +5,8 @@ CHECK 는 표를 만들 때만 걸 수 있어서(SQLite), 새 스키마로 새 �
   2) python tools/migrate_checks.py            (config.DB_PATH) 또는  python tools/migrate_checks.py 다른경로.db
   - 먼저 같은 폴더에 *_before_checks_시각.db 로 백업한다
   - 옛 9단계 단계 이름(1_slag …)은 새 이름(B1_slag …)으로 바꿔 옮기고, pass_pct → pass_percentage, pending → waiting 도 바꾼다
+  - 사진: DB 안에 들어 있던 사진 바이트(data)는 config.IMAGE_DIR 아래 파일로 꺼내고, 표에는 경로(path)·크기(size)만 남긴다
+    (git 그림 주소 src 는 그대로. 사진 파일은 data/images/ 에 생기므로 DB 를 옮길 때 이 폴더도 같이 옮겨야 한다)
   - 규칙을 어긴 줄이 하나라도 있으면 아무것도 바꾸지 않고, 어긴 줄 예시를 보여 주고 끝낸다
 """
 import json
@@ -21,15 +23,38 @@ import db  # noqa: E402
 TABLES = ["runs", "steps", "inspections", "env_readings", "reviews", "robot_states", "images"]
 
 
+def move_images(c) -> int:
+    """옛 images(data 바이트) → 새 images(path·size 또는 src). 바이트가 있는 줄만 파일로 쓴다."""
+    old_cols = {r[1] for r in c.execute("PRAGMA old.table_info(images)")}
+    src_expr = "src" if "src" in old_cols else "NULL"
+    rows = c.execute(
+        f"SELECT image_id, run_id, fix_stage(stage), kind, attempt, mime, data, taken_at, {src_expr} FROM old.images ORDER BY image_id"
+    ).fetchall()
+    n = 0
+    for image_id, run_id, stage, kind, attempt, mime, data, taken_at, src in rows:
+        if src:                                      # git 그림 주소 줄: 주소만
+            c.execute("INSERT INTO main.images(image_id, run_id, stage, kind, attempt, mime, src, taken_at)"
+                      " VALUES (?,?,?,?,?,?,?,?)", (image_id, run_id, stage, kind, attempt, mime, src, taken_at))
+            continue
+        data = bytes(data or b"")
+        rel = db._image_rel(run_id, image_id, stage, kind, attempt, mime)
+        db._write_image(rel, data)
+        c.execute("INSERT INTO main.images(image_id, run_id, stage, kind, attempt, mime, path, size, taken_at)"
+                  " VALUES (?,?,?,?,?,?,?,?,?)", (image_id, run_id, stage, kind, attempt, mime, rel, len(data), taken_at))
+        n += 1
+    return n
+
+
 def main(path: Path) -> int:
     if not path.exists():
         print(f"DB 가 없다: {path}")
         return 1
     ro = sqlite3.connect(path)
     sql = ro.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='runs'").fetchone()
+    img_cols = {r[1] for r in ro.execute("PRAGMA table_info(images)")}
     ro.close()
-    if sql and "ck_runs_result" in sql[0]:
-        print("이미 CHECK 제약이 있는 DB 다. 할 일 없음")
+    if sql and "ck_runs_result" in sql[0] and "path" in img_cols and "data" not in img_cols:
+        print("이미 CHECK 제약이 있고 사진도 파일+경로 방식인 DB 다. 할 일 없음")
         return 0
 
     stamp = time.strftime("%Y%m%d_%H%M%S")
@@ -81,6 +106,17 @@ def main(path: Path) -> int:
             cols.append(k)
             exprs.append(e)
         cols, exprs = ", ".join(cols), ", ".join(exprs)
+        if t == "images" and "data" in old_cols:     # 사진 바이트 → 파일 (표에는 경로·크기만)
+            try:
+                moved = move_images(c)
+            except sqlite3.IntegrityError as e:
+                c.rollback()
+                failed = True
+                print(f"[images] 규칙을 어긴 줄이 있다: {e}")
+                break
+            c.commit()
+            print(f"  사진 {moved}장을 {config.IMAGE_DIR} 아래 파일로 꺼냈다")
+            continue
         try:
             c.execute(f"INSERT INTO main.{t} ({cols}) SELECT {exprs} FROM old.{t}")
             c.commit()

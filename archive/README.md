@@ -12,7 +12,6 @@
 | `surface-prep-sim/` | 위 시뮬레이터의 옛 버전 (텍스처 jpg가 없어 그대로는 실행 안 됨) | 2026-12-14 | `brushset_test`로 대체됨 |
 | `erection_weld_images/` | 선체 참고 사진 9장(일부 비상업 라이선스, README에 출처) + ambientCG PBR 금속·녹 텍스처 | 2026-12-14 | 이 텍스처를 쓰던 `brushset_test`·`surface-prep-sim`을 함께 보관 |
 | `dashboard_web/` | React + Three.js 3D 관제 대시보드 (첫 버전) | 2026-12-14 | `dashboard_mingyu`로 대체. 슈퍼바이저 `--render`도 `dashboard_mingyu/render.html`(개발 서버 5174)로 옮김 |
-| `dashboard_mingyu/` | React + Three.js 3D 관제 대시보드 (두 번째 버전) | 2026-12-15 | `frontend/`로 대체. 파일은 모두 `frontend/`에 있고, 수퍼바이저·`cv/pipeline`이 읽던 칸 사진 경로도 `frontend/public/assets/rendered_tiles`로 바꿈 |
 | `simulator/` | SO-101 2차 표면처리 시뮬레이터 첫 버전 (3D 팔·태블릿 작업면, 로컬 LLM 채점) | 2026-12-14 | `Sim-to-Real/`이 같은 구성(so101_control, sim_local, llm_check 등)의 최신판이라 대체됨 |
 | `hello.txt` | 저장소 연결 확인용 빈 파일 | 2026-12-14 | 쓰지 않음 |
 

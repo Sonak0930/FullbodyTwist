@@ -3,7 +3,7 @@
 클로드 아티팩트의 **SO-101 실제 CAD 3D 로봇팔 모델**(`parts.json` + `kits.json` + Kamvas 22 Plus 리깅)과 역기구학(IK)을 그대로 탑재한 **60fps 3D 관제 대시보드**입니다.
 
 
-> 2026-12-14에 `dashboard_mingyu/`를 정리해 만든 폴더. 2026-12-15부터 대시보드는 이 폴더만 쓰고, `dashboard_mingyu/`는 `archive/`로 옮겼다.
+> 2026-12-14에 `dashboard_mingyu/`를 정리해 만든 폴더. 2026-12-15부터 대시보드는 이 폴더만 쓰고, `dashboard_mingyu/`는 지웠다 (필요하면 커밋 `b28afe9c`에서 꺼낸다).
 
 ---
 
