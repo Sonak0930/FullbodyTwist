@@ -49,6 +49,7 @@ PATH_TYPES = ("점", "선", "면")
 DECISIONS = ("예", "아니오")
 IMAGE_KINDS = ("before", "after", "depth", "path", "annotated")
 IMAGE_MIMES = ("image/png", "image/jpeg", "image/webp")      # 받는 사진 형식
+IMAGE_EXT = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}   # 받는 사진 형식 → 파일 확장자
 OPEN_RESULTS = ("진행중", "확인대기", "환경대기")          # 안 끝난 작업의 상태 (ended_at 은 NULL)
 END_RESULTS = ("통과", "실패", "중단")                     # 끝난 작업의 결과
 REVIEW_ANSWERS = ("retry", "accept", "abort")
@@ -120,8 +121,10 @@ def init_db() -> None:
                 c.execute(f"ALTER TABLE {tbl} RENAME COLUMN pass_pct TO pass_percentage")
         if "detail" not in cols("inspections"):
             c.execute("ALTER TABLE inspections ADD COLUMN detail TEXT")
-        if "src" not in cols("images"):                          # 그림 주소 칸 (예전 DB 에 추가, data 는 빈 바이트로 채움)
+        if "src" not in cols("images"):                          # 그림 주소 칸 (예전 DB 에 추가)
             c.execute("ALTER TABLE images ADD COLUMN src TEXT")
+        if "data" in cols("images"):
+            print("[db] 경고: 이 DB 는 사진을 DB 안에 저장하는 예전 방식이다. python tools/migrate_checks.py 로 이전하면 파일+경로 방식이 된다")
         if "retry_count" not in cols("reviews"):                 # 재작업 횟수 칸 (예전 DB 에 추가)
             c.execute("ALTER TABLE reviews ADD COLUMN retry_count INTEGER")
         c.execute("UPDATE reviews SET status='waiting' WHERE status='pending'")   # 예전 DB: pending → waiting
@@ -307,19 +310,50 @@ def finish_review(review_id: int) -> bool:
         return cur.rowcount > 0
 
 
-# 격자 칸 사진을 저장한다 (칸은 run 이 알고 있음).
-# data = 사진 바이트를 DB 에 그대로, src = git 에 있는 그림 주소만 (/assets/…). 둘 중 하나만 있으면 된다.
-# 예전 DB 는 data 가 NOT NULL 이라 주소만 넣을 때 빈 바이트를 넣는다
+# 사진 파일 경로 (IMAGE_DIR 기준): {run_id}/{image_id 6자리}_{단계}_{종류}[_a회차].{확장자}
+def _image_rel(run_id: int, image_id: int, stage: str, kind: str, attempt, mime: str) -> str:
+    a = f"_a{attempt}" if attempt else ""
+    return f"{run_id}/{image_id:06d}_{stage}_{kind}{a}.{IMAGE_EXT.get(mime, 'bin')}"
+
+
+# 파일 쓰기: 임시 파일에 다 쓴 뒤 이름을 바꿔서, 쓰다 끊겨도 반쪽짜리 사진이 남지 않게 한다
+def _write_image(rel: str, data: bytes) -> None:
+    p = config.IMAGE_DIR / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_name(p.name + ".tmp")
+    tmp.write_bytes(data)
+    tmp.replace(p)
+
+
+# 격자 칸 사진을 저장한다 (칸은 run 이 알고 있음). 사진은 DB 에 넣지 않고 주소만 적는다.
+#   data = 사진 바이트 → 파일로 저장하고(IMAGE_DIR) 표에는 경로·크기만
+#   src  = git 에 있는 그림 주소 (/assets/…) → 표에는 주소만
 def add_image(run_id: int, stage: str, kind: str, data: bytes | None = None, attempt=None,
               mime=None, taken_at=None, src: str | None = None) -> int:
     if mime is None:
         low = (src or "").lower()
         mime = "image/jpeg" if low.endswith((".jpg", ".jpeg")) else "image/webp" if low.endswith(".webp") else "image/png"
+    t = taken_at or now_iso()
     with connect() as c:
-        cur = c.execute(
-            "INSERT INTO images(run_id, stage, kind, attempt, mime, data, src, taken_at) VALUES (?,?,?,?,?,?,?,?)",
-            (run_id, stage, kind, attempt, mime, sqlite3.Binary(data or b""), src, taken_at or now_iso()))
-        return cur.lastrowid
+        if src is not None:
+            return c.execute(
+                "INSERT INTO images(run_id, stage, kind, attempt, mime, src, taken_at) VALUES (?,?,?,?,?,?,?)",
+                (run_id, stage, kind, attempt, mime, src, t)).lastrowid
+        cur = c.execute(     # 번호를 알아야 파일 이름을 정하므로 임시 경로로 넣고 곧바로 고친다 (파일 쓰기가 실패하면 표에도 안 남는다)
+            "INSERT INTO images(run_id, stage, kind, attempt, mime, path, size, taken_at) VALUES (?,?,?,?,?,?,?,?)",
+            (run_id, stage, kind, attempt, mime, "_", len(data or b""), t))
+        image_id = cur.lastrowid
+        rel = _image_rel(run_id, image_id, stage, kind, attempt, mime)
+        _write_image(rel, data or b"")
+        c.execute("UPDATE images SET path=? WHERE image_id=?", (rel, image_id))
+        return image_id
+
+
+# 표의 경로 → 실제 파일 위치 (IMAGE_DIR 밖으로 나가는 경로는 거부)
+def image_file(row: dict):
+    base = config.IMAGE_DIR.resolve()
+    p = (base / row["path"]).resolve()
+    return p if base in p.parents else None
 
 
 # 로봇 상태 한 순간을 저장한다 (리스트 값은 JSON 글자로, True/False 는 1/0 으로)
