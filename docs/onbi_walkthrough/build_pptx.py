@@ -166,6 +166,7 @@ clr = sf[0]
 a = clr.makeelement(qn("a:alpha"), {"val": "62000"})
 clr.append(a)
 shade.line.fill.background()
+s.shapes.add_picture(str(M / "00_samsung_logo.png"), Inches(0.5), Inches(0.38), width=Inches(1.95))  # 삼성 로고 (왼쪽 위)
 text(s, "● ONBI", 0.65, 4.2, 6, 0.4, 18, ACC, bold=True)
 text(s, "선박 표면처리·도장\nAI 오케스트레이션 시스템 Walkthrough", 0.65, 4.6, 12, 1.5, 38, INK, bold=True)
 text(s, "팀 온몸비틀기 · 김민규 · 박재홍 · 배성우 · 차재민", 0.65, 6.6, 12, 0.4, 15, INK)

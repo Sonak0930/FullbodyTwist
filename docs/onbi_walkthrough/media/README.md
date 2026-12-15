@@ -5,7 +5,8 @@
 
 | 파일 | 장 | 내용 | 출처 |
 |---|---|---|---|
-| 01_cover_cinematic.mp4 | 1 표지 | 레일 로봇이 들어와 레일 이동으로 수평 맞대기 용접 비드를 따라가며 처리 (처리된 비드·블라스트 띠 남음, 팔 발판·작업 단위 표시 숨김, 고정 카메라, 10초 반복) | kcs_sim 씬 렌더, 용접선 높이 카메라 (12-15) |
+| 00_samsung_logo.png / .svg | 1 표지 | 삼성 로고 (왼쪽 위) | Wikimedia Commons "Samsung old logo before year 2015.svg" (cairosvg로 PNG 변환) |
+| 01_cover_cinematic.mp4 | 1 표지 | 시뮬레이터(kcs_sim) 화면 녹화: "경로대로 작업 시연"으로 레일 로봇(기중기)이 스테이션 안 작업 단위를 따라 이동·작업 (15초) | Playwright 가상 시계로 프레임 단위 녹화, 패널 숨김(compact) |
 | 01_cover_poster.jpg | 1 표지 | 위 영상 첫 장면 (영상 못 틀 때) | 같은 렌더 |
 | 01_cover_yard.jpg | (예비) | 3D 관제 조선소 전경 | ONBI 3D 관제 캡처 (2026-12-15) |
 | 02_flow_1_see.jpg | 2 요약 | ① 보고: 결함 모인 부분 확대 + 탐지 박스 | archive/study model 0023 plan.json, 원본 (870,215) 560×315 잘라 확대 |
