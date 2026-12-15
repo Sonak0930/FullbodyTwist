@@ -18,7 +18,7 @@
 | 03_robot_hhi_spray.jpg | 3 WHY | HHI 선저 자동 도장 스프레이 헤드 | Marine Link "HHI automatic painting" (2014-09) |
 | 03_robot_aicip.jpg | 3 WHY | HD현대중공업 AI CIP 도막 검사 협약 (위쪽 잘라 씀) | 헤럴드경제 2026-10-30, 사진 HD현대중공업 |
 | 03_why_no_conductor.png | 3 WHY (PPT) | 실제 외판 자동화 로봇 4종 + "지휘 계층 없음" 단계 (HTML 화면 캡처) | index.html 3장 2단계. 로봇 사진 출처는 장 아래와 위 표 |
-| 03_why_onbi_conductor.png | 3 WHY (PPT) | 같은 로봇들 위의 ONBI 지휘 계층 단계 | index.html 3장 3단계 |
+| 03_why_onbi_conductor.png | 3 WHY (PPT) | ONBI 지휘 계층 단계: 사진 칸이 ONBI 화면(07_yolo_labels_overlay, 07_yolo_path_end, 06_rail_station_path_3d, 11_db_record)으로 바뀜 | index.html 3장 3단계 |
 | 04_cine_tools.jpg | 4 STEP 1 줌아웃 ① | 가상 공구 T1~T8 한 줄 (3200×1800, 첫 장면은 T7 끝 확대) | ONBI 시뮬레이터 공구 모델을 따로 렌더 (2026-12-15) |
 | 04_cine_arm.jpg | 4 STEP 1 줌아웃 ② | SO-101 팔과 태블릿 실험대 (시뮬레이터) | 05_exec_cell_tablet.jpg 잘라 씀 |
 | 04_cine_rail.jpg | 4 STEP 1 줌아웃 ③ | 레일 로봇과 LNGC 외판 | 01_cover_poster.jpg 잘라 씀 |

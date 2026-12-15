@@ -224,8 +224,8 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 #why .hd h2.alt{position:absolute;opacity:0}
 #why[data-b="0"] .hd .h0,#why[data-b="1"] .hd .h1,#why[data-b="2"] .hd .h2x{opacity:1}
 #why[data-b="1"] .hd .h0,#why[data-b="2"] .hd .h0{opacity:0}
-#why .hd{position:relative;height:84px}
-#why .slot{position:relative;height:74px;margin:6px 0 34px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:18px;font-size:22px;border:2px dashed transparent;color:transparent;transition:all .5s}
+#why .hd{position:relative;height:96px}
+#why .slot{position:relative;height:74px;margin:24px 0 34px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:18px;font-size:22px;border:2px dashed transparent;color:transparent;transition:all .5s}
 #why[data-b="1"] .slot{border-color:#7f1d1d;color:#fca5a5;background:rgba(127,29,29,.12)}
 #why[data-b="2"] .slot{border:2px solid var(--acc);color:var(--ink);background:linear-gradient(90deg,#0c2a3e,#0f3550,#0c2a3e);box-shadow:0 0 40px rgba(56,189,248,.25)}
 #why .slot .no,#why .slot .yes{display:none;align-items:center;gap:16px}
@@ -238,10 +238,15 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 #why[data-b="1"] .bot{border-color:#5b2a2a}
 #why[data-b="2"] .bot{border-color:#2a5878;box-shadow:0 -6px 22px rgba(56,189,248,.12)}
 #why .bot .stg{font-size:16px;color:var(--acc);font-weight:700;letter-spacing:.06em}
-#why .bot .rp{position:relative;height:350px;margin:-2px -6px 10px;border-radius:8px;overflow:hidden;background:#000}
+#why .bot .rp{position:relative;height:320px;margin:-2px -6px 10px;border-radius:8px;overflow:hidden;background:#000}
 #why .bot .rp img{width:100%;height:100%;object-fit:cover;display:block}
 #why .bot .who{position:absolute;left:8px;bottom:8px;font-size:15px;background:rgba(5,8,15,.82);border:1px solid var(--warn);color:var(--warn);border-radius:6px;padding:2px 9px;opacity:0;transition:opacity .4s}
 #why[data-b="1"] .bot .who{opacity:1}
+#why .bot .rp img.onbi{position:absolute;inset:0;opacity:0;transition:opacity .6s .2s}
+#why[data-b="2"] .bot .rp img.onbi{opacity:1}
+#why .bot .ob{position:absolute;left:8px;bottom:8px;font-size:15px;background:rgba(5,20,15,.85);border:1px solid var(--ok);color:#bbf7d0;border-radius:6px;padding:2px 9px;opacity:0;transition:opacity .4s .3s}
+#why[data-b="2"] .bot .ob{opacity:1}
+
 #why .bot .cr{font-size:13px;color:#51627f;margin-top:2px}
 #why .bot h3{font-size:23px;line-height:1.3;color:var(--ink)}
 #why .bot p{font-size:15.5px;line-height:1.45;color:var(--mut)}
@@ -276,16 +281,16 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   </div>
   <div class="bots">
     <div class="bot"><i class="up"></i><span class="x">✕</span>
-      <div class="rp"><img src="media/03_robot_envirobot.jpg" alt="선체에 붙은 워터젯 크롤러 로봇"><span class="who">작업자 원격 조종</span></div>
+      <div class="rp"><img src="media/03_robot_envirobot.jpg" alt="선체에 붙은 워터젯 크롤러 로봇"><img class="onbi" src="media/07_yolo_labels_overlay.jpg" alt="ONBI 표면 인식 (YOLO)" style="object-position:50% 50%"><span class="ob">ONBI 표면 인식 (YOLO)</span><span class="who">작업자 원격 조종</span></div>
       <div class="stg">① 표면처리</div><h3>워터젯 자석 크롤러</h3><p class="cr">CMU NREC Envirobot</p></div>
     <div class="bot"><i class="up"></i><span class="x">✕</span>
-      <div class="rp"><img src="media/03_robot_ambpr.jpg" alt="고소차에 달린 블라스트·도장 로봇"><span class="who">작업자 원격 조종</span></div>
+      <div class="rp"><img src="media/03_robot_ambpr.jpg" alt="고소차에 달린 블라스트·도장 로봇"><img class="onbi" src="media/07_yolo_path_end.jpg" alt="ONBI 판단 → 작업 순서" style="object-position:50% 40%"><span class="ob">ONBI 판단 → 작업 순서</span><span class="who">작업자 원격 조종</span></div>
       <div class="stg">② 블라스팅·도장</div><h3>고소차 블라스트 로봇</h3><p class="cr">Damen Shiprepair · AMBPR</p></div>
     <div class="bot"><i class="up"></i><span class="x">✕</span>
-      <div class="rp"><img src="media/03_robot_hhi_spray.jpg" alt="선저 자동 도장 스프레이 장비와 작업자"><span class="who">작업자가 옮기고 켬</span></div>
+      <div class="rp"><img src="media/03_robot_hhi_spray.jpg" alt="선저 자동 도장 스프레이 장비와 작업자"><img class="onbi" src="media/06_rail_station_path_3d.jpg" alt="ONBI 스테이션·작업 단위" style="object-position:72% 50%"><span class="ob">ONBI 스테이션·작업 단위</span><span class="who">작업자가 옮기고 켬</span></div>
       <div class="stg">③ 도장</div><h3>선저 자동 도장 헤드</h3><p class="cr">HD현대중공업 · Marine Link</p></div>
     <div class="bot"><i class="up"></i>
-      <div class="rp"><img src="media/03_robot_aicip.jpg" alt="HD현대중공업 AI CIP 도막 검사 업무협약" style="object-position:50% 20%"><span class="who">검사 결과는 따로</span></div>
+      <div class="rp"><img src="media/03_robot_aicip.jpg" alt="HD현대중공업 AI CIP 도막 검사 업무협약" style="object-position:50% 20%"><img class="onbi" src="media/11_db_record.jpg" alt="ONBI 한 DB 기록" style="object-position:30% 50%"><span class="ob">ONBI 한 DB 기록</span><span class="who">검사 결과는 따로</span></div>
       <div class="stg">④ 검사</div><h3>AI 도막 검사 (AI CIP)</h3><p class="cr">HD현대중공업 · 헤럴드경제</p></div>
   </div>
   <div class="gaps">
