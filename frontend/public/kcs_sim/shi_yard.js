@@ -341,6 +341,66 @@ function initSamsungShipyard() {
     roughness: 0.9,
     metalness: 0.04,
   });
+  // ---------- 크레인 도장 텍스처 (월드 좌표 트라이플래너) ----------
+  // 인스턴스 상자를 크게 늘려 쓰므로 UV 텍스처는 늘어난다. 그래서 월드 좌표로 찍는다:
+  //  · CC0 도장 강판(tex/pbr/painted_steel) 결 → 색 얼룩·거칠기·미세 요철
+  //  · 강판 이음 용접선(약 3 m × 2 m 격자) 은은하게
+  //  · 녹물·때 자국(세로로 흘러내린 줄무늬, 아래쪽일수록 조금 더) ← tex/pbr/rust 색
+  const craneTL = new THREE.TextureLoader();
+  const loadRep = (u, srgb) => { const t = craneTL.load(u, () => K.req()); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const CRANE_TEX = {
+    pc: loadRep('tex/pbr/painted_steel/color_1k.jpg', true),
+    ph: loadRep('tex/pbr/painted_steel/height_1k.jpg', false),
+    pr: loadRep('tex/pbr/painted_steel/roughness_1k.jpg', false),
+    rc: loadRep('tex/pbr/rust/color_1k.jpg', true),
+  };
+  const craneTri = (mat, o = {}) => {
+    o = Object.assign({ scale: 1 / 2.5, grain: 0.6, grime: 0.5, seam: 0.2, bump: 0.003 }, o);
+    mat.onBeforeCompile = (sh) => {
+      const U = sh.uniforms;
+      U.cPC = { value: CRANE_TEX.pc }; U.cPH = { value: CRANE_TEX.ph }; U.cPR = { value: CRANE_TEX.pr }; U.cRC = { value: CRANE_TEX.rc };
+      U.cA = { value: new THREE.Vector4(o.scale, o.grain, o.grime, o.seam) }; U.cB = { value: o.bump };
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vCW;varying vec3 vCN;')
+        .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+ { vec4 cw = vec4(transformed, 1.0); vec3 cn = objectNormal;
+   #ifdef USE_INSTANCING
+   cw = instanceMatrix * cw; cn = mat3(instanceMatrix) * cn;
+   #endif
+   vCW = (modelMatrix * cw).xyz; vCN = normalize(mat3(modelMatrix) * cn); }`);
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>
+varying vec3 vCW;varying vec3 vCN;uniform sampler2D cPC;uniform sampler2D cPH;uniform sampler2D cPR;uniform sampler2D cRC;uniform vec4 cA;uniform float cB;float cHt=0.;float cGm=0.;
+float cHash(vec3 p){p=fract(p*0.3183099+.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float cNoise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(cHash(i),cHash(i+vec3(1,0,0)),f.x),mix(cHash(i+vec3(0,1,0)),cHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(cHash(i+vec3(0,0,1)),cHash(i+vec3(1,0,1)),f.x),mix(cHash(i+vec3(0,1,1)),cHash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+vec3 cW(){vec3 w=pow(abs(normalize(vCN)),vec3(4.0));return w/(w.x+w.y+w.z);}
+vec3 cTri(sampler2D t,vec3 p,vec3 w,float s){return texture2D(t,p.zy*s).rgb*w.x+texture2D(t,p.xz*s).rgb*w.y+texture2D(t,p.xy*s).rgb*w.z;}`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+ { vec3 w=cW(); vec3 c=cTri(cPC,vCW,w,cA.x); float l=dot(c,vec3(.299,.587,.114));
+   vec3 c2=cTri(cPC,vCW*.29+.41,w,cA.x); float l2=dot(c2,vec3(.299,.587,.114));
+   float lv=clamp((l/.061-1.)*1.6+(l2/.061-1.)*.8,-.6,.6); diffuseColor.rgb*=1.+lv*cA.y*.5;
+   // 강판 이음 용접선: 면의 주축 좌표로 3 m × 2 m 격자
+   vec2 g = w.x>.5 ? vCW.zy : (w.y>.5 ? vCW.xz : vCW.xy);
+   vec2 fg = abs(fract(g/vec2(3.0,2.0))-.5)*vec2(3.0,2.0);
+   float sm = 1.-smoothstep(1.44,1.5,max(fg.x,fg.y*1.5));
+   diffuseColor.rgb*=1.-cA.w*sm;
+   // 녹물·때: 세로로 늘인 노이즈 + 아래쪽 가중
+   float n=cNoise(vCW*vec3(.7,.05,.7))*.45+cNoise(vCW*vec3(4.3,.11,4.3))*.55;
+   float low=1.-smoothstep(12.,60.,vCW.y)*.55;
+   cGm=smoothstep(.45,.8,n)*cA.z*low*(1.-w.y*.5);
+   vec3 rc=cTri(cRC,vCW,w,cA.x*1.7);
+   diffuseColor.rgb=mix(diffuseColor.rgb,rc*1.15,cGm*.7);
+   cHt=cTri(cPH,vCW,w,cA.x).r-sm*.35; }`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+ { float rr=cTri(cPR,vCW,cW(),cA.x).r; roughnessFactor=clamp(roughnessFactor*(.7+rr*.6)+cGm*.35,.04,1.); }`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+ { vec3 vp=-vViewPosition;vec3 dpx=dFdx(vp),dpy=dFdy(vp);float hx=dFdx(cHt*cB),hy=dFdy(cHt*cB);vec3 r1=cross(dpy,normal),r2=cross(normal,dpx);float det=dot(dpx,r1);vec3 gr=sign(det)*(hx*r1+hy*r2);normal=normalize(abs(det)*normal-gr); }`);
+    };
+    mat.customProgramCacheKey = () => 'craneTri|' + o.scale + '|' + o.grain + '|' + o.grime + '|' + o.seam + '|' + o.bump;
+    return mat;
+  };
+
   const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x353e49, roughness: 0.44, metalness: 0.66 });
   const gateMat = new THREE.MeshStandardMaterial({
     map: tex.caissonGate.map,
@@ -359,23 +419,14 @@ function initSamsungShipyard() {
   });
   const safetyYellowMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.48, metalness: 0.12 });
   const shiBlueMat = new THREE.MeshStandardMaterial({ color: 0x0e4da4, roughness: 0.42, metalness: 0.24 });
-  const orangeGirderMat = new THREE.MeshStandardMaterial({
-    map: tex.orangeSteel.map,
-    normalMap: tex.orangeSteel.normalMap,
-    normalScale: new THREE.Vector2(0.65, 0.65),
-    roughnessMap: tex.orangeSteel.roughnessMap,
-    roughness: 0.44,
-    metalness: 0.28,
-  });
-  const orangeLegMat = new THREE.MeshStandardMaterial({
-    map: tex.orangeLeg.map,
-    normalMap: tex.orangeLeg.normalMap,
-    normalScale: new THREE.Vector2(0.65, 0.65),
-    roughnessMap: tex.orangeLeg.roughnessMap,
-    roughness: 0.46,
-    metalness: 0.26,
-  });
+  // 크레인 주황 도장: 예전 리벳 판 사진(UV, 늘어남) 대신 용접 강판 + 월드 좌표 도장 결/녹물 (craneTri)
+  const orangeGirderMat = craneTri(new THREE.MeshStandardMaterial({ color: 0xe65616, roughness: 0.5, metalness: 0.22 }), { grime: 0.45 });
+  const orangeLegMat = orangeGirderMat;
   const craneWhiteMat = new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.46, metalness: 0.15 });
+  // 크레인 전용 (건물과 공유하지 않음)
+  const craneWhiteTriMat = craneTri(new THREE.MeshStandardMaterial({ color: 0xe2e6ea, roughness: 0.5, metalness: 0.15 }), { grime: 0.55, grain: 0.55 });
+  const craneDarkTriMat = craneTri(new THREE.MeshStandardMaterial({ color: 0x3a434e, roughness: 0.5, metalness: 0.6 }), { grime: 0.5, grain: 0.6, seam: 0.0 });
+  const craneBlueTriMat = craneTri(new THREE.MeshStandardMaterial({ color: 0x0e4da4, roughness: 0.45, metalness: 0.24 }), { grime: 0.35, seam: 0.0 });
   const windowGlassMat = new THREE.MeshStandardMaterial({ color: 0x13202e, roughness: 0.14, metalness: 0.78 });
   const shedWallMat = new THREE.MeshStandardMaterial({
     map: tex.shedWall.map,
@@ -494,6 +545,27 @@ function initSamsungShipyard() {
   //  · 거더 윗면: 양쪽 점검 통로(그레이팅) + 난간, 트롤리 레일, 한쪽 끝 기계실
   //  · 거더 아래에 매달린 트롤리 2대(회색 하우스, 운전실 창) + 트롤리마다 와이어 다발 2줄 → 훅 블록
   const G_TOP = 85.0, G_BOT = 76.0, G_HALF_W = 4.5, G_HALF_L = 68.0, G_TAPER = 9.0;
+  const SIGN_HALF = 23.0; // 로고 판 반폭 (46 m)
+  // 삼성 로고 (민규 요청으로 복원, 2026-12-15): 배경 없이 흰 글자만 → 뒤의 주황 도장 텍스처가 그대로 보임
+  const signCv = document.createElement('canvas');
+  signCv.width = 2048; signCv.height = 232;
+  {
+    const ctx = signCv.getContext('2d');
+    ctx.clearRect(0, 0, signCv.width, signCv.height);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 176px "Arial Black", "Segoe UI Black", "Helvetica Neue", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const word = 'SAMSUNG', gap = 0.28; // 글자 사이 간격(글자 폭 비율)
+    const ws = [...word].map((ch) => ctx.measureText(ch).width);
+    const total = ws.reduce((a, b) => a + b, 0) * (1 + gap) - ws[ws.length - 1] * gap;
+    let x = signCv.width / 2 - total / 2;
+    [...word].forEach((ch, i) => { ctx.fillText(ch, x + ws[i] / 2, signCv.height / 2 + 8); x += ws[i] * (1 + gap); });
+  }
+  const signTex = new THREE.CanvasTexture(signCv);
+  signTex.colorSpace = THREE.SRGBColorSpace;
+  signTex.anisotropy = 8;
+  const samsungSignMat = new THREE.MeshStandardMaterial({ map: signTex, transparent: true, alphaTest: 0.35, roughness: 0.42, metalness: 0.1, depthWrite: false });
   const girderShape = new THREE.Shape();
   girderShape.moveTo(-G_HALF_L + G_TAPER, G_BOT);
   girderShape.lineTo(G_HALF_L - G_TAPER, G_BOT);
@@ -505,7 +577,7 @@ function initSamsungShipyard() {
   const girderGeo = new THREE.ExtrudeGeometry(girderShape, { depth: G_HALF_W * 2, bevelEnabled: false });
   girderGeo.translate(0, 0, -G_HALF_W);
   girderGeo.rotateY(Math.PI / 2); // 모양의 x → 월드 -z, 돌출 방향 → 월드 x
-  const trolleyGreyMat = new THREE.MeshStandardMaterial({ color: 0xc9ced3, roughness: 0.55, metalness: 0.25 });
+  const trolleyGreyMat = craneTri(new THREE.MeshStandardMaterial({ color: 0xc9ced3, roughness: 0.55, metalness: 0.25 }), { grime: 0.5, seam: 0.15 });
   const railingMat = new THREE.MeshStandardMaterial({ color: 0xf2c200, roughness: 0.5, metalness: 0.3 });
   const gratingMat = new THREE.MeshStandardMaterial({ color: 0x5b636c, roughness: 0.8, metalness: 0.5 });
   const railingBoxes = [];
@@ -516,11 +588,14 @@ function initSamsungShipyard() {
     // 1. 주거더 (사다리꼴 끝단 상자형)
     addStatic(girderGeo, orangeGirderMat, cx, 0, 0, 0, 0, 0, yard, true);
     // 거더 옆면 보강 리브 (세로 스티프너, 5 m 간격)
-    // 로고 판은 뺐다(상표·로고 금지). 그래서 리브를 거더 전 길이에 둔다.
-    // (예전 z-fighting 원인이던 로고 판이 없으므로 리브 바깥면 4.66 m와 겹칠 면이 없음)
+    // 로고(가운데 46 m) 뒤에는 리브를 두지 않는다: 리브 바깥면(4.66 m)과 로고 면(4.70 m)이 4 cm 차이라 멀리서 깜빡였음(z-fighting)
     for (let z = -G_HALF_L + G_TAPER + 2; z <= G_HALF_L - G_TAPER - 2; z += 5) {
+      if (Math.abs(z) < SIGN_HALF + 0.5) continue;
       for (const sx of [-1, 1]) goliathGirderOrange.push({ x: cx + sx * (G_HALF_W + 0.08), y: (G_TOP + G_BOT) / 2, z, sx: 0.16, sy: G_TOP - G_BOT - 0.4, sz: 0.35 });
     }
+    // 로고: 거더 옆면에서 20 cm 띄움
+    addStatic(new THREE.PlaneGeometry(SIGN_HALF * 2, 5.2), samsungSignMat, cx - G_HALF_W - 0.2, 80.6, 0, 0, -Math.PI / 2);
+    addStatic(new THREE.PlaneGeometry(SIGN_HALF * 2, 5.2), samsungSignMat, cx + G_HALF_W + 0.2, 80.6, 0, 0, Math.PI / 2);
     // 끝단 경광등
     for (const dz of [-G_HALF_L + 1, G_HALF_L - 1]) {
       // 항공 장애표시등 (중광도형, 렌즈 지름 약 0.28 m): 받침판 + 짧은 파이프 기둥 + 회색 하우징 + 빨간 렌즈 + 위 뚜껑
@@ -674,7 +749,7 @@ function initSamsungShipyard() {
         for (const bay of pts) {
           addStatic(
             buildPrismaticBeamGeo(cx, bay.y0, zAt(bay.y0), 1.25, 1.25, cx, bay.y1, zAt(bay.y1), 1.25, 1.25),
-            craneWhiteMat,
+            craneWhiteTriMat,
             0,
             0,
             0,
@@ -696,9 +771,9 @@ function initSamsungShipyard() {
   for (const lgGeo of goliathLegPrisms) {
     addStatic(lgGeo, orangeLegMat, 0, 0, 0, 0, 0, 0, yard, true);
   }
-  addInstanced(new THREE.BoxGeometry(1, 1, 1), craneWhiteMat, goliathWhiteBoxes, yard, true);
+  addInstanced(new THREE.BoxGeometry(1, 1, 1), craneWhiteTriMat, goliathWhiteBoxes, yard, true);
   addInstanced(new THREE.BoxGeometry(1, 1, 1), hazardMat, goliathHazardBoxes, yard, true);
-  addInstanced(new THREE.BoxGeometry(1, 1, 1), darkSteelMat, goliathDarkBoxes, yard, true);
+  addInstanced(new THREE.BoxGeometry(1, 1, 1), craneDarkTriMat, goliathDarkBoxes, yard, true);
   addInstanced(new THREE.BoxGeometry(1, 1, 1), windowGlassMat, goliathCabins);
   addInstanced(new THREE.CylinderGeometry(1, 1, 1, 6), darkSteelMat, goliathCables);
   addInstanced(new THREE.CylinderGeometry(1, 1, 1, 14), darkSteelMat, goliathWheels);
@@ -804,11 +879,11 @@ function initSamsungShipyard() {
     box(jibHook, F.r + 0.4, hookY + 0.7, 0, 1.0, 1.4, 1.4);
     box(jibDark, F.r + 0.4, hookY - 0.3, 0, 0.35, 0.7, 0.35);
   }
-  for (const g of jibLegGeos) addStatic(g, craneWhiteMat, 0, 0, 0, 0, 0, 0, yard, true);
-  addInstanced(new THREE.BoxGeometry(1, 1, 1), craneWhiteMat, jibWhite, yard, true);
+  for (const g of jibLegGeos) addStatic(g, craneWhiteTriMat, 0, 0, 0, 0, 0, 0, yard, true);
+  addInstanced(new THREE.BoxGeometry(1, 1, 1), craneWhiteTriMat, jibWhite, yard, true);
   addInstanced(new THREE.BoxGeometry(1, 1, 1), orangeGirderMat, jibOrange, yard, true);
-  addInstanced(new THREE.BoxGeometry(1, 1, 1), darkSteelMat, jibDark, yard, true);
-  addInstanced(new THREE.CylinderGeometry(1, 1, 1, 24), shiBlueMat, jibBlue);
+  addInstanced(new THREE.BoxGeometry(1, 1, 1), craneDarkTriMat, jibDark, yard, true);
+  addInstanced(new THREE.CylinderGeometry(1, 1, 1, 24), craneBlueTriMat, jibBlue);
   addInstanced(new THREE.BoxGeometry(1, 1, 1), windowGlassMat, jibGlass);
   addInstanced(new THREE.CylinderGeometry(1, 1, 1, 6), darkSteelMat, jibRopes);
   addInstanced(new THREE.CylinderGeometry(1, 1, 1, 12), darkSteelMat, jibWheels);
