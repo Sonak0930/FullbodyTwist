@@ -1,6 +1,6 @@
 """ONBI Walkthrough 백업 PPT 만들기: python build_pptx.py  →  ONBI_walkthrough_backup.pptx
 
-index.html 과 같은 순서 (HTML 4장 STEP 1의 탭 4개는 PPT에서 4장으로 펼친다), 같은 media/ 폴더의 사진·영상을 쓴다. 영상은 PPT 안에 넣는다
+index.html 과 같은 순서, 같은 media/ 폴더의 사진·영상을 쓴다. 영상은 PPT 안에 넣는다
 (media/09_real_so101_arm.mp4 가 아직 없으면 그 자리는 안내 상자로 남는다. 넣은 뒤 다시 실행).
 필요: pip install python-pptx pillow
 """
@@ -23,7 +23,7 @@ OK, WARN, BAD = RGBColor(0x22, 0xC5, 0x5E), RGBColor(0xF5, 0x9E, 0x0B), RGBColor
 prs = Presentation()
 prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
 BLANK = prs.slide_layouts[6]
-TOTAL = 16  # index.html 12장 기준. 4장(STEP 1)은 HTML에서 탭 4개 → PPT에서는 탭마다 한 장 (4~7장)
+TOTAL = 13  # index.html 12장 + 2장 WHY가 PPT에서 두 장
 
 
 def new(kicker, title, notes, n):
@@ -185,58 +185,33 @@ for img in ("03_why_no_conductor.png", "03_why_onbi_conductor.png"):
     s.shapes._spTree.remove(p._element)
     s.shapes._spTree.insert(2, p._element)  # 그림을 맨 뒤로 → 쪽 번호가 위에 보이게
 
-# 4 STEP 1 (HTML 4장의 탭 5개 → 탭마다 한 장) ------------------------------
-STEP1_TABS = [
-    ("3D 관제", "VESSEL LOCATOR", "04_tab_3d.jpg",
-     ["조선소 도크, LNG 운반선, 바닥 레일 위 레일 로봇을 3D로 봅니다",
-      "선체 외판은 작업 단위로 나뉘고, 지금 단위(주황)와 다음 순서(①~⑤)가 표시됩니다",
-      "레일 로봇이 서 있는 스테이션(예: S7/21)이 함께 뜹니다",
-      "오른쪽 패널: 작업 칸 지도 P-U051-07, 작업 시작, 공정 흐름 15노드"],
-     "어느 배, 어느 칸을 할지 고르고 로봇 위치를 확인합니다 (STEP 2·3)",
-     "3D 관제는 처음 켜면 보이는 화면입니다. 조선소 도크와 LNG 운반선, 바닥 레일 위의 레일 로봇을 3D로 보여 줍니다. "
-     "선체 외판은 작업 단위로 나뉘어 있고, 지금 단위는 주황, 다음 순서는 번호로 표시됩니다. "
-     "오른쪽 패널의 칸 지도와 작업 시작, 공정 흐름은 어느 탭에서나 그대로입니다."),
-    ("모사 실험", "TABLET SURFACE · EXECUTION CELL", "04_tab_sim.jpg",
-     ["위: 칸 표면 사진, 왼쪽 검사 장비(CAM·INS), 오른쪽 공구함 T1~T8",
-      "아래: SO-101 팔이 태블릿 위 칸을 공구로 작업합니다. 관절 각도와 IK 좌표가 실시간으로 보입니다",
-      "표면 상태·시점·탐지 결과·경로를 위쪽 메뉴로 바꿔 봅니다",
-      "도막 두께(DFT) 지도로 도장 결과를 겹쳐 봅니다"],
-     "표면을 보고, 계획을 세우고, 팔을 실행합니다 (STEP 4·5·6)",
-     "모사 실험 탭은 고른 칸 하나를 태블릿 위로 옮겨 SO-101 팔이 작업하는 장면입니다. 위쪽은 태블릿에 뜨는 칸 표면과 검사 장비, "
-     "공구 버튼이고, 아래쪽은 시뮬레이터 팔이 관절 각도와 IK로 움직이는 모습입니다. 실물 팔도 같은 화면을 보고 같은 경로를 그립니다."),
-    ("관제·로그", "진행률 · 작업 흐름 · 시간순 로그", "04_tab_monitor.jpg",
-     ["전체 공정 진행률, 지금 공정, 품질 검사 합격률, 재작업 누적을 한눈에 봅니다",
-      "작업 진행률은 날짜 → 작업 → 단계 → 시도 순으로 펼쳐집니다",
-      "시간순 로그에 공정, FSM 상태, 검사 수치가 남습니다. 재작업은 WARNING으로 표시됩니다",
-      "LIVE 모드에서는 FastAPI 백엔드의 DB 기록을 그대로 보여 줍니다"],
-     "공정이 어디까지 왔고 무엇을 다시 했는지 확인합니다 (STEP 7·8)",
-     "관제·로그 탭은 관리자 시점입니다. 위쪽 숫자 네 개가 전체 진행률, 지금 공정, 검사 합격률, 재작업 횟수이고, 가운데는 날짜, 작업, "
-     "단계, 시도 순으로 펼쳐지는 진행률, 아래는 시간순 로그입니다. LIVE 모드에서는 FastAPI 백엔드 DB 기록을 읽습니다."),
-    ("QA 리포트", "질의응답 POST /qa · 보고서 생성", "04_tab_qa.jpg",
-     ["작업 기록을 근거로 자연어 질문에 답합니다",
-      "자주 쓰는 질문은 버튼: 진행 상황 요약, 불합격·재작업 이력, 환경 조건 이상",
-      "답에 작업 전(CAM) · 작업 후 검증(INS) 이미지가 근거로 붙습니다",
-      "오른쪽 '보고서 생성'은 관제·검사 기록으로 마크다운 보고서를 씁니다"],
-     "사람에게 설명하고 보고합니다 (STEP 8)",
-     "QA 리포트 탭에서는 작업 기록에 대해 자연어로 묻고 답을 받습니다. 자주 쓰는 질문은 버튼으로 있고, 답에는 작업 전후 사진 같은 "
-     "근거가 붙습니다. 오른쪽에서 같은 기록으로 보고서를 만듭니다."),
-]
-for k, (name, sub, img, lines, why, notes) in enumerate(STEP1_TABS):
-    s = new(f"STEP 1 · 접속  ({k + 1}/{len(STEP1_TABS)})", "ONBI는 네 개의 탭으로 이루어져 있습니다", notes, 4 + k)
-    for j, (other, *_rest) in enumerate(STEP1_TABS):  # 탭 줄: 지금 탭만 강조
-        x = 0.65 + j * 1.62
-        b = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(1.5), Inches(1.52), Inches(0.38))
-        b.fill.solid()
-        b.fill.fore_color.rgb = RGBColor(0x0F, 0x2A, 0x3D) if j == k else PANEL
-        b.line.color.rgb = ACC if j == k else LINE
-        b.text_frame.text = f"{j + 1}  {other}"
-        for p in b.text_frame.paragraphs:
-            p.alignment = 2
-            for r in p.runs:
-                r.font.size, r.font.name, r.font.bold = Pt(12), FONT, j == k
-                r.font.color.rgb = INK if j == k else MUT
-    pic(s, img, 0.65, 2.05, 8.0, 4.85, f"{name} · {sub}")
-    card(s, 8.85, 2.05, 3.8, 4.85, name, lines + ["§", "§여기서: " + why], 13)
+# 4 STEP 1 우리가 직접 만든 것 (HTML은 → 마다 하나씩, PPT는 네 개가 다 보인 끝 장면) ----------
+s = new("STEP 1 · 우리가 직접 만든 것", "ONBI를 위해 처음부터 직접 만들었습니다",
+        "ONBI를 위해 처음부터 직접 만든 네 가지입니다. 조선소 도크를 통째로 3D 환경으로, 실제 SO-101 로봇팔을 사서 태블릿 실험대로, "
+        "공구 여덟 가지를 실제 크기·모양대로 가상으로, DB와 API를 직접 설계해 자체 소프트웨어로 만들었습니다.", 4)
+arm = "04_build_real_so101.jpg" if (M / "04_build_real_so101.jpg").exists() else "05_exec_cell_tablet.jpg"
+BUILD = [("01 · 3D 환경", "도크를 통째로 3D로", "01_cover_yard.jpg", False,
+          "도크, LNG 운반선, 크레인, 블록 운반차, 레일 로봇까지 한 장면에", "외판 2,316칸"),
+         ("02 · 실물 로봇", "로봇팔을 직접 사서", arm, False,
+          "SO-101과 태블릿 실험대, 시뮬레이터 경로를 실물이 그대로", "SO-101 × 태블릿"),
+         ("03 · 가상 공구", "공구 8종을 가상으로", "04_build_tools.png", False,
+          "실제 크기·모양의 3D 모델과 표면 효과", "T1 ~ T8"),
+         ("04 · 자체 소프트웨어", "DB와 API를 직접 설계", "11_backend_db_flow.png", True,
+          "작업·검사·환경 기록 DB와 FastAPI 백엔드", "테이블 7 · API 12")]
+for k, (kick, head, img, white, body, big) in enumerate(BUILD):
+    x = 0.65 + k * 3.05
+    pic(s, img, x, 1.6, 2.9, 2.3, None, white)
+    text(s, kick, x, 4.0, 2.9, 0.3, 11, ACC, bold=True)
+    text(s, head, x, 4.3, 2.95, 0.45, 15, INK, bold=True)
+    text(s, body, x, 4.8, 2.9, 0.8, 11, MUT)
+    text(s, big, x, 5.65, 2.9, 0.4, 16, OK, bold=True)
+b = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.65), Inches(6.25), Inches(12.0), Inches(0.6))
+b.fill.solid(); b.fill.fore_color.rgb = RGBColor(0x0F, 0x2A, 0x3D); b.line.color.rgb = ACC
+b.text_frame.text = "ONBI   이 네 가지를 묶어, 선박 표면처리·도장을 지휘하는 하나의 시스템"
+for p in b.text_frame.paragraphs:
+    for r in p.runs:
+        r.font.size, r.font.name, r.font.bold = Pt(16), FONT, True
+        r.font.color.rgb = INK
 
 # 5 STEP 2 ------------------------------------------------------------
 # HTML에서는 누르면 재생되는 시네마틱 (LNGC 옆모습 → 외판 줌 → 작업 단위가 떠올라 태블릿으로). PPT는 그 장면을 녹화한 영상 한 편.

@@ -307,107 +307,78 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 </script>
 </section>
 
-<!-- 4 STEP 1 접속 (탭을 눌러 화면 전환. 이 장의 CSS·JS는 이 section 안에만 있다) -->
-<section class="slide" data-title="STEP 1 접속" id="s1tabs">
+<!-- 4 STEP 1 우리가 직접 만든 것 (→ 마다 하나씩, 마지막에 ONBI로 묶음. 이 장의 CSS·JS는 이 section 안에만 있다) -->
+<section class="slide" data-title="STEP 1 직접 만든 것" id="s1build">
 <style>
-#s1tabs .s1bar{display:flex;gap:10px;margin:-6px 0 18px}
-#s1tabs .s1bar button{font:inherit;font-size:19px;color:var(--mut);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 18px;cursor:pointer;display:flex;align-items:center;gap:8px}
-#s1tabs .s1bar button b{font-family:Consolas,monospace;font-size:15px;color:#51627f}
-#s1tabs .s1bar button:focus{outline:none}
-#s1tabs .s1bar button:hover{border-color:#3b4f74;color:var(--ink)}
-#s1tabs .s1bar button.on{color:var(--ink);border-color:var(--acc);background:#0f2a3d;box-shadow:inset 3px 0 0 var(--acc)}
-#s1tabs .s1bar button.on b{color:var(--acc)}
-#s1tabs .s1bar .s1hint{margin-left:auto;align-self:center;font-size:15px;color:#51627f}
-#s1tabs .s1pane{display:none;flex:1;min-height:0;gap:28px}
-#s1tabs .s1pane.on{display:flex;animation:s1in .25s ease}
-@keyframes s1in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-#s1tabs .s1pane .fig{flex:2.2}
-#s1tabs .s1pane .card{flex:1;display:flex;flex-direction:column;gap:6px;overflow:hidden}
-#s1tabs .card h3{font-size:26px;margin-bottom:2px}
-#s1tabs .card .sub{font-family:Consolas,monospace;font-size:15px;color:var(--mut);margin-bottom:8px}
-#s1tabs .card li{font-size:19px;line-height:1.5;margin:5px 0}
-#s1tabs .card .why{margin-top:auto;border-top:1px solid var(--line);padding-top:10px;font-size:17px;color:var(--mut)}
-#s1tabs .card .why b{color:var(--warn)}
+#s1build .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;flex:1;min-height:0}
+#s1build .pl{position:relative;border:1px dashed var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;background:transparent;transition:background .4s,border-color .4s}
+#s1build .pl .ghost{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 96px/1 Consolas,monospace;color:#1a2742;transition:opacity .3s}
+#s1build .pl .in{display:flex;flex-direction:column;flex:1;min-height:0;opacity:0;transform:translateY(26px) scale(.97);transition:opacity .5s ease,transform .6s cubic-bezier(.2,1.2,.4,1)}
+#s1build .pl.on{background:var(--panel);border:1px solid var(--line)}
+#s1build .pl.on .ghost{opacity:0}
+#s1build .pl.on .in{opacity:1;transform:none}
+#s1build .pl.now{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 0 28px rgba(56,189,248,.18)}
+#s1build .vis{height:300px;flex:0 0 300px;background:#000;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#s1build .vis img{width:100%;height:100%;object-fit:cover;display:block}
+#s1build .vis.contain img{object-fit:contain}
+#s1build .vis.white{background:#fff}
+#s1build .vis.tools{background:radial-gradient(ellipse at 50% 55%,#1d2b45,#070b14 80%);padding:8px}
+#s1build .vis.tools img{object-fit:contain}
+#s1build .tl{display:grid;grid-template-columns:repeat(8,1fr);width:100%;font:700 13px/1.2 Consolas,monospace;color:var(--acc);text-align:center;margin-top:2px}
+#s1build .tl span small{display:block;font:500 11px/1.3 "Noto Sans KR",sans-serif;color:var(--mut)}
+#s1build .vis .note{position:absolute;left:8px;bottom:8px;font-size:12px;color:#cbd5e1;background:rgba(5,8,15,.8);border:1px dashed var(--warn);border-radius:6px;padding:3px 8px;display:none}
+#s1build .vis.fallback .note{display:block}
+#s1build .tx{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+#s1build .tx .n{font:700 15px/1 Consolas,monospace;color:var(--acc);letter-spacing:.08em}
+#s1build .tx h3{font-size:27px;line-height:1.25;font-weight:800;color:var(--ink)}
+#s1build .tx p{font-size:17px;line-height:1.5;color:var(--mut)}
+#s1build .tx .big{margin-top:auto;font:800 24px/1.15 "Noto Sans KR",sans-serif;color:var(--ok)}
+#s1build .tx .big small{display:block;font-size:14px;font-weight:500;color:var(--mut);margin-top:3px}
+#s1build .onbi{margin-top:16px;display:flex;align-items:center;gap:18px;border-radius:12px;padding:14px 22px;background:linear-gradient(90deg,#0f2a3d,#111a2c);border:1px solid var(--acc);opacity:0;transform:translateY(16px);transition:opacity .5s,transform .5s}
+#s1build .onbi.on{opacity:1;transform:none}
+#s1build .onbi b{font:800 34px/1 Consolas,monospace;letter-spacing:.2em;color:var(--acc)}
+#s1build .onbi span{font-size:21px;color:var(--ink)}
+#s1build .hint{position:absolute;right:80px;top:76px;font-size:15px;color:#51627f}
 </style>
-  <div class="kicker">STEP 1 · 접속</div>
-  <h2>ONBI는 <em>네 개의 탭</em>으로 이루어져 있습니다</h2>
-  <div class="s1bar" role="tablist">
-    <button class="on" data-t="0"><b>1</b>3D 관제</button>
-    <button data-t="1"><b>2</b>모사 실험</button>
-    <button data-t="2"><b>3</b>관제·로그</button>
-    <button data-t="3"><b>4</b>QA 리포트</button>
-    <span class="s1hint">탭을 누르거나 → 로 다음 탭</span>
+  <div class="kicker">STEP 1 · 우리가 직접 만든 것</div>
+  <h2>ONBI를 위해 <em>처음부터 직접</em> 만들었습니다</h2>
+  <span class="hint">→ 로 하나씩</span>
+  <div class="grid">
+    <div class="pl"><div class="ghost">01</div><div class="in">
+      <div class="vis"><img src="media/01_cover_yard.jpg" alt="3D로 만든 조선소 도크와 크레인, 선박"></div>
+      <div class="tx"><span class="n">01 · 3D 환경</span><h3>도크를 통째로 3D로</h3>
+        <p>도크, LNG 운반선, 골리앗·지브 크레인, 블록 운반차, 레일 로봇까지 한 장면에</p>
+        <div class="big">외판 2,316칸<small>칸마다 렌더한 표면 사진</small></div></div></div></div>
+    <div class="pl"><div class="ghost">02</div><div class="in">
+      <div class="vis" id="s1arm"><img src="media/04_build_real_so101.jpg" alt="실물 SO-101 로봇팔"><span class="note">실물 사진 들어갈 자리 (지금은 시뮬레이터)</span></div>
+      <div class="tx"><span class="n">02 · 실물 로봇</span><h3>로봇팔을 직접 사서</h3>
+        <p>SO-101 로봇팔과 태블릿으로 실험대를 꾸리고, 시뮬레이터가 짠 경로를 실물이 그대로 그립니다</p>
+        <div class="big">SO-101 × 태블릿<small>Sim-to-Real 실험</small></div></div></div></div>
+    <div class="pl"><div class="ghost">03</div><div class="in">
+      <div class="vis tools"><img src="media/04_build_tools.png" alt="가상 공구 8종 3D 모델"></div>
+      <div class="tx"><span class="n">03 · 가상 공구</span><h3>공구 8종을 가상으로</h3>
+        <p>실제 공구의 크기와 모양대로 3D 모델과 표면 효과(갈아내기·분사·도장)를 만들었습니다</p>
+        <div class="big">T1 ~ T8<small>실제 크기·모양</small></div></div></div></div>
+    <div class="pl"><div class="ghost">04</div><div class="in">
+      <div class="vis white contain"><img src="media/11_backend_db_flow.png" alt="슈퍼바이저 → FastAPI → DB → 화면"></div>
+      <div class="tx"><span class="n">04 · 자체 소프트웨어</span><h3>DB와 API를 직접 설계</h3>
+        <p>작업·검사·환경 기록을 담는 DB와, 화면·Q&amp;A가 함께 쓰는 FastAPI 백엔드를 만들었습니다</p>
+        <div class="big">테이블 7 · API 12<small>SQLite + FastAPI</small></div></div></div></div>
   </div>
-
-  <div class="s1pane on" data-note="3D 관제는 처음 켜면 보이는 화면입니다. 조선소 도크와 LNG 운반선, 바닥 레일 위의 레일 로봇을 3D로 보여 줍니다. 선체 외판은 작업 단위로 나뉘어 있고, 지금 단위는 주황, 다음 순서는 번호로 표시됩니다. 오른쪽 패널의 칸 지도와 작업 시작, 공정 흐름은 어느 탭에서나 그대로입니다.">
-    <div class="fig"><img src="media/04_tab_3d.jpg" alt="ONBI 3D 관제 탭: 레일 로봇과 선체 작업 칸"><span class="tag">3D 관제 · VESSEL LOCATOR</span></div>
-    <div class="card">
-      <h3>3D 관제</h3><div class="sub">VESSEL LOCATOR</div>
-      <ul>
-        <li>조선소 도크, LNG 운반선, 바닥 레일 위 레일 로봇을 3D로 봅니다</li>
-        <li>선체 외판은 작업 단위로 나뉘고, 지금 단위(주황)와 다음 순서(①~⑤)가 표시됩니다</li>
-        <li>레일 로봇이 서 있는 스테이션(예: S7/21)이 함께 뜹니다</li>
-        <li>오른쪽 패널: 작업 칸 지도 P-U051-07, 작업 시작, 공정 흐름 15노드</li>
-      </ul>
-      <p class="why"><b>여기서</b> 어느 배, 어느 칸을 할지 고르고 로봇 위치를 확인합니다 (STEP 2·3)</p>
-    </div>
-  </div>
-
-  <div class="s1pane" data-note="모사 실험 탭은 고른 칸 하나를 태블릿 위로 옮겨 SO-101 팔이 실제로 작업하는 장면을 보여 줍니다. 위쪽은 태블릿에 뜨는 칸 표면과 검사 장비, 공구 버튼이고, 아래쪽은 시뮬레이터 팔이 관절 각도와 IK로 움직이는 모습입니다. 실물 팔도 같은 화면을 보고 같은 경로를 그립니다.">
-    <div class="fig"><img src="media/04_tab_sim.jpg" alt="ONBI 모사 실험 탭: 태블릿 표면과 EXECUTION CELL"><span class="tag">모사 실험 · TABLET SURFACE + EXECUTION CELL</span></div>
-    <div class="card">
-      <h3>모사 실험</h3><div class="sub">TABLET SURFACE · EXECUTION CELL</div>
-      <ul>
-        <li>위: 칸 표면 사진, 왼쪽 검사 장비(CAM·INS), 오른쪽 공구함 T1~T8</li>
-        <li>아래: SO-101 팔이 태블릿 위 칸을 공구로 작업합니다. 관절 각도와 IK 좌표가 실시간으로 보입니다</li>
-        <li>표면 상태·시점·탐지 결과·경로를 위쪽 메뉴로 바꿔 봅니다</li>
-        <li>도막 두께(DFT) 지도로 도장 결과를 겹쳐 봅니다</li>
-      </ul>
-      <p class="why"><b>여기서</b> 표면을 보고, 계획을 세우고, 팔을 실행합니다 (STEP 4·5·6)</p>
-    </div>
-  </div>
-
-  <div class="s1pane" data-note="관제·로그 탭은 관리자 시점입니다. 위쪽 숫자 네 개가 전체 진행률, 지금 공정, 검사 합격률, 재작업 횟수이고, 가운데는 날짜, 작업, 단계, 시도 순으로 펼쳐지는 진행률, 아래는 시간순 로그입니다. 경고 줄(B4 모서리 라운딩 재작업)처럼 왜 다시 했는지가 그대로 남습니다. LIVE 모드에서는 FastAPI 백엔드 DB 기록을 읽습니다.">
-    <div class="fig"><img src="media/04_tab_monitor.jpg" alt="ONBI 관제·로그 탭: 진행률, 작업 진행, 시간순 로그"><span class="tag">관제·로그</span></div>
-    <div class="card">
-      <h3>관제·로그</h3><div class="sub">진행률 · 작업 흐름 · 시간순 로그</div>
-      <ul>
-        <li>전체 공정 진행률, 지금 공정, 품질 검사 합격률, 재작업 누적을 한눈에 봅니다</li>
-        <li>작업 진행률은 날짜 → 작업 → 단계 → 시도 순으로 펼쳐집니다</li>
-        <li>시간순 로그에 공정, FSM 상태, 검사 수치가 남습니다. 재작업은 WARNING으로 표시됩니다</li>
-        <li>LIVE 모드에서는 FastAPI 백엔드의 DB 기록을 그대로 보여 줍니다</li>
-      </ul>
-      <p class="why"><b>여기서</b> 공정이 어디까지 왔고 무엇을 다시 했는지 확인합니다 (STEP 7·8)</p>
-    </div>
-  </div>
-
-  <div class="s1pane" data-note="QA 리포트 탭에서는 작업 기록에 대해 자연어로 묻고 답을 받습니다. 진행 상황 요약, 재작업 이력, 환경 조건 이상 같은 자주 쓰는 질문은 버튼으로 있습니다. 답에는 작업 전후 사진 같은 근거가 함께 붙고, 오른쪽에서 같은 기록으로 보고서를 만듭니다.">
-    <div class="fig"><img src="media/04_tab_qa.jpg" alt="ONBI QA 리포트 탭: 질의응답과 보고서 생성"><span class="tag">QA 리포트</span></div>
-    <div class="card">
-      <h3>QA 리포트</h3><div class="sub">질의응답 POST /qa · 보고서 생성</div>
-      <ul>
-        <li>작업 기록을 근거로 자연어 질문에 답합니다</li>
-        <li>자주 쓰는 질문은 버튼: 진행 상황 요약, 불합격·재작업 이력, 환경 조건 이상</li>
-        <li>답에 작업 전(CAM) · 작업 후 검증(INS) 이미지가 근거로 붙습니다</li>
-        <li>오른쪽 '보고서 생성'은 관제·검사 기록으로 마크다운 보고서를 씁니다</li>
-      </ul>
-      <p class="why"><b>여기서</b> 사람에게 설명하고 보고합니다 (STEP 8)</p>
-    </div>
-  </div>
-
-  <div class="notes">3D 관제는 처음 켜면 보이는 화면입니다.</div>
+  <div class="onbi"><b>ONBI</b><span>이 네 가지를 묶어, 선박 표면처리·도장을 지휘하는 하나의 시스템</span></div>
+  <div class="notes">ONBI를 위해 처음부터 직접 만든 네 가지입니다. → 를 누를 때마다 하나씩 나오고, 다섯 번째에 ONBI로 묶입니다. 첫째, 조선소 도크를 통째로 3D 환경으로 만들었습니다. 둘째, 실제 SO-101 로봇팔을 사서 태블릿 실험대를 꾸렸습니다. 셋째, 공구 여덟 가지를 실제 크기와 모양대로 가상으로 만들었습니다. 넷째, DB와 API를 직접 설계해 자체 소프트웨어를 만들었습니다.</div>
 <script>
-(()=>{const sec=document.getElementById('s1tabs'),btns=[...sec.querySelectorAll('.s1bar button')],panes=[...sec.querySelectorAll('.s1pane')],note=sec.querySelector('.notes');let t=0;
- function set(n){t=Math.max(0,Math.min(panes.length-1,n));btns.forEach((b,k)=>b.classList.toggle('on',k===t));panes.forEach((p,k)=>p.classList.toggle('on',k===t));
-  note.textContent='['+btns[t].textContent.slice(1)+'] '+panes[t].dataset.note;const np=document.getElementById('np');if(np&&sec.classList.contains('on'))np.textContent=note.textContent}
- btns.forEach((b,k)=>b.addEventListener('click',e=>{e.stopPropagation();b.blur();set(k)}));
- /* 이 장이 보이는 동안 → / ← 는 먼저 탭을 넘기고, 끝 탭에서 다음·이전 장으로 간다. 숫자 1~4 는 바로 그 탭 */
- addEventListener('keydown',e=>{const on=sec.classList.contains('on');
-  if(!on){if(['ArrowLeft','PageUp','Backspace'].includes(e.key)&&sec.nextElementSibling&&sec.nextElementSibling.classList.contains('on'))set(panes.length-1);
-          else if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)&&sec.previousElementSibling&&sec.previousElementSibling.classList.contains('on'))set(0);return}
-  if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)&&t<panes.length-1){e.preventDefault();e.stopImmediatePropagation();set(t+1)}
-  else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)&&t>0){e.preventDefault();e.stopImmediatePropagation();set(t-1)}
-  else if(/^[1-4]$/.test(e.key)){e.preventDefault();set(+e.key-1)}},true);
+/* → 하나씩(01~04, 다음 ONBI 묶음), ← 하나 뒤로, R 처음부터. 들어올 때는 빈 칸 */
+(()=>{const sec=document.getElementById('s1build'),P=[...sec.querySelectorAll('.pl')],ob=sec.querySelector('.onbi'),arm=document.getElementById('s1arm'),ai=arm.querySelector('img');
+ ai.addEventListener('error',()=>{if(!arm.classList.contains('fallback')){arm.classList.add('fallback');ai.src='media/05_exec_cell_tablet.jpg'}});
+ const MAX=P.length+1;let k=0;
+ function set(n){k=Math.max(0,Math.min(MAX,n));P.forEach((p,i)=>{p.classList.toggle('on',i<k);p.classList.toggle('now',i===k-1&&k<=P.length)});ob.classList.toggle('on',k===MAX)}
+ let was=sec.classList.contains('on');new MutationObserver(()=>{const on=sec.classList.contains('on');if(on!==was){was=on;if(on)set(0)}}).observe(sec,{attributes:true,attributeFilter:['class']});
+ addEventListener('keydown',e=>{if(!sec.classList.contains('on'))return;const fwd=['ArrowRight','PageDown',' ','Enter'].includes(e.key),back=['ArrowLeft','PageUp','Backspace'].includes(e.key);
+  if(fwd&&k<MAX){e.preventDefault();e.stopImmediatePropagation();set(k+1)}
+  else if(back&&k>0){e.preventDefault();e.stopImmediatePropagation();set(k-1)}
+  else if(e.key==='r'||e.key==='R'){e.stopImmediatePropagation();set(0)}},true);
+ addEventListener('click',e=>{if(!sec.classList.contains('on'))return;if(e.clientX>innerWidth/2&&k<MAX){e.stopImmediatePropagation();set(k+1)}else if(e.clientX<=innerWidth/2&&k>0){e.stopImmediatePropagation();set(k-1)}},true);
  set(0)})();
 </script>
 </section>
