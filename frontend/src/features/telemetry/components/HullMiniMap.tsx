@@ -44,6 +44,32 @@ function classOf(result: string): Cls {
   return "stop";
 }
 
+/** 칸 → 상태 (같은 칸을 여러 번 했으면 가장 나중 작업 기준). 2D 미니맵과 3D 배가 같이 쓴다 */
+export function useHullStatus(client: BackendClient, currentCell: string | null, currentResult: string | null) {
+  const [runs, setRuns] = useState<BProgress["runs"]>([]);
+  useEffect(() => {
+    let alive = true;
+    const pull = () =>
+      client
+        .get<BProgress>("/progress")
+        .then((p) => alive && setRuns(p.runs))
+        .catch(() => undefined);
+    void pull();
+    const id = window.setInterval(pull, 6000);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
+  }, [client]);
+  return useMemo(() => {
+    const m = new Map<string, Cls>();
+    [...runs].sort((a, b) => a.started_at.localeCompare(b.started_at)).forEach((r) => r.cell_id && m.set(baseId(r.cell_id), classOf(r.result)));
+    if (currentCell) m.set(baseId(currentCell), currentResult === "확인대기" ? "review" : "cur");
+    return m;
+  }, [runs, currentCell, currentResult]);
+}
+export type HullCls = Cls;
+
 export function HullMiniMap({ client, currentCell, currentResult }: { client: BackendClient; currentCell: string | null; currentResult: string | null }) {
   const [tiles, setTiles] = useState<Tile[]>([]);
   const [runs, setRuns] = useState<BProgress["runs"]>([]);

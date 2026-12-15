@@ -132,9 +132,13 @@ export function updateConv(s: QaSession, id: string | null, fn: (c: Conv) => Par
     threads: s.threads.map((t) => {
       if (t.id !== id) return t;
       const p = fn({ messages: t.messages, pending: t.pending, interrupted: null });
+      const msgs = (p.messages ?? t.messages).slice(-MAX_MESSAGES);
+      // 새로 연 대화는 첫 질문으로 이름을 붙인다
+      const firstQ = t.title === NEW_TITLE ? msgs.find((m) => m.role === "user")?.content : undefined;
       return {
         ...t,
-        messages: (p.messages ?? t.messages).slice(-MAX_MESSAGES),
+        title: firstQ ? (firstQ.length > 18 ? `${firstQ.slice(0, 18)}…` : firstQ) : t.title,
+        messages: msgs,
         pending: p.pending === undefined ? t.pending : p.pending,
         updated: Date.now(),
       };
@@ -149,6 +153,15 @@ export function ensureThread(id: string, title: string) {
       ? {}
       : { threads: [{ id, title, messages: [], pending: null, updated: Date.now() }, ...s.threads] }
   );
+}
+
+const NEW_TITLE = "새 대화";
+
+/** 궁금한 걸 따로 물어볼 새 대화를 열고 그 대화로 간다 (확인 요청과 상관없는 대화) */
+export function newThread(): string {
+  const id = `chat-${Date.now()}`;
+  setQa((s) => ({ threads: [{ id, title: NEW_TITLE, messages: [], pending: null, updated: Date.now() }, ...s.threads], active: id }));
+  return id;
 }
 
 export function selectConv(id: string | null) {

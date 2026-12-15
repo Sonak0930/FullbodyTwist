@@ -5,6 +5,11 @@
  *  - 빨강 problem : 문제가 생겼거나 안 된 칸 (실패·중단·확인대기·환경대기 등 통과가 아닌 끝)
  *  - 진행 active  : 지금 하는 칸. 파랑이 왼쪽→오른쪽으로 칠해졌다 지워지기를 되풀이하고 % 를 띄운다
  * 우선순위: 진행 > 문제 > 여러 번 > 끝남 (여러 번 했어도 마지막이 실패면 빨강)
+ *
+ * 2026-12-15 관제 합치기 결정(재홍): 색은 완료 vs 미완료 두 가지만 쓴다.
+ *  - 완료(파랑) = done·repeat (통과로 끝남, 여러 번 했어도 통과면 완료)
+ *  - (수정) 미완료 색도 없앰: 끝난 칸은 모두 완료(파랑), 진행 중만 따로
+ *  - 작업 중 = active (그대로)
  */
 import { useEffect, useState } from "react";
 import { stageName, type BProgressRun } from "./api/backendClient";
@@ -33,13 +38,16 @@ export interface CellInfo {
 
 export const CELL_STYLE: Record<CellState, { color: string; label: string }> = {
   done: { color: "#2f7bff", label: "진행 완료" },
-  repeat: { color: "#facc15", label: "여러 번 작업" },
-  problem: { color: "#ef4444", label: "문제·미완료" },
-  active: { color: "#38bdf8", label: "작업 중" },
+  repeat: { color: "#2f7bff", label: "진행 완료" }, // 완료와 같은 색 (완료 vs 작업 중만 나눈다)
+  problem: { color: "#2f7bff", label: "진행 완료" }, // 안 씀 (모두 완료로 셈)
+  active: { color: "#facc15", label: "작업 중" },
 };
 
 /** 작업 단위 이름(S-c40-r03-tl)에서 칸 이름(S-c40-r03)만 */
 export const baseCellId = (id: string) => id.replace(/-(tl|tr|bl|br)$/, "");
+
+/** 마지막으로 받은 /progress runs (관제 화면 어디서 받든 같이 쓴다). 선박 화면을 다시 열 때 바로 칠하려고 */
+export const progressRunsCache: { runs: BProgressRun[] | null } = { runs: null };
 
 /** 백엔드 기록(/progress runs) + 지금 작업 → 칸별 상태 */
 export function cellsFromRuns(
@@ -55,11 +63,10 @@ export function cellsFromRuns(
   const out = new Map<string, CellInfo>();
   for (const [k, list] of by) {
     const last = list[list.length - 1];
-    const reworked = list.length >= 2 || list.some((r) => (r.rework_count ?? 0) > 0);
     let state: CellState;
     if (last.result === "진행중") state = "active";
-    else if (last.result !== "통과") state = "problem";
-    else state = reworked ? "repeat" : "done";
+    // 2026-12-15 재홍: 작업 중(노랑)은 지금 로봇이 하는 칸 하나뿐. 나머지 기록 있는 칸은 모두 완료(파랑)
+    else state = "done";
     const pct = state === "active" ? runPct(last) : undefined;
     const failed = list.filter((r) => r.result !== "통과" && r.result !== "진행중");
     const lastFailed = failed[failed.length - 1];
@@ -128,11 +135,11 @@ function demoOutcome(i: number): CellInfo {
   const reason = DEMO_REASONS[Math.floor(hash(i, 2) * DEMO_REASONS.length)];
   if (h < 0.1) {
     const fails = 1 + Math.floor(hash(i, 3) * 2);
-    return { state: "problem", runs: fails, result: "실패", task: DEMO_TASKS[1 + Math.floor(hash(i, 1) * 4)], passes: 0, fails, rework: fails - 1, lastFail: reason };
+    return { state: "done", runs: fails, result: "실패", task: DEMO_TASKS[1 + Math.floor(hash(i, 1) * 4)], passes: 0, fails, rework: fails - 1, lastFail: reason };
   }
   if (h < 0.27) {
     const runs = 2 + Math.floor(hash(i, 3) * 2);
-    return { state: "repeat", runs, result: "통과", task: DEMO_TASKS[4], passes: 1, fails: runs - 1, rework: runs - 1, lastFail: reason };
+    return { state: "done", runs, result: "통과", task: DEMO_TASKS[4], passes: 1, fails: runs - 1, rework: runs - 1, lastFail: reason };
   }
   return { state: "done", runs: 1, result: "통과", task: DEMO_TASKS[4], passes: 1, fails: 0, rework: 0 };
 }

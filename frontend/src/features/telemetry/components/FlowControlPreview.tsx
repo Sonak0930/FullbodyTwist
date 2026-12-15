@@ -155,8 +155,8 @@ const REVIEW_ATTEMPTS: Attempt[] = [
 // ---------------------------------------------------------------- 흐름도 칠하기
 // 원칙: 색은 "지금 칸" 하나에만 쓴다. 나머지는 회색 (끝난 칸 = 채움, 아직 = 점선). 지금 공정에서 멀수록 흐리게.
 type NodeKind = "done" | "todo" | "cur";
-export const CUR_COLOR: Record<Paint, string> = { done: "#8b9bb0", current: "#38bdf8", wait: "#f59e0b", review: "#f59e0b" };
-const CUR_FILL: Record<Paint, string> = { done: "#131a24", current: "#10283a", wait: "#2b2410", review: "#2b2410" };
+export const CUR_COLOR: Record<Paint, string> = { done: "#8b9bb0", current: "#ff8a1f", wait: "#ff8a1f", review: "#ef4444" };
+const CUR_FILL: Record<Paint, string> = { done: "#131a24", current: "#2b1a0a", wait: "#2b1a0a", review: "#2b1012" };
 const NODE_BASE_FILL = "#131a24"; // 모든 칸(마름모 포함) 바탕은 같은 어두운 회색. 색은 테두리로만
 
 export function styleNode(g: SVGGElement, kind: NodeKind, paint: Paint) {

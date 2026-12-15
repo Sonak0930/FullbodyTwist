@@ -169,3 +169,20 @@
   .snp-row.run .snp-fill { animation: none; }
   .snp-fill { transition: none; }
 }
+
+/* ---------------- 회차 안 판단 기록 트리 */
+.snp-tree { margin-top: 6px; }
+.snp-tree-h { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: #94a3b8; background: none; border: 0; padding: 2px 0; cursor: pointer; }
+.snp-tree-h:hover { color: #e2e8f0; }
+.snp-steps { list-style: none; margin: 4px 0 0 6px; padding: 0 0 0 12px; border-left: 1px solid rgba(56, 189, 248, 0.35); }
+.snp-step { position: relative; display: grid; grid-template-columns: auto auto 1fr auto; gap: 6px; align-items: baseline; padding: 3px 0; font-size: 12px; }
+.snp-step::before { content: ""; position: absolute; left: -12px; top: 0.95em; width: 8px; border-top: 1px solid rgba(56, 189, 248, 0.35); }
+.snp-step-n { font-weight: 600; color: #e2e8f0; }
+.snp-step em { font-style: normal; font-size: 10px; padding: 0 6px; border-radius: 999px; border: 1px solid; }
+.snp-step em.yes { color: #6ee7b7; border-color: rgba(52, 211, 153, 0.5); }
+.snp-step em.no { color: #fca5a5; border-color: rgba(248, 113, 113, 0.5); }
+.snp-step:not(:has(em)) .snp-step-r { grid-column: 2 / 4; }
+.snp-step-r { color: #94a3b8; min-width: 0; overflow-wrap: anywhere; }
+.snp-step.none { color: #64748b; display: block; }
+.snp-next { margin: 14px 0 0; padding-top: 10px; border-top: 1px solid rgba(148, 163, 184, 0.16); font-size: 12px; color: #94a3b8; }
+.snp-next b { color: #e2e8f0; }

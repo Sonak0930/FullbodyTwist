@@ -9,6 +9,10 @@ import { HistoryControl, LiveControl } from "./ControlRoom";
 import { FlowChartPanel } from "./FlowChartPanel";
 import { FlowControlPreview } from "./FlowControlPreview";
 import { ControlShell } from "./ControlShell";
+import { ControlShellJaemin } from "./ControlShellJaemin";
+
+/** 비교용: 주소 끝에 ?view=jaemin 을 붙이면 재민 관제(main + 디자인 1차)를 띄운다. 평소엔 내 관제 */
+const SHOW_JAEMIN = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("view") === "jaemin";
 import { HullStatus3D } from "./HullStatus3D";
 import "../telemetry.css";
 
@@ -45,8 +49,17 @@ export function TelemetryView({ dataSource, telemetry, onSwitchDemo, fastapiUrl 
     );
   }
 
+  // 내 관제는 DEMO 여도 띄운다 (백엔드 주소 기본값 /api 로 붙음). 재민 관제는 ?view=jaemin 일 때만
+  if (USE_CONTROL_SHELL && !SHOW_JAEMIN) {
+    return <ControlShell baseUrl={fastapiUrl || "/api"} dataSource={dataSource} telemetry={telemetry} />;
+  }
+
   if (USE_CONTROL_SHELL && isLive) {
-    return <ControlShell baseUrl={fastapiUrl!} dataSource={dataSource} telemetry={telemetry} />;
+    return SHOW_JAEMIN ? (
+      <ControlShellJaemin baseUrl={fastapiUrl!} dataSource={dataSource} telemetry={telemetry} />
+    ) : (
+      <ControlShell baseUrl={fastapiUrl!} dataSource={dataSource} telemetry={telemetry} />
+    );
   }
 
   if (preview) return <FlowControlPreview onClose={() => setPreview(false)} />;

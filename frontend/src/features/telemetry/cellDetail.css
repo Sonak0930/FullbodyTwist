@@ -7,3 +7,4 @@
 .cdv-flow.with-panel { right: min(420px, 44%); }
 .cdv-body .snp { z-index: 4; }
 @media (prefers-reduced-motion: reduce) { .cdv-flow { transition: none; } }
+.cdv-viewbtn { flex: none; }
