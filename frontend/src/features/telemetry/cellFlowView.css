@@ -1,0 +1,170 @@
+/* 칸 하나의 작업 흐름도 (CellFlowView) — 선체 3D 화면과 같은 어두운 남색 + 빛나는 테두리 */
+.cfv {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 240px;
+  overflow: hidden;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at 50% 30%, #0e2036 0%, #060b14 78%);
+  color: #d5dde8;
+}
+.cfv-box {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: contain;
+  touch-action: none;
+  scrollbar-width: thin;
+  scrollbar-color: #24364f transparent;
+}
+.cfv-box.dragging { cursor: grabbing; }
+.cfv-stage { padding: 56px 16px 64px; width: max-content; min-width: 100%; box-sizing: border-box; }
+.cfv-stage svg { display: block; margin: 0 auto; max-width: none; overflow: visible; }
+
+.cfv-msg { position: absolute; top: 50%; left: 0; right: 0; text-align: center; margin: 0; font-size: 13px; color: #8b9bb0; pointer-events: none; }
+.cfv-err { color: #fca5a5; }
+
+/* 공정 상자 · 선 */
+.cfv g.cluster rect { fill: rgba(56, 189, 248, 0.035); stroke: #1d3049; stroke-width: 1.2px; }
+.cfv g.cluster text { fill: #7f93ad; }
+.cfv path.flowchart-link { stroke: #34465f; transition: stroke 0.3s; }
+.cfv path.flowchart-link.cfv-edge-lit { stroke: rgba(96, 156, 255, 0.85); stroke-width: 1.8px; }
+
+/* 칸 기본 */
+.cfv g.node { transition: opacity 0.25s, filter 0.25s; }
+.cfv g.node .cfv-shape { transition: fill 0.25s, stroke 0.25s; }
+.cfv g.node.cfv-pickable { cursor: pointer; }
+.cfv g.node.cfv-pickable:hover { filter: brightness(1.3) drop-shadow(0 0 4px var(--c, #8b9bb0)); }
+
+/* 단계에 안 걸린 칸 (작업 시작 · 환경 인식 · 작업 완료) */
+.cfv g.node.cfv-neutral .cfv-shape { fill: rgba(30, 41, 59, 0.55); stroke: #3b4b63; stroke-width: 1.2px; }
+.cfv g.node.cfv-neutral text { fill: #9fb0c6; }
+.cfv g.node.cfv-neutral.cfv-lit .cfv-shape { stroke: #6f9bd8; fill: rgba(47, 123, 255, 0.1); }
+.cfv g.node.cfv-neutral.cfv-lit text { fill: #dbe7f7; }
+
+/* 상태 색: --c 는 코드가 칸마다 넣는다 (CELL_STYLE 색) */
+.cfv g.node:is(.cfv-t-done, .cfv-t-repeat, .cfv-t-problem, .cfv-t-active, .cfv-t-handoff) .cfv-shape {
+  fill: color-mix(in srgb, var(--c) 16%, transparent);
+  stroke: var(--c);
+  stroke-width: 2px;
+}
+.cfv g.node:is(.cfv-t-done, .cfv-t-repeat, .cfv-t-problem, .cfv-t-active, .cfv-t-handoff) {
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--c) 70%, transparent));
+}
+.cfv g.node:is(.cfv-t-done, .cfv-t-repeat, .cfv-t-problem, .cfv-t-active, .cfv-t-handoff) text { fill: #f1f5f9; }
+.cfv g.node.cfv-t-problem .cfv-shape,
+.cfv g.node.cfv-t-handoff .cfv-shape { fill: color-mix(in srgb, var(--c) 22%, transparent); }
+
+/* 인계 요청: 빨강 + 호박색 바깥 빛 + 배지 */
+.cfv g.node.cfv-t-handoff {
+  filter: drop-shadow(0 0 2px #f59e0b) drop-shadow(0 0 6px rgba(245, 158, 11, 0.65));
+}
+.cfv g.cfv-badge rect { fill: #f59e0b; stroke: #0a1220; stroke-width: 1.5px; }
+.cfv g.cfv-badge text { fill: #1a1204; }
+
+/* 진행 중: 테두리 흐름 + 왼→오 훑기 */
+.cfv g.node.cfv-t-active .cfv-shape {
+  stroke-dasharray: 10 5;
+  animation: cfv-march 1.1s linear infinite;
+}
+.cfv .cfv-sweep { animation: cfv-sweep 1.8s ease-in-out infinite; }
+@keyframes cfv-march { to { stroke-dashoffset: -15; } }
+@keyframes cfv-sweep { from { transform: translateX(0); } to { transform: translateX(var(--run, 200px)); } }
+
+/* 안 함 · 아직 */
+.cfv g.node.cfv-t-pending { opacity: 0.35; }
+.cfv g.node.cfv-t-pending .cfv-shape { fill: rgba(30, 41, 59, 0.4); stroke: #64748b; stroke-width: 1.2px; stroke-dasharray: 4 3; }
+.cfv g.node.cfv-t-pending text { fill: #94a3b8; }
+
+/* 고른 단계: 흰 빛 */
+.cfv g.node.cfv-sel { opacity: 1; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px rgba(255, 255, 255, 0.55)); }
+.cfv g.node.cfv-sel .cfv-shape { stroke-width: 2.6px; }
+
+/* 도구 단추 */
+.cfv-tools {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: rgba(8, 15, 27, 0.78);
+  border: 1px solid #1f3550;
+  backdrop-filter: blur(6px);
+  z-index: 2;
+}
+.cfv-tools button {
+  min-width: 28px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid #27405f;
+  background: rgba(20, 34, 54, 0.9);
+  color: #d5e3f5;
+  font-size: 12px;
+  cursor: pointer;
+}
+.cfv-tools button:hover:not(:disabled) { border-color: #38bdf8; color: #fff; }
+.cfv-tools button:disabled { opacity: 0.4; cursor: default; }
+.cfv-tools button.cfv-now { border-color: rgba(56, 189, 248, 0.6); color: #7dd3fc; }
+.cfv-zoom-val { min-width: 40px; text-align: center; font-size: 12px; color: #8b9bb0; font-variant-numeric: tabular-nums; }
+
+.cfv-picked {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: #f1f5f9;
+  background: rgba(8, 15, 27, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+  z-index: 2;
+}
+.cfv-picked i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c); }
+
+/* 범례 */
+.cfv-legend {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  color: #a9b8cc;
+  background: rgba(8, 15, 27, 0.78);
+  border: 1px solid #1f3550;
+  pointer-events: none;
+  z-index: 2;
+}
+.cfv-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.cfv-legend .sw {
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+  border: 2px solid var(--c);
+  background: color-mix(in srgb, var(--c) 20%, transparent);
+  box-shadow: 0 0 5px color-mix(in srgb, var(--c) 60%, transparent);
+}
+.cfv-legend .sw.handoff { outline: 1.5px solid #f59e0b; outline-offset: 1px; }
+.cfv-legend .sw.active { border-style: dashed; }
+.cfv-legend .sw.pending { opacity: 0.45; border-style: dashed; box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cfv g.node.cfv-t-active .cfv-shape { animation: none; stroke-dasharray: none; }
+  .cfv .cfv-sweep { animation: none; display: none; }
+  .cfv g.node, .cfv g.node .cfv-shape, .cfv path.flowchart-link { transition: none; }
+}

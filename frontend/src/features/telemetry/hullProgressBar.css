@@ -1,0 +1,142 @@
+/* 선체 전체 진행 막대 (HullProgressBar). 위치는 부모가 정한다. */
+.hpb {
+  width: min(560px, 60%);
+  box-sizing: border-box;
+  pointer-events: none;
+  color: #e2e8f0;
+  font-size: 12px;
+  line-height: 1.35;
+  text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9);
+}
+
+.hpb-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 5px;
+  white-space: nowrap;
+}
+.hpb-title {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.hpb-main {
+  color: #cbd5e1;
+}
+.hpb-main b {
+  color: #e2e8f0;
+  font-variant-numeric: tabular-nums;
+}
+.hpb-count {
+  margin-left: auto;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 막대 트랙: 아직 안 한 칸 = 어두운 빈 자리 */
+.hpb-bar {
+  pointer-events: auto;
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  padding: 2px;
+  border-radius: 7px;
+  background: rgba(15, 23, 42, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.28), 0 0 10px rgba(56, 189, 248, 0.08);
+  overflow: hidden;
+}
+
+.hpb-seg {
+  display: block;
+  flex: 0 0 0%;
+  min-width: 0;
+  height: 100%;
+  border-radius: 4px;
+  transition: flex-basis 0.6s ease, min-width 0.6s ease;
+}
+.hpb-seg:not(.on) {
+  margin-right: -2px; /* 빈 칸은 gap 자리도 차지하지 않게 */
+}
+.hpb-seg.on {
+  min-width: 2px;
+  background: color-mix(in srgb, var(--c) 45%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--c), 0 0 6px var(--c), 0 0 12px color-mix(in srgb, var(--c) 50%, transparent);
+}
+/* 작업 중: 파랑이 왼쪽→오른쪽으로 칠해졌다 흐려지기를 되풀이 */
+.hpb-seg-active.on {
+  background:
+    linear-gradient(90deg, rgba(56, 189, 248, 0.35), #38bdf8 80%, #e0f2fe) no-repeat,
+    rgba(56, 189, 248, 0.14);
+  background-size: 0% 100%, 100% 100%;
+  animation: hpb-sweep 1.8s linear infinite;
+}
+.hpb-rest {
+  flex: 1 1 0;
+  min-width: 0;
+  background: transparent;
+}
+
+@keyframes hpb-sweep {
+  0% { background-size: 0% 100%, 100% 100%; opacity: 1; }
+  74% { background-size: 100% 100%, 100% 100%; opacity: 1; }
+  82% { background-size: 100% 100%, 100% 100%; opacity: 1; }
+  100% { background-size: 100% 100%, 100% 100%; opacity: 0.35; }
+}
+
+/* 범례 */
+.hpb-legend {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 5px;
+  color: #94a3b8;
+  font-size: 11px;
+}
+.hpb-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.hpb-legend b {
+  color: #e2e8f0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.hpb-sw {
+  display: inline-block;
+  width: 12px;
+  height: 8px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--c) 45%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--c), 0 0 5px var(--c);
+}
+.hpb-sw-active {
+  background:
+    linear-gradient(90deg, rgba(56, 189, 248, 0.35), #38bdf8 80%, #e0f2fe) no-repeat,
+    rgba(56, 189, 248, 0.14);
+  background-size: 0% 100%, 100% 100%;
+  animation: hpb-sweep 1.8s linear infinite;
+}
+.hpb-sw-rest {
+  background: rgba(15, 23, 42, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hpb-seg { transition: none; }
+  .hpb-seg-active.on,
+  .hpb-sw-active {
+    animation: none;
+    background: color-mix(in srgb, #38bdf8 45%, transparent);
+  }
+}
+
+/* 한 가지 색 막대 (작업한 칸 / 전체 칸) */
+.hpb-one {
+  --c: #38bdf8;
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.35), rgba(56, 189, 248, 0.75));
+  box-shadow: inset 0 0 0 1px #7dd3fc, 0 0 8px rgba(56, 189, 248, 0.7);
+  border-radius: 6px;
+}
