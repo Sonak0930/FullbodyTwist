@@ -603,6 +603,12 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 <section class="slide" data-title="STEP 4 표면 보기" id="s4yolo">
 <style>
 #s4yolo .wrap{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:12px}
+#s4yolo .row{flex:1;min-height:0;display:flex;gap:18px;align-items:stretch;justify-content:center;max-width:100%}
+#s4yolo .train{flex:0 0 auto;width:290px;display:flex;flex-direction:column;gap:8px;justify-content:center}
+#s4yolo .train img{width:100%;border-radius:8px;border:1px solid var(--line)}
+#s4yolo .train .cap{font-size:16px;line-height:1.45;color:var(--mut)}
+#s4yolo .train .cap b{color:var(--ink);font-family:Consolas,monospace;font-size:20px}
+#s4yolo .train .ar{color:var(--acc);font-size:17px;font-weight:700}
 #s4yolo .stage{position:relative;flex:1;min-height:0;max-width:100%;aspect-ratio:1600/1132;overflow:hidden;border:1px solid var(--line);border-radius:10px;background:#000}
 #s4yolo .stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
 #s4yolo .bx{position:absolute;border:2px solid;border-radius:2px;opacity:0;transform:scale(1.6);transition:opacity .18s,transform .25s cubic-bezier(.2,1.6,.4,1)}
@@ -633,10 +639,10 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   <div class="kicker">STEP 4 · 표면 보기 → 경로</div>
   <h2>YOLO가 찾은 결함으로 <em>작업 경로</em>를 정합니다</h2>
   <div class="wrap">
-    <div class="stage" id="s4st"><img src="media/07_scan_plate.jpg" alt="선체 판 렌더 사진"><div class="shade"></div><div class="dim"></div><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d=""/></svg><div class="beam"></div><button class="go">▶ 스캔 시작 (→)</button></div>
+    <div class="row"><div class="train"><div class="ar">학습 데이터</div><img src="media/07_train_renders.jpg" alt="3D로 렌더한 강판 사진과 정답 상자"><div class="cap">3D로 직접 렌더한 강판 사진 <b>2,316</b>장<br>정답 상자 <b>55,740</b>개 · 결함 7종<br><span class="ar">→ 이 사진으로 YOLO 학습</span></div></div><div class="stage" id="s4st"><img src="media/07_scan_plate.jpg" alt="선체 판 렌더 사진"><div class="shade"></div><div class="dim"></div><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d=""/></svg><div class="beam"></div><button class="go">▶ 스캔 시작 (→)</button></div></div>
     <div class="steps" id="s4steps"><span>① YOLO 스캔<b>0</b></span><i>→</i><span>② 결함 위치 = 경유점<b>0</b></span><i>→</i><span>③ 결함 따라 경로 잇기</span></div>
   </div>
-  <div class="notes">→ 한 번: 스캔선이 판을 훑으며 YOLO가 찾은 오염·결함 상자가 종류별 색으로 뜹니다 (이 판의 정답 라벨 193개). → 두 번째: 판단 단계. 찾은 결함마다 주황 경유점이 찍힙니다 (붙어 있는 상자는 하나로). → 세 번째: 왼쪽 끝 결함(S)에서 출발해 가까운 결함을 차례로 잇는 작업 경로가 그려집니다. 결함이 없는 곳은 지나가지 않고, 결함이 몰린 용접선은 촘촘하게 따라갑니다. ← 는 처음으로, R 은 다시.</div>
+  <div class="notes">왼쪽: YOLO는 우리가 3D(Blender)로 직접 렌더한 선체 강판 사진 2,316장과 렌더할 때 같이 만든 정답 상자 55,740개(결함 7종)로 학습합니다 (frontend 탐지 방식 "YOLO (파인튜닝)"). → 한 번: 스캔선이 판을 훑으며 YOLO가 찾은 오염·결함 상자가 종류별 색으로 뜹니다 (이 판의 정답 라벨 193개). → 두 번째: 판단 단계. 찾은 결함마다 주황 경유점이 찍힙니다 (붙어 있는 상자는 하나로). → 세 번째: 왼쪽 끝 결함(S)에서 출발해 가까운 결함을 차례로 잇는 작업 경로가 그려집니다. 결함이 없는 곳은 지나가지 않고, 결함이 몰린 용접선은 촘촘하게 따라갑니다. ← 는 처음으로, R 은 다시.</div>
 <script>
 /* STEP 4: → 스캔 → 판단(작업 구역) → 작업 경로. ← 처음, R 다시. 상자는 이 판의 학습 정답 라벨 193개 */
 (()=>{const sec=document.getElementById('s4yolo'),st=document.getElementById('s4st'),beam=st.querySelector('.beam'),shade=st.querySelector('.shade'),dim=st.querySelector('.dim'),btn=st.querySelector('.go'),path=st.querySelector('svg path'),steps=[...document.querySelectorAll('#s4steps>span')],cntEl=steps[0].querySelector('b');
