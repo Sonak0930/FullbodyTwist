@@ -1,7 +1,7 @@
 # ONBI 워크쓰루 발표 미디어
 
 발표(`../index.html`)와 백업 PPT(`../ONBI_walkthrough_backup.pptx`)에 쓰는 사진·영상은 전부 이 폴더에 둔다.
-파일 이름 앞 번호 = 쓰이는 장 번호. 사진을 바꿀 때는 같은 이름으로 덮어쓰면 HTML은 그대로 반영된다 (PPT는 `../build_pptx.py`로 다시 만든다).
+파일 이름 앞 번호 = 쓰이는 장 번호 (HTML 기준. 4장 STEP 1은 HTML에서 탭 5개, PPT에서는 4~8장 5장으로 펼쳐져 PPT 번호는 그 뒤로 4씩 밀린다). 사진을 바꿀 때는 같은 이름으로 덮어쓰면 HTML은 그대로 반영된다 (PPT는 `../build_pptx.py`로 다시 만든다).
 
 | 파일 | 장 | 내용 | 출처 |
 |---|---|---|---|
@@ -12,8 +12,11 @@
 | 02_overview_human_to_onbi.mp4 | 2 요약 (PPT) | 사람 → ONBI 전환 애니메이션 녹화 15초 | index.html 2장 녹화 |
 | 02_overview_final.jpg | 2 요약 (PPT) | 위 영상 마지막 장면 | 같은 녹화 |
 | 03_protective_coating_flow.png | 3 배경 | 보호도장 4단계 | docs/img/보호도장_공정흐름.png |
-| 04_screen_sim_tab.jpg | 4 접속 | 모사 실험 탭 전체 화면 | ONBI 캡처 |
-| 04_screen_tablet.jpg | 4 접속 | 태블릿 화면 | ONBI tablet.html 캡처 |
+| 04_tab_3d.jpg | 4 접속 · 탭 1 | 3D 관제 탭 전체 화면 | ONBI 캡처 (main ce76d727, 2026-12-15) |
+| 04_tab_sim.jpg | 4 접속 · 탭 2 | 모사 실험 탭 전체 화면 | ONBI 캡처 (main ce76d727, 2026-12-15) |
+| 04_tab_monitor.jpg | 4 접속 · 탭 3 | 관제·로그 탭 전체 화면 | ONBI 캡처 (main ce76d727, 2026-12-15) |
+| 04_tab_qa.jpg | 4 접속 · 탭 4 | QA 리포트 탭 전체 화면 | ONBI 캡처 (main ce76d727, 2026-12-15) |
+| 04_tab_tablet.jpg | 4 접속 · 탭 5 | 태블릿 화면 | ONBI tablet.html 캡처 |
 | 05_hull_cell_select.png | 5 칸 고르기 | 오른쪽 패널 칸 지도 | ONBI 캡처 |
 | 06_rail_station_path_3d.jpg | 5 칸 고르기 | 칸 격자·작업 단위·다음 경로 | ONBI 3D 관제 캡처 |
 | 06_rail_robot.jpg | 6 레일 로봇 | 레일 로봇 전체 (스테이션 S7/21) | ONBI 3D 관제 캡처 |
