@@ -5,8 +5,8 @@
  *  - 아래: 모터 그래프 + 시간순 작업 로그 (검사 결과는 접어 둠)
  * 예전 화면으로 되돌리려면 TelemetryView 의 USE_CONTROL_SHELL 을 false 로.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, CalendarDays, ClipboardCheck, OctagonAlert, RadioTower, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AlertTriangle, ArrowLeft, ClipboardCheck, OctagonAlert, RadioTower, X } from "lucide-react";
 import {
   BackendClient,
   fmtNum,
@@ -23,10 +23,14 @@ import { STAGE_FLOW } from "../flow/coatingFlow";
 import type { DataSourceMode } from "../../../types";
 import type { TelemetryState } from "../types";
 import { EnvCalendarPanel, InspectionPanel } from "./ControlRoom";
-import { HullMiniMap } from "./HullMiniMap";
+import { useHullStatus } from "./HullMiniMap";
+import { StageDetailCard } from "./StageDetailCard";
 import { LiveFlowPanel, type PickedNode } from "./LiveFlowPanel";
+import { FlowDiagramPage } from "./FlowDiagramPage";
 import { MotorGraphPanel } from "./MotorGraphPanel";
-import { RunTimeline } from "./RunTimeline";
+import { StageLogPanel } from "./StageLogPanel";
+import { HoloShipMap } from "../../vessel/ui/HoloShipMap";
+import { workCellHint, workCellId } from "../../../shared/domain/workCell";
 import "../controlShell.css";
 
 function errText(e: unknown): string {
@@ -106,6 +110,9 @@ function fmtMinutes(sec: number): string {
   return `약 ${Math.floor(m / 60)}시간 ${m % 60}분`;
 }
 
+/** true: 관제·로그 탭에 선박 격자만 보인다 (옛 전체 화면으로 되돌리려면 false) */
+const SHIP_ONLY = true;
+
 // ---------------------------------------------------------------- 메인
 interface ControlShellProps {
   baseUrl: string;
@@ -142,7 +149,7 @@ export function ControlShell({ baseUrl }: ControlShellProps) {
 
   return (
     <div className="ctl-root">
-      <div className="ctl-head">
+      {!SHIP_ONLY && <div className="ctl-head">
         <h2 className="ctl-title">관제·로그</h2>
         <div className="ctl-head-right">
           <button
@@ -165,7 +172,7 @@ export function ControlShell({ baseUrl }: ControlShellProps) {
             <OctagonAlert size={15} /> 비상정지
           </button>
         </div>
-      </div>
+      </div>}
 
       <OpsView client={client} live={live} scrollTo={scrollTo} />
     </div>
@@ -193,9 +200,11 @@ function OpsView({
 }) {
   const { s, err } = live;
   const runId = s?.run?.run_id ?? null;
-  const { insp } = useRunExtras(client, runId);
+  const { steps, insp } = useRunExtras(client, runId);
   const [picked, setPicked] = useState<PickedNode | null>(null);
   const [calOpen, setCalOpen] = useState(false);
+  // 선박 격자만 보기: 주황 칸을 누르면 흐름도(머메이드) 페이지로, 뒤로가기로 선박 화면으로
+  const [page, setPage] = useState<"ship" | "flow">("ship");
   // 지금 작업이 없을 때 모터 그래프·검사 결과가 볼 가장 최근 작업
   const [latest, setLatest] = useState<{ id: number; day: string } | null>(null);
   useEffect(() => {
@@ -211,6 +220,9 @@ function OpsView({
       alive = false;
     };
   }, [client]);
+
+  // 훅은 아래 조기 반환보다 위에 둔다 (호출 순서가 바뀌면 React 오류)
+  const hullStatus = useHullStatus(client, s?.run?.cell_id ?? null, s?.run?.result ?? null);
 
   if (!s) {
     return (
@@ -250,153 +262,249 @@ function OpsView({
   if (known.length > 0) remainSec = known.reduce((a, st) => a + Math.max(0, (st.total_sec ?? 0) - st.done_sec), 0);
   const eta = remainSec != null ? new Date(Date.now() + remainSec * 1000).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false }) : null;
 
+  // 지금 작업 중인 단계의 진행률 (이 단계의 지난 기록 시간 기준) + 이번 회차 시작 때 남은 결함
+  const curSt = step?.stage ? stages.find((st) => st.stage === step.stage) : undefined;
+  const curPct = curSt ? (curSt.state === "끝남" ? 100 : curSt.total_sec ? Math.min(100, (curSt.done_sec / curSt.total_sec) * 100) : null) : null;
+  const curAttempt = step?.attempt ?? 1;
+  const prevInsp = step?.stage
+    ? insp.filter((i) => i.stage === step.stage && i.attempt < curAttempt).sort((x, y) => y.attempt - x.attempt)[0]
+    : undefined;
+  const startLeft = curAttempt > 1 ? prevInsp?.left_count ?? null : curSt?.found_count ?? null;
+
   // 건너뛴 단계도 끝난 것으로 센다 (예: 6/14 + 건너뜀 2 → 8/16)
   const skippedN = prog?.stages_skipped ?? 0;
   const doneN = prog ? prog.stages_passed + skippedN : 0;
   const allN = prog ? prog.stages_total + skippedN : 0;
   // 전체 진행률: 시간 기준 (시간 정보가 없으면 단계 수 기준)
   const pct = sumW > 0 ? (sumD / sumW) * 100 : prog && allN > 0 ? (doneN / allN) * 100 : null;
+  // 작업 위치 카드: 칸 번호(S-c40-r04) → 칸 id, 뒤 두 글자(tl/tr/bl/br) → 구역
+  const locTile = run?.cell_id ? run.cell_id.replace(/-(tl|tr|bl|br)$/, "") : null;
+  const locQuad = ({ tl: "q1", tr: "q2", bl: "q3", br: "q4" } as Record<string, "q1" | "q2" | "q3" | "q4">)[run?.cell_id?.split("-").pop() ?? ""] ?? "full";
+  // 3D 관제와 같은 이름 규칙: 사분면이 있으면 작업 단위(S-U082-06), 없으면 칸 번호(S-c41-r03)
+  const cellName = locTile ? workCellId(locTile, locQuad) : run?.cell_id ?? null;
+  const cellHint = locTile ? workCellHint(locTile, locQuad) : "";
+  const hullDone = [...hullStatus.values()].filter((v) => v === "done").length;
   const startedMs = run?.started_at ? new Date(run.started_at).getTime() : NaN;
   const elapsedMin = Number.isFinite(startedMs) ? Math.max(0, Math.round((Date.now() - startedMs) / 60000)) : null;
-  const inspPass = insp.length > 0 ? (insp.filter((i) => i.passed).length / insp.length) * 100 : null;
   const envBad = env != null && !env.ok;
   const rework = prog?.rework_count ?? 0;
   const linkBad = s.link_status === "offline";
 
+  // 선박 격자만 보기 (SHIP_ONLY). 칸 하나에 대해 진행률(%)과 남은 시간만 보여 준다.
+  if (SHIP_ONLY && page === "flow") {
+    return (
+      <div className="ctl-shiponly-flow">
+        <button type="button" className="ctl-back" onClick={() => setPage("ship")}>
+          <ArrowLeft size={15} /> 선박 화면으로
+        </button>
+        <div className="ctl-shiponly-flowbody">
+          <FlowDiagramPage s={s} picked={picked} onPick={setPicked} steps={steps} insp={insp} />
+        </div>
+      </div>
+    );
+  }
+  if (SHIP_ONLY) {
+    const mapTile = locTile ?? [...hullStatus.keys()][0] ?? null;
+    return (
+      <div className="ctl-shiponly">
+        {mapTile ? (
+          <section className="mc-loc-card compact loc-v-f ctl-loc" title="끌어서 돌리기 · 휠로 확대/축소 · 더블클릭하면 처음 시점">
+            <HoloShipMap
+              variant="f"
+              rotatable
+              paint={hullStatus}
+              onActiveClick={run && locTile ? () => setPage("flow") : undefined}
+              tileId={mapTile}
+              quadrant={locTile ? locQuad : "full"}
+              cellLabel={locTile ? cellName ?? mapTile : mapTile}
+              cellText={run && locTile ? { pct: pct != null ? pct.toFixed(0) : "-", ratio: pct != null ? pct / 100 : null, remain: remainSec != null ? `${fmtMinutes(remainSec)} 남음` : "계산 중" } : null}
+            />
+            <div className="ctl-hull-legend">
+              <span><i style={{ background: "#ff8a1f" }} />진행 중</span>
+              <span><i style={{ background: "#10b981" }} />완료</span>
+              <span><i style={{ background: "transparent", border: "1px solid #5d6c82" }} />아직</span>
+            </div>
+          </section>
+        ) : (
+          <div className="panel">
+            <p className="text-muted">지금 작업 중인 칸이 없어요.</p>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
-    <div className="ctl-ops">
-      {/* 지금 상황: 전체 진행률(시간 기준) + 4대 공정 막대 + 완료 예정 */}
-      <div className="panel ctl-strip ctl-strip2">
-        <div className="ctl-strip-main">
-          <div className="ctl-strip-top">
-            <h3>
-              <span className="ctl-dot" /> 지금 {run ? `작업 ${run.run_id} · ${run.cell_id ?? "-"}` : "대기 중"}
-              {step && <span className="ctl-now"> · {stageName(step.stage)}</span>}
-              {elapsedMin != null && <span className="ctl-since"> · {run?.started_at.slice(11, 16)} 시작 ({fmtMinutes(elapsedMin * 60)} 지남)</span>}
-            </h3>
+    <div className="ctl-dock">
+      <div className="ctl-ops ctl-main">
+      <div className="ctl-cols">
+        {/* 왼쪽: 작업 흐름도 */}
+        <LiveFlowPanel s={s} picked={picked} onPick={setPicked} />
+        {/* 오른쪽: 지금 상황 + 선택한 작업 (합침) */}
+        <div className="ctl-nowcol">
+      {/* 지금 상황: 한 칸에 위에서 아래로 (지금 작업 → 전체 진행률 → 4대 공정 → 알림) */}
+      <div className="panel ctl-now2">
+        <div className="ctl-now2-top">
+          <span className="ctl-now2-id">
+            <span className="ctl-dot" /> {run ? `작업 ${run.run_id}` : "대기 중"}
+          </span>
+          {run && <code className="ctl-cell" title={cellHint ? `칸 위치 ${cellHint}` : undefined}>{cellName ?? "-"}</code>}
+          {elapsedMin != null && <span className="ctl-now2-time">{run?.started_at.slice(11, 16)} 시작 · {fmtMinutes(elapsedMin * 60)} 지남</span>}
+        </div>
+
+        {step?.stage ? (
+          <div className="ctl-now2-cur">
+            <div className="ctl-now2-label">지금 하는 일</div>
+            <div className="ctl-now2-title">
+              <h2>{stageName(step.stage)}</h2>
+              {step.attempt != null && <em className="ctl-now2-try">{step.attempt}회차</em>}
+            </div>
+            {step.tool && <div className="ctl-now2-tool">도구 · {step.tool}</div>}
+            {curSt && (
+              <>
+                <div className="ctl-now2-bar">
+                  <div className="ctl-now2-track">
+                    <i style={{ width: `${curPct ?? 0}%` }} />
+                  </div>
+                  <b>{curPct != null ? `${curPct.toFixed(0)}%` : "-"}</b>
+                </div>
+                <div className="ctl-now2-sub">
+                  {startLeft != null
+                    ? `이번 회차 시작 때 남은 결함 ${startLeft}개${curPct != null ? " · 지난 기록 기준 진행률" : ""}`
+                    : curPct != null
+                      ? "지난 기록 기준 진행률"
+                      : "지난 기록이 쌓이면 진행률이 표시돼요"}
+                </div>
+              </>
+            )}
           </div>
-          <div className="ctl-bigpct">
+        ) : (
+          <div className="ctl-now2-cur">
+            <div className="ctl-now2-title">
+              <h2>지금 하는 작업 없음</h2>
+            </div>
+          </div>
+        )}
+
+        <div className="ctl-now2-all">
+          <div className="ctl-now2-pct">
             <b>{pct != null ? pct.toFixed(0) : "-"}</b>
             <i>%</i>
-            <div>
-              <strong>전체 진행률</strong>
-              <span>{prog ? `${doneN}/${allN} 단계 합격${skippedN > 0 ? ` (건너뜀 ${skippedN})` : ""}` : "작업 없음"}</span>
-            </div>
           </div>
-          <div className="ctl-seg4" style={{ gridTemplateColumns: segCols }}>
-            {groups.map((g, i) => {
-              const fill = g.skipped ? 100 : g.w > 0 ? (g.d / g.w) * 100 : 0;
-              return (
-                <div key={g.name} className={`ctl-seg4-item ${g.state}`}>
-                  <div className="ctl-seg4-bar">
-                    <div style={{ width: `${fill}%` }} />
-                  </div>
-                  <div className="ctl-seg4-text">
-                    <span>
-                      {g.state === "done" ? "✓ " : `${"①②③④"[i]} `}
-                      {g.name}
-                    </span>
-                    <span>{g.state === "cur" ? `진행 중 ${fill.toFixed(0)}%` : g.skipped ? "해당 없음" : g.state === "done" ? "끝남" : "대기"}</span>
-                  </div>
+          <div className="ctl-now2-allt">
+            <strong>전체 진행률</strong>
+            <span>{prog ? `${doneN}/${allN} 단계 합격${skippedN > 0 ? ` (건너뜀 ${skippedN})` : ""}` : "작업 없음"}</span>
+          </div>
+          <div className="ctl-now2-eta">
+            <small>완료 예정</small>
+            <b>{eta ?? "-"}</b>
+            <span>{remainSec != null ? `약 ${fmtMinutes(remainSec)} 남음` : "기록이 쌓이면 표시"}</span>
+          </div>
+        </div>
+
+        <div className="ctl-seg4 ctl-seg4b" style={{ gridTemplateColumns: segCols }}>
+          {groups.map((g, i) => {
+            const fill = g.skipped ? 100 : g.w > 0 ? (g.d / g.w) * 100 : 0;
+            return (
+              <div key={g.name} className={`ctl-seg4-item ${g.state}`}>
+                <div className="ctl-seg4-bar">
+                  <div style={{ width: `${fill}%` }} />
                 </div>
-              );
-            })}
-          </div>
-          {(envBad || rework > 0 || linkBad) && (
-            <div className="ctl-warns">
-              {envBad && (
-                <button type="button" className="ctl-warn" onClick={() => setCalOpen(true)}>
-                  <AlertTriangle size={14} /> 오늘 작업 불가 ({(env?.reasons ?? []).join(" / ") || "환경 조건"}) · 이력 보기 ›
-                </button>
-              )}
-              {rework > 0 && (
-                <span className="ctl-warn static">
-                  <AlertTriangle size={14} /> 재작업 {rework}회 발생
-                </span>
-              )}
-              {linkBad && (
-                <button type="button" className="ctl-warn" onClick={() => scrollTo("ops-motor")}>
-                  <AlertTriangle size={14} /> 로봇 연결 끊김 · 모터 그래프 보기 ›
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-        <div className="ctl-strip-eta">
-          <span className="ctl-eta-label">완료 예정</span>
-          <b>{eta ?? "-"}</b>
-          <strong>{remainSec != null ? `${fmtMinutes(remainSec)} 남음` : "지난 기록이 쌓이면 표시"}</strong>
-          <span className="ctl-eta-note">지난 기록 기준 · 재작업이 생기면 늘어나요</span>
-        </div>
-      </div>
-
-      {/* KPI 4개: 크기·형식 통일 */}
-      <div className="ctl-kpis">
-        <Kpi label="오늘 작업" value={env ? (env.ok ? "가능" : "불가") : "-"} sub={env ? `습도 ${Math.round(env.humidity)}% · ${Math.round(env.temp_c)}°C` : "환경 기록 없음"} warn={envBad} onClick={() => setCalOpen(true)} />
-        <Kpi label="재작업" value={`${rework}회`} sub={rework > 0 ? "이 작업에서 누적" : "없음"} warn={rework > 0} />
-        <Kpi label="검사 합격률 (현재 작업)" value={inspPass != null ? `${inspPass.toFixed(0)}%` : "-"} sub={insp.length > 0 ? `검사 ${insp.length}번 중 합격 ${insp.filter((i) => i.passed).length}번` : "검사 기록 없음"} />
-        <Kpi label="걸린 시간" value={elapsedMin != null ? fmtMinutes(elapsedMin * 60) : "-"} sub={run?.started_at ? `${run.started_at.slice(11, 16)} 시작` : "작업 없음"} />
-      </div>
-
-      {/* 작업별 진행: 선체 격자가 작업될 때마다 칠해진다 (시각으로만) */}
-      <HullMiniMap client={client} currentCell={run?.cell_id ?? null} currentResult={run?.result ?? null} />
-
-      <div className="ctl-cols">
-        {/* 왼쪽: 흐름도 (정해진 영역 안에서 끌기) */}
-        <LiveFlowPanel s={s} picked={picked} onPick={setPicked} />
-
-        <div className="ctl-right">
-          {/* 현재 작업 */}
-          <div className="panel ctl-task">
-            <div className="block-head">
-              <h3>현재 작업</h3>
-              {run && <span className={`lvl-tag ${resultCls(run.result)}`}>{run.result}</span>}
-            </div>
-            <dl className="ctl-dl">
-              <div>
-                <dt>지금 단계</dt>
-                <dd>{step ? `${stageName(step.stage)}${step.attempt ? ` · ${step.attempt}회차` : ""}` : "-"}</dd>
+                <div className="ctl-seg4-name">
+                  {g.state === "done" ? "✓ " : `${"①②③④"[i]} `}
+                  {g.name}
+                </div>
+                <div className="ctl-seg4-state">{g.state === "cur" ? `진행 중 ${fill.toFixed(0)}%` : g.skipped ? "해당 없음" : g.state === "done" ? "끝남" : "대기"}</div>
               </div>
-              <div>
-                <dt>오늘 작업</dt>
-                <dd className={env && !env.ok ? "bad" : ""}>
-                  {env ? (env.ok ? "가능" : "불가") : "-"}
-                  {env && (
-                    <span className="ctl-sub">
-                      {" "}
-                      · {fmtNum(env.temp_c)}℃ · 습도 {fmtNum(env.humidity)}%
-                    </span>
-                  )}
-                  <button type="button" className="ctl-icon-btn" title="지난 환경 이력 보기" aria-label="지난 환경 이력 달력 열기" onClick={() => setCalOpen(true)}>
-                    <CalendarDays size={16} />
-                  </button>
-                </dd>
-              </div>
-            </dl>
-            {step?.reason && <p className="ctl-reason">판단 이유: {step.reason}</p>}
+            );
+          })}
+        </div>
+
+        {(envBad || rework > 0 || linkBad) && (
+          <div className="ctl-warns">
+            {envBad && (
+              <button type="button" className="ctl-warn" onClick={() => setCalOpen(true)}>
+                <AlertTriangle size={14} /> 오늘 작업 불가 ({(env?.reasons ?? []).join(" / ") || "환경 조건"}) · 이력 보기 ›
+              </button>
+            )}
+            {rework > 0 && (
+              <span className="ctl-warn static">
+                <AlertTriangle size={14} /> 재작업 {rework}회 발생
+              </span>
+            )}
+            {linkBad && (
+              <button type="button" className="ctl-warn" onClick={() => scrollTo("ops-motor")}>
+                <AlertTriangle size={14} /> 로봇 연결 끊김 · 모터 그래프 보기 ›
+              </button>
+            )}
           </div>
-
-          {/* 단계별 진행률 (칸을 누르면 그 단계가 강조) */}
-          <StageProgress stages={stages} pickedStage={pickedStage} picked={picked} onClear={() => setPicked(null)} />
-
-          {/* 시간순 작업 로그: 최신 3줄은 강조 */}
-          <RunTimeline client={client} runId={runId ?? latest?.id ?? null} />
+        )}
+      </div>
+          <StageDetailCard
+            stage={pickedStage ?? step?.stage ?? null}
+            isCurrent={pickedStage == null || pickedStage === (step?.stage ?? null)}
+            stages={stages}
+            insp={insp}
+            curAttempt={step?.attempt ?? null}
+            curTool={step?.tool ?? null}
+          />
         </div>
       </div>
 
-      {/* 아래: 모터 그래프 + 시간순 작업 로그 (검사 결과는 접어 둠) */}
-      <div className="ctl-bottom" id="ops-motor">
+      {/* 아래: 모터 그래프 + 검사 결과 나란히 */}
+      <div className="ctl-lower" id="ops-motor">
         <MotorGraphPanel client={client} runId={runId ?? latest?.id ?? null} />
-        <div className="ctl-logcol">
-          <details className="panel ctl-legacy" open>
-            <summary>검사 결과 (불합격 먼저)</summary>
-            <div className="ctl-legacy-body">
-              <InspectionPanel client={client} day={(run?.started_at ?? "").slice(0, 10) || latest?.day || todayIso()} runId={runId ?? latest?.id ?? null} />
-            </div>
-          </details>
-        </div>
+        <details className="panel ctl-legacy ctl-insp" open>
+          <summary>검사 결과 (불합격 먼저)</summary>
+          <div className="ctl-legacy-body">
+            <InspectionPanel client={client} day={(run?.started_at ?? "").slice(0, 10) || latest?.day || todayIso()} runId={runId ?? latest?.id ?? null} />
+          </div>
+        </details>
       </div>
+      </div>
+
+      <aside className="ctl-aside">
+          {/* 3D 관제 오른쪽 창과 같은 모양: 상태 칩 → 작업 위치 → (배 대신) 선체 작업 진행 → 단계별 진행·로그 */}
+          <div className="ctl-chips">
+            <span className={`ctl-chip ${linkBad ? "bad" : "ok"}`}>
+              <i /> {linkBad ? "연결 끊김" : "LIVE"}
+            </span>
+            <button type="button" className={`ctl-chip ${envBad ? "bad" : env ? "ok" : ""}`} onClick={() => setCalOpen(true)} title="지난 환경 이력 보기">
+              <i /> 환경 {env ? (env.ok ? "가능" : "불가") : "N/A"}
+              {env && ` · ${fmtNum(env.temp_c)}℃ · 습도 ${fmtNum(env.humidity)}%`}
+            </button>
+          </div>
+          {locTile && (
+            <section className="mc-loc-card compact loc-v-f ctl-loc" title="끌어서 돌리기 · 휠로 확대/축소 · 더블클릭하면 처음 시점">
+              <HoloShipMap variant="f" rotatable paint={hullStatus} tileId={locTile} quadrant={locQuad} cellLabel={cellName ?? locTile} />
+              <div className="ctl-hull-head">
+                <strong>선체 작업 진행</strong>
+                <span>통과 {hullDone}칸 · 작업된 칸 {hullStatus.size}</span>
+              </div>
+              <div className="ctl-hull-legend">
+                <span><i style={{ background: "#ff8a1f" }} />지금</span>
+                <span><i style={{ background: "#10b981" }} />통과</span>
+                <span><i style={{ background: "#ef4444" }} />확인대기</span>
+                <span><i style={{ background: "#5d6c82" }} />중단·끊김</span>
+                <span><i style={{ background: "transparent", border: "1px solid #5d6c82" }} />아직</span>
+              </div>
+            </section>
+          )}
+          <StageLogPanel
+            client={client}
+            runId={runId ?? latest?.id ?? null}
+            stages={stages}
+            steps={steps}
+            insp={insp}
+            curStage={step?.stage ?? null}
+            curAttempt={step?.attempt ?? null}
+            curTool={step?.tool ?? null}
+            curReason={step?.reason ?? null}
+            pickedStage={pickedStage}
+            picked={picked}
+            onClear={() => setPicked(null)}
+          />
+        </aside>
 
       {/* 지난 환경 이력 달력 (팝오버) */}
       {calOpen && (
@@ -410,70 +518,5 @@ function OpsView({
         </div>
       )}
     </div>
-  );
-}
-
-/** 이 작업의 단계별 진행률. 시도별 내역은 보여주지 않는다 */
-function StageProgress({ stages, pickedStage, picked, onClear }: { stages: BStage[]; pickedStage: string | null; picked: PickedNode | null; onClear: () => void }) {
-  const rowRef = useRef<HTMLLIElement | null>(null);
-  useEffect(() => {
-    rowRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [pickedStage]);
-  // 다음 차례: 진행 중인 단계 바로 다음(진행 중인 단계가 없으면 표시하지 않음)
-  const curIdx = stages.findIndex((x) => x.state === "진행중");
-  const nextIdx = curIdx >= 0 ? (curIdx + 1 < stages.length && stages[curIdx + 1].state !== "끝남" ? curIdx + 1 : -1) : -1;
-  return (
-    <div className="panel ctl-stages">
-      <div className="block-head">
-        <h3>단계별 진행률</h3>
-        {picked && (
-          <button type="button" className="btn btn-xs btn-ghost" onClick={onClear} title="선택한 칸 해제">
-            누른 칸 · {picked.title} ✕
-          </button>
-        )}
-      </div>
-      {stages.length === 0 ? (
-        <p className="text-muted">진행 중인 작업이 없어요.</p>
-      ) : (
-        <ul>
-          {stages.map((st, i) => {
-            const ratio = st.state === "끝남" ? 1 : st.total_sec ? Math.min(1, st.done_sec / st.total_sec) : 0;
-            const on = st.stage === pickedStage;
-            return (
-              <li key={st.stage} ref={on ? rowRef : undefined} className={`${on ? "on" : ""} ${st.state === "진행중" ? "cur" : ""} ${st.state === "끝남" ? "done" : ""} ${i === nextIdx ? "next" : ""}`}>
-                <span className="ctl-st-name">{stageName(st.stage)}{i === nextIdx ? <b className="ctl-st-next">다음</b> : null}</span>
-                <span className="ctl-st-bar">
-                  <i style={{ width: `${ratio * 100}%` }} />
-                </span>
-                <span className="ctl-st-state">{st.state}</span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-function resultCls(r: string): string {
-  if (r === "환경대기" || r === "실패" || r === "중단") return "lvl-error";
-  if (r === "확인대기" || r === "진행중") return "lvl-warning";
-  return "";
-}
-
-function Kpi({ label, value, sub, warn, onClick }: { label: string; value: string; sub: string; warn?: boolean; onClick?: () => void }) {
-  const body = (
-    <>
-      <span className="ctl-kpi-label">{label}</span>
-      <strong className={`ctl-kpi-value ${warn ? "warn" : ""}`}>{value}</strong>
-      <span className="ctl-kpi-sub">{sub}</span>
-    </>
-  );
-  return onClick ? (
-    <button type="button" className="ctl-kpi click" onClick={onClick}>
-      {body}
-    </button>
-  ) : (
-    <div className="ctl-kpi">{body}</div>
   );
 }

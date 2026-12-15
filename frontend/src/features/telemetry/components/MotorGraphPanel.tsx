@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity } from "lucide-react";
 import { BackendClient, fmtNum } from "../api/backendClient";
-import { LineChart, SERIES_COLORS } from "./MiniCharts";
+import { LineChart } from "./MiniCharts";
+
+// 색은 주황·빨강·회색만 (목표 = 회색 점선, 실제·값 = 주황, 잔차 = 빨강)
+const ORANGE = "#ff8a1f";
+const RED = "#ef4444";
+const MUTED = "#8b9bb0";
 
 // 모터 그래프: 한 작업(run)의 모터 1~5번 중 하나를 골라 각도(목표·실제), 부하, 온도, 전압을 선 그래프로 본다.
 // 데이터: GET /robot/history?run_id=..&mode=both&include_motor=true (백엔드는 모터 1~5번만 저장)
@@ -145,30 +150,30 @@ export function MotorGraphPanel({ client, runId }: { client: BackendClient; runI
                 times={times}
                 unit="도"
                 series={[
-                  { name: "목표", values: goal, dash: true, color: SERIES_COLORS[0] },
-                  { name: "실제", values: actual, color: SERIES_COLORS[1] },
+                  { name: "목표", values: goal, dash: true, color: MUTED },
+                  { name: "실제", values: actual, color: ORANGE },
                 ]}
               />
             </div>
             <div>
               <span className="kpi-label">잔차 (°) · 목표 − 실제, 0에 가까울수록 잘 따라감</span>
-              <LineChart times={times} unit="도" series={[{ name: "잔차", values: resid, color: SERIES_COLORS[4] }]} />
+              <LineChart times={times} unit="도" series={[{ name: "잔차", values: resid, color: RED }]} />
             </div>
             <div>
               <span className="kpi-label">부하 (%)</span>
-              <LineChart times={times} unit="%" series={[{ name: "부하", values: load, color: SERIES_COLORS[2] }]} />
+              <LineChart times={times} unit="%" series={[{ name: "부하", values: load, color: ORANGE }]} />
             </div>
             <div>
               <span className="kpi-label">온도 (℃)</span>
-              <LineChart times={times} unit="℃" series={[{ name: "온도", values: temp, color: SERIES_COLORS[3] }]} />
+              <LineChart times={times} unit="℃" series={[{ name: "온도", values: temp, color: ORANGE }]} />
             </div>
             <div>
               <span className="kpi-label">전류 (mA){currPerMotor ? "" : " · 모터별이 아니라 전체 합계"}</span>
-              <LineChart times={times} unit="mA" series={[{ name: "전류", values: curr, color: SERIES_COLORS[0] }]} />
+              <LineChart times={times} unit="mA" series={[{ name: "전류", values: curr, color: ORANGE }]} />
             </div>
             <div>
               <span className="kpi-label">전압 (V){voltPerMotor ? "" : " · 모터별이 아니라 전체 평균"}</span>
-              <LineChart times={times} unit="V" series={[{ name: "전압", values: volt, color: SERIES_COLORS[1] }]} />
+              <LineChart times={times} unit="V" series={[{ name: "전압", values: volt, color: ORANGE }]} />
             </div>
           </div>
         </>

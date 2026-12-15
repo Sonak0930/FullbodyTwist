@@ -48,11 +48,11 @@
 .fp-legend { display: flex; flex-wrap: wrap; gap: 1rem; font-size: 13px; color: var(--muted); margin-bottom: 0.5rem; }
 .fp-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
 .fp-legend .sw { width: 16px; height: 11px; border-radius: 2px; border: 2px solid; display: inline-block; }
-.fp-legend .sw.cur { border-color: var(--cur, #38bdf8); background: #0c2a3d; }
+.fp-legend .sw.cur { border-color: var(--cur, #ff8a1f); background: #2b1a0a; }
 .fp-legend .sw.done { border-color: #5d6c82; background: #131a24; opacity: 0.6; }
 .fp-legend .sw.todo { border-color: #34425a; border-style: dashed; background: #0d1219; }
-.fp-legend .sw.wait { border-color: #f59e0b; background: #33290a; }
-.fp-legend .sw.review { border-color: #f59e0b; background: #33290a; }
+.fp-legend .sw.wait { border-color: #ff8a1f; background: #2b1a0a; }
+.fp-legend .sw.review { border-color: #ef4444; background: #2b1012; }
 
 .fp-side { display: flex; flex-direction: column; gap: 0.9rem; min-width: 0; }
 .fp-now { display: flex; flex-direction: column; gap: 0.2rem; }

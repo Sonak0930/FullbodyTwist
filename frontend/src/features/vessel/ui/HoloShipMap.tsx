@@ -84,15 +84,33 @@ export function HoloShipMap({
   quadrant = "full",
   variant = "a",
   cellLabel,
+  rotatable = false,
+  paint,
+  cellText,
+  onActiveClick,
 }: {
   tileId: string;
   quadrant?: WorkQuadrant;
   variant?: LocCardVariant;
   cellLabel?: string;
+  /** true: 마우스로 끌어 배를 돌려 볼 수 있다 (더블클릭하면 처음 시점). 3D 관제 쪽은 기본값(false)이라 그대로 */
+  rotatable?: boolean;
+  /** 칸 id(예 S-c41-r03) → 작업 상태. 있으면 그 칸을 색으로 칠한다: done 초록 · review 노랑 · stop 회색 (지금 칸은 주황 그대로) */
+  paint?: ReadonlyMap<string, "done" | "cur" | "review" | "stop">;
+  /** 있으면 지금 칸(주황) 면 위에 이 글(진행률·남은 시간)을 붙인다. 배를 돌리면 같이 돌아간다. 안 주면 아무 일 없음 */
+  cellText?: { pct: string; remain: string; ratio?: number | null } | null;
+  /** 있으면 지금 칸(주황)을 눌렀을 때 불린다. 끌어서 돌리는 동작과는 구분한다 (5px 안쪽으로만 움직인 클릭) */
+  onActiveClick?: () => void;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const tileRef = useRef(tileId);
   const setActiveRef = useRef<((id: string) => void) | null>(null);
+  const paintRef = useRef(paint);
+  const cellTextRef = useRef(cellText);
+  const onActiveClickRef = useRef(onActiveClick);
+  onActiveClickRef.current = onActiveClick;
+  const redrawCardRef = useRef<(() => void) | null>(null);
+  const repaintRef = useRef<(() => void) | null>(null);
   const labelRef = useRef<HTMLDivElement>(null);
   const bowRef = useRef<HTMLDivElement>(null);
   const sternRef = useRef<HTMLDivElement>(null);
@@ -104,6 +122,14 @@ export function HoloShipMap({
     tileRef.current = tileId;
     setActiveRef.current?.(tileId);
   }, [tileId]);
+  useEffect(() => {
+    paintRef.current = paint;
+    repaintRef.current?.();
+  }, [paint]);
+  useEffect(() => {
+    cellTextRef.current = cellText;
+    redrawCardRef.current?.();
+  }, [cellText]);
   // 작업 단위(칸의 1/4)가 바뀌면 다음 단위 경로를 다시 그린다
   const quadRef = useRef<string>(quadrant);
   useEffect(() => {
@@ -158,6 +184,20 @@ export function HoloShipMap({
     nextFill.renderOrder = 9; path.renderOrder = 9;
     active.renderOrder = 10; ring.renderOrder = 10; beacon.renderOrder = 9; glow.renderOrder = 8; band.renderOrder = 7;
     ship.add(face, band, glow, nextFill, path, active, beacon, ring);
+    // 작업 진행 색칠: 통과 = 초록, 확인대기 = 노랑, 중단·끊김 = 회색 (칸 4각형을 선체 위에 얹는다)
+    const paintDefs = [
+      ["done", 0x10b981, 0.8],
+      ["review", 0xef4444, 0.85],
+      ["stop", 0x5d6c82, 0.7],
+    ] as const;
+    const paintMeshes = paintDefs.map(([key, color, op]) => {
+      const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+      mesh.renderOrder = 6;
+      ship.add(mesh);
+      disposables.push(mat);
+      return { key, mesh };
+    });
     const wireMat = new THREE.LineBasicMaterial({ color: CYAN, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false });
     const occMat = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
     const plateMat = new THREE.LineBasicMaterial({ color: CYAN, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -192,6 +232,51 @@ export function HoloShipMap({
         ship.add(hull);
       });
     }
+    // 지금 칸 면에 붙는 진행률 "화면" (글자를 그린 캔버스 판)
+    const cardCv = document.createElement("canvas");
+    cardCv.width = 512; cardCv.height = 512;
+    const cardTex = new THREE.CanvasTexture(cardCv);
+    cardTex.colorSpace = THREE.SRGBColorSpace;
+    const cardMat = new THREE.MeshBasicMaterial({ map: cardTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, depthTest: false, toneMapped: false });
+    const cardMesh = new THREE.Mesh(new THREE.BufferGeometry(), cardMat);
+    cardMesh.renderOrder = 12;
+    cardMesh.visible = false;
+    ship.add(cardMesh);
+    disposables.push(cardMat, cardTex, cardMesh.geometry);
+    const redrawCard = () => {
+      const txt = cellTextRef.current;
+      const g = cardCv.getContext("2d");
+      if (!g) return;
+      g.clearRect(0, 0, 512, 512);
+      cardMesh.visible = !!txt;
+      if (!txt) { cardTex.needsUpdate = true; return; }
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillStyle = "#1a0d00";
+      g.font = "800 170px sans-serif";
+      const pw = g.measureText(txt.pct).width;
+      g.font = "800 76px sans-serif";
+      const sw = g.measureText("%").width;
+      const x0 = 256 - (pw + sw + 6) / 2;
+      g.textAlign = "left";
+      g.font = "800 170px sans-serif";
+      g.fillText(txt.pct, x0, 180);
+      g.font = "800 76px sans-serif";
+      g.fillText("%", x0 + pw + 6, 205);
+      g.textAlign = "center";
+      g.font = "800 58px sans-serif";
+      g.fillText(txt.remain, 256, 300);
+      if (txt.ratio != null) {
+        // 작업률 바
+        const bx = 56, bw = 400, by = 350, bh = 40, r = Math.max(0, Math.min(1, txt.ratio));
+        g.fillStyle = "rgba(26, 13, 0, 0.28)";
+        g.fillRect(bx, by, bw, bh);
+        g.fillStyle = "#1a0d00";
+        g.fillRect(bx, by, bw * r, bh);
+      }
+      cardTex.needsUpdate = true;
+    };
+    redrawCardRef.current = redrawCard;
     disposables.push(ring.geometry);
     const topPos = new THREE.Vector3();
     const focus = new THREE.Vector3(2, 11, 0);
@@ -220,9 +305,20 @@ export function HoloShipMap({
       m.geometry = g;
     };
 
+    const baseOf = (id: string) => id.replace(/-(tl|tr|bl|br)$/, "");
+    const repaint = () => {
+      const st = paintRef.current;
+      for (const { key, mesh } of paintMeshes) {
+        const arr: number[] = [];
+        if (st) for (const t of tiles) if (st.get(baseOf(t.id)) === key) arr.push(...quad(t.corners, 1, 0, 0, 0));
+        swap(mesh, geo(arr));
+      }
+    };
+    repaintRef.current = repaint;
+
     const setActive = (id: string) => {
       const t = byId.get(id);
-      const all = [face, active, band, beacon, ring, glow, path, nextFill];
+      const all = [face, active, band, beacon, ring, glow, path, nextFill, cardMesh];
       if (!t) {
         all.forEach((o) => (o.visible = false));
         if (labelRef.current) labelRef.current.style.display = "none";
@@ -233,6 +329,28 @@ export function HoloShipMap({
       const cc = center(t);
       const { x: cx, y: cy, z: cz } = cc;
       swap(active, geo(quad(t.corners, 1.15, cx, cy, cz)));
+      {
+        // 진행률 판: 칸 면(선체 곡면) 위에 칸 방향 그대로 얹는다. 가로 = 칸의 배 길이 방향, 세로 = 위 방향, 글자는 바깥에서 보아 바로 읽히게
+        const cs = t.corners.map((q) => new THREE.Vector3(q[0], q[1], q[2]));
+        const e1 = cs[1].clone().sub(cs[0]), e2 = cs[3].clone().sub(cs[0]);
+        let U = Math.abs(e1.x) >= Math.abs(e2.x) ? e1 : e2;
+        let V = U === e1 ? e2 : e1;
+        if (V.y < 0) V = V.clone().negate();
+        const out = new THREE.Vector3(0, 0, t.side === "S" ? 1 : -1);
+        const nrm = new THREE.Vector3().crossVectors(U, V).normalize();
+        if (nrm.dot(out) < 0) U = U.clone().negate();
+        const nrm2 = new THREE.Vector3().crossVectors(U, V).normalize();
+        const half = Math.min(U.length(), V.length()) * 0.46;
+        const uu = U.clone().normalize().multiplyScalar(half), vv = V.clone().normalize().multiplyScalar(half);
+        const off = nrm2.multiplyScalar(0.12);
+        const P = (a: number, b: number) => cc.clone().addScaledVector(uu, a).addScaledVector(vv, b).add(off);
+        const pts = [P(-1, -1), P(1, -1), P(1, 1), P(-1, -1), P(1, 1), P(-1, 1)];
+        const cg = new THREE.BufferGeometry();
+        cg.setAttribute("position", new THREE.Float32BufferAttribute(pts.flatMap((v) => [v.x, v.y, v.z]), 3));
+        cg.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2));
+        swap(cardMesh, cg);
+        redrawCard();
+      }
       // 같은 늑골 열(용골~갑판)과 같은 높이 줄을 옅게 칠해 십자로 위치를 잡는다
       const bp: number[] = [];
       const fp: number[] = [];
@@ -289,7 +407,7 @@ export function HoloShipMap({
       swap(path, new THREE.BufferGeometry().setFromPoints(pts));
       path.computeLineDistances();
       all.forEach((o) => (o.visible = true));
-      path.visible = nextFill.visible = nx.length > 0;
+      path.visible = nextFill.visible = nx.length > 0 && !cellTextRef.current; // 진행률 글자를 붙일 때는 다음 칸 경로(점선·옅은 하늘색 칸)를 숨긴다
       // F: 깜빡이는 링·빛 없이 칸만 주황으로 고정 표시 (사용자 요청)
       if (variant === "f") { beacon.visible = false; face.visible = false; ring.visible = false; glow.visible = false; fillMat.opacity = 0.9; bandMat.opacity = 0.22; }
       setInfo({ side: t.side, block: t.block, z: t.z, x: t.x });
@@ -302,6 +420,7 @@ export function HoloShipMap({
       tiles = all;
       order = ord;
       for (const t of tiles) byId.set(t.id, t);
+      repaint();
       // 늑골선 (칸 열 4개마다) · 가로선 (3줄마다)
       const grid: number[] = [];
       for (const t of tiles) {
@@ -382,6 +501,47 @@ export function HoloShipMap({
       return v;
     };
 
+    const orbit = { yaw: 0, pitch: 0, zoom: 1 };
+    let drag: { x: number; y: number } | null = null;
+    const cv = renderer.domElement;
+    const ray = new THREE.Raycaster();
+    const hitActive = (e: PointerEvent) => {
+      if (!active.visible) return false;
+      const r = cv.getBoundingClientRect();
+      ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+      return ray.intersectObject(active, false).length > 0;
+    };
+    let down: { x: number; y: number } | null = null;
+    const onDown = (e: PointerEvent) => { drag = { x: e.clientX, y: e.clientY }; down = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); };
+    const onMove = (e: PointerEvent) => {
+      if (!drag) {
+        if (onActiveClickRef.current) cv.style.cursor = hitActive(e) ? "pointer" : "grab";
+        return;
+      }
+      orbit.yaw -= (e.clientX - drag.x) * 0.01;
+      orbit.pitch += (e.clientY - drag.y) * 0.01;
+      drag = { x: e.clientX, y: e.clientY };
+    };
+    const onUp = (e: PointerEvent) => {
+      drag = null;
+      const d = down;
+      down = null;
+      if (d && e.type === "pointerup" && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5 && onActiveClickRef.current && hitActive(e)) onActiveClickRef.current();
+    };
+    const onWheel = (e: WheelEvent) => { e.preventDefault(); orbit.zoom = Math.max(0.5, Math.min(2.5, orbit.zoom * (e.deltaY > 0 ? 1.1 : 0.9))); };
+    const onReset = () => { orbit.yaw = 0; orbit.pitch = 0; orbit.zoom = 1; };
+    if (rotatable) {
+      cv.style.pointerEvents = "auto";
+      cv.style.cursor = "grab";
+      cv.style.touchAction = "none";
+      cv.addEventListener("pointerdown", onDown);
+      cv.addEventListener("pointermove", onMove);
+      cv.addEventListener("pointerup", onUp);
+      cv.addEventListener("pointercancel", onUp);
+      cv.addEventListener("wheel", onWheel, { passive: false });
+      cv.addEventListener("dblclick", onReset);
+    }
+
     let raf = 0;
     const t0 = performance.now();
     const loop = () => {
@@ -393,7 +553,16 @@ export function HoloShipMap({
       const k = HOLO_CAM;
       if (variant === "f") {
         const d = NEAR_CAM[0] / Math.tan(hf / 2);
-        camera.position.set(focus.x + NEAR_CAM[1] * d, focus.y + NEAR_CAM[2] * d, focus.z + sideSign * NEAR_CAM[3] * d);
+        const ox = NEAR_CAM[1] * d, oy = NEAR_CAM[2] * d, oz = sideSign * NEAR_CAM[3] * d;
+        if (rotatable) {
+          // 끌어서 돌린 각도만큼 지금 칸을 중심으로 카메라를 돌린다 (좌우 = 배 둘레, 상하 = 위·아래)
+          const r = Math.hypot(ox, oy, oz) * orbit.zoom;
+          const yaw0 = Math.atan2(ox, oz), pit0 = Math.asin(oy / Math.hypot(ox, oy, oz));
+          const yaw = yaw0 + orbit.yaw, pit = Math.max(-1.2, Math.min(1.2, pit0 + orbit.pitch));
+          camera.position.set(focus.x + r * Math.cos(pit) * Math.sin(yaw), focus.y + r * Math.sin(pit), focus.z + r * Math.cos(pit) * Math.cos(yaw));
+        } else {
+          camera.position.set(focus.x + ox, focus.y + oy, focus.z + oz);
+        }
         camera.lookAt(focus.x, focus.y, focus.z);
       } else {
         const d = k[0] / Math.tan(hf / 2);
@@ -426,9 +595,20 @@ export function HoloShipMap({
 
     return () => {
       disposed = true;
+      redrawCardRef.current = null;
       cancelAnimationFrame(raf);
+      if (rotatable) {
+        cv.removeEventListener("pointerdown", onDown);
+        cv.removeEventListener("pointermove", onMove);
+        cv.removeEventListener("pointerup", onUp);
+        cv.removeEventListener("pointercancel", onUp);
+        cv.removeEventListener("wheel", onWheel);
+        cv.removeEventListener("dblclick", onReset);
+      }
       ro.disconnect();
       setActiveRef.current = null;
+      repaintRef.current = null;
+      paintMeshes.forEach((m) => m.mesh.geometry.dispose());
       for (const m of [face, active, band, beacon, path, nextFill]) m.geometry.dispose();
       for (const d of disposables) d.dispose();
       renderer.dispose();
