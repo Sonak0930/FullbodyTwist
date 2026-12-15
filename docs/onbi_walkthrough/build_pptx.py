@@ -23,7 +23,7 @@ OK, WARN, BAD = RGBColor(0x22, 0xC5, 0x5E), RGBColor(0xF5, 0x9E, 0x0B), RGBColor
 prs = Presentation()
 prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
 BLANK = prs.slide_layouts[6]
-TOTAL = 15  # index.html 12장 기준. 4장(STEP 1)은 HTML에서 탭 4개 → PPT에서는 탭마다 한 장 (4~7장)
+TOTAL = 16  # index.html 12장 기준. 4장(STEP 1)은 HTML에서 탭 4개 → PPT에서는 탭마다 한 장 (4~7장)
 
 
 def new(kicker, title, notes, n):
@@ -174,14 +174,16 @@ s = new(None, None, "사람이 선체 표면을 보고·판단·움직이고·�
 s.shapes.add_movie(str(M / "02_overview_human_to_onbi.mp4"), 0, 0, prs.slide_width, prs.slide_height,
                    poster_frame_image=str(M / "02_overview_final.jpg"), mime_type="video/mp4")
 
-# 3 배경 ---------------------------------------------------------------
-s = new("WHY", "보호도장은 네 단계이고, 단계 사이를 지휘하는 일이 비어 있습니다",
-        "배경은 본 발표에서 자세히 다루므로 한 장으로 줄였습니다. 핵심은 공정 전체를 지휘하는 두뇌가 없다는 점입니다.", 3)
-pic(s, "03_protective_coating_flow.png", 0.65, 1.6, 12.0, 3.0)
-card(s, 0.65, 4.85, 5.9, 1.9, None, ["블라스팅·도장 같은 단일 작업 로봇은 이미 있습니다",
-                                     "무엇을 먼저 할지, 환경이 맞는지, 다시 해야 하는지는 아직 사람이 판단합니다"], 15)
-card(s, 6.75, 4.85, 5.9, 1.9, None, ["ONBI는 이 판단과 순서를 맡는 관제 쪽을 만듭니다",
-                                     "대상은 세 시나리오 중 선체 외판부터 진행합니다"], 15)
+# 3 배경 WHY ------------------------------------------------------------
+# HTML 3장은 클릭 3단계 (로봇들 → 지휘 계층 없음 → ONBI). PPT는 뒤 두 단계를 HTML 화면 그대로 두 장으로.
+WHY_NOTES = ("이미 외판 자동화 로봇은 있습니다: 자석 크롤러 초고압 워터젯 박리 로봇, 고소차 블라스트·도장 로봇(AMBPR), 선저 자동 도장 헤드, AI 도막 검사. "
+             "그런데 각자 작업자가 따로 조종하고 서로의 결과를 모릅니다. 순서·환경·재작업 판단은 여전히 사람이 합니다. "
+             "ONBI는 로봇을 하나 더 만드는 게 아니라 이 로봇들 위에서 보고·판단·움직이고·검사하는 지휘 계층입니다.")
+for img in ("03_why_no_conductor.png", "03_why_onbi_conductor.png"):
+    s = new("", "", WHY_NOTES, 3)
+    p = s.shapes.add_picture(str(M / img), 0, 0, prs.slide_width, prs.slide_height)
+    s.shapes._spTree.remove(p._element)
+    s.shapes._spTree.insert(2, p._element)  # 그림을 맨 뒤로 → 쪽 번호가 위에 보이게
 
 # 4 STEP 1 (HTML 4장의 탭 5개 → 탭마다 한 장) ------------------------------
 STEP1_TABS = [

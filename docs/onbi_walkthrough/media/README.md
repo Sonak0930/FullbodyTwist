@@ -13,7 +13,8 @@
 | 02_flow_3_move.jpg, 02_flow_4_inspect.jpg | 2 요약 | 움직임·검사 실제 시뮬레이터 화면 | ONBI 캡처에서 잘라냄 |
 | 02_overview_human_to_onbi.mp4 | 2 요약 (PPT) | 사람 → ONBI 전환 애니메이션 녹화 15초 | index.html 2장 녹화 |
 | 02_overview_final.jpg | 2 요약 (PPT) | 위 영상 마지막 장면 | 같은 녹화 |
-| 03_protective_coating_flow.png | 3 배경 | 보호도장 4단계 | docs/img/보호도장_공정흐름.png |
+| 03_why_no_conductor.png | 3 WHY (PPT) | 실제 외판 자동화 로봇 4종 + "지휘 계층 없음" 단계 (HTML 화면 캡처) | index.html 3장 2단계. 로봇 그림은 직접 그린 선 그림, 출처는 장 아래 |
+| 03_why_onbi_conductor.png | 3 WHY (PPT) | 같은 로봇들 위의 ONBI 지휘 계층 단계 | index.html 3장 3단계 |
 | 04_tab_3d.jpg | 4 접속 · 탭 1 | 3D 관제 탭 전체 화면 | ONBI 캡처 (main ce76d727, 2026-12-15) |
 | 04_tab_sim.jpg | 4 접속 · 탭 2 | 모사 실험 탭 전체 화면 | ONBI 캡처 (main ce76d727, 2026-12-15) |
 | 04_tab_monitor.jpg | 4 접속 · 탭 3 | 관제·로그 탭 전체 화면 | ONBI 캡처 (main ce76d727, 2026-12-15) |
