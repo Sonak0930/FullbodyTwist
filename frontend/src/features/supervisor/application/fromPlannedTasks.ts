@@ -17,6 +17,9 @@ export interface SupervisorPathEntry {
   waypoints: Waypoint[];
   /** 이 작업의 대상 결함 id (있으면) */
   targets?: number[];
+  /** 실행 중 진행: 작업이 끝남 / 점 작업에서 끝난 점 수 */
+  done?: boolean;
+  done_points?: number;
 }
 
 /**

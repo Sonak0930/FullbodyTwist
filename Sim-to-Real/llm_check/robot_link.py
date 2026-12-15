@@ -509,12 +509,16 @@ class RobotLink:
                                    os.path.expandvars(r"%LocalAppData%\Google\Chrome\Application\chrome.exe")] if os.path.exists(p)), None)
         if not chrome:
             return {"ok": False, "error": "크롬을 못 찾았어요"}
+        import socket
+        try:
+            socket.create_connection(("localhost", 5174), timeout=0.5).close()
+        except OSError:
+            return {"ok": False, "error": "태블릿 화면 서버가 꺼져 있어요. frontend 폴더에서 npm run dev 를 먼저 켜세요"}
         x, y, w, h = _tablet_monitor()
         prof = os.path.join(os.path.dirname(os.path.abspath(self.map_path)), ".tablet_chrome")   # 태블릿 창 전용 프로필 (펜 위치 보정 등이 여기 저장)
-        port = (body or {}).get("port") or 8770
         subprocess.Popen([chrome, f"--user-data-dir={prof}", "--no-first-run", f"--window-position={x},{y}", f"--window-size={w},{h}",
                           "--kiosk", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "--disable-background-timer-throttling",
-                          f"--app=http://localhost:{port}/tablet_weld.html?rot=0"])   # 모니터 하나(12-14): 다른 창에 가려져도 크롬이 페이지를 줄이지 않게. 맨 위 고정은 llm_check/tablet_topmost.ps1   # pen_hid.py --rot 기본값과 같아야 함 (새 지그 = 0)
+                          "--app=http://localhost:5174/tablet.html"])   # frontend 화면 (예전 화면: 8770/tablet_weld.html). 모니터 하나: 가려져도 크롬이 페이지를 줄이지 않게
         return {"ok": True, "monitor": [x, y, w, h]}
 
     def teach_op(self, body):
@@ -951,22 +955,27 @@ class RobotLink:
 
 
 def _tablet_monitor():
-    """주 모니터가 아닌 첫 화면의 (x, y, w, h). 윈도우가 아니거나 화면이 하나면 주 화면"""
+    """Kamvas(모니터 id HAT2150) 화면의 (x, y, w, h). 못 찾으면 주 모니터가 아닌 첫 화면, 윈도우가 아니거나 화면이 하나면 주 화면"""
     try:
         import ctypes
         from ctypes import wintypes
         mons = []
         class MI(ctypes.Structure):
-            _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
+            _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD), ("szDevice", wintypes.WCHAR * 32)]
+        class DD(ctypes.Structure):
+            _fields_ = [("cb", wintypes.DWORD), ("DeviceName", wintypes.WCHAR * 32), ("DeviceString", wintypes.WCHAR * 128),
+                        ("StateFlags", wintypes.DWORD), ("DeviceID", wintypes.WCHAR * 128), ("DeviceKey", wintypes.WCHAR * 128)]
         def cb(h, hdc, rc, lp):
             mi = MI(); mi.cbSize = ctypes.sizeof(MI)
             ctypes.windll.user32.GetMonitorInfoW(h, ctypes.byref(mi))
             r = mi.rcMonitor
-            mons.append((r.left, r.top, r.right - r.left, r.bottom - r.top, bool(mi.dwFlags & 1)))
+            d = DD(); d.cb = ctypes.sizeof(DD)
+            ctypes.windll.user32.EnumDisplayDevicesW(mi.szDevice, 0, ctypes.byref(d), 0)
+            mons.append((r.left, r.top, r.right - r.left, r.bottom - r.top, bool(mi.dwFlags & 1), "HAT2150" in d.DeviceID))
             return True
         P = ctypes.WINFUNCTYPE(ctypes.c_int, wintypes.HMONITOR, wintypes.HDC, ctypes.POINTER(wintypes.RECT), wintypes.LPARAM)
         ctypes.windll.user32.EnumDisplayMonitors(None, None, P(cb), 0)
-        m = next((m for m in mons if not m[4]), mons[0])
+        m = next((m for m in mons if m[5]), None) or next((m for m in mons if not m[4]), mons[0])
         return m[:4]
     except Exception:
         return (0, 0, 1920, 1080)
@@ -1353,7 +1362,7 @@ def check_tablet_fullscreen(url="http://localhost:8770"):
         return
     scr = s.get("tablet_screen")
     if not s.get("tablet_alive") or scr is None:
-        print("[태블릿] tablet_weld.html 창이 안 열렸거나 전체화면 신호가 없음 (창을 새로고침하면 보냄) · 확인 못 함")
+        print("[태블릿] 태블릿 화면 창이 안 열렸거나 전체화면 신호가 없음 (창을 새로고침하면 보냄) · 확인 못 함")
         return
     if not scr.get("fs"):
         raise SystemExit(f"[태블릿] 화면이 전체화면이 아니에요 (창 {scr.get('w')}×{scr.get('h')}, 화면 {scr.get('sw')}×{scr.get('sh')}). "

@@ -185,6 +185,15 @@ export interface TabletSyncBus {
  * 번호가 없는 쪽(따로 연 태블릿 화면)은 예전처럼 아무하고나 주고받는다.
  */
 export const DASHBOARD_PEER_ID: string = Math.random().toString(36).slice(2, 10);
+/** 공구가 바뀐 일·획이 선택과 다른 공구로 그려진 일을 서버 로그(Sim-to-Real/runs_real/tool_trace.log)에 남긴다. 어긋남을 나중에 따라가려는 용도 */
+const lastTrace: Record<string, number> = {};
+export function traceTool(who: string, line: string): void {
+  const key = `${who}|${line}`;
+  const now = Date.now();
+  if (now - (lastTrace[key] ?? 0) < 1000) return;
+  lastTrace[key] = now;
+  void fetch("/tablet-log", { method: "POST", body: `${who} ${line}` }).catch(() => {});
+}
 
 export function createTabletSyncBus(
   selfSource: SyncPeerSource,
@@ -198,25 +207,72 @@ export function createTabletSyncBus(
     };
   }
 
-  const ch = new BroadcastChannel(TABLET_SYNC_CHANNEL);
-  ch.onmessage = (evt: MessageEvent) => {
-    const data = evt.data as TabletSyncMessage | null;
-    if (!data || typeof data !== "object") return;
+  // Kamvas 태블릿 창은 다른 크롬 프로필이라 BroadcastChannel 이 안 닿는다 → 같은 메시지를 개발 서버(/tablet-relay)로도
+  // 주고받는다. 같은 프로필 창은 두 길로 다 오므로 번호(_id)로 한 번만 처리한다.
+  type Wire = TabletSyncMessage & { _id?: string; _from?: string };
+  const me = Math.random().toString(36).slice(2);
+  const seen = new Set<string>();
+  let count = 0;
+  let closed = false;
+  const touched = new Set<string>(); // 이 창이 직접 보내거나 받은 메시지 종류: 서버가 보관한 옛 상태가 늦게 와서 덮어쓰지 않게
+  const receive = (data: Wire | null) => {
+    if (!data || typeof data !== "object" || data._from === me) return;
+    touched.add(data.type);
+    if (data._id) {
+      if (seen.has(data._id)) return;
+      seen.add(data._id);
+      if (seen.size > 2000) seen.delete(seen.values().next().value as string);
+    }
     if (data.source === selfSource) return;
     const from = (data as { peer?: string }).peer;
     if (peerId && from && from !== peerId) return; // 다른 대시보드 창의 짝
     onMessage(data);
   };
+  const ch = new BroadcastChannel(TABLET_SYNC_CHANNEL);
+  ch.onmessage = (evt: MessageEvent) => receive(evt.data as Wire | null);
+
+  let since = -1;
+  const poll = async () => {
+    if (closed) return;
+    try {
+      const r = await fetch(`/tablet-relay?since=${since}`);
+      if (r.status === 404) return; // 중계 없는 서버 (빌드된 화면)
+      const d = (await r.json()) as { n: number; msgs: Wire[] };
+      const first = since < 0; // 처음 한 번은 서버가 보관한 '지금 상태'. 그 사이 이 창에 더 새로운 같은 종류가 이미 왔으면 버린다
+      since = d.n;
+      if (!closed) d.msgs.forEach((m) => { if (!(first && touched.has(m.type))) receive(m); });
+    } catch {
+      // 서버가 잠깐 꺼짐: 다음에 다시
+    }
+    window.setTimeout(poll, 250);
+  };
+  void poll();
+  let sending = Promise.resolve(); // 보낸 순서를 지킨다 (지우기 → 새 그림)
 
   return {
     post: (msg) => {
+      // Kamvas 태블릿 창은 다른 크롬 프로필이라 BroadcastChannel 이 안 닿는다: 지우기는 Sim-to-Real 서버로도 보낸다 (RobotLink 가 읽음)
+      if (msg.type === "clear_work" && msg.source === "dashboard") {
+        void fetch("/api/robot/tab_set", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ clear: Date.now() / 1000 }),
+        }).catch(() => {});
+      }
+      touched.add(msg.type);
+      const wire: Wire = { ...msg, _from: me, _id: `${me}-${++count}` };
       try {
-        ch.postMessage(peerId ? { ...msg, peer: peerId } : msg);
+        ch.postMessage(peerId ? { ...wire, peer: peerId } : wire);
       } catch {
         // Ignore channel post errors when tab is closing
       }
+      sending = sending.then(() =>
+        fetch("/tablet-relay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(wire) })
+          .then(() => {}, () => {})
+      );
     },
     close: () => {
+      closed = true;
       try {
         ch.close();
       } catch {

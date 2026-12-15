@@ -30,7 +30,6 @@ TOOL_CHANGE_S = 2.0
 # 작업 영역 mm 좌표 (x0, y0, x1, y1). tablet.html·시뮬레이터 화면에도 같은 칸이 그려짐.
 from .frames import TOOL_SLOTS
 TOOL_BUTTONS = {k: tuple(map(float, s["rect"])) for k, s in zip(TOOLS, TOOL_SLOTS)}   # 칸 1~3 (sim_local/tool_buttons.json)
-TOOL_TAP_S = 0.3               # 칸을 누르고 있는 시간
 
 _base = {s["name"]: s for s in TOOL_SPECS}
 PROCESS_TOOL_SPECS = [
@@ -121,22 +120,11 @@ class ProcessArmTools(ArmTools):
             return {"ok": True, "tool": tool, "changed": False, "moved": False}
         c = self.c
 
-        def mk():   # 툴 칸 위로 이동 → 펜으로 눌렀다 뗌 → 기본 자세
-            p = Plan()
-            x0, y0, x1, y1 = TOOL_BUTTONS[tool]
-            bx, by, lift = (x0 + x1) / 2, (y0 + y1) / 2, c.cfg.lift_mm
-            if getattr(c, "aim", None):          # 실물: 3점 맞추기(reg) 로 태블릿 밀림만 고침 (잔차 모델은 학습 범위 밖이라 안 씀)
-                bx, by = c.aim((bx, by))
-            q_up = c.solve(bx, by, lift, c.q, outside=True)
-            seg = c._joint_move(c.q, q_up, c.t); p.add(f"tool_change:{prev}→{tool}", False, seg); t, q = seg[-1]
-            seg = c._line([(bx, by, lift), (bx, by, c.cfg.hover_mm)], c.cfg.descend_speed, q, t, outside=True); p.add(f"tool_tap:{tool}", False, seg); t, q = seg[-1]
-            seg = c._line([(bx, by, c.cfg.hover_mm), (bx, by, -c.cfg.press_mm)], c.cfg.approach_speed * 2, q, t, outside=True); p.add(f"tool_tap:{tool}", True, seg); t, q = seg[-1]
-            n = max(1, int(TOOL_TAP_S * c.cfg.rate_hz))
-            p.add(f"tool_tap:{tool}", True, [(t + (k + 1) / c.cfg.rate_hz, q.copy()) for k in range(n)]); t = t + n / c.cfg.rate_hz
-            seg = c._line([(bx, by, -c.cfg.press_mm), (bx, by, lift)], c.cfg.descend_speed, q, t, outside=True); p.add(f"tool:{tool}", False, seg); t, q = seg[-1]
-            seg = c._joint_move(q, HOME, t); p.add(f"tool:{tool}", False, seg)
-            return p
-        r = c._run(mk, "select_tool")
+        x0, y0, x1, y1 = TOOL_BUTTONS[tool]
+        bx, by = center = (x0 + x1) / 2, (y0 + y1) / 2
+        if getattr(c, "aim", None):          # 실물: 3점 맞추기(reg) 로 태블릿 밀림만 고침 (잔차 모델은 학습 범위 밖이라 안 씀)
+            bx, by = c.aim((bx, by))
+        r = c.tap(bx, by, tool, target=center)   # 실물은 가운데로 맞추고 닿을 때까지 내려감
         if r["ok"]:
             self.tool = tool
             self.events.append(("select_tool", None, tool))

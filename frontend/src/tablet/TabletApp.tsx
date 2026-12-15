@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { RobotLink } from "./RobotLink";
 import { retouchedTileUrl } from "../features/surface/infrastructure/retouchTile";
 import {
   DEFAULT_FASTAPI_URL,
@@ -39,6 +40,7 @@ import {
   workCellId,
   computeSolarLighting,
   createTabletSyncBus,
+  traceTool,
   type LabelBox,
   type PathOverlay,
   tabletToPlateMm,
@@ -49,6 +51,13 @@ import {
 
 const KV_WORK_W = 300;
 const KV_WORK_H = 200;
+/** 화면에 그림이 놓이는 자리 (작업 좌표 mm). 팔이 구석까지 닿게 300×200 의 85%, 위 맞춤·좌우 가운데.
+ *  그림 안 좌표(KV_WORK_W × H)는 그대로고, 펜·로봇 좌표만 toContent 로 바꾼다. backend/supervisor/nodes/control.py AREA 와 같아야 함 */
+const AREA = { x: 22.5, y: 0, w: 255, h: 170 };
+const toContent = (x: number, y: number): [number, number] => [
+  ((x - AREA.x) * KV_WORK_W) / AREA.w,
+  ((y - AREA.y) * KV_WORK_H) / AREA.h,
+];
 interface Spark {
   x: number;
   y: number;
@@ -322,7 +331,9 @@ interface StageGeometry {
 }
 
 function slotStyle(range: [number, number, number, number], g: StageGeometry) {
-  const [x0, y0, x1, y1] = range;
+  // range = 그림 좌표(300×200 기준 배치). 화면에는 그림과 같은 비율(AREA)로 줄여 놓는다
+  const x0 = AREA.x + (range[0] * AREA.w) / KV_WORK_W, x1 = AREA.x + (range[2] * AREA.w) / KV_WORK_W;
+  const y0 = AREA.y + (range[1] * AREA.h) / KV_WORK_H, y1 = AREA.y + (range[3] * AREA.h) / KV_WORK_H;
   return {
     left: `${((g.ox + x0) / g.scrW) * 100}%`,
     top: `${((g.oy + y0) / g.scrH) * 100}%`,
@@ -351,7 +362,7 @@ export function TabletApp() {
   const [customSurfaceUrl, setCustomSurfaceUrl] = useState<string | null>(null);
   const [quadrant, setQuadrant] = useState<WorkQuadrant>("q3");
   const [timeHour, setTimeHour] = useState<number>(() => {
-    const raw = Number(params.get("time"));
+    const raw = Number(params.get("time") ?? 10); // 주소에 time 이 없으면 대시보드 기본값과 같은 10시 (Number(null) === 0 = 자정)
     return Number.isFinite(raw) && raw >= 0 && raw <= 24 ? raw : 10;
   });
   const [shipSide, setShipSide] = useState<"P" | "S">("P");
@@ -382,6 +393,7 @@ export function TabletApp() {
   const baseSurfaceRef = useRef<BaseSurfaceData | null>(null);
   const syncBusRef = useRef<TabletSyncBus | null>(null);
   const drawingRef = useRef<boolean>(false);
+  const hidRef = useRef(false); // 펜 리더(pen_hid.py) 값이 들어오는 중
   /** 검사기에서 고른 검사 장비 */
   const [activeInsp, setActiveInsp] = useState<RevolverSlotId>("CAM-2");
   const [retouched, setRetouched] = useState<{ from: string; url: string } | null>(null);
@@ -395,6 +407,9 @@ export function TabletApp() {
   const [cursorDir, setCursorDir] = useState<[number, number]>([1, 0]);
   const sparkCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const sparksRef = useRef<Spark[]>([]);
+  const toolByRef = useRef("시작");                 // 지금 공구를 마지막으로 정한 쪽 (click·pen·msg:출처·scene_state·ws·poll)
+  const lastStrokeToolRef = useRef("");              // 마지막으로 실제 그린 획의 공구 id
+  const [toolTrace, setToolTrace] = useState("");
   const sparkRafRef = useRef<number | null>(null);
   const lastPenMoveMsRef = useRef(0);
   const dwellTimerRef = useRef<number | null>(null);
@@ -540,6 +555,37 @@ export function TabletApp() {
     [runSparks]
   );
 
+  /** 니들이 닿아 있는 동안 작은 불꽃·쇳가루를 일정하게 (슬래그가 떨어질 때만 나오던 조각 효과가 너무 드물어서). 그라인더 불꽃처럼 속도 제한 */
+  const lastNeedleFxRef = useRef(0);
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const t = lastStrokeToolRef.current;
+      setToolTrace(t ? `${t} · 설정: ${toolByRef.current}${t !== activeToolRef.current ? " ⚠ 선택과 다름" : ""}` : "");
+    }, 400);
+    return () => window.clearInterval(id);
+  }, []);
+  const emitNeedleFx = useCallback(
+    (x: number, y: number) => {
+      const now = performance.now();
+      if (now - lastNeedleFxRef.current < 70) return;
+      lastNeedleFxRef.current = now;
+      for (let k = 0; k < 5; k++) {
+        const ang = Math.random() * Math.PI * 2;
+        const sp = 50 + Math.random() * 110;
+        const life0 = 0.12 + Math.random() * 0.2;
+        sparksRef.current.push({ x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 25, life: life0, life0 });
+      }
+      const shade = 0.75 + Math.random() * 0.5;
+      sparksRef.current.push({
+        x, y, vx: (Math.random() - 0.5) * 70, vy: -20 - Math.random() * 40, life: 0.45, life0: 0.45,
+        chip: { r: (60 * shade) | 0, g: (52 * shade) | 0, b: (44 * shade) | 0, size: 1.2 + Math.random() * 0.8 },
+      });
+      if (sparksRef.current.length > 600) sparksRef.current.splice(0, sparksRef.current.length - 600);
+      runSparks();
+    },
+    [runSparks]
+  );
+
   /** 니들에 맞은 슬래그·스패터 조각: 사방으로 튀었다가 아래로 떨어지며 사라짐 */
   const emitChips = useCallback(
     (x: number, y: number, cls: string, count: number) => {
@@ -605,6 +651,9 @@ export function TabletApp() {
         setCursorLean(lean);
         emitSparks(cx1, cy1, lean);
       }
+      if (tool === "01_needle_scaler") emitNeedleFx(cx1, cy1);
+      lastStrokeToolRef.current = tool;
+      if (tool !== activeToolRef.current) traceTool("tablet", `획 공구 ${tool} ≠ 선택 ${activeToolRef.current} (선택한 쪽: ${toolByRef.current})`);
       if (dctx) {
         applyDustLayerStroke(dctx, {
           toolId: tool,
@@ -617,7 +666,7 @@ export function TabletApp() {
       }
       refreshDisplayCanvas();
     },
-    [getFullCanvas, getFullDustCanvas, refreshDisplayCanvas, emitSparks]
+    [getFullCanvas, getFullDustCanvas, refreshDisplayCanvas, emitSparks, emitNeedleFx]
   );
 
   const clearWorkCanvas = useCallback(
@@ -708,7 +757,11 @@ export function TabletApp() {
         } else if (msg.surfaceUrl) {
           setCustomSurfaceUrl(msg.surfaceUrl);
         }
-        if (msg.toolId && msg.toolId !== activeToolRef.current) {
+        // 공구는 tool_change(서버가 정한 값)만 따른다. scene_state 에 박힌 대시보드의 공구는 옛 값일 수 있어서(펜으로 방금 고른 공구를 되돌리던 버그),
+        // 아직 어떤 공구도 정해지지 않았을 때(처음 연결)만 받는다.
+        if (msg.toolId && msg.toolId !== activeToolRef.current && toolByRef.current === "시작") {
+          toolByRef.current = "scene_state";
+          traceTool("tablet", `공구 ${activeToolRef.current} → ${msg.toolId} (scene_state)`);
           setActiveToolId(msg.toolId);
           lastRemotePtRef.current = null;
         }
@@ -735,7 +788,8 @@ export function TabletApp() {
           const fctx = full.getContext("2d");
           const dust = getFullDustCanvas();
           const dctx = dust.getContext("2d");
-          if (dctx) {
+          // 새 분진 그림이 올 때까지는 옛 분진을 둔다 (먼저 지우면 그 사이에 화면이 깜박임). 분진이 없을 때만 지금 지움
+          if (dctx && !msg.dustUrl) {
             dctx.clearRect(0, 0, dust.width, dust.height);
           }
           if (fctx) {
@@ -757,6 +811,8 @@ export function TabletApp() {
         };
         snapImg.src = msg.dataUrl;
       } else if (msg.type === "tool_change") {
+        toolByRef.current = `msg:${msg.source}`;
+        traceTool("tablet", `공구 ${activeToolRef.current} → ${msg.toolId} (msg:${msg.source})`);
         setActiveToolId(msg.toolId);
         if (msg.insp) setActiveInsp(msg.insp);
         lastRemotePtRef.current = null;
@@ -830,22 +886,24 @@ export function TabletApp() {
         }
 
         const hitSlot =
-          frame.contact || frame.z <= 22 ? detectToolSlotInCoords(frame.x, frame.y) : null;
+          frame.contact || frame.z <= 22 ? detectToolSlotInCoords(...toContent(frame.x, frame.y)) : null;
         const nextTool = frame.tool_id ?? hitSlot;
         if (nextTool && nextTool !== activeToolRef.current) {
+          toolByRef.current = "ws";
           setActiveToolId(nextTool);
           lastRemotePtRef.current = null;
         }
 
-        const inWork = frame.x >= 0 && frame.x <= KV_WORK_W && frame.y >= 0 && frame.y <= KV_WORK_H;
+        const [fx, fy] = toContent(frame.x, frame.y);
+        const inWork = fx >= 0 && fx <= KV_WORK_W && fy >= 0 && fy <= KV_WORK_H;
         if (inWork) {
-          setCursorMm([frame.x, frame.y]);
+          setCursorMm([fx, fy]);
           const isContact = frame.contact || frame.z <= 22;
           setCursorContact(isContact);
           if (isContact) {
-            const [x0, y0] = lastRemotePtRef.current ?? [frame.x, frame.y];
-            paintStrokeLocal(activeToolRef.current, x0, y0, frame.x, frame.y);
-            lastRemotePtRef.current = [frame.x, frame.y];
+            const [x0, y0] = lastRemotePtRef.current ?? [fx, fy];
+            paintStrokeLocal(activeToolRef.current, x0, y0, fx, fy);
+            lastRemotePtRef.current = [fx, fy];
           } else {
             lastRemotePtRef.current = null;
           }
@@ -869,6 +927,7 @@ export function TabletApp() {
         setCustomSurfaceUrl(sc.surface_url);
       }
       if (sc.tool_id && sc.tool_id !== activeToolRef.current) {
+        toolByRef.current = "poll";
         setActiveToolId(sc.tool_id);
       }
       if (sc.rot180 !== undefined) setRot180(sc.rot180);
@@ -896,15 +955,18 @@ export function TabletApp() {
 
   function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
     if (estopRef.current) return;
+    if (e.pointerType === "pen" && !isEmbed) return; // 실물 화면의 펜은 pen_hid.py 값으로만 (Windows 펜 입력은 무시)
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     const pt = clientToWorkMm(e.clientX, e.clientY);
-    if (!pt) return;
+    if (pt) penDown(pt, penPressure(e));
+  }
+
+  function penDown(pt: [number, number], pressure?: number) {
     drawingRef.current = true;
     lastPenPtRef.current = pt;
     setCursorMm(pt);
     setCursorContact(true);
-    const pressure = penPressure(e);
     penPressureRef.current = pressure;
     paintStrokeLocal(activeToolRef.current, pt[0], pt[1], pt[0], pt[1], quadrantRef.current, pressure);
     syncBusRef.current?.post({
@@ -950,11 +1012,14 @@ export function TabletApp() {
   }
 
   function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
-    if (estopRef.current || !drawingRef.current) return;
+    if (e.pointerType === "pen" && !isEmbed) return;
     const pt = clientToWorkMm(e.clientX, e.clientY);
-    if (!pt) return;
+    if (pt) penMove(pt, penPressure(e));
+  }
+
+  function penMove(pt: [number, number], pressure?: number) {
+    if (estopRef.current || !drawingRef.current) return;
     const [x0, y0] = lastPenPtRef.current ?? pt;
-    const pressure = penPressure(e);
     penPressureRef.current = pressure;
     if (Math.hypot(pt[0] - x0, pt[1] - y0) < 0.35) return;
     paintStrokeLocal(activeToolRef.current, x0, y0, pt[0], pt[1], quadrantRef.current, pressure);
@@ -977,6 +1042,16 @@ export function TabletApp() {
   }
 
   function handlePointerUp(e: React.PointerEvent<HTMLDivElement>) {
+    if (e.pointerType === "pen" && !isEmbed) return;
+    penUp();
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // Ignore if capture already released
+    }
+  }
+
+  function penUp() {
     stopDwell();
     if (!drawingRef.current) return;
     drawingRef.current = false;
@@ -990,15 +1065,54 @@ export function TabletApp() {
     }
     lastPenPtRef.current = null;
     setCursorContact(false);
-    try {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {
-      // Ignore if capture already released
+  }
+
+  /** pen_hid 값: 작업판 안이면 지금 공구로 칠하고, 바깥에서 새로 닿으면 그 자리 칸을 누른 것으로 본다 (팔이 펜으로 공구를 바꾼다) */
+  const hidDownRef = useRef(false);
+  function handleHidPen(bx: number, by: number, p: number, down: boolean) {
+    const wasDown = hidDownRef.current;
+    hidDownRef.current = down;
+    const [sx, sy] = rot180Ref.current ? [KV_WORK_W - bx, KV_WORK_H - by] : [bx, by]; // 화면 자리
+    const [x, y] = toContent(sx, sy); // 그림 좌표. 칸 판정도 같은 좌표 (칸도 같은 비율로 줄여 놓음)
+    const inWork = x >= 0 && x <= KV_WORK_W && y >= 0 && y <= KV_WORK_H;
+    if (!down) {
+      if (drawingRef.current) penUp();
+      if (inWork) setCursorMm([x, y]);
+      return;
+    }
+    if (estopRef.current) return;
+    if (drawingRef.current) {
+      penMove([Math.max(0, Math.min(KV_WORK_W, x)), Math.max(0, Math.min(KV_WORK_H, y))], p);
+    } else if (inWork) {
+      penDown([x, y], p);
+    } else if (!wasDown) {
+      tapSlot(x, y);
     }
   }
 
-  function handleSelectTool(toolId: string) {
+  function handleHidUp() {
+    hidDownRef.current = false;
+    penUp();
+  }
+
+  function tapSlot(x: number, y: number) {
+    for (const slot of TOOL_RACK_SLOTS) {
+      if (slot.toolId === INSPECTOR_TOOL_ID) continue;
+      const [x0, y0, x1, y1] = slot.range;
+      if (y < y0 || y > y1) continue;
+      if (x >= x0 && x <= x1) return handleSelectTool(slot.toolId, "pen");
+      if (x >= KV_WORK_W - x1 && x <= KV_WORK_W - x0) {
+        const insp = REVOLVER_SLOTS[slot.slotNo - 1];
+        if (insp) return handleSelectInsp(insp.id);
+        if (slot.slotNo === 7) return handleSelectTool("pen_v41", "pen");
+      }
+    }
+  }
+
+  function handleSelectTool(toolId: string, by = "click") {
     if (estopRef.current) return;
+    traceTool("tablet", `공구 ${activeToolRef.current} → ${toolId} (${by})`);
+    toolByRef.current = by;
     setActiveToolId(toolId);
     lastPenPtRef.current = null;
     syncBusRef.current?.post({
@@ -1026,10 +1140,10 @@ export function TabletApp() {
     const c0 = Number(cs);
     const r0 = Number(rs);
     const qm = QUADRANT_META[quadrant];
-    const zoneL = (stageGeo.ox / stageGeo.scrW) * 100;
-    const zoneT = (stageGeo.oy / stageGeo.scrH) * 100;
-    const zoneW = (KV_WORK_W / stageGeo.scrW) * 100;
-    const zoneH = (KV_WORK_H / stageGeo.scrH) * 100;
+    const zoneL = ((stageGeo.ox + AREA.x) / stageGeo.scrW) * 100;
+    const zoneT = ((stageGeo.oy + AREA.y) / stageGeo.scrH) * 100;
+    const zoneW = (AREA.w / stageGeo.scrW) * 100;
+    const zoneH = (AREA.h / stageGeo.scrH) * 100;
     const tileW = zoneW * (KV_WORK_W / qm.w);
     const tileH = zoneH * (KV_WORK_H / qm.h);
     const originL = zoneL - (qm.ox / qm.w) * zoneW;
@@ -1125,10 +1239,10 @@ export function TabletApp() {
           ref={workZoneRef}
           className="tablet-work-zone"
           style={{
-            left: `${(stageGeo.ox / stageGeo.scrW) * 100}%`,
-            top: `${(stageGeo.oy / stageGeo.scrH) * 100}%`,
-            width: `${(KV_WORK_W / stageGeo.scrW) * 100}%`,
-            height: `${(KV_WORK_H / stageGeo.scrH) * 100}%`,
+            left: `${((stageGeo.ox + AREA.x) / stageGeo.scrW) * 100}%`,
+            top: `${((stageGeo.oy + AREA.y) / stageGeo.scrH) * 100}%`,
+            width: `${(AREA.w / stageGeo.scrW) * 100}%`,
+            height: `${(AREA.h / stageGeo.scrH) * 100}%`,
           }}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
@@ -1184,6 +1298,7 @@ export function TabletApp() {
           )}
           {/* 작업 경로: 지나간 구간은 흐리게, 지금 구간은 진하게, 남은 구간은 점선 (지금 보는 구역 기준) */}
           {pathOverlay && !plateFrame && (() => {
+            const segs = pathOverlay.segs.filter((s) => !s.done); // 끝난 구간은 지움
             const qm = QUADRANT_META[quadrant];
             const X = (x: number) => ((x - qm.ox) / qm.w) * 100;
             const Y = (y: number) => ((y - qm.oy) / qm.h) * 100;
@@ -1212,7 +1327,13 @@ export function TabletApp() {
                     />
                     );
                   })}
-                  {pathOverlay.segs.map((sg, i) => {
+                  {/* 팔이 펜을 들고 옮겨 가는 구간 (앞 작업 끝 → 다음 작업 시작): 옅은 선 */}
+                  {segs.slice(1).map((sg, i) => {
+                    const [ax, ay] = segs[i].pts[segs[i].pts.length - 1];
+                    const [bx, by] = sg.pts[0];
+                    return <line key={`tv${i}`} className="travel" x1={X(ax)} y1={Y(ay)} x2={X(bx)} y2={Y(by)} vectorEffect="non-scaling-stroke" />;
+                  })}
+                  {segs.map((sg, i) => {
                     const cls = sg.current ? "cur" : sg.done ? "done" : "todo";
                     if (sg.kind === "point" || sg.pts.length < 2) {
                       return sg.pts.map(([x, y], j) => (
@@ -1237,6 +1358,7 @@ export function TabletApp() {
           {labelBoxes && !plateFrame && (() => {
             const tagged = pickLabelTagIndices(labelBoxes);
             return labelBoxes.map((b, i) => {
+            if (b.removed) return null; // 작업이 끝난 결함은 지움
             const qm = QUADRANT_META[quadrant];
             const l = ((b.box[0] - qm.ox) / qm.w) * 100, t = ((b.box[1] - qm.oy) / qm.h) * 100;
             const r = ((b.box[2] - qm.ox) / qm.w) * 100, bt = ((b.box[3] - qm.oy) / qm.h) * 100;
@@ -1362,14 +1484,26 @@ export function TabletApp() {
           );
         })}
 
+        {/* 실물 연결. 대시보드에 끼운 화면(embed)에서는 끈다 (같은 획이 두 번 들어간다) */}
+        {!isEmbed && (
+          <RobotLink
+            geo={stageGeo}
+            hidRef={hidRef}
+            onPen={handleHidPen}
+            onPenUp={handleHidUp}
+            onClear={() => clearWorkCanvas(true)}
+            onTool={(t) => handleSelectTool(normalizeToolId(t) ?? activeToolRef.current)}
+          />
+        )}
+
         {!isEmbed && (
           <footer className="tablet-foot">
             <span>
-              작업 단위 <strong>{workCellId(tileId, quadrant)}</strong> · 작업영역 300×200 mm ·{" "}
+              작업 단위 <strong>{workCellId(tileId, quadrant)}</strong> · 작업영역 {AREA.w}×{AREA.h} mm ·{" "}
               {cursorMm ? `${cursorMm[0].toFixed(1)}, ${cursorMm[1].toFixed(1)} mm` : "대기"}
             </span>
             <span>
-              장착 공구: <strong>{activeToolMeta.name_ko}</strong> ({activeToolMeta.process})
+              장착 공구: <strong>{activeToolMeta.name_ko}</strong> ({activeToolMeta.process}) · 마지막 획 공구: <strong>{toolTrace || "-"}</strong>
             </span>
           </footer>
         )}

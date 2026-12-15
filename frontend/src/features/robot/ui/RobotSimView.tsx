@@ -33,12 +33,13 @@ import {
   workCellId,
   createTabletSyncBus,
   DASHBOARD_PEER_ID,
+  traceTool,
   type TabletSyncBus,
   type WorkQuadrant,
 } from "../../../shared/infrastructure/tabletSync";
 import type { PipelineStatus, RawTileDefect } from "../../surface/application/DefectPipeline";
 import { mapDefectToTool } from "../../surface/application/DefectPipeline";
-import { supervisorPathsToStages, type SupervisorPathEntry } from "../../supervisor";
+import { supervisorPathsToStages, waypointsToSegments, type SupervisorPathEntry } from "../../supervisor";
 import {
   fetchTileLabels,
   DETECTION_LABEL,
@@ -138,6 +139,10 @@ export function RobotSimView({
   const [telemetry, setTelemetry] = useState<RobotTelemetry | null>(null);
   const [workDecal, setWorkDecal] = useState<{ tileId: string; dataUrl: string } | null>(null);
   const [externalTileId, setExternalTileId] = useState<string | null>(null);
+  const toolByRef = useRef("시작");        // 지금 공구를 마지막으로 정한 쪽 (click·msg:출처·3D 자동·api)
+  const lastStrokeToolRef = useRef("");     // 마지막으로 받은 획의 공구 id
+  const [toolTrace, setToolTrace] = useState("");
+  const liveRunRef = useRef(false); // 실물 실행 중: 태블릿 라벨·경로를 수퍼바이저 실행 폴더에서 읽어 보냄
   // 작업 경로 보기: 작업 중일 때 지금 단계에서 공구가 지나갈 길을 태블릿 화면에 그린다
   const [pathOn, setPathOn] = useState(true); // 기본: 켜 둠
   const [shipCtlHost, setShipCtlHost] = useState<HTMLDivElement | null>(null);
@@ -147,6 +152,7 @@ export function RobotSimView({
       return;
     }
     const push = () => {
+      if (liveRunRef.current) return; // 실물 실행 중에는 followLiveRun 이 보냄
       const p = sceneRef.current?.getPathPreview() ?? null;
       syncBusRef.current?.post({ type: "path_overlay", source: "dashboard", path: p });
     };
@@ -178,7 +184,7 @@ export function RobotSimView({
     }
     const push = () => {
       const s = sceneRef.current;
-      if (!s) return;
+      if (!s || liveRunRef.current) return;
       const all = s.getLabelBoxes();
       // 작업 중: 지금 단계가 처리하는 결함만. 작업 전: 고른 공구가 맡는(주 공구인) 결함만
       const tool = activeToolIdRef.current;
@@ -259,6 +265,8 @@ export function RobotSimView({
           s?.selectInspInstrument(msg.insp);
           if (activeToolIdRef.current === msg.toolId) return;
         }
+        toolByRef.current = `msg:${msg.source}`;
+        traceTool("dashboard", `공구 ${activeToolIdRef.current} → ${msg.toolId} (msg:${msg.source})`);
         activeToolIdRef.current = msg.toolId;
         setActiveToolId(msg.toolId);
         s?.setActiveTool(msg.toolId, { fast: true });
@@ -276,14 +284,17 @@ export function RobotSimView({
         if (emergencyStopRef.current) return;
         setAutoplay(false);
         setManualMode(false);
+        lastStrokeToolRef.current = msg.toolId;
         if (msg.toolId !== activeToolIdRef.current) {
+          traceTool("dashboard", `획 공구 ${msg.toolId} ≠ 선택 ${activeToolIdRef.current} (선택한 쪽: ${toolByRef.current}) → 획에 맞춤`);
+          toolByRef.current = `stroke:${msg.source}`;
           activeToolIdRef.current = msg.toolId;
           setActiveToolId(msg.toolId);
           s?.setActiveTool(msg.toolId, { immediate: true });
         }
         if (!msg.contact) {
           // 펜을 뗌: 깎지 않고 공구만 판에서 든다
-          s?.moveToTabletPoint(msg.x1, msg.y1, false);
+          if (!liveRunRef.current) s?.moveToTabletPoint(msg.x1, msg.y1, false); // 실물 실행 중 3D 팔은 실물 관절을 따름
           return;
         }
         // 태블릿에서 새로 작업을 시작하면 EXECUTION CELL 시점을 공구 끝 근처로 맞추고 따라가게 한다
@@ -299,7 +310,7 @@ export function RobotSimView({
           setWorkedQuadrants((prev) => (prev[strokeQ] ? prev : { ...prev, [strokeQ]: true }));
         }
         s?.applyExternalStroke(msg.toolId, msg.x0, msg.y0, msg.x1, msg.y1, strokeQ, msg.pressure);
-        s?.moveToTabletPoint(msg.x1, msg.y1, msg.contact);
+        if (!liveRunRef.current) s?.moveToTabletPoint(msg.x1, msg.y1, msg.contact);
       }
     });
     syncBusRef.current = bus;
@@ -353,6 +364,8 @@ export function RobotSimView({
         }
       },
       onToolAutoChange: (tid) => {
+        toolByRef.current = "3D 자동";
+        traceTool("dashboard", `공구 ${activeToolIdRef.current} → ${tid} (3D 자동)`);
         activeToolIdRef.current = tid;
         setActiveToolId(tid);
         bus.post({ type: "tool_change", source: "dashboard", toolId: tid });
@@ -375,6 +388,7 @@ export function RobotSimView({
   useEffect(() => {
     sceneRef.current?.setEmergencyStop(emergencyStop);
     syncBusRef.current?.post({ type: "estop", source: "dashboard", active: emergencyStop });
+    if (emergencyStop && realRunningRef.current) void robotPost("/api/robot/estop", {});   // 실물 실행 중이면 팔 토크도 끔
     if (emergencyStop) {
       setAutoplay(false);
       setManualMode(false);
@@ -464,6 +478,7 @@ export function RobotSimView({
         });
       }
       if (sc.tool_id && sc.tool_id !== activeToolIdRef.current) {
+        toolByRef.current = "api";
         activeToolIdRef.current = sc.tool_id;
         setActiveToolId(sc.tool_id);
         sceneRef.current?.setActiveTool(sc.tool_id, { fast: true });
@@ -525,6 +540,7 @@ export function RobotSimView({
         const isFrameContact = frame.contact || frame.z <= 22;
         const hitTool = frame.tool_id ?? (isFrameContact ? s.detectToolSlotAt(frame.x, frame.y) : null);
         if (hitTool && hitTool !== activeToolIdRef.current) {
+          toolByRef.current = "api(칸 좌표)";
           activeToolIdRef.current = hitTool;
           setActiveToolId(hitTool);
           s.setActiveTool(hitTool, { fast: true });
@@ -659,9 +675,98 @@ export function RobotSimView({
    * 칸 사진이 아닌 판(시연용 강판·용접 시편)만 웹 규칙으로 짠다.
    */
   const [supervisorBusy, setSupervisorBusy] = useState(false);
+  // 실물로 실행: 켜면 수퍼바이저가 실물 SO-101 까지 움직인다 (보정 = backend/supervisor/nodes/real_arm.py).
+  // 기본은 꺼짐(대시보드 화면에서만 재생)이고 새로고침하면 다시 꺼진다. 포트만 기억한다
+  const [realArm, setRealArm] = useState(false);
+  const [realPort, setRealPort] = useState(() =>
+    (typeof localStorage !== "undefined" && localStorage.getItem("mingyu.realPort")) || "COM4"
+  );
+  const [realRunning, setRealRunning] = useState(false);
+  const realRunningRef = useRef(false);
+  realRunningRef.current = realRunning;
+  function robotPost(path: string, body: unknown) {
+    return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(
+      (err) => console.error(`[실물] ${path} 실패`, err)
+    );
+  }
+  /** 실물 실행을 지켜보며 지금 단계의 결함 라벨·경로를 태블릿에 띄운다 (끝날 때까지). 돌려주는 것 = 지금까지의 경로 */
+  async function followLiveRun(tile: string, run: string) {
+    const url = `/supervisor-runs/${encodeURIComponent(tile)}/${encodeURIComponent(run)}`;
+    const mirror = isMirroredTile(tile);
+    let entries: SupervisorPathEntry[] = [];
+    let error = "";
+    liveRunRef.current = true;
+    setManualMode(false);
+    setAutoplay(false);
+    handleQuadrantChange("full"); // 팔은 칸 전체 사진 기준으로 움직이므로 태블릿도 전체 보기
+    // 3D 팔은 실물 관절 각도(8770)를 따라간다 → 공구 연출이 실제 자리에서 나옴
+    const follow = window.setInterval(() => {
+      void fetch("/api/robot/state")
+        .then((r) => r.json())
+        .then((st: { status?: string; last?: { q?: number[] } }) => {
+          if (liveRunRef.current && st.last?.q) sceneRef.current?.setTargetJoints(st.last.q);
+        })
+        .catch(() => {});
+    }, 100);
+    try {
+      for (;;) {
+        const live = (await (await fetch(`${url}?live=1`)).json()) as {
+          running?: boolean; error?: string; partial?: boolean;
+          entries?: SupervisorPathEntry[]; detections?: { id: number; cls: string; box: number[]; source?: string }[];
+        };
+        if (live.entries) {
+          entries = live.entries;
+          const last = entries[entries.length - 1];
+          const now = last ? entries.filter((e) => e.stage === last.stage && e.round === last.round) : [];
+          // 끝난 것은 하나씩 지운다: 끝난 작업의 대상 전부, 점 작업 중에는 찍은 점이 들어 있는 상자
+          const pending = now.filter((e) => !e.done);
+          const ids = new Set(pending.flatMap((e) => e.targets ?? []));
+          const dabbed = now.flatMap((e) => e.waypoints.filter((w) => w[2]).slice(0, e.done_points ?? 0));
+          const hit = (b: number[]) => dabbed.some(([x, y]) => Math.abs(x - b[0]) <= b[2] / 2 + 0.005 && Math.abs(y - b[1]) <= b[3] / 2 + 0.005);
+          const boxes = (live.detections ?? [])
+            .filter((d) => (!now.length || ids.has(d.id)) && !hit(d.box))
+            .map((d) => {
+              const [cx, cy, w, h] = d.box;
+              const mm: [number, number, number, number] = [(cx - w / 2) * 300, (cy - h / 2) * 200, (cx + w / 2) * 300, (cy + h / 2) * 200];
+              return { cls: d.cls, box: mirror ? mirrorBoxMm(mm) : mm, removed: false, source: d.source };
+            });
+          syncBusRef.current?.post({ type: "label_overlay", source: "dashboard", boxes: labelOn || detectAll ? boxes : null });
+          syncBusRef.current?.post({
+            type: "path_overlay",
+            source: "dashboard",
+            path: pathOn && last
+              ? { label: `${last.stage} ${last.round}회차`, segs: pending.flatMap((e) => waypointsToSegments(e.waypoints, mirror).slice(e.done_points ?? 0)).map((sg) => ({ kind: sg.kind as "point" | "line", pts: sg.points as [number, number][], done: false, current: true })) }
+              : null,
+          });
+        }
+        if (live.running === false) error = live.error ?? "";
+        if (!live.running && !live.partial) break;
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+    } finally {
+      window.clearInterval(follow);
+      liveRunRef.current = false;
+      syncBusRef.current?.post({ type: "path_overlay", source: "dashboard", path: null });
+    }
+    if (error) window.alert(`수퍼바이저 실행 실패 (${tile})\n${error}`);
+    return entries;
+  }
+
   async function handleStartFullPipeline() {
     if (emergencyStopRef.current || supervisorBusy) return;
     const tile = currentTileRef.current.tileId;
+    const real = realArm;
+    if (real) {
+      if (!/^[PS]-c\d+-r\d+$/.test(tile)) {
+        window.alert("실물 실행은 칸 사진(P-/S- 칸)에서만 돼요. 이 판은 '실물로 실행'을 끄고 화면에서만 보세요.");
+        return;
+      }
+      if (!/^(COM\d{1,3}|\/dev\/tty[A-Za-z0-9]+)$/.test(realPort)) {
+        window.alert(`실물 팔 포트를 확인해 주세요 (예: COM4): ${realPort}`);
+        return;
+      }
+      if (!window.confirm(`실물 SO-101 팔이 움직입니다 (${tile}, 포트 ${realPort}).\n태블릿 전체화면·팔 주변을 확인했나요?\n멈추기: 이 화면의 정지/비상정지 또는 F4`)) return;
+    }
     const begin = (override?: Parameters<So101Scene["startFullPipeline"]>[1], label?: string) => {
       setManualMode(false);
       setAutoplay(false);
@@ -678,8 +783,14 @@ export function RobotSimView({
     const mode = DETECTION_MODE[getDetectionSetting().source];
     setSupervisorBusy(true);
     try {
-      const r = await fetch(`/supervisor-runs/${encodeURIComponent(tile)}?detect=${mode}`);
-      const data = (await r.json()) as { entries?: SupervisorPathEntry[]; run?: string; detector?: string; error?: string; detail?: string };
+      if (real) {
+        setRealRunning(true);
+        await robotPost("/api/robot/stop_clear", {});            // 지난 정지 요청이 남아 있으면 바로 멈추므로 지움
+      }
+      const armQ = real ? `&arm=real&port=${encodeURIComponent(realPort)}` : "";
+      const r = await fetch(`/supervisor-runs/${encodeURIComponent(tile)}?detect=${mode}${armQ}`);
+      const data = (await r.json()) as { entries?: SupervisorPathEntry[]; run?: string; detector?: string; error?: string; detail?: string; live?: boolean };
+      if (r.ok && data.live && data.run) data.entries = await followLiveRun(tile, data.run);
       if (!r.ok || !data.entries) {
         window.alert(`수퍼바이저 실행 실패 (${tile}, ${mode}): ${data.error ?? r.status}\n${data.detail ?? ""}`);
         return;
@@ -696,6 +807,7 @@ export function RobotSimView({
       window.alert(`수퍼바이저에 연결하지 못했어요 (개발 서버 필요): ${String(err)}`);
     } finally {
       setSupervisorBusy(false);
+      setRealRunning(false);
     }
   }
 
@@ -833,6 +945,8 @@ export function RobotSimView({
 
   function handleToolSelect(toolId: string) {
     if (emergencyStopRef.current) return;
+    toolByRef.current = "click";
+    traceTool("dashboard", `공구 ${activeToolIdRef.current} → ${toolId} (click)`);
     activeToolIdRef.current = toolId;
     setActiveToolId(toolId);
     sceneRef.current?.setActiveTool(toolId);
@@ -866,24 +980,68 @@ export function RobotSimView({
               <button
                 type="button"
                 className={`mc-run-btn ${pipelineStatus?.running ? "running" : ""}`}
-                disabled={emergencyStop || supervisorBusy}
+                disabled={emergencyStop || (supervisorBusy && !realRunning)}
                 title={
-                  pipelineStatus?.running
+                  realRunning
+                    ? "실물 팔 정지 (지금 동작을 그 자리에서 멈춤, 토크는 유지)"
+                    : pipelineStatus?.running
                     ? "작업 정지 (칠한 자국은 남김, 다시 시작하면 처음부터)"
                     : `전공정 작업 시작: 수퍼바이저가 ${DETECTION_LABEL[detection.source]}로 판단하고 경로를 짠다`
                 }
                 onClick={() => {
+                  if (realRunning) {
+                    void robotPost("/api/robot/stop", { why: "대시보드에서 정지" });
+                    return;
+                  }
                   sceneRef.current?.setWorkPaused(false);
                   if (pipelineStatus?.running) handleStopFullPipeline();
                   else handleStartFullPipeline();
                 }}
               >
                 {pipelineStatus?.running ? <Square size={14} /> : <Play size={16} />}
-                {pipelineStatus?.running ? "정지" : supervisorBusy ? "수퍼바이저 판단 중…" : "작업 시작"}
+                {realRunning ? "실물 작업 중 · 정지" : pipelineStatus?.running ? "정지" : supervisorBusy ? "수퍼바이저 판단 중…" : "작업 시작"}
               </button>
             </div>
       {estopSlot}
     </>
+  );
+
+  // 실물로 실행 스위치: 작업 시작·비상정지 줄 바로 아래 (기본 꺼짐 = 대시보드 화면에서만 재생)
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const t = lastStrokeToolRef.current;
+      setToolTrace(`선택: ${activeToolIdRef.current} (설정: ${toolByRef.current})${t ? ` · 마지막 획: ${t}${t !== activeToolIdRef.current ? " ⚠" : ""}` : ""}`);
+    }, 500);
+    return () => window.clearInterval(id);
+  }, []);
+  const realArmToggle = (
+    <label
+      className="mc-real-arm"
+      style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, marginTop: 6 }}
+      title="켜면 수퍼바이저가 실물 SO-101 까지 움직인다 (보정 켬). 끄면 대시보드 화면에서만 재생"
+    >
+      <input
+        type="checkbox"
+        checked={realArm}
+        disabled={supervisorBusy}
+        onChange={(e) => setRealArm(e.target.checked)}
+      />
+      실물로 실행
+      <span style={{ marginLeft: 8, opacity: 0.65, fontSize: 10 }} title="공구 추적: 선택된 공구 · 설정한 쪽 · 마지막 획의 공구 (⚠ = 서로 다름). 기록은 Sim-to-Real/runs_real/tool_trace.log">{toolTrace}</span>
+      {realArm && (
+        <input
+          type="text"
+          value={realPort}
+          disabled={supervisorBusy}
+          size={7}
+          aria-label="실물 팔 포트"
+          onChange={(e) => {
+            setRealPort(e.target.value.trim());
+            localStorage.setItem("mingyu.realPort", e.target.value.trim());
+          }}
+        />
+      )}
+    </label>
   );
 
   // 전공정 배속 (1×/2×/4×): 예전 단계 막대 카드는 지우고 공정 흐름 카드 머리줄로 옮김 (2026-12-14)
@@ -1417,6 +1575,7 @@ export function RobotSimView({
                 </section>
                 <section className="mc-ctl-card">
                   <div className="mc-ctl-run">{runControls}</div>
+                  {realArmToggle}
                 </section>
                 {/* 공정 흐름: 흐름도 기준 15개 노드 (B1~E4·E5). 작업 시작 전에도 노드는 보인다 */}
                 <section className="pflow-card">
