@@ -80,7 +80,8 @@ def main():
         tiles=None if a.no_tiles else a.tiles,
         sim_depth=not a.no_sim_depth,
         gauge=Gauge(**_kv(a.measure)),
-        backend=BackendLink(a.backend, send_images=not a.no_backend_images) if a.backend else None,
+        backend=BackendLink(a.backend, send_images=not a.no_backend_images,
+                            source='real' if a.arm == 'real' else 'fake') if a.backend else None,
     )
     try:
         depth = None
@@ -88,6 +89,9 @@ def main():
             import cv2, numpy as np
             depth = cv2.imdecode(np.fromfile(a.depth, np.uint8), cv2.IMREAD_UNCHANGED).astype(np.float32)
         run, out = sv.run(a.image, depth=depth, tile_id=a.tile)
+    except BaseException:
+        sv.bk.finish('stopped', [])                          # 오류·Ctrl+C: DB 에 '진행중'으로 남지 않게 '중단'으로 닫음
+        raise
     finally:
         if hasattr(arm, 'close'):
             arm.close()

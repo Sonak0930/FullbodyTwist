@@ -15,8 +15,10 @@ flowchart LR
   ARM -->|펜 접촉| TAB["Kamvas 태블릿"]
   TAB -->|pen_hid.py| SIM["Sim-to-Real 서버 :8770<br/>팔·펜 상태, 정지"]
   SIM <-->|/api/robot| UI
-  SUP -.->|"--backend 를 줄 때만"| API["backend :8000<br/>FastAPI + DB, Q&A"]
-  API -->|/api| UI
+  SUP -->|"기록 POST /ingest"| API["backend :8000<br/>FastAPI, Q&A"]
+  SIM -->|"로봇 상태 /ws/robot"| API
+  API <--> DB[("backend/data<br/>SQLite · 이미지")]
+  API -->|"조회 GET /api"| UI
 ```
 
 ## 폴더
@@ -45,7 +47,9 @@ flowchart LR
 | 4 | 화면 (5174) | `cd frontend; npm install; npm run dev` | 항상 |
 
 - 대시보드: <http://localhost:5174>, 태블릿: <http://localhost:5174/tablet.html>
-- 백엔드 설정은 `backend/.env.example`을 `backend/.env`로 복사해 채운다. 기본은 가짜 데이터다.
+- 백엔드 설정은 `backend/.env.example`을 `backend/.env`로 복사해 채운다. 기본은 가짜 데이터다. 실제 작업을 기록하려면 `PROCESS_SOURCE=ingest`, `ROBOT_SOURCE=sim_ws`로 둔다.
+- DB(`backend/data/work.db`)와 사진은 백엔드를 켠 PC에만 있다 (git에 올라가지 않음). 쓰기도 읽기도 API를 거친다. `recorder.py`는 가짜 데이터를 넣는 개발용이다.
+- 백엔드가 꺼져 있으면 대시보드 작업은 그대로 돌지만 DB에는 남지 않는다. 실물 팔 작업은 `real`, 팔 없이 돌린 작업은 `fake`로 남는다.
 - 화면의 포트나 백엔드 주소를 바꾸려면 `frontend/.env.local`에 `VITE_PORT`, `VITE_API_TARGET`을 적는다 (git에 올라가지 않는다).
 - 실물 팔을 움직이기 전에 태블릿이 전체화면인지, 펜 신호가 들어오는지 확인한다. 긴급 정지는 F4.
 
@@ -62,7 +66,7 @@ flowchart LR
 
 ## 아직 이어지지 않은 곳 (2026-12-15)
 
-1. **대시보드에서 시작한 작업은 DB에 남지 않는다.** `frontend/vite.config.ts`가 수퍼바이저를 부를 때 `--backend`를 주지 않는다.
+1. **관리자 확인에 답해도 작업이 이어지지 않는다.** 답은 DB에 저장되지만 수퍼바이저가 읽지 않는다.
 2. **대시보드 비상정지 버튼은 대시보드에서 시작한 실물 작업에만 팔까지 전달된다.** 다른 스크립트로 움직이는 팔은 F4로 멈춘다. 화면이 부르는 `POST /estop`은 백엔드에 없다.
 3. **LIVE 모드의 기본 로봇 주소가 맞지 않는다.** 화면은 8000번의 `/ws/robot`에 붙지만, 이 주소는 8770번 서버에 있다.
 4. **개발 서버가 작업 실행까지 맡고 있다.** 수퍼바이저 실행과 태블릿 중계가 `vite.config.ts` 안에 있어, 빌드한 화면만으로는 동작하지 않는다.

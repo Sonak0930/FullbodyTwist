@@ -8,7 +8,7 @@ ROBOT_SOURCE=sim_ws 일 때 main.py 가 서버를 켜면서 이 작업을 백그
 받는 모양은 GET /api/robot/state 와 같으므로 sim_server.SimServerSource._normalize() 를 같이 쓴다.
   goal_joint = last.target (제어 코드가 가라고 한 관절 5개), actual_joint = last.q (서보에서 읽은 관절 5개)
   servos 는 ID 1~6(그리퍼 포함)이 오는데 1~5 만 쓴다.
-끊기면 1초에 한 번 '끊김'(link_status=offline)을 남기고 계속 다시 붙는다. 팀원 코드는 고치지 않는다.
+끊기면 '끊김'(link_status=offline)을 한 줄 남기고 계속 다시 붙는다. 팀원 코드는 고치지 않는다.
 """
 import asyncio
 import json
@@ -39,7 +39,7 @@ class SimWsSubscriber:
         self.period = 1 / record_hz
         self.publish = publish            # hub.publish (routers.sim). 없으면 저장만
         self.last_save = 0.0
-        self.last_offline = 0.0
+        self.is_offline = False
         self.last_warn = -1e9
         self.run_id = None
         self.run_checked = 0.0
@@ -66,6 +66,7 @@ class SimWsSubscriber:
         s["run_id"] = await self._current_run(now)
         s["t"] = s.get("t") or db.now_iso()
         self.received += 1
+        self.is_offline = False
         if self.publish:
             self.publish(s)
         if now - self.last_save >= self.period:
@@ -73,12 +74,11 @@ class SimWsSubscriber:
             await run_in_threadpool(db.add_state, s["run_id"], s)
             self.saved += 1
 
-    # 끊김은 1초에 한 번만 남긴다
+    # 끊김은 끊어질 때 한 번만 남긴다 (서버가 꺼져 있는 동안 같은 줄이 계속 쌓이지 않게. /status 는 마지막 시각이 오래되면 알아서 offline)
     async def offline(self) -> None:
-        now = time.monotonic()
-        if now - self.last_offline >= 1.0:
-            self.last_offline = now
-            run_id = await self._current_run(now)
+        if not self.is_offline:
+            self.is_offline = True
+            run_id = await self._current_run(time.monotonic())
             await run_in_threadpool(db.add_state, run_id, {"link_status": "offline"})
 
     async def run_forever(self) -> None:
