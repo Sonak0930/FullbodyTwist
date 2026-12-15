@@ -475,12 +475,6 @@ function initSamsungShipyard() {
   addInstanced(new THREE.BoxGeometry(1, 1, 1), darkSteelMat, ladderParts);
 
   // ---------- 6. Iconic SHI Geoje Safety-Orange Goliath Cranes (×2 at cx = -62, +54) — Zero-Overlap Remodel ----------
-  const samsungSignMat = new THREE.MeshStandardMaterial({
-    map: tex.samsungSign.map,
-    normalMap: tex.samsungSign.normalMap,
-    roughness: 0.38,
-    metalness: 0.24,
-  });
 
   const goliathGirderOrange = [];
   const goliathLegPrisms = [];
@@ -489,6 +483,9 @@ function initSamsungShipyard() {
   const goliathDarkBoxes = [];
   const goliathCabins = [];
   const goliathCables = [];
+  const goliathWheels = [];
+  const goliathLegTubes = [];
+  const goliathPins = [];
   const obstLights = []; // 항공 장애표시등 위치 (거더 윗면 양 끝)
 
   // 골리앗 윗부분 (실사 사진 기준 재모델링):
@@ -496,7 +493,6 @@ function initSamsungShipyard() {
   //  · 거더 윗면: 양쪽 점검 통로(그레이팅) + 난간, 트롤리 레일, 한쪽 끝 기계실
   //  · 거더 아래에 매달린 트롤리 2대(회색 하우스, 운전실 창) + 트롤리마다 와이어 다발 2줄 → 훅 블록
   const G_TOP = 85.0, G_BOT = 76.0, G_HALF_W = 4.5, G_HALF_L = 68.0, G_TAPER = 9.0;
-  const SIGN_HALF = 23.0; // 로고 판 반폭 (46 m)
   const girderShape = new THREE.Shape();
   girderShape.moveTo(-G_HALF_L + G_TAPER, G_BOT);
   girderShape.lineTo(G_HALF_L - G_TAPER, G_BOT);
@@ -519,14 +515,11 @@ function initSamsungShipyard() {
     // 1. 주거더 (사다리꼴 끝단 상자형)
     addStatic(girderGeo, orangeGirderMat, cx, 0, 0, 0, 0, 0, yard, true);
     // 거더 옆면 보강 리브 (세로 스티프너, 5 m 간격)
-    // 로고 판(가운데 46 m) 뒤에는 리브를 두지 않는다: 리브 바깥면(4.66 m)과 로고 판(4.70 m)이 4 cm 차이라 멀리서 깜빡였음(z-fighting)
+    // 로고 판은 뺐다(상표·로고 금지). 그래서 리브를 거더 전 길이에 둔다.
+    // (예전 z-fighting 원인이던 로고 판이 없으므로 리브 바깥면 4.66 m와 겹칠 면이 없음)
     for (let z = -G_HALF_L + G_TAPER + 2; z <= G_HALF_L - G_TAPER - 2; z += 5) {
-      if (Math.abs(z) < SIGN_HALF + 0.5) continue;
       for (const sx of [-1, 1]) goliathGirderOrange.push({ x: cx + sx * (G_HALF_W + 0.08), y: (G_TOP + G_BOT) / 2, z, sx: 0.16, sy: G_TOP - G_BOT - 0.4, sz: 0.35 });
     }
-    // 기존 로고 판은 거더 옆면에 그대로
-    addStatic(new THREE.PlaneGeometry(SIGN_HALF * 2, 5.2), samsungSignMat, cx - G_HALF_W - 0.2, 80.6, 0, 0, -Math.PI / 2);
-    addStatic(new THREE.PlaneGeometry(SIGN_HALF * 2, 5.2), samsungSignMat, cx + G_HALF_W + 0.2, 80.6, 0, 0, Math.PI / 2);
     // 끝단 경광등
     for (const dz of [-G_HALF_L + 1, G_HALF_L - 1]) {
       // 항공 장애표시등 (중광도형, 렌즈 지름 약 0.28 m): 받침판 + 짧은 파이프 기둥 + 회색 하우징 + 빨간 렌즈 + 위 뚜껑
@@ -557,40 +550,69 @@ function initSamsungShipyard() {
     // 4. 거더 아래 트롤리 레일 (하부 플랜지 양옆)
     for (const sx of [-1, 1]) goliathDarkBoxes.push({ x: cx + sx * 3.6, y: G_BOT - 0.2, z: 0, sx: 0.5, sy: 0.4, sz: (G_HALF_L - G_TAPER) * 2 - 2 });
 
-    // 5. 매달린 트롤리 2대 (사진처럼 회색 하우스가 거더 아래에 붙어 움직임)
-    for (const [tz, hookY] of [[-16, 40.0], [10, 52.0]]) {
-      // 휠 새들(레일을 감싸는 주행 대차)
+    // 5. 트롤리: 실물 골리앗(공개 카탈로그·Rosyth·대우 옥포 900 t 사례)처럼
+    //    상부 트롤리 1대(거더 윗면 레일 주행, 거더 양옆으로 훅 2개) + 하부 트롤리 1대(거더 아래, 훅 1개).
+    //    상부 훅 2개가 블록 한쪽, 하부 훅이 다른 쪽을 잡고 공중에서 블록을 뒤집는다(turn-over).
+    //    상부 트롤리 치수·위치는 사진 기준 추정.
+    {
+      const tz = -18, hookY = 47.0, SX = 5.7; // SX: 훅 줄이 내려가는 거더 바깥 x (거더 옆면 4.5, 리브 4.66)
+      // 윗면 트롤리 레일 (기계실 z -62~-52 앞에서 끝남)
+      for (const sx of [-1, 1]) goliathDarkBoxes.push({ x: cx + sx * 2.4, y: G_TOP + 0.2, z: 7.5, sx: 0.4, sy: 0.4, sz: 117 });
+      // 주행 새들(바퀴 대차)
+      for (const sx of [-1, 1]) goliathDarkBoxes.push({ x: cx + sx * 2.4, y: G_TOP + 1.0, z: tz, sx: 1.0, sy: 1.2, sz: 9.0 });
+      // 프레임: 난간(높이 G_TOP+1.14) 위로 지나가도록 G_TOP+1.6부터
+      trolleyBoxes.push({ x: cx, y: G_TOP + 2.4, z: tz, sx: 13.0, sy: 1.6, sz: 10.0 });
+      // 권상 기계 하우스 + 창 띠
+      trolleyBoxes.push({ x: cx, y: G_TOP + 5.2, z: tz, sx: 9.0, sy: 4.0, sz: 8.0 });
+      for (const sx of [-1, 1]) goliathCabins.push({ x: cx + sx * 4.6, y: G_TOP + 5.8, z: tz, sx: 0.06, sy: 0.9, sz: 6.0 });
+      goliathDarkBoxes.push({ x: cx, y: G_TOP + 7.5, z: tz + 1.5, sx: 2.0, sy: 0.6, sz: 2.0 });
+      for (const sx of [-1, 1]) {
+        // 거더 바깥으로 내민 시브 상자
+        goliathDarkBoxes.push({ x: cx + sx * SX, y: G_TOP + 1.1, z: tz, sx: 1.6, sy: 1.0, sz: 3.2 });
+        // 와이어 4가닥 → 훅 블록 (거더 옆면 바깥으로 내려감)
+        for (const [ox, oz] of [[-0.5, -1.0], [0.5, -0.4], [-0.5, 0.4], [0.5, 1.0]]) {
+          addStrut(goliathCables, new THREE.Vector3(cx + sx * SX + ox, G_TOP + 0.6, tz + oz), new THREE.Vector3(cx + sx * SX + ox * 0.7, hookY + 2.2, tz + oz * 0.7), 0.09, 0.09);
+        }
+        goliathHazardBoxes.push({ x: cx + sx * SX, y: hookY + 1.2, z: tz, sx: 1.4, sy: 2.0, sz: 2.8 });
+        goliathDarkBoxes.push({ x: cx + sx * SX, y: hookY - 0.3, z: tz, sx: 0.5, sy: 1.0, sz: 0.5 });
+      }
+    }
+    {
+      // 하부 트롤리 (거더 아래 레일에 매달림, 훅 1개 · 가장 큰 훅)
+      const tz = 14, hookY = 54.0;
       for (const sx of [-1, 1]) goliathDarkBoxes.push({ x: cx + sx * 3.6, y: G_BOT - 0.9, z: tz, sx: 1.2, sy: 1.0, sz: 7.6 });
-      // 하우스 본체
       trolleyBoxes.push({ x: cx, y: G_BOT - 3.4, z: tz, sx: 8.6, sy: 4.0, sz: 7.0 });
-      // 아래 기어 박스·드럼 덮개
       goliathDarkBoxes.push({ x: cx, y: G_BOT - 5.8, z: tz, sx: 7.4, sy: 0.8, sz: 5.6 });
       // 운전실 (한쪽 옆에 매달린 유리창 캡)
       trolleyBoxes.push({ x: cx - 5.6, y: G_BOT - 4.2, z: tz + 1.5, sx: 2.6, sy: 2.6, sz: 3.0 });
       goliathCabins.push({ x: cx - 7.05, y: G_BOT - 4.0, z: tz + 1.5, sx: 0.06, sy: 1.5, sz: 2.6 });
       goliathCabins.push({ x: cx - 5.6, y: G_BOT - 4.0, z: tz + 3.15, sx: 2.2, sy: 1.5, sz: 0.06 });
-      // 하우스 옆 창 띠
       for (const sx of [-1, 1]) goliathCabins.push({ x: cx + sx * 4.45, y: G_BOT - 2.6, z: tz, sx: 0.06, sy: 0.8, sz: 5.4 });
-      // 와이어 다발 2줄 (줄마다 4가닥) → 훅 블록
       const yTop = G_BOT - 6.2;
-      for (const bz of [-2.0, 2.0]) {
-        for (const [ox, oz] of [[-0.9, -0.35], [-0.3, 0.35], [0.3, -0.35], [0.9, 0.35]]) {
-          addStrut(goliathCables, new THREE.Vector3(cx + ox, yTop, tz + bz + oz), new THREE.Vector3(cx + ox * 0.7, hookY + 2.2, tz + bz + oz * 0.7), 0.09, 0.09);
-        }
-        // 훅 블록 (시브 상자 + 훅)
-        goliathHazardBoxes.push({ x: cx, y: hookY + 1.2, z: tz + bz, sx: 2.6, sy: 2.0, sz: 1.4 });
-        goliathDarkBoxes.push({ x: cx, y: hookY - 0.3, z: tz + bz, sx: 0.5, sy: 1.0, sz: 0.5 });
+      for (const [ox, oz] of [[-1.2, -0.9], [-0.4, 0.9], [0.4, -0.9], [1.2, 0.9], [-1.2, 0.3], [1.2, -0.3]]) {
+        addStrut(goliathCables, new THREE.Vector3(cx + ox, yTop, tz + oz), new THREE.Vector3(cx + ox * 0.7, hookY + 2.4, tz + oz * 0.7), 0.09, 0.09);
       }
+      goliathHazardBoxes.push({ x: cx, y: hookY + 1.3, z: tz, sx: 3.2, sy: 2.2, sz: 2.4 });
+      goliathDarkBoxes.push({ x: cx, y: hookY - 0.4, z: tz, sx: 0.7, sy: 1.2, sz: 0.7 });
     }
 
-    // 8. A-Frame Portal Legs, Bogies, Sills, Horizontal Tie Beams & Non-Intersecting Stair Core
+    // 8. 다리: 실물처럼 비대칭.
+    //    z+ 쪽 = 강성다리(rigid leg): 거더에 고정된 굵은 상자형 A다리 + 무릎 버팀대 + 계단탑. 바람·제동 같은 수평력을 받음.
+    //    z- 쪽 = 유연다리(flexible leg): 가는 원형 강관 다리, 위끝이 핀(힌지)으로 거더에 연결 → 레일 오차·열팽창 흡수.
+    //    두께·버팀대 배치는 사진 기준 추정 (공개 도면 없음).
     for (const sg of [-1, 1]) {
       const topZ = sg * 46.5;
       const botZ = sg * 58.0;
+      const rigid = sg === 1;
+      const legSpanY = 75.20 - 14.60;
+      const zAtY = (y) => botZ + ((y - 14.60) / legSpanY) * (topZ - botZ);
 
-      // Wheel bogie trucks on rails (y ∈ [10.78, 11.50])
+      // 주행 대차: 대차 4개 × 바퀴 2개 × 레일 2줄 = 다리 쪽당 16륜 (실물 900 t급 64륜, 1,650 t급 96륜)
       for (const bx of [-7.6, -3.2, 3.2, 7.6]) {
-        goliathDarkBoxes.push({ x: cx + bx, y: 11.14, z: botZ, sx: 3.2, sy: 0.72, sz: 2.2 });
+        for (const pz of [-0.75, 0.75]) goliathDarkBoxes.push({ x: cx + bx, y: 11.225, z: botZ + pz, sx: 3.2, sy: 0.55, sz: 0.15 });
+        for (const wx of [-0.8, 0.8]) for (const rz of [-0.45, 0.45]) {
+          goliathWheels.push({ x: cx + bx + wx, y: 11.18, z: botZ + rz, rx: Math.PI / 2, sx: 0.4, sy: 0.24, sz: 0.4 });
+        }
       }
       // Hazard-striped equalizer sill beam (y ∈ [11.50, 13.70])
       goliathHazardBoxes.push({ x: cx, y: 12.60, z: botZ, sx: 20.0, sy: 2.20, sz: 4.2 });
@@ -601,22 +623,42 @@ function initSamsungShipyard() {
       // Top saddle cap beam below twin girders (y ∈ [75.20, 78.60])
       goliathGirderOrange.push({ x: cx, y: (75.2 + G_BOT) / 2, z: topZ, sx: 10.4, sy: G_BOT - 75.2 + 0.02, sz: 5.4 });
 
-      // True prismatic sloped legs: flush horizontal bottom y = 14.60 and top y = 75.20 (ZERO corner poke!)
-      for (const lx of [-6.8, 6.8]) {
-        goliathLegPrisms.push(
-          buildPrismaticBeamGeo(cx + lx, 14.60, botZ, 2.2, 2.5, cx + lx * 0.52, 75.20, topZ, 2.0, 2.3)
-        );
+      const legX = (lx, f) => cx + lx * (1 - 0.48 * f);
+      const FLEX_R = 0.85;
+      if (rigid) {
+        // 강성다리: 굵은 상자형 (아래 2.8×3.0 → 위 2.4×2.6 m)
+        for (const lx of [-6.8, 6.8]) {
+          goliathLegPrisms.push(buildPrismaticBeamGeo(cx + lx, 14.60, botZ, 2.8, 3.0, cx + lx * 0.52, 75.20, topZ, 2.4, 2.6));
+          // 무릎 버팀대: 다리 위쪽 → 거더 아래면 바깥쪽 (강결합 표시)
+          const f = (64 - 14.6) / legSpanY;
+          addStrut(goliathGirderOrange, new THREE.Vector3(legX(lx, f), 64, zAtY(64) + sg * 0.6), new THREE.Vector3(cx + lx * 0.52, G_BOT + 0.05, sg * 57.5), 1.2, 1.2);
+        }
+      } else {
+        // 유연다리: 원형 강관 + 위끝 힌지(러그 2장 + x축 핀)
+        for (const lx of [-6.8, 6.8]) {
+          addStrut(goliathLegTubes, new THREE.Vector3(cx + lx, 14.3, zAtY(14.3)), new THREE.Vector3(cx + lx * 0.52, 74.3, zAtY(74.3)), FLEX_R, FLEX_R);
+          goliathDarkBoxes.push({ x: cx + lx * 0.52, y: 74.55, z: topZ, sx: 2.2, sy: 1.3, sz: 1.5 });
+        }
+        goliathPins.push({ x: cx, y: 74.55, z: topZ, rz: Math.PI / 2, sx: 0.38, sy: 9.8, sz: 0.38 });
       }
 
-      // Horizontal tie beams spanning exact inner face-to-face width between sloped orange legs
-      const legSpanY = 75.20 - 14.60;
+      // 가로 연결보 (다리 안쪽 면 사이)
       const tLevels = [0.36, 0.68].map((frac) => {
         const yB = 14.60 + frac * legSpanY;
         const zB = botZ + frac * (topZ - botZ);
-        const legHalfW = (2.2 * (1 - frac) + 2.0 * frac) * 0.5;
+        const legHalfW = rigid ? (2.8 * (1 - frac) + 2.4 * frac) * 0.5 : FLEX_R;
         const xCenter = 6.8 * (1 - 0.48 * frac);
         const innerW = Math.max(1.2, 2 * (xCenter - legHalfW));
         goliathWhiteBoxes.push({ x: cx, y: yB, z: zB, sx: innerW, sy: 1.10, sz: 1.50 });
+        if (rigid) {
+          // 강성다리 모서리 가새: 다리 안쪽 면(연결보 8 m 아래) → 연결보 밑면 (가운데 계단탑 |x|<0.63 은 비움)
+          const fLow = (yB - 8 - 14.6) / legSpanY;
+          for (const sx of [-1, 1]) {
+            const inner = Math.abs(legX(6.8, fLow) - cx) - (2.8 * (1 - fLow) + 2.4 * fLow) * 0.5;
+            const tieInner = xCenter - legHalfW;
+            addStrut(goliathGirderOrange, new THREE.Vector3(cx + sx * (inner - 0.3), yB - 8, zAtY(yB - 8)), new THREE.Vector3(cx + sx * Math.max(tieInner - 3.0, 1.6), yB - 0.55, zAtY(yB - 0.55)), 0.8, 0.8);
+          }
+        }
         return { frac, yB, zB };
       });
 
@@ -658,6 +700,9 @@ function initSamsungShipyard() {
   addInstanced(new THREE.BoxGeometry(1, 1, 1), darkSteelMat, goliathDarkBoxes, yard, true);
   addInstanced(new THREE.BoxGeometry(1, 1, 1), windowGlassMat, goliathCabins);
   addInstanced(new THREE.CylinderGeometry(1, 1, 1, 6), darkSteelMat, goliathCables);
+  addInstanced(new THREE.CylinderGeometry(1, 1, 1, 14), darkSteelMat, goliathWheels);
+  addInstanced(new THREE.CylinderGeometry(1, 1, 1, 18), orangeLegMat, goliathLegTubes, yard, true);
+  addInstanced(new THREE.CylinderGeometry(1, 1, 1, 12), darkSteelMat, goliathPins, yard, true);
 
   const beaconMat = new THREE.MeshStandardMaterial({
     color: 0xff2a2a,
@@ -676,54 +721,97 @@ function initSamsungShipyard() {
     addInstanced(new THREE.CylinderGeometry(0.06, 0.15, 0.06, 18), lightHousingMat, at(obstLights, 0.9 + 0.03)); // 위 뚜껑
   }
 
-  // ---------- 7. Dockside Jib Cranes (×4) — Flush Aligned & Zero-Overlap ----------
-  const jibBoomList = [];
-  const jibCables = [];
-  const jibPedestals = [];
-  const jibTowers = [];
-  const jibCollars = [];
-  const jibCabs = [];
-  const jibMasts = [];
-  const cranePositions = [
-    { x: -148, z: -48, yaw: 0.45 },
-    { x: -36, z: 48, yaw: -2.4 },
-    { x: 118, z: -48, yaw: 0.85 },
-    { x: 132, z: 48, yaw: -2.1 },
-  ];
-  for (const jc of cranePositions) {
-    const dirX = Math.cos(jc.yaw);
-    const dirZ = Math.sin(jc.yaw);
-    const ryCab = Math.atan2(dirX, dirZ); // local +Z aligns cleanly along (dirX, dirZ)
-    jibPedestals.push({ x: jc.x, y: 11.35, z: jc.z, sx: 4.4, sy: 1.7, sz: 4.4 }); // y ∈ [10.50, 12.20]
-    jibTowers.push({ x: jc.x, y: 20.30, z: jc.z }); // y ∈ [12.20, 28.40]
-    jibCollars.push({ x: jc.x, y: 29.00, z: jc.z }); // y ∈ [28.40, 29.60]
-    jibCabs.push({ x: jc.x, y: 31.40, z: jc.z, ry: ryCab }); // y ∈ [29.60, 33.20]
-    jibMasts.push({ x: jc.x, y: 35.20, z: jc.z, ry: ryCab }); // y ∈ [33.20, 37.20]
-
-    const tipX = jc.x + dirX * 22.0;
-    const tipZ = jc.z + dirZ * 22.0;
-    addStrut(
-      jibBoomList,
-      new THREE.Vector3(jc.x + dirX * 3.25, 31.0, jc.z + dirZ * 3.25),
-      new THREE.Vector3(tipX, 57.5, tipZ),
-      1.25,
-      1.25
-    );
-    addStrut(
-      jibCables,
-      new THREE.Vector3(jc.x + dirX * 0.95, 37.2, jc.z + dirZ * 0.95),
-      new THREE.Vector3(tipX, 57.5, tipZ),
-      0.09,
-      0.09
-    );
+  // ---------- 7. 도크 지브 크레인 (×4): 레일 주행 포털 + 이중붐(구스넥) 수평인입 ----------
+  // 근거(공개 자료, 실제 도면 아님): 조선소 이중붐 수평인입 크레인 = 용량 ~250 t, 반경 ~70 m, 인양높이 ~70 m,
+  // 포털 궤간 8~18 m (제작사 카탈로그) · 이중붐 도크 크레인 반경 37.5~72.5 m, 인양높이 50 m (Cranes Today).
+  // 여기서는 궤간 7 m 단선 레일 2줄(z = ±46.5, ±53.5), 포털 높이 약 14 m, 최대 반경 약 47 m로 도크 폭(72 m)의 절반 이상을 덮는다.
+  // 붐 각도·부재 단면·평형추 크기는 사진 기준 추정.
+  const JIB_CZ = 50.0, JIB_HG = 3.5; // 레일 중심, 궤간/2
+  for (const sg of [-1, 1]) {
+    for (const rz of [JIB_CZ - JIB_HG, JIB_CZ + JIB_HG]) {
+      addStatic(new THREE.BoxGeometry(340, 0.14, 1.2), dockWallMat, 0, 10.57, sg * rz);
+      addStatic(new THREE.BoxGeometry(340, 0.14, 0.24), darkSteelMat, 0, 10.71, sg * rz);
+    }
   }
-  addInstanced(new THREE.BoxGeometry(1, 1, 1), darkSteelMat, jibPedestals);
-  addInstanced(new THREE.CylinderGeometry(1.15, 1.75, 16.2, 12), craneWhiteMat, jibTowers);
-  addInstanced(new THREE.CylinderGeometry(1.48, 1.48, 1.2, 14), shiBlueMat, jibCollars);
-  addInstanced(new THREE.BoxGeometry(4.6, 3.6, 6.4), craneWhiteMat, jibCabs);
-  addInstanced(new THREE.BoxGeometry(2.0, 4.0, 2.0), craneWhiteMat, jibMasts);
-  addInstanced(new THREE.BoxGeometry(1, 1, 1), orangeGirderMat, jibBoomList);
-  addInstanced(new THREE.CylinderGeometry(1, 1, 1, 6), darkSteelMat, jibCables);
+  const jibWhite = [], jibOrange = [], jibDark = [], jibBlue = [], jibGlass = [], jibRopes = [], jibWheels = [], jibHook = [];
+  const jibLegGeos = [];
+  const cranePositions = [
+    // x: 투광등 기둥(x = -140, -100, … 40 m 간격)과 골리앗(x -62 / 54 ± 11) 피해서 배치. yaw = 붐 방향(x축 기준, 라디안)
+    { x: -148, sg: -1, yaw: Math.atan2(0.523, 0.853) },
+    { x: -30, sg: 1, yaw: Math.atan2(-0.523, 0.853) },
+    { x: 118, sg: -1, yaw: Math.atan2(0.523, -0.853) },
+    { x: 132, sg: 1, yaw: Math.atan2(-0.523, -0.853) },
+  ];
+  const D2R = Math.PI / 180;
+  for (const jc of cranePositions) {
+    const cz = jc.sg * JIB_CZ;
+    const dx = Math.cos(jc.yaw), dz = Math.sin(jc.yaw);
+    const px = -dz, pz = dx;
+    const W = (r, y, s = 0) => new THREE.Vector3(jc.x + r * dx + s * px, y, cz + r * dz + s * pz);
+    const box = (list, r, y, s, lr, ly, ls) => { const v = W(r, y, s); list.push({ x: v.x, y: v.y, z: v.z, ry: -jc.yaw, sx: lr, sy: ly, sz: ls }); };
+
+    // --- 포털 (레일 방향 x에 고정) ---
+    for (const ex of [-4.5, 4.5]) {
+      for (const ez of [-JIB_HG, JIB_HG]) {
+        // 주행 대차 + 바퀴 2개
+        jibDark.push({ x: jc.x + ex, y: 11.43, z: cz + ez, sx: 2.6, sy: 1.15, sz: 0.9 });
+        for (const wx of [-0.7, 0.7]) for (const wz of [-0.52, 0.52]) jibWheels.push({ x: jc.x + ex + wx, y: 11.16, z: cz + ez + wz, rx: Math.PI / 2, sx: 0.38, sy: 0.12, sz: 0.38 });
+        // 포털 다리 (아래 넓고 위로 모임)
+        jibLegGeos.push(buildPrismaticBeamGeo(jc.x + ex, 12.0, cz + ez, 1.1, 1.1, jc.x + ex * 0.58, 24.0, cz + ez * 0.74, 0.9, 0.9));
+      }
+    }
+    for (const ez of [-JIB_HG, JIB_HG]) jibWhite.push({ x: jc.x, y: 12.45, z: cz + ez, sx: 7.9, sy: 0.9, sz: 0.8 }); // 레일 위 실 보 (y 12.0~12.9)
+    jibWhite.push({ x: jc.x, y: 24.6, z: cz, sx: 7.0, sy: 1.2, sz: 6.0 }); // 포털 머리 (y 24.0~25.2)
+    jibBlue.push({ x: jc.x, y: 25.6, z: cz, sx: 2.9, sy: 0.8, sz: 2.9 }); // 선회 링 (y 25.2~26.0)
+
+    // --- 선회부 (붐 방향으로 회전) ---
+    box(jibWhite, -1.5, 28.5, 0, 10.0, 5.0, 5.4); // 기계실 r -6.5~3.5, y 26~31
+    box(jibDark, -7.85, 28.0, 0, 2.5, 5.0, 5.0); // 평형추 r -9.1~-6.6
+    box(jibWhite, 4.8, 28.6, 2.0, 2.4, 3.0, 2.2); // 운전실 (앞 왼쪽)
+    box(jibGlass, 6.05, 29.0, 2.0, 0.08, 1.6, 1.8);
+    box(jibGlass, -1.5, 29.6, 2.75, 7.0, 0.7, 0.06); // 기계실 창 띠
+    box(jibDark, 3.0, 32.2, 0, 2.2, 2.4, 3.0); // 붐 발 받침 (y 31~33.4)
+    // A프레임 (지붕 위 4다리 → 꼭짓점)
+    const AP = W(-1.0, 47.0);
+    for (const [rr, ss] of [[-5.0, -2.2], [-5.0, 2.2], [2.0, -2.2], [2.0, 2.2]]) addStrut(jibWhite, W(rr, 31.0, ss), W(-1.0 + rr * 0.08, 46.6, ss * 0.35), 0.7, 0.7);
+    box(jibWhite, -1.0, 47.0, 0, 2.2, 0.9, 2.2);
+
+    // --- 이중붐: 주붐(62°, 36 m) + 지브(-6°, 앞 30 m / 뒤 9 m) + 타이로드 ---
+    const th = 62 * D2R, ph = -6 * D2R;
+    const P = { r: 3.0, y: 33.4 };
+    const T = { r: P.r + 36 * Math.cos(th), y: P.y + 36 * Math.sin(th) };
+    const F = { r: T.r + 30 * Math.cos(ph), y: T.y + 30 * Math.sin(ph) };
+    const Rr = { r: T.r - 9 * Math.cos(ph), y: T.y - 9 * Math.sin(ph) };
+    for (const ss of [-0.9, 0.9]) addStrut(jibOrange, W(P.r, P.y, ss * 1.4), W(T.r, T.y, ss * 0.6), 0.75, 0.75); // 주붐 양쪽 현재(弦材)
+    for (let k = 1; k <= 5; k++) { // 주붐 가로 연결재
+      const t = k / 6, r = P.r + (T.r - P.r) * t, y = P.y + (T.y - P.y) * t, w = 1.4 + (0.6 - 1.4) * t;
+      box(jibOrange, r, y, 0, 0.45, 0.45, 2 * 0.9 * w);
+    }
+    addStrut(jibOrange, W(Rr.r, Rr.y), W(T.r, T.y), 1.3, 1.3); // 지브 뒤 팔
+    addStrut(jibOrange, W(T.r, T.y), W(F.r, F.y), 1.1, 1.1); // 지브 앞 팔
+    box(jibDark, T.r, T.y, 0, 1.8, 1.8, 2.4); // 주붐-지브 핀 하우징
+    box(jibDark, F.r + 0.4, F.y, 0, 1.4, 1.2, 1.2); // 끝단 시브
+    addStrut(jibRopes, W(Rr.r, Rr.y), AP, 0.28, 0.28); // 타이로드 (지브 뒤끝 → A프레임 꼭짓점)
+    // 평형추 레버 (A프레임 꼭짓점 → 뒤쪽) + 추
+    const L2 = W(-9.0, 50.5);
+    addStrut(jibOrange, AP, L2, 0.8, 0.8);
+    box(jibDark, -9.6, 50.0, 0, 2.6, 2.6, 3.0);
+    // 권상 와이어 → 훅 (y 40: 도크 바닥 레일 로봇 머리 위로 충분히 띄움)
+    const hookY = 40.0;
+    for (const ss of [-0.35, 0.35]) addStrut(jibRopes, W(F.r + 0.4, F.y - 0.6, ss), W(F.r + 0.4, hookY + 1.4, ss), 0.06, 0.06);
+    addStrut(jibRopes, W(Rr.r, Rr.y + 0.2), W(F.r, F.y + 0.6), 0.05, 0.05); // 지브 위 와이어 (뒤 → 끝)
+    box(jibHook, F.r + 0.4, hookY + 0.7, 0, 1.0, 1.4, 1.4);
+    box(jibDark, F.r + 0.4, hookY - 0.3, 0, 0.35, 0.7, 0.35);
+  }
+  for (const g of jibLegGeos) addStatic(g, craneWhiteMat, 0, 0, 0, 0, 0, 0, yard, true);
+  addInstanced(new THREE.BoxGeometry(1, 1, 1), craneWhiteMat, jibWhite, yard, true);
+  addInstanced(new THREE.BoxGeometry(1, 1, 1), orangeGirderMat, jibOrange, yard, true);
+  addInstanced(new THREE.BoxGeometry(1, 1, 1), darkSteelMat, jibDark, yard, true);
+  addInstanced(new THREE.CylinderGeometry(1, 1, 1, 24), shiBlueMat, jibBlue);
+  addInstanced(new THREE.BoxGeometry(1, 1, 1), windowGlassMat, jibGlass);
+  addInstanced(new THREE.CylinderGeometry(1, 1, 1, 6), darkSteelMat, jibRopes);
+  addInstanced(new THREE.CylinderGeometry(1, 1, 1, 12), darkSteelMat, jibWheels);
+  addInstanced(new THREE.BoxGeometry(1, 1, 1), hazardMat, jibHook);
 
   // ---------- 8. Blueprint-Grade Shipyard Halls, Office Annexes, Baghouse & Tank Farm ----------
   buildShipyardBuildings(yard, tex, {
