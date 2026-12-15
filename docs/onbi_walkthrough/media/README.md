@@ -20,9 +20,10 @@
 | 03_why_no_conductor.png | 3 WHY (PPT) | 실제 외판 자동화 로봇 4종 + "지휘 계층 없음" 단계 (HTML 화면 캡처) | index.html 3장 2단계. 로봇 사진 출처는 장 아래와 위 표 |
 | 03_why_onbi_conductor.png | 3 WHY (PPT) | ONBI 지휘 계층 단계: 사진 칸이 ONBI 화면(07_yolo_labels_overlay, 07_yolo_path_end, 06_rail_station_path_3d, 11_db_record)으로 바뀜 | index.html 3장 3단계 |
 | 04_cine_tools.jpg | 4 STEP 1 줌아웃 ① | 가상 공구 T1~T8 한 줄 (3200×1800, 첫 장면은 T7 끝 확대) | ONBI 시뮬레이터 공구 모델을 따로 렌더 (2026-12-15) |
-| 04_cine_arm.jpg | 4 STEP 1 줌아웃 ② | SO-101 팔과 태블릿 실험대 (시뮬레이터) | 05_exec_cell_tablet.jpg 잘라 씀 |
-| 04_cine_rail.jpg | 4 STEP 1 줌아웃 ③ | 레일 로봇과 LNGC 외판 | 01_cover_poster.jpg 잘라 씀 |
-| 04_cine_dock.jpg | 4 STEP 1 줌아웃 ④ | 도크 전체 + LNGC 위에서 본 장면 (3200×1800), 그 위에 DB·API 흐름 | kcs_sim 카메라 렌더 (2026-12-15) |
+| 04_cine_atc.mp4 / .webm · 04_cine_atc_end.jpg | 4 STEP 1 ② | 시뮬레이터 실제 공구 교체(ATC): SO-101이 T1을 반납하고 T7 롤러를 끼움 (3.5초) / 끝 장면 | So101Scene 헤드리스 렌더 (가상 시계로 한 장씩) |
+| 04_cine_pull.mp4 / .webm | 4 STEP 1 ③④ | kcs_sim 한 컷: 레일 로봇 헤드의 팔 → 레일 로봇 전체(4.0초에서 멈춤) → 도크 전체 (8.4초) | kcs_sim 자체 렌더러, 카메라 경로 보간 |
+| 04_cine_dockloop.mp4 / .webm | 4 STEP 1 ④~ | 도크 위를 천천히 크게 도는 반복 영상 (첫 장면 = 위 영상 끝 장면) | kcs_sim 렌더 |
+| 04_cine_dock.jpg | 4 STEP 1 ④ | 도크 전체 장면 (영상 포스터), 그 위에 시스템 아키텍처 | 04_cine_pull 마지막 프레임 |
 | 04_step1_cinematic.mp4 / 04_step1_poster.jpg | 4 STEP 1 (PPT) | HTML 줌아웃 시네마틱 녹화 (약 20초, 1600×900) / 끝 장면 | index.html 4장 녹화 |
 | 05_lngc_side_zoom.mp4 / .webm | 5 칸 고르기 | LNGC 옆모습 → 좌현 외판 칸 P-c25-r03 줌 (5초, 1600×900) | ONBI 시뮬레이터(kcs_sim) 카메라 렌더, 조선소 건물 숨김 |
 | 05_lngc_side.jpg | 5 칸 고르기 | 줌 영상 첫 장면 (처음 화면) | 같은 렌더 첫 프레임 |

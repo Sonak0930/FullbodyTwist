@@ -320,13 +320,14 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 </script>
 </section>
 
-<!-- 4 STEP 1 우리가 직접 만든 것: 줌아웃 시네마틱 (공구 팁 → 공구 8종 → SO-101 → 레일 로봇 → 도크 전체 → DB·API 흐름). 이 장의 CSS·JS는 이 section 안에만 있다 -->
+<!-- 4 STEP 1 우리가 직접 만든 것: 이어지는 시네마틱 (공구 팁 → 공구 8종 → SO-101 공구 교체 영상 → 레일 로봇 헤드에서 도크 전체로 빠지는 영상 → 시스템 아키텍처). 이 장의 CSS·JS는 이 section 안에만 있다 -->
 <section class="slide" data-title="STEP 1 직접 만든 것" id="s1cine" style="padding:0">
 <style>
 #s1cine{background:#05080f}
 #s1cine .st{position:absolute;inset:0;overflow:hidden;z-index:0}
 #s1cine .ly{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;will-change:transform,opacity;opacity:0}
-#s1cine .ly img{width:100%;height:100%;display:block;object-fit:cover}
+#s1cine .ly img,#s1cine .ly video{width:100%;height:100%;display:block;object-fit:cover}
+#s1cine .ly.fade{transition:opacity .7s ease}
 #s1cine .ly.pip{outline:3px solid rgba(125,211,252,.9);box-shadow:0 0 40px rgba(56,189,248,.45)}
 #s1cine .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(5,8,15,.78) 0,rgba(5,8,15,0) 22%,rgba(5,8,15,0) 58%,rgba(5,8,15,.86) 100%)}
 #s1cine .dim{position:absolute;inset:0;background:rgba(5,10,20,.62);opacity:0;transition:opacity .8s}
@@ -378,9 +379,9 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 </style>
   <div class="st" id="s1st">
     <div class="ly" data-i="0"><img src="media/04_cine_tools.jpg" alt="가상 공구 8종"></div>
-    <div class="ly" data-i="1"><img src="media/04_cine_arm.jpg" alt="SO-101 로봇팔과 태블릿"></div>
-    <div class="ly" data-i="2"><img src="media/04_cine_rail.jpg" alt="레일 로봇"></div>
-    <div class="ly" data-i="3"><img src="media/04_cine_dock.jpg" alt="3D 도크 전체와 LNG 운반선"></div>
+    <div class="ly vd" data-i="1"><video id="s1v1" muted playsinline preload="auto" poster="media/04_cine_atc_end.jpg"><source src="media/04_cine_atc.webm" type="video/webm"><source src="media/04_cine_atc.mp4" type="video/mp4"></video></div>
+    <div class="ly vd" data-i="2"><video id="s1v2" muted playsinline preload="auto" poster="media/04_cine_dock.jpg"><source src="media/04_cine_pull.webm" type="video/webm"><source src="media/04_cine_pull.mp4" type="video/mp4"></video></div>
+    <div class="ly vd" data-i="3"><video id="s1v3" muted playsinline loop preload="auto" poster="media/04_cine_dock.jpg"><source src="media/04_cine_dockloop.webm" type="video/webm"><source src="media/04_cine_dockloop.mp4" type="video/mp4"></video></div>
   </div>
   <div class="dim" id="s1dim"></div>
   <svg class="flow" id="s1flow" viewBox="0 0 1600 900">
@@ -421,39 +422,48 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   <div class="cap" id="s1cap"><span class="n"></span><h3></h3><p></p><span class="big"></span></div>
   <div class="onbi" id="s1onbi"><b>ONBI</b><span>이 모든 것을 하나로 묶은 시스템</span></div>
   <span class="hint" id="s1hint">→ 로 카메라를 뒤로</span>
-  <div class="notes">공구 끝 하나에서 시작해 → 를 누를 때마다 카메라가 뒤로 빠집니다. 공구 여덟 가지, 그 공구를 단 SO-101 로봇팔, 그 팔을 싣는 레일 로봇, 레일 로봇이 서 있는 도크와 LNG 운반선까지 전부 우리가 직접 만들었습니다. 마지막으로 현장 장치(카메라·온습도 센서·로봇팔) → 백엔드 서버(슈퍼바이저·기록기·DB·FastAPI·리포트 LLM) → 프론트엔드(관제·시뮬레이션·Q&amp;A)로 이어지는 시스템 전체를 도크 위에 겹쳐 보여 줍니다. 그 전체가 ONBI입니다. ← 는 한 단계 뒤, R 은 처음부터.</div>
+  <div class="notes">공구 끝 하나에서 시작해 → 를 누를 때마다 장면이 이어집니다. 공구 여덟 가지 → SO-101 팔이 거치대에서 T7 롤러를 끼움(시뮬레이터 실제 공구 교체) → 같은 팔을 붐 끝에 단 레일 로봇으로 카메라가 빠짐 → 레일 로봇이 서 있는 도크와 LNG 운반선까지, 전부 우리가 직접 만들었습니다. 마지막으로 현장 장치(카메라·온습도 센서·로봇팔) → 백엔드 서버(슈퍼바이저·기록기·DB·FastAPI·리포트 LLM) → 프론트엔드(관제·시뮬레이션·Q&amp;A)로 이어지는 시스템 전체를 도크 위에 겹쳐 보여 줍니다. 그 전체가 ONBI입니다. ← 는 한 단계 뒤, R 은 처음부터.</div>
 <script>
 (()=>{const sec=document.getElementById('s1cine'),L=[...sec.querySelectorAll('#s1st .ly')],dim=document.getElementById('s1dim'),flow=document.getElementById('s1flow'),
- chips=[...sec.querySelectorAll('#s1chips .chip')],cap=document.getElementById('s1cap'),onbi=document.getElementById('s1onbi'),hint=document.getElementById('s1hint');
+ chips=[...sec.querySelectorAll('#s1chips .chip')],cap=document.getElementById('s1cap'),onbi=document.getElementById('s1onbi'),hint=document.getElementById('s1hint'),
+ V1=document.getElementById('s1v1'),V2=document.getElementById('s1v2'),V3=document.getElementById('s1v3');
  const W=1600,H=900,C=[W/2,H/2];
- /* 각 그림에서 '앞 그림이 들어가 있는 자리'(px)와 줌 배율 */
- const A=[[1300,630],[760,405],[865,268],[786,458]],S0=4.6,S=[0,3.4,3.6,4.2];
+ /* 공구 그림: T7 끝(A0)에서 S0배로 시작해 전체로 빠짐. 그다음은 실제 렌더 영상 두 편:
+    ① 시뮬레이터 공구 교체(ATC) — 팔이 T1을 내려놓고 T7을 끼움
+    ② 도크 3D — 같은 팔(레일 로봇 헤드) → 레일 로봇 전체(SPLIT초에서 멈춤) → 도크 전체
+    ③ 도크 위를 천천히 크게 도는 반복 영상 (첫 장면 = ②의 끝 장면, 4번 장면부터 계속 돎) */
+ const A0=[1300,630],S0=4.6,SPLIT=4.0;
  const CAP=[["00 · 시작","공구 끝 하나에서","→ 를 누르면 카메라가 뒤로 빠집니다",""],
   ["01 · 가상 공구","공구 8종을 가상으로","실제 크기·모양대로 3D 모델과 표면 효과까지","T1 ~ T8"],
-  ["02 · 실물 로봇","로봇팔을 직접 사서","SO-101 실물과, 같은 팔의 시뮬레이터","SO-101 × 태블릿"],
-  ["03 · 레일 로봇","레일 로봇을 직접 설계","도크 바닥 레일 위 마스트 로봇, 한 현에 스테이션 21개","스테이션 21"],
+  ["02 · 실물 로봇","로봇팔을 직접 사서","SO-101이 공구 거치대에서 T7 롤러를 스스로 끼웁니다","SO-101 × 태블릿"],
+  ["03 · 레일 로봇","레일 로봇을 직접 설계","그 팔을 붐 끝에 단 도크 바닥 레일 로봇, 한 현에 스테이션 21개","스테이션 21"],
   ["04 · 3D 환경","도크를 통째로 3D로","LNG 운반선 · 골리앗·지브 크레인 · 운반차 · 통로","외판 2,316칸"],
   ["05 · 자체 소프트웨어","시스템 전체를 직접 설계","현장 장치 → 백엔드 서버 → 프론트엔드","테이블 7 · API 12"],
   ["","","",""]];
- const MAX=6,DUR=1900;let b=0,raf=0,t0=0;
+ const MAX=6,DUR=1900;let b=0,raf=0,t0=0,tok=0;
  function pose(el,s,q,p){el.style.transform=`translate(${q[0]-s*p[0]}px,${q[1]-s*p[1]}px) scale(${s})`}
  const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
- function only(i){L.forEach((l,k)=>{l.style.opacity=k===i?1:0;l.classList.remove('pip');l.style.zIndex=k===i?1:0})}
- function rest(n){/* n번 장면의 끝 상태 */cancelAnimationFrame(raf);
-  if(n===0){only(0);pose(L[0],S0,C,A[0])}else{const i=Math.min(n,4)-1;only(i);pose(L[i],1,[0,0],[0,0])}
+ function only(i){L.forEach((l,k)=>{l.classList.remove('fade');l.style.opacity=k===i?1:0;l.style.zIndex=k===i?1:0})}
+ function seek(v,t){try{v.pause();const d=v.duration||0;v.currentTime=t<0?Math.max(0,d-0.04):t}catch(e){}}
+ function rest(n){/* n번 장면의 끝 상태 */cancelAnimationFrame(raf);tok++;
+  if(n===0){only(0);pose(L[0],S0,C,A0)}else if(n===1){only(0);pose(L[0],1,[0,0],[0,0])}
+  else if(n===2){only(1);seek(V1,-1)}else if(n===3){only(2);seek(V2,SPLIT)}else{only(3);seek(V2,-1);if(V3.paused)V3.play().catch(()=>{})}
+  if(n<2)seek(V1,0);if(n<3)seek(V2,0);if(n<4)seek(V3,0);
   dim.classList.toggle('on',n>=5);flow.classList.toggle('on',n>=5);onbi.classList.toggle('on',n>=6);sec.classList.toggle('fin',n>=6);
   chips.forEach((c,k)=>{c.classList.toggle('on',k<n);c.classList.toggle('now',k===n-1&&n<6)});setCap(n);hint.style.opacity=n<MAX?1:0}
  function setCap(n){const c=CAP[n];cap.querySelector('.n').textContent=c[0];cap.querySelector('h3').textContent=c[1];cap.querySelector('p').textContent=c[2];
   const bg=cap.querySelector('.big');bg.textContent=c[3];bg.style.display=c[3]?'':'none';cap.style.display=c[1]?'':'none'}
- function anim(n){/* n-1 → n */cancelAnimationFrame(raf);cap.classList.add('out');
-  if(n===1||n>=5){rest(n-1);cap.classList.add('out');
-   if(n===1){t0=performance.now();const f=now=>{const e=ease(Math.min(1,(now-t0)/DUR));const s=Math.pow(S0,1-e);pose(L[0],s,[C[0]+(A[0][0]-C[0])*(S0-s)/(S0-1),C[1]+(A[0][1]-C[1])*(S0-s)/(S0-1)],A[0]);
-     if(e<1)raf=requestAnimationFrame(f);else done(n)};raf=requestAnimationFrame(f)}
-   else{setTimeout(()=>done(n),n===5?900:500)}return}
-  const a=L[n-2],bL=L[n-1],p=A[n-1],SS=S[n-1];only(n-2);bL.style.opacity=1;bL.style.zIndex=0;a.style.zIndex=1;a.classList.add('pip');
-  t0=performance.now();const f=now=>{const e=ease(Math.min(1,(now-t0)/DUR)),s=Math.pow(SS,1-e),k=(SS-s)/(SS-1),q=[C[0]+(p[0]-C[0])*k,C[1]+(p[1]-C[1])*k];
-   pose(bL,s,q,p);pose(a,s/SS,q,C);a.style.opacity=e<.5?1:Math.max(0,1-(e-.5)/.42);
-   if(e<1)raf=requestAnimationFrame(f);else done(n)};raf=requestAnimationFrame(f)}
+ function xfade(from,to){/* to 층을 위에 올려 0.7초 동안 나타나게 */L.forEach(l=>l.style.zIndex=0);from.style.zIndex=1;to.style.zIndex=2;to.classList.add('fade');to.style.opacity=0;void to.offsetWidth;to.style.opacity=1}
+ function playTo(v,stop,n){const my=tok;v.play().catch(()=>{});const lim=performance.now()+((v.duration||10)+3)*1000;
+  const f=()=>{if(my!==tok)return;const end=stop>0?v.currentTime>=stop:(v.ended||v.currentTime>=(v.duration||1e9)-0.05);
+   if(end||performance.now()>lim){v.pause();done(n);return}raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+ function anim(n){/* n-1 → n */cancelAnimationFrame(raf);rest(n-1);tok++;cap.classList.add('out');const my=tok;
+  if(n===1){t0=performance.now();const f=now=>{if(my!==tok)return;const e=ease(Math.min(1,(now-t0)/DUR));const s=Math.pow(S0,1-e);pose(L[0],s,[C[0]+(A0[0]-C[0])*(S0-s)/(S0-1),C[1]+(A0[1]-C[1])*(S0-s)/(S0-1)],A0);
+    if(e<1)raf=requestAnimationFrame(f);else done(n)};raf=requestAnimationFrame(f);return}
+  if(n===2){seek(V1,0);xfade(L[0],L[1]);playTo(V1,0,n);return}
+  if(n===3){seek(V2,0);xfade(L[1],L[2]);playTo(V2,SPLIT,n);return}
+  if(n===4){only(2);playTo(V2,0,n);return}
+  setTimeout(()=>{if(my===tok)done(n)},n===5?900:500)}
  function done(n){b=n;rest(n);cap.classList.add('out');requestAnimationFrame(()=>cap.classList.remove('out'))}
  function fwd(){if(b>=MAX)return false;const n=b+1;b=n;anim(n);return true}
  window.__s1go=fwd;window.__s1reset=()=>{b=0;rest(0)};
