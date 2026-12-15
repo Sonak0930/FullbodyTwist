@@ -518,7 +518,6 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   <div class="facts">
     <span class="chip"><b>외판</b>한 현측 164열 × 32줄 작업 단위</span><span class="chip"><b>작업 단위</b>1.49 × 1.05 m</span><span class="chip"><b>강판</b>실제 두께 반영</span>
   </div>
-  <p class="hint">화면을 누르거나 <kbd>→</kbd> 를 누르면 이 칸으로 들어갑니다</p>
   <p class="cap"><span data-a="0.4" data-b="2.5">LNG 운반선 · 좌현(P) 외판, 도크 안</span></p>
   <p class="cap"><span data-a="2.7" data-b="5.0">외판은 <b>작업 단위</b>로 나뉩니다 · 한 현측 164열 × 32줄</span></p>
   <p class="cap"><span data-a="5.2" data-b="7.5"><b>작업 단위 P-U050-07</b> · 1.49 × 1.05 m</span></p>
@@ -557,7 +556,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
  function execT(t){const e=io(ph(t,7.8,9.7)),s=lerp(S0,KF,e),cx=lerp(C0[0],KF*QC[0]+TF[0],e),cy=lerp(C0[1],KF*QC[1]+TF[1],e);return[s,cx-s*QC[0],cy-s*QC[1]]}
  function frame(t){
   const lb=Math.min(io(ph(t,0,.9)),1-io(ph(t,9.4,10.2)))*64;lbs.forEach(l=>l.style.height=lb+'px');
-  intro.style.opacity=1-ph(t,0,.5);mk.style.opacity=facts.style.opacity=hint.style.opacity=1-ph(t,0,.35);
+  intro.style.opacity=1-ph(t,0,.5);mk.style.opacity=facts.style.opacity=hint&&(hint.style.opacity=1-ph(t,0,.35));
   caps.forEach(c=>{const a=+c.dataset.a,b=+c.dataset.b;c.style.opacity=Math.min(ph(t,a,a+.35),1-ph(t,b-.35,b))});
   cell.setAttribute('stroke-dashoffset',100-100*io(ph(t,5.0,5.7)));cell.style.opacity=1-ph(t,6.2,6.6);
   mids.forEach(m=>m.setAttribute('opacity',ph(t,5.5,5.8)*(1-ph(t,7.0,7.5))));unit.setAttribute('opacity',ph(t,5.6,5.9)*(1-ph(t,6.3,6.6)));
