@@ -15,6 +15,8 @@ export interface SupervisorPathEntry {
   path_type: string;
   length?: number;
   waypoints: Waypoint[];
+  /** 팔이 긋는 것과 같은 화면 그림 좌표 획 (작업 mm 300×200, 좌현 반전 적용 · control.work_strokes). 12-15 이후 실행부터 */
+  strokes_mm?: [number, number][][];
   /** 이 작업의 대상 결함 id (있으면) */
   targets?: number[];
   /** 실행 중 진행: 작업이 끝남 / 점 작업에서 끝난 점 수 */

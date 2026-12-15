@@ -219,14 +219,13 @@ import {
   TOOL_CONTACT_R_PLATE_MM,
   GRINDER_DISC_R_PLATE_MM,
 } from "../../tooling/domain/toolCatalog";
-import type { ZoneRect } from "../../../shared/domain/types";
 import type { RevolverSlotId, SceneLiveSample } from "../domain/types";
 import type { DefectChip } from "../../../shared/infrastructure/tabletSync";
 import { ContamField } from "../../surface/infrastructure/ContamField";
 import { CONTAM_INDEX } from "../../surface/domain/Contamination";
 import { findOverlaps, meshObbs } from "./CollisionCheck";
 import { MOUNT_FOOT_GAP, MOUNT_PLATE_T, buildMountFixture } from "./MountFixtureBuilder";
-import { DEMO_MASKING_ZONES, DEMO_TARGET_ZONES, DEMO_WAYPOINTS } from "./demoMotion";
+import { DEMO_WAYPOINTS } from "./demoMotion";
 
 export { END_EFFECTOR_CATALOG, TOOL_RACK_SLOTS };
 export type { EndEffectorMeta, ToolRackSlot };
@@ -720,19 +719,15 @@ export class So101Scene {
   /** 라벨 표시: 보여 줄 결함 종류 (null = 끔) */
   private labelClasses: Set<string> | null = null;
   private plWaitSec = 0;
-  private maskZones: ZoneRect[] = DEMO_MASKING_ZONES;
-  private targetZones: ZoneRect[] = DEMO_TARGET_ZONES;
   private plannedPath: [number, number][] = DEMO_WAYPOINTS;
   private debugPattern: DebugPattern = "auto";
   private contactOverride: ContactOverride = "auto";
   private debugSpeed = 1.0;
-  private followTip = false;
   private lastTipSpeedMmS = 0;
   private lastSpinRpm = 0;
   /** 그라인더가 1초에 깎아 내는 양 (부드럽게 따라감) → 불꽃 양 */
   private grindRate = 0;
   private lastWorkPos: [number, number] = [152, 100];
-  private readonly tmpFollowDelta = new V3();
 
   private animId = 0;
   private lastTime = performance.now();
@@ -2201,45 +2196,6 @@ export class So101Scene {
       return;
     }
 
-    // Masking exclusion rectangles
-    for (const z of this.maskZones) {
-      const [x0, y0] = toVis(z.x0, z.y0);
-      const [x1, y1] = toVis(z.x1, z.y1);
-      ctx.fillStyle = "rgba(239, 68, 68, 0.24)";
-      ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-      ctx.save();
-      ctx.setLineDash([8, 5]);
-      ctx.strokeStyle = "#ef4444";
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
-      ctx.restore();
-    }
-
-    // Target regions
-    for (const z of this.targetZones) {
-      const [x0, y0] = toVis(z.x0, z.y0);
-      const [x1, y1] = toVis(z.x1, z.y1);
-      ctx.strokeStyle = "rgba(245, 158, 11, 0.75)";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
-    }
-
-    // Planned path
-    if (this.plannedPath.length >= 2) {
-      ctx.save();
-      ctx.setLineDash([6, 6]);
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.75)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      this.plannedPath.forEach(([bx, by], i) => {
-        const [px, py] = toVis(bx, by);
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      });
-      ctx.stroke();
-      ctx.restore();
-    }
-
     ctx.restore();
     this.marksTex.needsUpdate = true;
   }
@@ -3407,7 +3363,7 @@ export class So101Scene {
 
   /**
    * EXECUTION CELL 판에 입힌 그림을 그대로 한 장으로: 보이는 구역만, 위쪽 = 구역 위쪽.
-   * 오염 저장소가 있으면 GPU 합성 판(plate 렌더 타깃)을, 없으면 요철 판 캔버스를 쓰고, 표시 레이어(라벨·경로 등)를 얹는다.
+   * 오염 저장소가 있으면 GPU 합성 판(plate 렌더 타깃)을, 없으면 요철 판 캔버스를 쓴다. 라벨·경로 같은 표시는 넣지 않는다.
    */
   capturePlateFrame(): string | null {
     const qm = QUADRANT_META[this.quadrant];
@@ -3429,9 +3385,8 @@ export class So101Scene {
       ctx.clearRect(0, 0, out.width, out.height);
       ctx.drawImage(src, 0, 0);
     }
-    const [mx0, my0] = this.workToCanvasPx(0, 0);
-    const [mx1, my1] = this.workToCanvasPx(KV.workW, KV.workH);
-    ctx.drawImage(this.marksCanvas, mx0, my0, mx1 - mx0, my1 - my0, 0, 0, out.width, out.height);
+    // 표시 레이어(marksCanvas: 라벨·HUD)는 넣지 않는다. 라벨·경로는 태블릿 오버레이 한 곳에서만 그린다:
+    // 판 그림에 구워 넣으면 그림이 늦게 오거나 안 올 때(가려진 창은 렌더 루프가 멈춤) 지난 표시가 그대로 남았다
     try {
       return out.toDataURL("image/jpeg", 0.88);
     } catch {
@@ -3581,7 +3536,7 @@ export class So101Scene {
     });
   }
 
-  setSyncedSurface(dataUrl: string, targetZones: ZoneRect[], clearPreviousTrail = true, tileId?: string): void {
+  setSyncedSurface(dataUrl: string, clearPreviousTrail = true, tileId?: string): void {
     if (clearPreviousTrail) {
       if (this.pipeline?.running && tileId && tileId === this.activeTileId) {
         this.setSurfaceTexture(dataUrl, tileId);
@@ -3608,17 +3563,14 @@ export class So101Scene {
         if (tileId) this.activeTileId = tileId;
         this.clearWorkLayer();
       }
-      this.targetZones = targetZones;
-      this.maskZones = [];
       this.lastTrailPt = null;
       this.redrawMarksOverlay();
     }
     this.setSurfaceTexture(dataUrl, tileId ?? this.activeTileId);
   }
 
-  setOverlayData(maskZones: ZoneRect[], targetZones: ZoneRect[], plannedPath: [number, number][]): void {
-    if (maskZones.length) this.maskZones = maskZones;
-    if (targetZones.length) this.targetZones = targetZones;
+  /** 자동 시연 경로만 받는다. 작업·금지 구역은 그리지 않는다: 지금 할 작업은 수퍼바이저 decision 이 정한다 */
+  setDemoPath(plannedPath: [number, number][]): void {
     if (plannedPath.length) this.plannedPath = plannedPath;
     this.redrawMarksOverlay();
     this.lastTrailPt = null;
@@ -3691,10 +3643,6 @@ export class So101Scene {
     if (this.emergencyStopped || this.atcExchange || this.pipeline?.running) return;
     this.nextInsp = id;
     if (this.mountedToolId === INSPECTOR_TOOL) this.startInspSwap(id);
-  }
-
-  setFollowTip(on: boolean): void {
-    this.followTip = on;
   }
 
   setContactOverride(mode: ContactOverride): void {
@@ -4007,7 +3955,17 @@ export class So101Scene {
     this.toolPressure = Math.max(0, Math.min(1, v));
   }
 
-  moveToTabletPoint(bxMm: number, byMm: number, contact = true): number {
+  /**
+   * 실물 팔 따라가기: 펜 끝 자리(그림 mm)·뜬 높이에 지금 단 공구의 끝을 맞춘다.
+   * 관절 각도를 그대로 쓰면 펜(18 mm)보다 긴 공구(90~110 mm)가 판에 파묻힌다.
+   * 자국은 태블릿 펜 획(applyExternalStroke)으로만 남기고 여기서는 찍지 않는다.
+   */
+  followRealTip(bxMm: number, byMm: number, dzMm: number, contact: boolean): void {
+    this.moveToTabletPoint(bxMm, byMm, contact, Math.max(3, Math.min(80, dzMm)));
+    this.trailSuppressed = true;
+  }
+
+  moveToTabletPoint(bxMm: number, byMm: number, contact = true, liftMm = 18): number {
     if (contact) this.trailSuppressed = false;
     if (this.emergencyStopped) return this.ikErrMm;
     const cx = Math.max(0, Math.min(KV.workW, bxMm));
@@ -4026,7 +3984,7 @@ export class So101Scene {
     const lean = this.grindLean ?? grindLeanDir(cx, cy, cx, cy);
     this.lastWorkPos = [cx, cy];
     // 닿는 높이 = 그 자리 표면 높이 (비드 위는 높게, 패인 곳은 낮게)
-    const contactPt = this.workToRoot(cx, cy, (effectiveContact ? 0.5 : 18) + this.surfaceZMm(cx, cy));
+    const contactPt = this.workToRoot(cx, cy, (effectiveContact ? 0.5 : liftMm) + this.surfaceZMm(cx, cy));
     const { tp, td } = this.toolPoseAt(contactPt, lean);
     const res = this.solveIK(this.targetQ, tp, td);
     this.targetQ = res.q;
@@ -4051,7 +4009,7 @@ export class So101Scene {
       this.camera.position.set(0.42, 0.22, 0.25);
       this.controls.target.set(0.22, 0.04, 0);
     } else if (preset === "work") {
-      // 태블릿에서 작업 중: 공구 끝과 작업판 일부가 한 화면에 보이는 거리 (이후 followTip이 따라감)
+      // 공구 끝과 작업판 일부가 한 화면에 보이는 거리
       this.effTip.getWorldPosition(this.tmpTipWorld);
       this.controls.target.copy(this.tmpTipWorld);
       this.camera.position.copy(this.tmpTipWorld).add(new V3(0.2, 0.15, 0.2));
@@ -4389,15 +4347,6 @@ export class So101Scene {
       const ex1 = this.atcExchange;
       this.multiInspector.switching = Boolean(ex1 && (ex1.fromInsp || ex1.toInsp));
       updateRevolver(this.multiInspector, dt, now, inspActive, touching);
-    }
-
-    if (this.followTip) {
-      this.tmpFollowDelta
-        .copy(this.tmpTipWorld)
-        .sub(this.controls.target)
-        .multiplyScalar(Math.min(1, dt * 6));
-      this.controls.target.add(this.tmpFollowDelta);
-      this.camera.position.add(this.tmpFollowDelta);
     }
 
     this.controls.update();

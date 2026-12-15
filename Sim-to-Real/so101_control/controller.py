@@ -379,6 +379,9 @@ class ArmController:
                     return False
                 b.send_joints(q, t)
                 self.q, self.t = np.asarray(q), t
+            done = getattr(self, "on_segment", None)   # 구간 하나 끝날 때마다 알림 (수퍼바이저: 획 하나 끝 = 'draw<i>:lift')
+            if done:
+                done(label)
         return True
 
     def halt(self, why="정지 요청"):

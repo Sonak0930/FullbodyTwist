@@ -26,14 +26,38 @@ WORK_MM = (300.0, 200.0)          # 태블릿 작업 영역 (so101_control Contr
 TOOL_BUTTONS_JSON = SIM_TO_REAL / 'sim_local' / 'tool_buttons.json'
 
 
+PARK_DPS = 35.0                      # 정지 뒤 기본 자세로 돌아가는 관절 속도 (°/s). 평소 60
 AREA = (22.5, 0.0, 255.0, 170.0)    # 화면에서 그림이 놓이는 자리 (작업 mm: x, y, 폭, 높이). frontend TabletApp.tsx AREA 와 같아야 함
 
 
-def to_screen(strokes, work_mm=WORK_MM, mirror=False):
-    """그림 좌표 획(300×200) → 화면에서 펜이 갈 자리 (AREA 안). 팔이 구석까지 닿게 85% 로 줄인 것"""
+def is_mirrored(tile_id):
+    """좌현(P) 칸: 화면이 판 사진을 좌우 반전해 보여 준다 (frontend retouchTile.isMirroredTile 과 같은 규칙)"""
+    return str(tile_id or '').startswith('P-')
+
+
+def work_strokes(waypoints, mirror=False, work_mm=WORK_MM):
+    """경로점 → 화면 그림 좌표 획 (작업 mm 300×200, 좌현이면 좌우 반전).
+    팔(to_screen)과 대시보드(paths.json strokes_mm)가 이 결과 하나를 같이 쓴다: 변환이 두 벌이면 팔과 화면 경로가 어긋난다"""
+    W = work_mm[0]
+    return [[(W - x if mirror else x, y) for x, y in s] for s in to_strokes(waypoints, work_mm)]
+
+
+def work_box(box, mirror=False, work_mm=WORK_MM):
+    """탐지 상자 (cx, cy, w, h) 정규화 → 화면 그림 좌표 [x0, y0, x1, y1] mm (work_strokes 와 같은 좌표·반전).
+    대시보드는 detections.json box_mm 을 변환 없이 라벨로 그린다"""
+    W, H = work_mm
+    cx, cy, w, h = box
+    x0, x1 = (cx - w / 2) * W, (cx + w / 2) * W
+    if mirror:
+        x0, x1 = W - x1, W - x0
+    return [round(x0, 2), round((cy - h / 2) * H, 2), round(x1, 2), round((cy + h / 2) * H, 2)]
+
+
+def to_screen(strokes, work_mm=WORK_MM):
+    """그림 좌표 획(work_strokes, 300×200) → 화면에서 펜이 갈 자리 (AREA 안). 팔이 구석까지 닿게 85% 로 줄인 것"""
     x0, y0, w, h = AREA
     W, H = work_mm
-    return [[(x0 + (W - x if mirror else x) * w / W, y0 + y * h / H) for x, y in s] for s in strokes]
+    return [[(x0 + x * w / W, y0 + y * h / H) for x, y in s] for s in strokes]
 
 
 def rack_table():
@@ -115,6 +139,8 @@ class SO101Arm:
         self.slot = None                                         # 지금 고른 칸 번호
         self.mirror = False                                      # 좌현(P) 칸: 화면이 판 사진을 좌우 반전해 보여 주므로 획도 반전 (run.py)
         self.history = []                                       # 작업별 실행 결과 (result.json 기록용)
+        self.parked = self.failed = False                        # 정지 뒤 복귀했는지 · 오류로 끝났는지
+        self.park_guard = getattr(self.ctrl, 'park_guard', None)  # 복귀 중 두 번째 정지를 듣는 함수를 만드는 함수 (real_arm.py)
 
     def tap_slot(self, n):
         """공구 칸 n 위로 가서 펜으로 눌렀다 떼고 기본 자세로 (so101_control.weld_tools.select_tool 과 같은 동작)"""
@@ -130,6 +156,60 @@ class SO101Arm:
         return {n: r for n, r in self.rack.values()}
 
     def execute(self, planned, on_state=None):
+        try:
+            r = self._execute(planned, on_state)
+        except Exception:
+            self.failed = True                                   # 과부하·통신 오류: 복귀하지 않고 힘만 푼다
+            raise
+        if self.ctrl.halted and not self.parked:                 # 정지·비상 정지·F4: 펜을 누른 채 기다리지 않게 바로 복귀
+            self.park()
+        return r
+
+    def park(self):
+        """펜을 똑바로 들고 기본 자세(HOME)로 천천히 간다. 여기서는 힘을 풀어도 팔이 내려앉지 않는다.
+        복귀 중 F4·비상 정지가 또 들어오면 그 자리에 서고, 힘을 유지한 채 끝낸다 (내려앉아 화면을 누르지 않게)."""
+        from so101_control.controller import Plan
+        from so101_control.frames import height_offset
+        c, why = self.ctrl, self.ctrl.halted
+        keep = c.interrupt, c.cfg.min_clearance_mm, c.cfg.joint_speed_dps
+        self.parked = True
+        c.resume()
+        c.interrupt = self.park_guard() if self.park_guard else None
+        c.cfg.min_clearance_mm, c.cfg.joint_speed_dps = 0.0, PARK_DPS
+        ok = False
+        try:
+            bx, by, z = c.tablet.robot_to_work(c.arm.fk_mm(c.q)[0])
+            h = z - height_offset(c.tablet.z, bx, by)            # 그 자리 면에서 잰 높이
+
+            def up():
+                p = Plan()
+                p.add('park:lift', False, c._line([(bx, by, h), (bx, by, c.cfg.lift_mm)], c.cfg.approach_speed * 2, c.q, c.t, outside=True))
+                return p
+            r = c._run(up, 'park') if h < c.cfg.lift_mm else {'ok': True}
+            if not r['ok'] and not c.halted:
+                self.log(f"[robot] 똑바로 들지 못해 관절로 복귀: {r.get('error')}")
+            if not c.halted:
+                ok = c.home()['ok']
+        except Exception as e:  # noqa: BLE001 — 복귀 실패해도 정지 처리는 끝까지
+            self.log(f'[robot] 복귀 실패: {e}')
+        again = c.halted
+        c.interrupt, c.cfg.min_clearance_mm, c.cfg.joint_speed_dps = keep
+        c.halted = why                                           # 작업은 계속 정지 상태 (자동으로 이어가지 않음)
+        if again:
+            self.hold_torque()
+            self.log(f'[robot] 복귀 중 다시 정지 ({again}): 그 자리에서 힘을 유지함. 팔을 손으로 받치고 전원을 끄세요')
+        else:
+            self.log('[robot] 기본 자세로 복귀함' if ok else '[robot] 기본 자세로 복귀하지 못함')
+        return ok
+
+    def hold_torque(self):
+        be = self.ctrl.backend
+        while be is not None:
+            if hasattr(be, 'keep_torque'):
+                be.keep_torque = True
+            be = getattr(be, 'inner', None)
+
+    def _execute(self, planned, on_state=None):
         t = planned.task
         slot = self.rack.get(t.tool)
         rec = dict(task=t.id, stage=t.stage, tool=t.tool, slot=slot and slot[0])
@@ -138,7 +218,7 @@ class SO101Arm:
             self.history.append(rec)
             return RobotResult(t.id, True, 0.0, rec['note'])
         n = slot[0]
-        strokes = to_screen(to_strokes(planned.waypoints), mirror=self.mirror)
+        strokes = to_screen(work_strokes(planned.waypoints, self.mirror))
         sec = 0.0
         if self.slot != n:                                       # 공구가 바뀌면 그 칸을 눌러 교체
             r = self.tap_slot(n)
@@ -154,7 +234,13 @@ class SO101Arm:
             r = self.dab([s[0] for s in strokes])                # 실물 점 작업: 높이 지도 대신 펜이 닿을 때까지 내려가 찍음
             rec['reached'] = r.pop('reached')                    # 점마다 목표 · 펜이 읽은 자리 · 닿은 높이 (빗나감 확인용)
         else:
-            r = self.ctrl.draw(strokes, self.speed)              # 경로 그대로 실행 (전체 IK 계획 후, 문제없을 때만 움직임)
+            progress = getattr(self, 'progress', None)            # 획 하나 끝날 때마다 알림 (대시보드가 끝난 획의 경로를 지움)
+            self.ctrl.on_segment = progress and (
+                lambda label: label.startswith('draw') and label.endswith(':lift') and progress(int(label[4:label.index(':')]) + 1))
+            try:
+                r = self.ctrl.draw(strokes, self.speed)          # 경로 그대로 실행 (전체 IK 계획 후, 문제없을 때만 움직임)
+            finally:
+                self.ctrl.on_segment = None
         sec += float(r.get('duration_s') or 0)
         if r.get('tilt_deg'):
             rec['tilt_deg'] = r['tilt_deg']                      # 펜을 기울인 작업 (이 구간은 잔차 보정 정확도 확인 안 됨)
@@ -198,6 +284,8 @@ class SO101Arm:
 
     def close(self):
         if self.backend_name == 'real':
+            if not self.parked and not self.failed:
+                self.park()                                      # 정상 종료: 힘이 풀리기 전에 기본 자세로
             try:
                 self.ctrl.backend.disconnect()
             except Exception as e:  # noqa: BLE001 — 끊기 실패는 기록만
@@ -255,7 +343,7 @@ class TabletMirror:
             if self.slot != n:
                 self.stroke([((x0 + x1) / 2, (y0 + y1) / 2)])
                 self.slot = n
-            for s in to_screen(to_strokes(planned.waypoints), mirror=getattr(self.arm, 'mirror', False)):
+            for s in to_screen(work_strokes(planned.waypoints, getattr(self.arm, 'mirror', False))):
                 self.stroke(s)
         return self.arm.execute(planned, on_state)
 

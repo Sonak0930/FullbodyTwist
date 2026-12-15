@@ -3,3 +3,4 @@
 export * from "./domain/contract";
 export * from "./application/toPlannedTasks";
 export * from "./application/fromPlannedTasks";
+export * from "./application/liveOverlay";

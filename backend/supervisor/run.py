@@ -10,7 +10,7 @@ from .supervisor import Supervisor, DEFAULT_TILES
 from .nodes.detection import DetectionNode
 from .nodes.decision import DecisionNode
 from .nodes.gate import GateNode, DeviceSensor, StubSensor
-from .nodes.control import ControlNode, StubArm, SO101Arm, TabletMirror
+from .nodes.control import ControlNode, StubArm, SO101Arm, TabletMirror, is_mirrored
 from .nodes.inspection import Gauge, DEFAULTS as MEASURE_DEFAULTS
 from .backend_link import BackendLink
 
@@ -47,6 +47,7 @@ def main():
     ap.add_argument('--pass-pct', type=float, default=10.0, help='남은 결함 비율(%%)이 이 값 이하면 done')
     ap.add_argument('--measure', default='', help='모의 측정 초기값 덮어쓰기 k=v 쉼표 구분. 키: ' + ', '.join(MEASURE_DEFAULTS))
     ap.add_argument('--backend', help='노드 기록을 보낼 백엔드 주소 (예: http://localhost:8010). 없으면 안 보냄')
+    ap.add_argument('--wait-review', action='store_true', help='관리자 확인 요청을 낸 뒤 대시보드 답을 기다렸다가 이어서 진행 (--backend 필요)')
     ap.add_argument('--no-backend-images', action='store_true', help='백엔드에 사진은 보내지 않기')
     ap.add_argument('--render', action='store_true',
                     help='작업 후 영상을 대시보드 공구 렌더러(SurfaceWorkRenderer)로 그림. frontend 개발 서버 필요')
@@ -57,7 +58,7 @@ def main():
     fail = [int(x) for x in a.fail.split(',') if x.strip()]
     arm = StubArm(fail_ids=fail) if a.arm == 'stub' else SO101Arm(a.arm, port=a.port, speed=a.arm_speed, residual=a.residual)
     if a.arm != 'stub':
-        arm.mirror = (a.tile or Path(a.image).stem).startswith('P-')
+        arm.mirror = is_mirrored(a.tile or Path(a.image).stem)
     if a.tablet:
         if a.arm == 'real':
             raise SystemExit('--tablet 은 stub/sim 전용이에요. 실물 팔은 펜이 화면에 닿는 대로 pen_hid.py 가 보냅니다')
@@ -80,6 +81,7 @@ def main():
         tiles=None if a.no_tiles else a.tiles,
         sim_depth=not a.no_sim_depth,
         gauge=Gauge(**_kv(a.measure)),
+        wait_review=a.wait_review,
         backend=BackendLink(a.backend, send_images=not a.no_backend_images,
                             source='real' if a.arm == 'real' else 'fake') if a.backend else None,
     )
