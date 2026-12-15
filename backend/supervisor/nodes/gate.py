@@ -70,5 +70,6 @@ class GateNode:
                 t.status, t.note = 'blocked', '; '.join(reasons)
             else:
                 allowed.append(t)
-        info = dict(temp_c=r.temp_c, humidity=r.humidity, dew_point=dp, paint_ok=ok, reasons=reasons, source=r.source)
+        info = dict(temp_c=r.temp_c, humidity=r.humidity, surface_temp_c=r.surface_temp_c, dew_point=dp, paint_ok=ok,
+                    reasons=reasons, source=r.source)
         return allowed, info
