@@ -724,7 +724,7 @@ function buildMagazine(sx, entries, cupRMax) {
 function buildRackCopies() {
   if (Object.keys(rackCopies).length) return;
   buildMagazine(1, RACK_ORDER.map((id, i) => ({ id, top: 'T' + (i + 1), name: RACK_NAME[id] || id, c: toolCopy(id) })), 0.26);
-  // 반대쪽(-x): 실제 검사 장비 6종 (태블릿 왼쪽 검사 칸과 같은 장비·순서). 모델은 dashboard_mingyu의 RealDeviceModels를 그대로 묶어 씀
+  // 반대쪽(-x): 실제 검사 장비 6종 (태블릿 왼쪽 검사 칸과 같은 장비·순서). 모델은 frontend의 RealDeviceModels를 그대로 묶어 씀
   import('./insp_devices.js').then(D => { const multi = D.buildMultiInspectorTool();
     buildMagazine(-1, INSP_ORDER.map(id => ({ id, top: id, name: INSP_NAME[id], c: multi.instruments[id] ? toolCopy(id, multi.instruments[id]) : null })), 0.2); syncRack() })
     .catch(e => console.warn('insp_devices', e));

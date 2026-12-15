@@ -5,7 +5,7 @@ import { QUADRANT_META, hullQuadrant, type WorkQuadrant } from "../../../shared/
 import { nextWorkCells, nextWorkUnits } from "../domain/workPath";
 
 /**
- * 작업 위치 카드 (dashboard_mingyu 기준으로 다시 만듦, 2026-12-14).
+ * 작업 위치 카드 (frontend 기준으로 다시 만듦, 2026-12-14).
  * - 선체 선: VESSEL LOCATOR와 같은 작업 칸 데이터(public/kcs_sim/kcs_tiles.json)의 칸 모서리.
  * - 시점 고정: 작업 칸이 있는 현측을 3/4 위에서 (배 길이 약 1/3이 카드 폭).
  * - 지금 칸(P/S-cXX-rYY)은 주황 + 같은 열·줄 십자 띠 + 블록 태그, 작업 현측 외판 면은 옅게 칠한다.

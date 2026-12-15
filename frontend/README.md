@@ -3,7 +3,7 @@
 클로드 아티팩트의 **SO-101 실제 CAD 3D 로봇팔 모델**(`parts.json` + `kits.json` + Kamvas 22 Plus 리깅)과 역기구학(IK)을 그대로 탑재한 **60fps 3D 관제 대시보드**입니다.
 
 
-> 2026-12-14: `dashboard_mingyu/`를 복사해 만든 폴더. 팀원이 같은 날 올린 수정 중 버그 있는 것을 빼고 추가 수정을 더한 버전이다. `dashboard_mingyu/`는 팀원 작업용으로 그대로 둔다. 두 폴더는 개발 서버 포트(5174)가 같아 동시에 켜지 않는다.
+> 2026-12-14에 `dashboard_mingyu/`를 정리해 만든 폴더. 2026-12-15부터 대시보드는 이 폴더만 쓰고, `dashboard_mingyu/`는 `archive/`로 옮겼다.
 
 ---
 
@@ -14,7 +14,7 @@ cd frontend
 npm run dev
 ```
 
-- 브라우저에서 `http://localhost:5173` 접속
+- 브라우저에서 `http://localhost:5174` 접속
 - 초기 실행 시 **데모 모드**로 즉시 동작하며, 업로드하신 선박 외판 이미지(`public/assets/hull_plate.jpg`) 위를 SO-101 로봇팔이 60fps로 주행합니다.
 - 3D 태블릿 화면 위 임의 지점을 **클릭**하면 내장 IK(`So101Scene.solveIK`)로 해당 좌표까지 실시간 이동합니다.
 

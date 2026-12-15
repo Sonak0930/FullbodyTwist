@@ -49,7 +49,7 @@ def main():
     ap.add_argument('--backend', help='노드 기록을 보낼 백엔드 주소 (예: http://localhost:8010). 없으면 안 보냄')
     ap.add_argument('--no-backend-images', action='store_true', help='백엔드에 사진은 보내지 않기')
     ap.add_argument('--render', action='store_true',
-                    help='작업 후 영상을 대시보드 공구 렌더러(SurfaceWorkRenderer)로 그림. dashboard_mingyu 개발 서버 필요')
+                    help='작업 후 영상을 대시보드 공구 렌더러(SurfaceWorkRenderer)로 그림. frontend 개발 서버 필요')
     ap.add_argument('--render-url', default=None, help='렌더 페이지 주소 (기본 http://localhost:5174/render.html)')
     ap.add_argument('--render-show', action='store_true', help='헤드리스로 띄우지 않고 출력된 주소를 직접 브라우저로 염')
     a = ap.parse_args()
