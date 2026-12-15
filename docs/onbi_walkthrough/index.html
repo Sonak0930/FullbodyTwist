@@ -401,6 +401,8 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 #s1cine.fin svg.flow.on{opacity:.22}
 #s1cine .onbi b{display:block;font:800 120px/1 Consolas,monospace;letter-spacing:.25em;color:var(--acc);text-shadow:0 0 40px rgba(56,189,248,.6)}
 #s1cine .onbi span{display:block;margin-top:16px;font-size:30px;font-weight:700;color:#fff}
+#s1cine .fly{position:absolute;left:0;top:0;width:1600px;height:900px;z-index:5;pointer-events:none;display:none}
+#s1cine .fly img{position:absolute;transform-origin:50% 50%;will-change:transform,opacity;filter:drop-shadow(0 6px 14px rgba(0,0,0,.55))}
 #s1cine .hint{position:absolute;right:80px;bottom:40px;font-size:15px;color:#7f8fa9}
 </style>
   <div class="st" id="s1st">
@@ -408,6 +410,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
     <div class="ly vd" data-i="1"><video id="s1v1" muted playsinline preload="auto" poster="media/04_cine_atc_end.jpg"><source src="media/04_cine_atc.webm" type="video/webm"><source src="media/04_cine_atc.mp4" type="video/mp4"></video></div>
     <div class="ly vd" data-i="2"><video id="s1v2" muted playsinline preload="auto" poster="media/04_cine_dock.jpg"><source src="media/04_cine_pull.webm" type="video/webm"><source src="media/04_cine_pull.mp4" type="video/mp4"></video></div>
     <div class="ly vd" data-i="3"><video id="s1v3" muted playsinline loop preload="auto" poster="media/04_cine_dock.jpg"><source src="media/04_cine_dockloop.webm" type="video/webm"><source src="media/04_cine_dockloop.mp4" type="video/mp4"></video></div>
+    <div class="fly" id="s1fly"><img src="media/04_fly_T1.webp" alt="T1"><img src="media/04_fly_T2.webp" alt="T2"><img src="media/04_fly_T3.webp" alt="T3"><img src="media/04_fly_T4.webp" alt="T4"><img src="media/04_fly_T5.webp" alt="T5"><img src="media/04_fly_T6.webp" alt="T6"><img src="media/04_fly_T7.webp" alt="T7"><img src="media/04_fly_T8.webp" alt="T8"></div>
   </div>
   <div class="dim" id="s1dim"></div>
   <svg class="flow" id="s1flow" viewBox="0 0 1600 900">
@@ -447,7 +450,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   </div>
   <div class="cap" id="s1cap"><span class="n"></span><h3></h3><p></p><span class="big"></span></div>
   <div class="onbi" id="s1onbi"><b>ONBI</b><span>이 모든 것을 하나로 묶은 시스템</span></div>
-  <div class="notes">공구 끝 하나에서 시작해 → 를 누를 때마다 장면이 이어집니다. 공구 여덟 가지 → SO-101 팔이 거치대에서 T7 롤러를 끼움(시뮬레이터 실제 공구 교체) → 같은 팔을 붐 끝에 단 레일 로봇으로 카메라가 빠짐 → 레일 로봇이 서 있는 도크와 LNG 운반선까지, 전부 우리가 직접 만들었습니다. 마지막으로 현장 장치(카메라·온습도 센서·로봇팔) → 백엔드 서버(슈퍼바이저·기록기·DB·FastAPI·리포트 LLM) → 프론트엔드(관제·시뮬레이션·Q&amp;A)로 이어지는 시스템 전체를 도크 위에 겹쳐 보여 줍니다. 그 전체가 ONBI입니다. ← 는 한 단계 뒤, R 은 처음부터.</div>
+  <div class="notes">공구 끝 하나에서 시작해 → 를 누를 때마다 장면이 이어집니다. 공구 여덟 가지(→ 누르면 공구들이 태블릿 거치대 칸으로 날아가 꽂힘) → SO-101 팔이 거치대에서 T7 롤러를 끼움(시뮬레이터 실제 공구 교체) → 같은 팔을 붐 끝에 단 레일 로봇으로 카메라가 빠짐 → 레일 로봇이 서 있는 도크와 LNG 운반선까지, 전부 우리가 직접 만들었습니다. 마지막으로 현장 장치(카메라·온습도 센서·로봇팔) → 백엔드 서버(슈퍼바이저·기록기·DB·FastAPI·리포트 LLM) → 프론트엔드(관제·시뮬레이션·Q&amp;A)로 이어지는 시스템 전체를 도크 위에 겹쳐 보여 줍니다. 그 전체가 ONBI입니다. ← 는 한 단계 뒤, R 은 처음부터.</div>
 <script>
 (()=>{const sec=document.getElementById('s1cine'),L=[...sec.querySelectorAll('#s1st .ly')],dim=document.getElementById('s1dim'),flow=document.getElementById('s1flow'),
  chips=[...sec.querySelectorAll('#s1chips .chip')],cap=document.getElementById('s1cap'),onbi=document.getElementById('s1onbi'),
@@ -465,12 +468,23 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   ["04 · 3D 환경","도크를 통째로 3D로","LNG 운반선 · 골리앗·지브 크레인 · 운반차 · 통로","외판 2,316칸"],
   ["05 · 자체 소프트웨어","시스템 전체를 직접 설계","현장 장치 → 백엔드 서버 → 프론트엔드","테이블 7 · API 12"],
   ["","","",""]];
+ /* 공구 8개가 태블릿 거치대 칸으로 날아가 꽂힘: FR = 그림 속 공구 자리(x,y,w,h), FT = 공구 교체 영상 첫 장면에서 꽂힐 자리(중심 x,y, 너비). T1은 팔이 들고 있는 자리 */
+ const FR=[[9,325,183,365],[208,352,184,338],[407,471,186,219],[608,293,184,395],[808,288,185,402],[1008,480,185,210],[1208,344,185,346],[1408,357,185,333]],
+  FT=[[752,505,100],[1038,451,52],[1071,502,52],[1113,471,52],[1147,526,52],[1189,490,52],[1223,548,52],[1265,514,52]],FLY=1500,FST=70;
+ const flyBox=document.getElementById('s1fly'),FI=[...flyBox.querySelectorAll('img')];
+ FI.forEach((im,i)=>{const r=FR[i];im.style.left=r[0]+'px';im.style.top=r[1]+'px';im.style.width=r[2]+'px';im.style.height=r[3]+'px'});
+ function flyAt(t){FI.forEach((im,i)=>{const r=FR[i],g=FT[i],u=Math.max(0,Math.min(1,(t-i*FST)/FLY)),e=ease(u);
+   const cx=r[0]+r[2]/2,cy=r[1]+r[3]/2,sc=1+(g[2]/r[2]-1)*e,arc=-90*Math.sin(Math.PI*e)*(i?1:.4);
+   im.style.transform=`translate(${(g[0]-cx)*e}px,${(g[1]-cy)*e+arc}px) scale(${sc})`;im.style.opacity=u<.78?1:Math.max(0,1-(u-.78)/.22)})}
+ function fly(my,cb){flyBox.style.display='block';flyAt(0);const t0=performance.now();let xf=false;
+  const f=now=>{if(my!==tok)return;const t=now-t0;if(!xf&&t>250){xf=true;xfade(L[0],L[1])}flyAt(t);
+   if(t<FLY+7*FST)raf=requestAnimationFrame(f);else{flyBox.style.display='none';cb()}};raf=requestAnimationFrame(f)}
  const MAX=6,DUR=1900;let b=0,raf=0,t0=0,tok=0;
  function pose(el,s,q,p){el.style.transform=`translate(${q[0]-s*p[0]}px,${q[1]-s*p[1]}px) scale(${s})`}
  const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
  function only(i){L.forEach((l,k)=>{l.classList.remove('fade');l.style.opacity=k===i?1:0;l.style.zIndex=k===i?1:0})}
  function seek(v,t){try{v.pause();const d=v.duration||0;v.currentTime=t<0?Math.max(0,d-0.04):t}catch(e){}}
- function rest(n){/* n번 장면의 끝 상태 */cancelAnimationFrame(raf);tok++;
+ function rest(n){/* n번 장면의 끝 상태 */cancelAnimationFrame(raf);tok++;flyBox.style.display='none';
   if(n===0){only(0);pose(L[0],S0,C,A0)}else if(n===1){only(0);pose(L[0],1,[0,0],[0,0])}
   else if(n===2){only(1);seek(V1,-1)}else if(n===3){only(2);seek(V2,SPLIT)}else{only(3);seek(V2,-1);if(V3.paused)V3.play().catch(()=>{})}
   if(n<2)seek(V1,0);if(n<3)seek(V2,0);if(n<4)seek(V3,0);
@@ -485,7 +499,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
  function anim(n){/* n-1 → n */cancelAnimationFrame(raf);rest(n-1);tok++;cap.classList.add('out');const my=tok;
   if(n===1){t0=performance.now();const f=now=>{if(my!==tok)return;const e=ease(Math.min(1,(now-t0)/DUR));const s=Math.pow(S0,1-e);pose(L[0],s,[C[0]+(A0[0]-C[0])*(S0-s)/(S0-1),C[1]+(A0[1]-C[1])*(S0-s)/(S0-1)],A0);
     if(e<1)raf=requestAnimationFrame(f);else done(n)};raf=requestAnimationFrame(f);return}
-  if(n===2){seek(V1,0);xfade(L[0],L[1]);playTo(V1,0,n);return}
+  if(n===2){seek(V1,0);fly(my,()=>playTo(V1,0,n));return}
   if(n===3){seek(V2,0);xfade(L[1],L[2]);playTo(V2,SPLIT,n);return}
   if(n===4){only(2);playTo(V2,0,n);return}
   setTimeout(()=>{if(my===tok)done(n)},n===5?900:500)}
