@@ -1,6 +1,6 @@
 """ONBI Walkthrough 백업 PPT 만들기: python build_pptx.py  →  ONBI_walkthrough_backup.pptx
 
-index.html 과 같은 순서 (HTML 4장 STEP 1의 탭 5개는 PPT에서 5장으로 펼쳐 모두 17장), 같은 media/ 폴더의 사진·영상을 쓴다. 영상은 PPT 안에 넣는다
+index.html 과 같은 순서 (HTML 4장 STEP 1의 탭 4개는 PPT에서 4장으로 펼친다), 같은 media/ 폴더의 사진·영상을 쓴다. 영상은 PPT 안에 넣는다
 (media/09_real_so101_arm.mp4 가 아직 없으면 그 자리는 안내 상자로 남는다. 넣은 뒤 다시 실행).
 필요: pip install python-pptx pillow
 """
@@ -23,7 +23,7 @@ OK, WARN, BAD = RGBColor(0x22, 0xC5, 0x5E), RGBColor(0xF5, 0x9E, 0x0B), RGBColor
 prs = Presentation()
 prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
 BLANK = prs.slide_layouts[6]
-TOTAL = 16  # index.html 13장. 단 4장(STEP 1)은 HTML에서 탭 5개 → PPT에서는 탭마다 한 장 (4~8장)
+TOTAL = 15  # index.html 12장 기준. 4장(STEP 1)은 HTML에서 탭 4개 → PPT에서는 탭마다 한 장 (4~7장)
 
 
 def new(kicker, title, notes, n):
@@ -218,17 +218,9 @@ STEP1_TABS = [
      "사람에게 설명하고 보고합니다 (STEP 8)",
      "QA 리포트 탭에서는 작업 기록에 대해 자연어로 묻고 답을 받습니다. 자주 쓰는 질문은 버튼으로 있고, 답에는 작업 전후 사진 같은 "
      "근거가 붙습니다. 오른쪽에서 같은 기록으로 보고서를 만듭니다."),
-    ("태블릿 화면", "tablet.html · 실물 SO-101 앞", "04_tab_tablet.jpg",
-     ["실제 SO-101 팔 앞 태블릿에 띄우는 화면입니다",
-      "가운데 칸 표면(P-U051-07, 300 × 200 mm), 왼쪽 검사 장비, 오른쪽 공구 버튼",
-      "팔이 펜(PEN STYLUS)으로 공구 버튼을 누르고 표면 위에 경로를 그립니다",
-      "대시보드와 짝 번호로 묶여, 모사 실험 EXECUTION CELL의 판 그림을 그대로 받아 띄웁니다"],
-     "시뮬레이터 경로가 실물 팔로 넘어갑니다 (STEP 6 Sim-to-Real)",
-     "태블릿 화면은 대시보드 왼쪽 아래 '태블릿 화면' 버튼으로 여는 별도 화면입니다. 실제 SO-101 팔 앞 태블릿에 띄우고, 팔이 펜으로 "
-     "공구 버튼을 누르고 칸 표면 위에 경로를 그립니다. 대시보드 창과 짝 번호로 묶여 모사 실험 탭의 3D 판 그림을 그대로 받아 보여 줍니다."),
 ]
 for k, (name, sub, img, lines, why, notes) in enumerate(STEP1_TABS):
-    s = new(f"STEP 1 · 접속  ({k + 1}/5)", "왼쪽 네 개의 탭과 태블릿 화면으로 시작합니다", notes, 4 + k)
+    s = new(f"STEP 1 · 접속  ({k + 1}/{len(STEP1_TABS)})", "ONBI는 네 개의 탭으로 이루어져 있습니다", notes, 4 + k)
     for j, (other, *_rest) in enumerate(STEP1_TABS):  # 탭 줄: 지금 탭만 강조
         x = 0.65 + j * 1.62
         b = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(1.5), Inches(1.52), Inches(0.38))

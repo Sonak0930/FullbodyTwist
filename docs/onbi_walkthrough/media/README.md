@@ -16,7 +16,6 @@
 | 04_tab_sim.jpg | 4 접속 · 탭 2 | 모사 실험 탭 전체 화면 | ONBI 캡처 (main ce76d727, 2026-12-15) |
 | 04_tab_monitor.jpg | 4 접속 · 탭 3 | 관제·로그 탭 전체 화면 | ONBI 캡처 (main ce76d727, 2026-12-15) |
 | 04_tab_qa.jpg | 4 접속 · 탭 4 | QA 리포트 탭 전체 화면 | ONBI 캡처 (main ce76d727, 2026-12-15) |
-| 04_tab_tablet.jpg | 4 접속 · 탭 5 | 태블릿 화면 | ONBI tablet.html 캡처 |
 | 05_lngc_side_zoom.mp4 / .webm | 5 칸 고르기 | LNGC 옆모습 → 좌현 외판 칸 P-c25-r03 줌 (5초, 1600×900) | ONBI 시뮬레이터(kcs_sim) 카메라 렌더, 조선소 건물 숨김 |
 | 05_lngc_side.jpg | 5 칸 고르기 | 줌 영상 첫 장면 (처음 화면) | 같은 렌더 첫 프레임 |
 | 05_hull_unit_close.jpg | 5 칸 고르기 | 줌 영상 끝 장면, 떠오르는 작업 단위 판 그림 | 같은 렌더 끝 프레임 |
