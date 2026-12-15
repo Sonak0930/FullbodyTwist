@@ -14,6 +14,7 @@ import {
 import type { WorkQuadrant } from "../../../shared/infrastructure/tabletSync";
 import type { RawTileDefect } from "../../surface/application/DefectPipeline";
 import { isMirroredTile, mirrorBoxMm } from "../../surface/infrastructure/retouchTile";
+import { ShipSideIcon } from "./ShipSideIcon";
 
 export interface KcsTileSummary {
   id: string;
@@ -481,8 +482,11 @@ export function ShipContextPane({
           <button type="button" className="mc-seg-btn" onClick={() => handleStepRenderedTile(-1)} title="이전 칸">
             <ChevronLeft size={11} />
           </button>
+          {/* 칸 이름 글자 대신 배 옆모습 아이콘 + 지금 위치. 아이콘을 누르면 칸 목록(투명 select)이 열린다 */}
+          <label className="mc-ship-pos" title={`${tile.side === "S" ? "우현" : "좌현"} ${tile.block} · ${tile.id} · AP ${tile.x[0].toFixed(0)}m · Z ${tile.z.toFixed(1)}m (눌러서 칸 고르기)`}>
+            <ShipSideIcon side={tile.side} x={tile.x} z={tile.z} />
           <select
-            className="mc-tile-select"
+            className="mc-tile-select mc-tile-select-hidden"
             value={currentInList}
             onChange={(e) => handleSelectRenderedTile(e.target.value)}
             title="작업 칸 선택 (● 로봇 팔이 닿는 칸)"
@@ -497,6 +501,7 @@ export function ShipContextPane({
               );
             })}
           </select>
+          </label>
           <button type="button" className="mc-seg-btn" onClick={() => handleStepRenderedTile(1)} title="다음 칸">
             <ChevronRight size={11} />
           </button>

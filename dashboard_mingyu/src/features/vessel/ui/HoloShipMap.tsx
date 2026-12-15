@@ -479,12 +479,7 @@ export function HoloShipMap({
         <div ref={bowRef} className="holo-ship-end">{variant === "f" ? "" : "선수"}</div>
         <div ref={sternRef} className="holo-ship-end">{variant === "f" ? "" : "선미"}</div>
         {variant === "f" && <span className="lm-id">{cellLabel ?? tileId}</span>}
-        {variant === "f" && info?.x && (
-          // 배 길이 중 지금 위치 (글자 없이): 막대 = 선미~선수, 뾰족한 쪽이 선수. 좌현은 밖에서 보면 선수가 왼쪽
-          <div className={`f-pos ${info.side === "P" ? "bow-l" : "bow-r"}`} title="배 길이 중 위치">
-            <i style={{ left: `${(info.side === "P" ? 1 - ((info.x[0] + info.x[1]) / 2 + 6) / 244.5 : ((info.x[0] + info.x[1]) / 2 + 6) / 244.5) * 100}%` }} />
-          </div>
-        )}
+        {/* 배 길이 막대(f-pos)는 아래 칸 고르기 줄의 배 옆모습 아이콘(ShipSideIcon)으로 옮겼다 (2026-12-15) */}
         <div ref={pinsRef} className="holo-next-pins" style={variant === "f" ? { display: "none" } : undefined}>
           {Array.from({ length: NEXT_N }, (_, i) => (
             <span key={i} className="holo-next-pin" style={{ display: "none" }}>{i + 1}</span>
