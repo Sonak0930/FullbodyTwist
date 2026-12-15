@@ -51,5 +51,6 @@ class SimServerSource:
             "current_ma": round(sum(x.get("current_ma", 0) for x in servos), 1) if servos else None,
             "moving": int(any(x.get("moving") for x in servos)) if servos else None,
             "estop": int(bool(s.get("estop"))),
-            "link_status": "connected" if last and s.get("status") == "connected" else "offline",
+            # external = 수퍼바이저 등이 포트를 잡고 팔을 움직이며 상태를 보내 주는 중 (끊김이 아님)
+            "link_status": "connected" if last and s.get("status") in ("connected", "external") else "offline",
         })
