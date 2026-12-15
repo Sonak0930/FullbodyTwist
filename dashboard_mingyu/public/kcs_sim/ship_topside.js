@@ -89,7 +89,7 @@ function makeMats() {
     davit: tsMat(0xe4e4dd, P, {scale: 1 / 1.5, col: .45, grime: .9, rust: .3}, {roughness: .5}),
     wire: new THREE.MeshStandardMaterial({color: 0x3b3b3b, roughness: .5, metalness: .7}),
     mainDeck: tsMat(0x2c6345, P, {scale: 1 / 3, col: .7, rough: .7, bump: .0035, desat: .35, vary: .1, wear: .75, seam: 2.4, rust: .35}, {roughness: .78, side: THREE.DoubleSide}),
-    deck: tsMat(0x2c6345, P, {scale: 1 / 3, col: .7, rough: .7, bump: .0035, desat: .35, vary: .1, wear: .7, seam: 2.4, rust: .3}, {roughness: .78}),
+    deck: tsMat(0x2c6345, P, {scale: 1 / 3, col: .7, rough: .7, bump: .0035, desat: .35, vary: .1, wear: .7, seam: 2.4, rust: .3}, {roughness: .78, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1}),
     walk: tsMat(0x4a8b5e, P, {scale: 1 / 3, col: .65, rough: .7, bump: .0035, desat: .35, vary: .08, wear: .8}, {roughness: .85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}),
     line: tsMat(0xe2b52a, P, {scale: 1 / 3, col: .5, desat: .4, wear: .6}, {roughness: .7, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4}),
     trunkW: tsMat(0xdcdcd6, P, {scale: 1 / 2.5, col: .6, rough: .7, bump: .0035, grime: 1.1, vary: .07, seam: 2.4, rust: .3}, {roughness: .5}),
@@ -364,18 +364,25 @@ function buildBoats() {
 }
 
 // ═════════════════════════ 5. 갑판 (도장·통로 라인) ═════════════════════════
-function strip(mat, x0, x1, z0, z1, y = .02) {  // 갑판 위 얇은 띠 (현호 따라 높이 맞춤)
-  const n = Math.max(1, Math.ceil((x1 - x0) / 2)), pos = [], uv = [], idx = [];
-  for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, yy = deckY(x) + y; pos.push(x, yy, z0, x, yy, z1); uv.push(0, 0, 0, 0) }
-  for (let i = 0; i < n; i++) { const a = 2 * i; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) }
+// 실제 주갑판(DECK_main) 윗면 높이: 갑판에 캠버·시어가 있어서 deckY(평평)만 쓰면 통로 띠가 갑판 속에 묻혀 깜빡였다(z-fighting).
+// build()에서 DECK_ROOF를 채우면 strip이 1 m 간격으로 실제 갑판 높이를 따라간다. 못 찾으면 deckY로 돌아간다.
+let DECK_ROOF = null;
+function deckTop(x, z) {
+  if (DECK_ROOF) { const h = DECK_ROOF(x, z); if (h !== null) return h }
+  return deckY(x);
+}
+function strip(mat, x0, x1, z0, z1, y = .02) {  // 갑판 위 얇은 띠 (현호·캠버 따라 높이 맞춤)
+  const n = Math.max(1, Math.ceil(x1 - x0)), zs = Math.abs(z1 - z0) > .5 ? [z0, (z0 + z1) / 2, z1] : [z0, z1], m = zs.length, pos = [], uv = [], idx = [];
+  for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n; for (const z of zs) { pos.push(x, deckTop(x, z) + y, z); uv.push(0, 0) } }
+  for (let i = 0; i < n; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = a + m; idx.push(a, a + 1, b, a + 1, b + 1, b) }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   g.computeVertexNormals(); if (g.attributes.normal.getY(0) < 0) { g.setIndex(idx.map((v, k) => k % 3 === 1 ? idx[k + 1] : k % 3 === 2 ? idx[k - 1] : v)); g.computeVertexNormals() } put(mat, g);
 }
 function flatStrip(mat, x0, x1, z0, z1, y) { const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, y, (z0 + z1) / 2); put(mat, g) }
 function walkway(x0, x1, z0, z1, flatY) {   // 밝은 녹색 통로 + 노란 경계선 (폭 0.1 m)
   const f = flatY === undefined ? (m, a, b, c, d, dy) => strip(m, a, b, c, d, dy) : (m, a, b, c, d, dy) => flatStrip(m, a, b, c, d, flatY + dy);
-  f('walk', x0, x1, z0, z1, .015);
-  f('line', x0, x1, z0, z0 + .1, .025); f('line', x0, x1, z1 - .1, z1, .025);
+  f('walk', x0, x1, z0, z1, .03);
+  f('line', x0, x1, z0, z0 + .1, .045); f('line', x0, x1, z1 - .1, z1, .045);
 }
 function buildDeckMarks() {
   // 주갑판 옆 통로 (트렁크 경사면 ~ 현측 난간 사이)
@@ -642,7 +649,18 @@ function build(K) {
   buildHouse(); buildFunnel(); buildMast(); buildBoats(); buildCranes(); buildMooring(); buildRails();
   const common = mergeBuckets(mats); common.name = 'TOPSIDE_common';
   // LNG 갑판 전용: 트렁크·돔·파이프랙·캣워크·매니폴드·압축기실·통로 표시
+  {
+    // 통로 띠 높이를 실제 주갑판 윗면에 맞추려고 DECK_main을 위에서 아래로 쏴서 잰다 (배 기준 좌표)
+    let dm = null; K.ship.traverse(o => { if (o.isMesh && o.name === 'DECK_main') dm = o });
+    if (dm) {
+      K.ship.updateMatrixWorld(true);
+      const rc = new THREE.Raycaster(), o = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0);
+      DECK_ROOF = (x, z) => { o.set(x, 60, z); K.ship.localToWorld(o); down.set(0, -1, 0).transformDirection(K.ship.matrixWorld);
+        rc.set(o, down); const h = rc.intersectObject(dm, false)[0]; if (!h) return null; return K.ship.worldToLocal(h.point.clone()).y };
+    }
+  }
   buildTrunk(); buildDomes(); buildRack(); buildManifold(); buildCompressorHouse(); buildDeckMarks();
+  DECK_ROOF = null;
   const lng = mergeBuckets(mats); lng.name = 'TOPSIDE_lng';
   K.ship.updateMatrixWorld(true);
   for (const g of [common, lng]) { K.ship.add(g); g.updateMatrixWorld(true) }
