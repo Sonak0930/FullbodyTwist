@@ -149,7 +149,11 @@ def table(s, rows, x, y, w, col_w, size=13, row_h=0.36):
 # 1 표지 ---------------------------------------------------------------
 s = new(None, None, "ONBI는 선박 보호도장 공정(표면처리 → 청소 → 도장 → 검사)을 로봇에게 나눠 시키고 결과를 확인하는 관제 시스템입니다. "
         "오늘은 작업자가 화면을 켜서 칸 하나를 끝낼 때까지의 순서대로 보여 드립니다.", 1)
-s.shapes.add_picture(str(M / "01_cover_yard.jpg"), 0, 0, prs.slide_width, prs.slide_height)
+if (M / "01_cover_cinematic.mp4").exists():
+    s.shapes.add_movie(str(M / "01_cover_cinematic.mp4"), 0, 0, prs.slide_width, prs.slide_height,
+                       poster_frame_image=str(M / "01_cover_poster.jpg"), mime_type="video/mp4")
+else:
+    s.shapes.add_picture(str(M / "01_cover_yard.jpg"), 0, 0, prs.slide_width, prs.slide_height)
 shade = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, prs.slide_width, prs.slide_height)
 shade.fill.solid()
 shade.fill.fore_color.rgb = RGBColor(0, 0, 0)
@@ -162,20 +166,12 @@ clr.append(a)
 shade.line.fill.background()
 text(s, "● ONBI", 0.65, 4.2, 6, 0.4, 18, ACC, bold=True)
 text(s, "선박 표면처리·도장\nAI 오케스트레이션 시스템 워크쓰루", 0.65, 4.6, 12, 1.5, 38, INK, bold=True)
-text(s, "작업자가 ONBI를 켜고 선체 한 칸을 처리하는 순서를 따라갑니다", 0.65, 6.15, 12, 0.4, 16, MUT)
 text(s, "팀 온몸비틀기 · 김민규 · 박재홍 · 배성우 · 차재민", 0.65, 6.6, 12, 0.4, 15, INK)
 
 # 2 요약 ---------------------------------------------------------------
-s = new("OVERVIEW", "ONBI는 보고, 판단하고, 움직이고, 검사합니다",
-        "네 동사로 시스템을 요약하고, 아래 9단계가 오늘 발표의 순서입니다.", 2)
-for k, (h, b) in enumerate([("보고", "카메라·검사 장비로 칸의 표면 상태와 결함을 찾습니다"),
-                            ("판단하고", "슈퍼바이저가 공정 순서, 공구, 경로를 정하고 환경 조건을 확인합니다"),
-                            ("움직이고", "레일 로봇이 칸으로 가고, 팔이 공구로 경로를 따라 작업합니다"),
-                            ("검사합니다", "도막 두께와 결함을 재고, 불합격이면 다시 합니다. 모든 기록은 DB에 남습니다")]):
-    card(s, 0.65 + k * 3.05, 1.6, 2.9, 1.35, h, ["§" + b], 13)
-text(s, "오늘 따라갈 순서:  1 접속 · 2 칸 고르기 · 3 레일 로봇 · 4 표면 보기 · 5 계획 · 6 실행(시뮬레이터 + 실물) · 7 검사·재작업 · 8 기록(DB) · 9 모니터링·Q&A",
-     0.65, 3.1, 12, 0.6, 14, ACC)
-pic(s, "02_system_concept.png", 0.65, 3.8, 12.0, 3.1, white=True)
+s = new(None, None, "사람이 보고·판단·움직이고·검사하는 모습 → '이걸 ONBI가 대신합니다' → 같은 네 동작의 실제 시뮬레이터 화면으로 넘어가는 15초 영상입니다. 아래 9단계가 오늘 발표 순서입니다.", 2)
+s.shapes.add_movie(str(M / "02_overview_human_to_onbi.mp4"), 0, 0, prs.slide_width, prs.slide_height,
+                   poster_frame_image=str(M / "02_overview_final.jpg"), mime_type="video/mp4")
 
 # 3 배경 ---------------------------------------------------------------
 s = new("WHY", "보호도장은 네 단계이고, 단계 사이를 지휘하는 일이 비어 있습니다",
