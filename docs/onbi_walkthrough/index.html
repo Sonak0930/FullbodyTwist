@@ -61,9 +61,10 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 #np{position:fixed;left:0;right:0;bottom:4px;max-height:34vh;overflow:auto;background:rgba(10,16,28,.96);border-top:1px solid var(--line);padding:14px 24px;font-size:17px;line-height:1.6;display:none;color:#cbd5e1}
 #np.on{display:block}
 /* 표지 */
-.cover-bg{position:absolute;inset:0}
-.cover-bg img,.cover-bg video{width:100%;height:100%;object-fit:cover;filter:brightness(.55) saturate(.95)}
-.cover-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,8,15,.85) 0%,rgba(5,8,15,.35) 55%,rgba(5,8,15,0) 100%)}
+.cover-bg{position:absolute;inset:0;z-index:0}
+.cover-bg img,.cover-bg video{width:100%;height:100%;object-fit:cover;position:relative;z-index:0;display:block}
+.cover-bg::after{content:"";position:absolute;inset:0;z-index:1;transform:translateZ(0);will-change:transform;background:linear-gradient(0deg,rgba(5,8,15,.82) 0%,rgba(5,8,15,.45) 30%,rgba(5,8,15,0) 52%),linear-gradient(90deg,rgba(5,8,15,.55) 0%,rgba(5,8,15,.2) 35%,rgba(5,8,15,0) 60%)}
+.cover h1,.cover p,.cover .kick{text-shadow:0 2px 14px rgba(0,0,0,.55)}
 .cover-in{position:relative;margin-top:auto}
 .brand{font-family:Consolas,monospace;font-size:28px;letter-spacing:.3em;color:var(--acc);margin-bottom:12px}
 /* OVERVIEW: 클릭(→)마다 한 단계. 칸 클래스 h(사람 등장) → w(ONBI 화면으로 와이프), 장 클래스 bn(문구) · ws(제목 전환) · fin(마지막) */

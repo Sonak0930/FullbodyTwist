@@ -155,14 +155,14 @@ if (M / "01_cover_cinematic.mp4").exists():
                        poster_frame_image=str(M / "01_cover_poster.jpg"), mime_type="video/mp4")
 else:
     s.shapes.add_picture(str(M / "01_cover_yard.jpg"), 0, 0, prs.slide_width, prs.slide_height)
-shade = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, prs.slide_width, prs.slide_height)
+shade = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, int(prs.slide_height * 0.55), prs.slide_width, prs.slide_height - int(prs.slide_height * 0.55))  # 글자 뒤 아래쪽만 어둡게
 shade.fill.solid()
 shade.fill.fore_color.rgb = RGBColor(0, 0, 0)
 shade.fill.transparency = 0.45  # 일부 뷰어는 무시함
 from pptx.oxml.ns import qn  # noqa: E402
 sf = shade.fill._xPr.find(qn("a:solidFill"))
 clr = sf[0]
-a = clr.makeelement(qn("a:alpha"), {"val": "58000"})
+a = clr.makeelement(qn("a:alpha"), {"val": "62000"})
 clr.append(a)
 shade.line.fill.background()
 text(s, "● ONBI", 0.65, 4.2, 6, 0.4, 18, ACC, bold=True)
