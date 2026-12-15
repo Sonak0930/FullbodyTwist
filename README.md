@@ -29,7 +29,7 @@ flowchart LR
 | `Sim-to-Real/` | 로봇팔 제어, 보정, 시뮬레이터 서버, 실험 기록 | [README](Sim-to-Real/README.md) |
 | `cv/` | 결함 탐지 모델 라벨링·학습·평가 | [README](cv/README.md) |
 | `device/` | 환경 센서 (지금은 기상청 데이터로 흉내) | |
-| `hardware/` | 펜 공구 출력 파일 | [README](hardware/README.md) |
+| `fabrication/` | 직접 제작하는 부품의 3D 프린팅 파일 (펜 공구) | [README](fabrication/README.md) |
 | `docs/` | 보고서, 발표 자료 | |
 | `archive/` | 더 쓰지 않는 예전 버전. 고치지 않는다 | [README](archive/README.md) |
 
