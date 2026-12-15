@@ -1,4 +1,4 @@
-# ONBI 워크쓰루 발표 미디어
+# ONBI Walkthrough 발표 미디어
 
 발표(`../index.html`)와 백업 PPT(`../ONBI_walkthrough_backup.pptx`)에 쓰는 사진·영상은 전부 이 폴더에 둔다.
 파일 이름 앞 번호 = 쓰이는 장 번호 (HTML 기준. 4장 STEP 1은 HTML에서 탭 5개, PPT에서는 4~8장 5장으로 펼쳐져 PPT 번호는 그 뒤로 4씩 밀린다). 사진을 바꿀 때는 같은 이름으로 덮어쓰면 HTML은 그대로 반영된다 (PPT는 `../build_pptx.py`로 다시 만든다).
@@ -28,8 +28,8 @@
 | 09_exec_cell.jpg | 9 실행 | EXECUTION CELL (시뮬레이터 팔) | ONBI 캡처 |
 | **09_real_so101_arm.mp4** | 9 실행 | **실제 SO-101 팔 영상 1분 — 아직 없음, 이 이름으로 넣으면 됨** | 민규 제공 예정 |
 | 09_s2r_w01_before_after.png | 9 실행 | W01 지그재그 보정 전후 | Sim-to-Real 실험보고서 1215 그림 1 |
-| 10_dft_look_vs_map.jpg | 10 검사 | 보이는 도장 vs DFT 지도 | 12-14 캡처 |
-| 10_dft_map.jpg | 10 검사 | 칸 위 DFT 지도 | 12-14 캡처 |
+| 10_dft_look_vs_map.jpg | (미사용, Step 7 삭제) | 보이는 도장 vs DFT 지도 | 12-14 캡처 |
+| 10_dft_map.jpg | (미사용, Step 7 삭제) | 칸 위 DFT 지도 | 12-14 캡처 |
 | 11_backend_db_flow.png | 11 DB | 슈퍼바이저 → FastAPI → DB → 화면 | 발표자료 핵심 정리 그림 |
 | 12_monitoring.jpg | 12 모니터링 | 관제·로그 탭 | ONBI 캡처 |
 | 12_qa_report.jpg | 12 Q&A | QA 리포트 탭 | ONBI 캡처 |
