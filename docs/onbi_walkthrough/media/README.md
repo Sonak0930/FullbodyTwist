@@ -19,9 +19,11 @@
 | 03_robot_aicip.jpg | 3 WHY | HD현대중공업 AI CIP 도막 검사 협약 (위쪽 잘라 씀) | 헤럴드경제 2026-10-30, 사진 HD현대중공업 |
 | 03_why_no_conductor.png | 3 WHY (PPT) | 실제 외판 자동화 로봇 4종 + "지휘 계층 없음" 단계 (HTML 화면 캡처) | index.html 3장 2단계. 로봇 사진 출처는 장 아래와 위 표 |
 | 03_why_onbi_conductor.png | 3 WHY (PPT) | 같은 로봇들 위의 ONBI 지휘 계층 단계 | index.html 3장 3단계 |
-| 04_build_tools.png | 4 STEP 1 · 03 | 가상 공구 T1~T8 3D 모델 (투명 배경, 이름 포함) | ONBI 시뮬레이터 공구 모델을 따로 렌더 (2026-12-15) |
-| **04_build_real_so101.jpg** | 4 STEP 1 · 02 | **실물 SO-101 사진 — 아직 없음, 이 이름으로 넣으면 HTML·PPT에 바로 들어감** (없으면 05_exec_cell_tablet.jpg) | 민규 제공 예정 |
-| (재사용) 01_cover_yard.jpg · 11_backend_db_flow.png | 4 STEP 1 · 01, 04 | 3D 도크 전경, 백엔드·DB 흐름 | 위 표 참고 |
+| 04_cine_tools.jpg | 4 STEP 1 줌아웃 ① | 가상 공구 T1~T8 한 줄 (3200×1800, 첫 장면은 T7 끝 확대) | ONBI 시뮬레이터 공구 모델을 따로 렌더 (2026-12-15) |
+| 04_cine_arm.jpg | 4 STEP 1 줌아웃 ② | SO-101 팔과 태블릿 실험대 (시뮬레이터) | 05_exec_cell_tablet.jpg 잘라 씀 |
+| 04_cine_rail.jpg | 4 STEP 1 줌아웃 ③ | 레일 로봇과 LNGC 외판 | 01_cover_poster.jpg 잘라 씀 |
+| 04_cine_dock.jpg | 4 STEP 1 줌아웃 ④ | 도크 전체 + LNGC 위에서 본 장면 (3200×1800), 그 위에 DB·API 흐름 | kcs_sim 카메라 렌더 (2026-12-15) |
+| 04_step1_cinematic.mp4 / 04_step1_poster.jpg | 4 STEP 1 (PPT) | HTML 줌아웃 시네마틱 녹화 (약 20초, 1600×900) / 끝 장면 | index.html 4장 녹화 |
 | 05_lngc_side_zoom.mp4 / .webm | 5 칸 고르기 | LNGC 옆모습 → 좌현 외판 칸 P-c25-r03 줌 (5초, 1600×900) | ONBI 시뮬레이터(kcs_sim) 카메라 렌더, 조선소 건물 숨김 |
 | 05_lngc_side.jpg | 5 칸 고르기 | 줌 영상 첫 장면 (처음 화면) | 같은 렌더 첫 프레임 |
 | 05_hull_unit_close.jpg | 5 칸 고르기 | 줌 영상 끝 장면, 떠오르는 작업 단위 판 그림 | 같은 렌더 끝 프레임 |

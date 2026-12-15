@@ -186,33 +186,14 @@ for img in ("03_why_no_conductor.png", "03_why_onbi_conductor.png"):
     s.shapes._spTree.remove(p._element)
     s.shapes._spTree.insert(2, p._element)  # 그림을 맨 뒤로 → 쪽 번호가 위에 보이게
 
-# 4 STEP 1 우리가 직접 만든 것 (HTML은 → 마다 하나씩, PPT는 네 개가 다 보인 끝 장면) ----------
+# 4 STEP 1 우리가 직접 만든 것 (HTML은 → 마다 카메라가 뒤로 빠지는 줌아웃 시네마틱, PPT는 그 장면 녹화 영상) ----------
 s = new("STEP 1 · 우리가 직접 만든 것", "ONBI를 위해 처음부터 직접 만들었습니다",
-        "ONBI를 위해 처음부터 직접 만든 네 가지입니다. 조선소 도크를 통째로 3D 환경으로, 실제 SO-101 로봇팔을 사서 태블릿 실험대로, "
-        "공구 여덟 가지를 실제 크기·모양대로 가상으로, DB와 API를 직접 설계해 자체 소프트웨어로 만들었습니다.", 4)
-arm = "04_build_real_so101.jpg" if (M / "04_build_real_so101.jpg").exists() else "05_exec_cell_tablet.jpg"
-BUILD = [("01 · 3D 환경", "도크를 통째로 3D로", "01_cover_yard.jpg", False,
-          "도크, LNG 운반선, 크레인, 블록 운반차, 레일 로봇까지 한 장면에", "외판 2,316칸"),
-         ("02 · 실물 로봇", "로봇팔을 직접 사서", arm, False,
-          "SO-101과 태블릿 실험대, 시뮬레이터 경로를 실물이 그대로", "SO-101 × 태블릿"),
-         ("03 · 가상 공구", "공구 8종을 가상으로", "04_build_tools.png", False,
-          "실제 크기·모양의 3D 모델과 표면 효과", "T1 ~ T8"),
-         ("04 · 자체 소프트웨어", "DB와 API를 직접 설계", "11_backend_db_flow.png", True,
-          "작업·검사·환경 기록 DB와 FastAPI 백엔드", "테이블 7 · API 12")]
-for k, (kick, head, img, white, body, big) in enumerate(BUILD):
-    x = 0.65 + k * 3.05
-    pic(s, img, x, 1.6, 2.9, 2.3, None, white)
-    text(s, kick, x, 4.0, 2.9, 0.3, 11, ACC, bold=True)
-    text(s, head, x, 4.3, 2.95, 0.45, 15, INK, bold=True)
-    text(s, body, x, 4.8, 2.9, 0.8, 11, MUT)
-    text(s, big, x, 5.65, 2.9, 0.4, 16, OK, bold=True)
-b = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.65), Inches(6.25), Inches(12.0), Inches(0.6))
-b.fill.solid(); b.fill.fore_color.rgb = RGBColor(0x0F, 0x2A, 0x3D); b.line.color.rgb = ACC
-b.text_frame.text = "ONBI   이 네 가지를 묶어, 선박 표면처리·도장을 지휘하는 하나의 시스템"
-for p in b.text_frame.paragraphs:
-    for r in p.runs:
-        r.font.size, r.font.name, r.font.bold = Pt(16), FONT, True
-        r.font.color.rgb = INK
+        "공구 끝 하나에서 카메라가 뒤로 빠집니다. 공구 8종(가상) → SO-101 로봇팔(직접 구매) → 레일 로봇(직접 설계) → "
+        "LNG 운반선과 도크 전체(3D로 직접 구현) → 그 위에 DB·API 데이터 흐름(직접 설계). 마지막에 ONBI가 이 모두를 묶습니다. "
+        "영상을 누르면 재생됩니다 (약 20초).", 4)
+video(s, "04_step1_cinematic.mp4", "04_step1_poster.jpg", 0.65, 1.6, 9.42, 5.3, "공구 끝 → 로봇팔 → 레일 로봇 → 도크 → DB·API", "")
+card(s, 10.25, 1.6, 2.45, 5.3, "직접 만든 것", ["가상 공구 T1~T8", "SO-101 로봇팔 구매", "레일 로봇 설계",
+                                                  "도크 3D 2,316칸", "DB 7표 · API 12"], 12)
 
 # 5 STEP 2 ------------------------------------------------------------
 # HTML에서는 누르면 재생되는 시네마틱 (LNGC 옆모습 → 외판 줌 → 작업 단위가 떠올라 태블릿으로). PPT는 그 장면을 녹화한 영상 한 편.
