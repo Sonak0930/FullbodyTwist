@@ -53,8 +53,9 @@ export const LOOSE_REMOVAL: Record<string, Partial<Record<"dust" | "salt", numbe
 };
 
 /** 지나간 자리 둘레에 분진을 뿌리는 공구: 반경(판 mm)과 한 조각당 양 */
+// 그라인더는 뺌 (2026-12-15): 지나갈 때마다 공구(6 mm)의 3배 넘는 반지름 20 mm 띠로 모래 같은 분진이 깔렸다.
+// 태블릿 자체 렌더에는 없던 것이라 웹(3D 판)에서만 생겼음
 export const DUST_SPAWN: Record<string, { r: number; amount: number }> = {
-  "02_disc_grinder": { r: 20, amount: 0.22 },
   "04_blasting_nozzle": { r: 14, amount: 0.15 },
 };
 

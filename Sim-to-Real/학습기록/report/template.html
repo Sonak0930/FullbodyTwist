@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sim-to-Real 실험 보고서 (12-08 ~ 12-15)</title>
+<style>
+body{font-family:"Pretendard","Malgun Gothic","Noto Sans KR",sans-serif;max-width:980px;margin:0 auto;padding:28px 20px 60px;color:#1d1f23;line-height:1.6;background:#fff}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:20px;margin:38px 0 10px;padding-bottom:6px;border-bottom:2px solid #e4e6ea}
+.sub{color:#666;font-size:14px}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+.kpi div{background:#f4f6f9;border-radius:10px;padding:12px 14px}.kpi b{display:block;font-size:22px;color:#2b5fa8}.kpi span{font-size:13px;color:#555}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}th,td{border:1px solid #e1e3e7;padding:6px 8px;vertical-align:top;text-align:left}th{background:#f4f6f9}
+td.n{text-align:right;white-space:nowrap}
+.ok{color:#2a7f62;font-weight:700}.no{color:#c8553d;font-weight:700}.hold{color:#b07d10;font-weight:700}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:14px 0}
+.flow div{flex:1 1 140px;background:#eef3fb;border:1px solid #c9d7ef;border-radius:8px;padding:8px 10px;font-size:13px}
+.flow div b{display:block;font-size:14px;color:#2b5fa8}.flow .arr{flex:0 0 auto;background:none;border:none;align-self:center;font-size:20px;color:#888;padding:0}
+.note{background:#fff8e6;border-left:4px solid #e0b040;padding:8px 12px;font-size:14px;margin:10px 0}
+figure{margin:14px 0}figcaption{font-size:13px;color:#555;margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:700px){.kpi{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>Sim-to-Real 실험 보고서</h1>
+<div class="sub">SO-101 팔이 태블릿 위에 펜으로 작업 경로를 정확히 그리게 만들기 · 기간 2026-12-08 ~ 12-15 · 모든 수치는 Sim-to-Real/학습기록 의 기록 파일과 runs_real 결과 파일에서 다시 확인함</div>
+
+<h2>한 줄 요약</h2>
+<p style="font-size:18px"><b>로봇 팔이 태블릿에 선을 그리면 목표에서 평균 1.2 mm 정도 빗나갔는데, 보정과 학습으로 0.8 mm까지 줄였고 선이 점선처럼 끊기던 문제도 해결했다.</b></p>
+<ul>
+<li>오차를 줄인 방법: 팔이 태블릿 위치·높이를 정확히 알게 맞추고(보정), 그래도 남는 빗나감은 신경망이 미리 계산해 반대로 고쳐 그리게 함(학습)</li>
+<li>실제 작업(지그재그 칩핑, W01)에서는 아무 보정 없을 때 2.9 mm → 지금 0.8 mm</li>
+<li>선 끊김: 펜을 1.0 mm 대신 2.0 mm 눌러 그리게 해서, 선이 99~100% 이어짐</li>
+</ul>
+<div class="kpi">
+<div><b>1.23 → 0.82 mm</b><span>무작위 도형 4개 × 2회 A/B (보정 없음 → 최종 모델)</span></div>
+<div><b>2.93 → 0.83 mm</b><span>W01 지그재그 평균 오차 (모든 보정 끔 → 최종)</span></div>
+<div><b>0.99 ~ 1.00</b><span>선이 끊기지 않고 이어진 비율 (최종, 직선·시나리오)</span></div>
+<div><b>22회차</b><span>학습 표본 21,553개 (세로 보강 가중 포함 27,215)</span></div>
+</div>
+<figure>{{F_W01}}<figcaption>그림 1. 같은 지그재그 작업(W01)을 실제 팔로 그린 결과. 검은 선 = 목표, 점 = 태블릿이 읽은 펜 위치. 왼쪽은 정합·모델을 모두 끈 12-13 실행, 오른쪽은 12-14 최종 모델 (runs_real/1213_163202_W01, 1214_211641_W01).</figcaption></figure>
+
+<h2>진행 순서: 크게 3가지로 팔의 움직임을 교정</h2>
+<table>
+<tr><th>구분</th><th>한 일</th><th>결과</th></tr>
+<tr><td><b>① 캘리브레이션 보정</b><br>12-08 ~ 12-11</td><td>3점 정합, 높이·펜 각도 보정, 태블릿 고정 (12-09), 레이저 커팅 고정대로 팔·태블릿 영구 고정 (12-11)</td><td>어느 정도 안정화. 태블릿 고정 뒤 3점 맞추기 차이 0.1~0.3 mm</td></tr>
+<tr><td><b>② 여러 가지 실험</b><br>12-09 ~ 12-14</td><td>그리기 방식 (누름 깊이·접근 방법·속도), 학습 모델 구조, 서보 제어 (P·D·적분 보정) 등을 실물 A/B 로 비교</td><td>효과 있는 것과 없는 것을 정리해 최종 학습 조건과 모델을 정함 (② 표)</td></tr>
+<tr><td><b>③ 잔차 신경망 학습·보정</b><br>12-13 ~ 12-14</td><td>②에서 정한 조건으로 최종 모델 residual_p20 학습</td><td>1.23 → 0.82 mm. 학습은 보통 반나절이면 오차가 평평해지는 구간 (표본 약 1만 개, 0.72~0.74 mm) 까지 감</td></tr>
+</table>
+<p><b>정리:</b> ①은 어느 정도 끝났고, ②로 효과 있는 실험을 추려 최종 학습 조건을 정한 뒤, 그것을 바탕으로 ③을 했다. 조건이 바뀌면 이미 배운 모델이 맞지 않기 때문에 (적분 보정을 켠 뒤 옛 모델 0.66 → 1.48 mm) 학습은 마지막에 했다.</p>
+<h2>① 캘리브레이션 보정</h2>
+<p>지금 실물에서 쓰는 보정 순서 (①의 캘리브레이션 값 위에 ②에서 정한 조건과 ③의 신경망이 얹힘):</p>
+<div class="flow">
+<div><b>① 3점 정합</b>reg.json<br>태블릿 위치 밀림·회전 보정</div><div class="arr">→</div>
+<div><b>② 잔차 신경망</b>residual_p20.json<br>남는 오차를 예측해 획을 미리 비틂</div><div class="arr">→</div>
+<div><b>③ 높이 격자·펜 방향</b>tablet_pose.json<br>표면 높이, 누름 2.0 mm</div><div class="arr">→</div>
+<div><b>④ 처짐·적분 보정</b>sag.json · STS_KI 0.02<br>서보가 목표를 못 따라가는 몫</div>
+</div>
+<table>
+<tr><th>단계</th><th>현재 값 (파일 기준)</th><th>효과 (측정)</th></tr>
+<tr><td>3점 정합 reg.json</td><td>12-14 19:52, 누름 2.0 기준. 밀림 x +1.8, y +6.6 mm, 회전 −0.27°</td><td>끄면 그림 전체가 약 6 mm 밀림 (그림 1 왼쪽)</td></tr>
+<tr><td>높이 격자 (tablet_pose z)</td><td>4×5 = 20곳, x 20~280 · y 30~165. 처음 닿는 높이 −6.0 ~ −3.0 mm (12-12 17:39)</td><td>2차 곡면으로는 오차 2 mm 아래로 안 내려가 격자로 바꿈. 12-13 10곳 점검 ±1~2 mm</td></tr>
+<tr><td>펜 방향 (실측)</td><td>수직에서 약 6.5° 기운 값으로 보정</td><td>3점 맞추기 남는 오차 3.2 → 1.8 mm, 높이 곡면 오차 1.0 → 0.39 mm (12-09)</td></tr>
+<tr><td>수평 접근</td><td>시작 15 mm 앞에서 1 mm 높이로 수평 이동 후 내려찍음</td><td>선 시작 앞 꼬리 6~9 mm → 0.1~1.9 mm (12-10)</td></tr>
+<tr><td>적분 보정 STS_KI</td><td>0.02, ±30칸 제한, 빠른 이동 중엔 안 쌓음</td><td>서보 추종 오차 (펜끝 환산) 4~4.6 mm → 0.1~0.2 mm</td></tr>
+<tr><td>잔차 신경망</td><td>residual_p20 (③)</td><td>1.23 → 0.82 mm</td></tr>
+</table>
+
+<figure>{{F_HEIGHT}}<figcaption>그림 2. 태블릿 높이 격자 (tablet_pose.json, 12-12 17:39). 위치마다 최대 3 mm 차이 → 평면·2차 곡면 대신 격자로 보정.</figcaption></figure>
+<table><tr><th>3점 정합 측정 (reg.json, 12-14 19:52)</th><th>값</th></tr>
+<tr><td>계산 위치 대비 밀림</td><td class="n">x +1.8 mm, y +6.6 mm</td></tr><tr><td>회전</td><td class="n">−0.27°</td></tr>
+<tr><td>태블릿 고정 뒤 같은 날 다시 잰 차이 (12-09)</td><td class="n">0.1~0.3 mm, 회전 0.05°</td></tr></table>
+<h2>② 여러 가지 실험 (그리기 방식 · 학습 모델 · 서보 제어)</h2>
+<figure>{{F_EFFECTS}}<figcaption>그림 3. 효과가 있었던 실험의 전후 값 (기록.md). 적분 보정은 팔의 추종 오차를 없앴지만, 그려진 결과는 ③의 학습이 있어야 줄었음.</figcaption></figure>
+<p class="sub">확인 방법: <b>실물 A/B</b> = 같은 날 같은 도형으로 하나만 바꿔 번갈아 그림 · <b>오프라인</b> = 모은 표본으로 PC 계산만. 같은 모델도 회차마다 0.72~0.78 mm 정도 흔들리므로 0.05 mm 안쪽 차이는 "차이 없음"으로 봄.</p>
+<table>
+<tr><th>실험</th><th>왜 했나</th><th>결과 (숫자)</th><th>채택</th></tr>
+<tr><td>모델 종류: 릿지 vs 신경망</td><td>어떤 회귀 모델이 맞나</td><td>보정 없음 2.01 / 릿지 0.94 / 신경망 0.74 mm (12-09). 12-13 재확인 신경망 0.74 vs 릿지 0.82</td><td class="ok">신경망</td></tr>
+<tr><td>강화학습 (CEM)</td><td>누름·접근 값을 보상으로 직접 찾기</td><td>어긋남 0.85 → 0.76 mm, 반복 흔들림과 같은 크기</td><td class="no">중단</td></tr>
+<tr><td>서보 P·D·가속도</td><td>떨림 줄이기</td><td>P16: 떨림 약간↓, 뒤처짐 2배. D·가속도: 차이 없음</td><td class="no">기본 유지</td></tr>
+<tr><td>누름 1.0 vs 1.5 mm</td><td>새 고정대 기준선</td><td>보정 없음 1.20 / 1.19, 모델 0.66 / 0.65 mm</td><td>차이 없음</td></tr>
+<tr><td>적분 보정</td><td>서보가 목표를 4 mm 가량 못 따라감</td><td>추종 오차 4~4.6 → 0.1~0.2 mm. 단 옛 모델은 안 맞게 됨 (0.66 → 1.48) → 재학습</td><td class="ok">✅</td></tr>
+<tr><td>누르는 동안 적분 멈춤</td><td>끊김 원인 의심</td><td>선 이어짐 3~56% (켠 상태 83~100%)</td><td class="no">❌</td></tr>
+<tr><td>명령 시계 perf_counter</td><td>명령 간격 흔들림</td><td>간격 표준편차 6.6 → 0.3 ms, 그린 오차 0.73 vs 0.74</td><td class="ok">✅ (해 없음)</td></tr>
+<tr><td>IK 위치 우선</td><td>먼 쪽 끝점 위치 오차</td><td>계산상 끝점 0.68 → 0.01 mm, 도형 0.74 vs 0.76</td><td class="ok">✅</td></tr>
+<tr><td>등속 속도 프로필</td><td>획 시간 단축</td><td>1.29/1.32 vs 1.23/1.26 mm (나빠짐)</td><td class="no">❌</td></tr>
+<tr><td>관절 부호 계산 수정</td><td>손목 부호 47% 불일치</td><td>0.74 vs 예전 0.79 mm</td><td class="ok">✅</td></tr>
+<tr><td>입력 11개 vs 6개</td><td>속도·선분 위치·꺾임 정보</td><td>0.74 vs 0.77 mm</td><td class="ok">11개</td></tr>
+<tr><td>+ 손목 회전·관절 회전량 입력</td><td>정보 더 주기</td><td>0.80 vs 0.76 mm (나빠짐)</td><td class="no">❌</td></tr>
+<tr><td>펜 12° 기울이기</td><td>먼 가장자리 닿기</td><td>먼 끝은 닿지만 정확도 이득 없음</td><td class="no">수직 유지</td></tr>
+<tr><td>학습 범위 넓히기</td><td>W01 영역이 학습 밖</td><td>W01 1.32 → 0.61 mm</td><td class="ok">✅</td></tr>
+<tr><td><b>누름 1.0 → 2.0 mm</b></td><td>선이 점선처럼 끊김</td><td>가로선 이어짐 0.83~0.95 → 0.98~1.00, 필압 고름 (그림 4). 원인 = 누름 1.0 mm 가 높이 격자 오차(±1 mm)와 같은 크기</td><td class="ok">✅</td></tr>
+<tr><td>접근 높이 1.5 / 내리기 느리게</td><td>선 시작 전에 일찍 닿음</td><td>그대로</td><td class="no">❌</td></tr>
+<tr><td>접근 길이 15 → 4 mm</td><td>같은 문제</td><td>닿는 자리 x 25~33 → 37 (시작 40): 해결됨</td><td class="hold">보류 (모델 재학습 필요)</td></tr>
+<tr><td>세로(y) 표본 보강</td><td>세로선이 가로선보다 나쁨</td><td>+y 세로선 0.94~1.00 → 최종 0.55~0.59 mm</td><td class="ok">✅</td></tr>
+<tr><td>4방향 / 8방향 / 방향+동작 분류 모델</td><td>방향마다 오차가 다름</td><td>무작위 도형은 4방향 0.66 vs 범용 0.76 로 나음. 실작업은 범용이 나음 (그림 5), 3번 반복 같은 결과</td><td class="no">범용 채택</td></tr>
+</table>
+<div class="two">
+<figure>{{F_PRESS}}<figcaption>그림 4. 누름 깊이별 선 이어짐 (12-13, 펜 기록 전체).</figcaption></figure>
+<figure>{{F_DIR}}<figcaption>그림 5. 범용 vs 4방향 (12-14 실물). 낮을수록 좋음.</figcaption></figure>
+</div>
+
+<h2>③ 잔차 신경망 학습·보정</h2>
+<table>
+<tr><th>항목</th><th>값</th></tr>
+<tr><td>종류</td><td>잔차 회귀 신경망 (강화학습 아님). 은닉 32×2, 3개 평균, 입력 11개 (위치·관절 방향 6 + 속도·선분 안 위치·꺾임 5)</td></tr>
+<tr><td>학습 조건</td><td>누름 2.0 mm, 수평 접근 1.0 mm, 적분 보정 켬, 범위 x 30~270 · y 30~170 mm</td></tr>
+<tr><td>데이터</td><td>22회차 (회차당 도형 24개), 표본 21,553개 (세로 보강 가중 포함 계산 27,215)</td></tr>
+<tr><td>교차검증 (처음 보는 도형)</td><td>0.78 mm (보정 없음 2.03, 릿지 0.98)</td></tr>
+<tr><td>파일 · 커밋</td><td>Sim-to-Real/residual_p20.json · main 커밋 eaec1662 (12-14 21:45)</td></tr>
+</table>
+<table>
+<tr><th>실물 확인 (12-14 밤)</th><th>결과</th></tr>
+<tr><td>무작위 도형 A/B</td><td class="n">1.23 → 0.82 mm</td></tr>
+<tr><td>W01 지그재그 (2회)</td><td class="n">0.83 · 0.85 mm, 이어짐 1.00</td></tr>
+<tr><td>W06 전체 공정 (2회)</td><td class="n">0.87 · 1.33 mm (중앙값 0.60 · 0.63), 이어짐 0.99</td></tr>
+<tr><td>P07 왼쪽 녹 (2회)</td><td class="n">0.47 · 0.51 mm</td></tr>
+<tr><td>직선 옆 오차</td><td class="n">가로 0.36~0.52, +y 0.55~0.59, −y 0.61~0.69 mm</td></tr>
+</table>
+<figure>{{F_CURVE}}<figcaption>그림 6. 학습 곡선. 표본 약 1만 개부터 0.72~0.74 mm 에서 평평해짐 (마지막 점은 세로 보강 가중 포함).</figcaption></figure>
+<figure>{{F_AB}}<figcaption>그림 7. 단계별 A/B. 날마다 도형 세트가 달라 날짜끼리 직접 비교는 어림값. 12-12 이후 새 고정대.</figcaption></figure>
+<figure>{{R22}}<figcaption>그림 8. 마지막 학습 회차 (22회차). 왼쪽 = 보정 없이 그린 학습 도형 (빨강 목표, 파랑 실제), 오른쪽 = 모델이 배운 위치별 오차 방향 (화살표 4배).</figcaption></figure>
+
+<h2>오늘 (12-15) 한 일 — 아직 실물 시험 안 함, 커밋 안 함</h2>
+<ul>
+<li><b>수퍼바이저 제어 노드가 실물 보정을 그대로 씀</b> (backend/supervisor/nodes/real_arm.py 새 파일): 서보 드라이버(적분·처짐) · 높이 격자·펜 방향·누름 · 수평 접근 · reg + residual_p20 · 비상 정지(서버/F4). 보정 파일이 없으면 실행을 거부함. run.py 에 <code>--residual</code> 추가.</li>
+<li><b>새 태블릿 화면</b> (frontend/src/tablet/RobotLink.tsx 새 파일): 펜 리더 값을 공구 효과로, 전체화면·연결 신호, 캘리브레이션 점 표시를 예전 화면에서 옮김.</li>
+</ul>
+
+<h2>남은 문제</h2>
+<table>
+<tr><th>문제</th><th>지금 상태</th></tr>
+<tr><td>도구 버튼 칸 누르기</td><td>버튼 칸에서 펜이 −4 mm 까지 내려도 안 닿고 손목 화면 근접 제한에 걸림 → 버튼이 실제로 안 눌림</td></tr>
+<tr><td>오른쪽 먼 구석 (x 260, y 165 부근)</td><td>누름 2.0 에서 "팔이 태블릿에 너무 가까움" 으로 계획 거부</td></tr>
+<tr><td>선 시작 전 일찍 닿음</td><td>원인 = 15 mm 비스듬한 접근. 4 mm 로 줄이면 해결되지만 모델을 다시 배워야 함</td></tr>
+<tr><td>대시보드 시작 버튼</td><td>아직 실물 팔을 부르지 않음</td></tr>
+<tr><td>정확한 영역</td><td>가운데가 가장 좋고 가장자리·세로선이 상대적으로 나쁨</td></tr>
+</table>
+<h2>앞으로: 아직 그 단계는 아닌 것</h2>
+<p>로봇이 움직이는 방식 자체를 <b>강화학습</b>이나 <b>월드 모델·VLA(보고 판단해 바로 움직이는 모델), VLM·LLM</b> 으로 발전시킬 수 있다. 다만 지금은 그 전 단계로, <b>정해진 경로를 실물에서 정확히 그리는 기반</b>(①캘리브레이션 · ②실험으로 정한 조건 · ③잔차 보정)을 만든 단계다.</p>
+<ul>
+<li>강화학습은 12-09 에 누름·접근 값을 찾는 데 한 번 써 봤으나 (CEM), 어긋남 0.85 → 0.76 mm 로 반복 흔들림 수준이라 그만둠. 기반 오차가 줄어든 지금 다시 해 볼 수 있음</li>
+<li>LLM 은 지금 작업 판단(어떤 공구로 어디를 칠지)에만 쓰고, 실물 시험은 정해 둔 판단(mock)으로 돌림. 팔의 세밀한 움직임은 아직 기존 제어 + 잔차 보정이 맡음</li>
+</ul>
+<p class="sub">근거 파일: 학습기록/기록.md, 실험결론_1214.md, 진행상황.md, residual_p20.json, runs_real/ab_*.json · *_W01.json. 그림은 학습기록/report/make_figs.py 로 다시 만들 수 있음.</p>
+</body>
+</html>

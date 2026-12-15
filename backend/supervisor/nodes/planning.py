@@ -7,7 +7,7 @@ mm(300 × 200, 외판 1:10) 기준으로 계산한다. tool_on=True로 이어진
 
 작업별 경로 (웹 단계):
   chip_slag      B1  슬래그 상자를 니들 반지름 r(2 mm)로 빠짐없이 덮는 줄: 긴 축 방향, 1.5r 간격 지그재그. 상자가 공구 안이면 점
-  remove_spatter B2  스패터 가운데를 5 mm 안끼리 묶어 묶음마다 점 한 번 (가까운 순). 그라인더가 닿는 반지름(웹 6 mm) 안이어야 묶음이 다 떨어진다
+  remove_spatter B2  스패터 가운데를 5 mm 안끼리 묶어 묶음마다 점 한 번 (이동이 짧은 순). 그라인더가 닿는 반지름(웹 6 mm) 안이어야 묶음이 다 떨어진다
   grind_bead     B3  상자 긴 축 가운데 선을 한 번 왕복 (양 끝 2 mm 안쪽). 긴 변 7.5 mm 이하면 점
   brush_prep / sand_rust  B5  녹 상자(+2 mm)를 가로줄 6 mm 간격 지그재그 (웹은 붙은 녹끼리 합쳐 덩어리마다 훑음: 여기선 상자마다)
   blast          B6  이음부 띠·땜질 사각형을 6 mm 간격 래스터 (긴 축 방향, 첫 줄·끝 줄이 가장자리)
@@ -20,7 +20,7 @@ mm(300 × 200, 외판 1:10) 기준으로 계산한다. tool_on=True로 이어진
 이음부 사각형(joints)은 수퍼바이저가 판 사진에서 찾아 넣는다 (joints.py). 없으면 작업 영역 전체를 사각형 하나로 본다.
 
 최소 직선 길이 규칙(예전 min_seg 10 mm)은 뺐다: 웹 규칙대로 해 보고 실물 펜에서 안 되면 control 쪽에 넣는다.
-같은 단계 안의 작업 순서: 지금 공구 위치에서 가장 가까운 작업부터 (웹도 같은 규칙).
+같은 단계 안의 작업 순서: 가장 가까운 작업부터 놓은 뒤 공중 이동 거리가 줄어들게 최적화 (2-opt · or-opt, 웹도 같은 규칙).
 """
 import math
 
@@ -112,7 +112,7 @@ def line_or_point(b, point_max):
 
 
 def cluster_points(pts, radius, start):
-    """radius 안끼리 묶은 가운데들을 start 에서 가까운 순으로 (웹 clusterPoints)."""
+    """radius 안끼리 묶은 가운데들을 start 에서 이동이 짧은 순으로 (웹 clusterPoints)."""
     used, cl = [False] * len(pts), []
     for i, p in enumerate(pts):
         if used[i]:
@@ -124,7 +124,7 @@ def cluster_points(pts, radius, start):
                 used[j] = True
                 sx, sy, cnt = sx + pts[j][0], sy + pts[j][1], cnt + 1
         cl.append((sx / cnt, sy / cnt))
-    return _nn_order(cl, lambda q: q, start)
+    return _best_order(cl, lambda q: q, start)
 
 
 def degrease(b):
@@ -172,6 +172,54 @@ def _to_wps(segs):
         else:
             out += [(*pts[0], False)] + [(x, y, True) for x, y in pts] + [(*pts[-1], False)]
     return out
+
+
+MAX_PASSES = 50   # 순서 개선 반복 상한. 시간으로 끊으면 PC마다 순서가 달라져 웹과 어긋난다
+
+
+def _gap(a, b):
+    return math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]))
+
+
+def _improve_order(items, key, start):
+    """순서 최적화: 이동 거리가 줄어드는 동안 구간 뒤집기(2-opt)와 1~3개 옮기기(or-opt)를 되풀이한다.
+    웹 planning.ts improveOrder 와 같은 순서로 계산해야 결과가 같다 (한쪽을 고치면 같이 고친다).
+    ponytail: 지역 탐색이라 최단은 보장 안 됨. 더 줄여야 하면 TSP 풀이기(OR-Tools)로."""
+    s = [(start, None)] + [(key(t), t) for t in items]      # s[0] = 지금 공구 위치 (움직이지 않음)
+    n = len(s)
+
+    def d(i, j):                                            # 마지막 작업 뒤로는 갈 곳이 없으므로 0
+        return _gap(s[i][0], s[j][0]) if j < n else 0.0
+
+    for _ in range(MAX_PASSES):
+        better = False
+        for i in range(1, n - 1):
+            for j in range(i + 1, n):
+                if d(i - 1, j) + d(i, j + 1) < d(i - 1, i) + d(j, j + 1) - 1e-6:
+                    s[i:j + 1] = s[i:j + 1][::-1]
+                    better = True
+        for size in (1, 2, 3):
+            for i in range(1, n - size + 1):
+                e = i + size - 1
+                gain = d(i - 1, i) + d(e, e + 1) - (d(i - 1, e + 1))
+                for k in range(n):                          # k 와 k+1 사이로 옮긴다
+                    if i - 1 <= k <= e:
+                        continue
+                    if d(k, i) + d(e, k + 1) - d(k, k + 1) < gain - 1e-6:
+                        seg = s[i:e + 1]
+                        del s[i:e + 1]
+                        at = k + 1 if k < i else k + 1 - size
+                        s[at:at] = seg
+                        better = True
+                        break
+        if not better:
+            break
+    return [t for _, t in s[1:]]
+
+
+def _best_order(items, key, start):
+    """작업 순서: 최근접 순서로 시작해 이동 거리를 줄인다 (웹 orderTargets)."""
+    return _improve_order(_nn_order(items, key, start), key, start)
 
 
 def _nn_order(items, key, start):
@@ -252,7 +300,12 @@ class PlanningNode:
         return PlannedTask(t, wps, round(_length(wps), 4))
 
     def __call__(self, tasks):
-        """한 단계의 작업들을 최근접 순서로 정렬해 경로를 만든다."""
+        """한 단계의 작업들을 이동 거리가 짧은 순서로 놓고 경로를 만든다."""
+        W, H = WORK_MM                                # 거리는 mm 로 잰다 (정규화 좌표는 가로·세로 비율이 다름)
+
+        def mm(p):
+            return p[0] * W, p[1] * H
+
         def center(t):
-            return t.targets[0].box[:2] if t.targets else self.pos
-        return [self.plan_task(t) for t in _nn_order(tasks, center, self.pos)]
+            return mm(t.targets[0].box if t.targets else self.pos)
+        return [self.plan_task(t) for t in _best_order(tasks, center, mm(self.pos))]

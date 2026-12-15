@@ -82,6 +82,8 @@ interface TipHeadSpec {
   mats: string[];
   split?: Record<string, number>;
   builder?: boolean;
+  /** 머리 배율 하한: 판 축척대로 줄이면 너무 작아 안 보이는 공구 (그라인더 원판) */
+  minScale?: number;
 }
 const TIP_HEADS: Record<string, TipHeadSpec> = {
   // 바늘 다발 실물 지름 ≈ 40 mm
@@ -89,6 +91,8 @@ const TIP_HEADS: Record<string, TipHeadSpec> = {
   // 125 mm 원판 + 가드 + 원판 고정 너트·플랜지
   "02_disc_grinder": {
     pivotZ: -84, modelR: 31, plateR: GRINDER_DISC_R_PLATE_MM, mats: ["abrasive_disc"],
+    // 전체 보기에서 0.2배까지 줄어 원판이 사라져 보였다. 자국은 원판 가장자리 호(TOOL_TILT_DEG)로 따로 그리므로 원판은 커도 된다
+    minScale: 0.5,
     split: { dark_anodized: -70, machined_steel: -80, copper_orange: -80 },
   },
   // 컵 와이어 브러시 실물 지름 ≈ 90 mm (컵 몸통 + 철사 + 아버 끝)
@@ -3266,7 +3270,7 @@ export class So101Scene {
   private tipScale(toolId: string): number {
     const hs = TIP_HEADS[toolId];
     if (!hs) return 1;
-    return (hs.plateR * QUADRANT_META[this.quadrant].scale) / hs.modelR;
+    return Math.max(hs.minScale ?? 0, (hs.plateR * QUADRANT_META[this.quadrant].scale) / hs.modelR);
   }
 
   /** 머리 묶음을 pivotZ 기준으로 줄인다 (보기 배율이 바뀌면 다시) + 블라스트 분사 원뿔 = 실제 분사 자국 크기 */

@@ -184,6 +184,24 @@ class BackendLink:
         self.step('관리자확인', req['stage'], attempt=req['rounds'], reason=req['reason'])
         return (r or {}).get('review_id')
 
+    def review_answer(self, review_id):
+        """관리자 답: {'answer': retry|accept|abort, 'retry_count': n, 'note': ...}. 아직 답이 없거나 못 읽으면 None."""
+        try:
+            with urllib.request.urlopen(f'{self.url}/reviews?status=answered&run_id={self.run_id}', timeout=self.timeout) as r:
+                items = json.loads(r.read())['items']
+        except (OSError, ValueError, KeyError) as e:
+            self._warn(f'관리자 답을 못 읽음: {e}')
+            return None
+        return next((x for x in items if x['review_id'] == review_id), None)
+
+    @_safe
+    def review_done(self, review_id, stage, attempt, text, resume):
+        """답을 반영함. resume 이면 작업을 다시 '진행중'으로."""
+        self.post('review_done', dict(review_id=review_id))
+        if resume:
+            self._run('run_status', result='진행중')
+        self.step('관리자확인', stage, attempt=attempt, reason=text)
+
     @_safe
     def finish(self, status, stages):
         """끝: done 은 '통과', stopped(정지·비상 정지·오류)는 '중단'으로 닫는다. paused(확인대기)·blocked(환경대기)는 기다리는 중이라 열어 둔다."""

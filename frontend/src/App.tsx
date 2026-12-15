@@ -245,7 +245,8 @@ export function App() {
             statusSlot={statusPills}
           />
         </div>
-        {settings.dataSource === "fastapi" && <ReviewInbox baseUrl={settings.fastapiUrl} />}
+        {/* 로봇이 멈추고 묻는 일이라 DEMO 화면을 보고 있어도 띄운다 */}
+        <ReviewInbox baseUrl={settings.fastapiUrl} />
         {tab === "monitoring" && (
           <TelemetryView
             dataSource={settings.dataSource}

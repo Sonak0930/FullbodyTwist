@@ -381,7 +381,7 @@ python -m backend.supervisor.run <이미지> --render
 | `stages.ts` | `supervisor.py` 단계 루프 | 흐름도 B0~E5 단계 조립 |
 
 검사(`nodes/inspection.py`)에 해당하는 웹 코드는 아직 3D 장면(`So101Scene.ts`) 안에 있다.
-두 쪽 경로 규칙은 하나로 정했다 (2026-12-14): **작업 단위·순서는 수퍼바이저**(대상마다 작업, 가까운 순), **경로 모양·작업 범위는 웹**(위 '작업 경로').
+두 쪽 경로 규칙은 하나로 정했다 (2026-12-14): **작업 단위·순서는 수퍼바이저**(대상마다 작업, 공중 이동이 짧은 순), **경로 모양·작업 범위는 웹**(위 '작업 경로').
 웹 단계는 대상별 작업 구간(`PipelineStage.tasks`)을 갖고, 내보낼 때 작업마다 `PlannedTask` 하나가 된다.
 기준 시험: `python -m backend.supervisor.tests.test_web_paths` — 웹이 P-c25-r03 판으로 만든 경로(`tests/fixtures/web_paths_P-c25-r03.json`)와 수퍼바이저 경로가 같은지 본다.
 아직 규칙이 다른 작업: `brush_prep`(웹은 붙은 녹끼리 합쳐 훑음), `stripe_coat`(웹은 사진에서 찾은 용접선 + 이음부 테두리), `round_edge`(B4, 수퍼바이저에 없음).
@@ -442,6 +442,7 @@ python -m backend.supervisor.run <이미지> --render
 | 2026-12-14 | 폴더를 `supervisor/` → `backend/supervisor/`로 옮김 (아키텍처 그림대로 백엔드 아래). 실행은 저장소 루트에서 `python -m backend.supervisor.run`. 백엔드 API 서버와는 여전히 따로 실행 |
 | 2026-12-14 | `pipeline/` → `cv/pipeline/`, 기본 가중치 → `cv/weights/roboflow_v3.pt` (detection.py import 경로 변경) |
 | 2026-12-14 | `--render` 렌더 페이지를 `dashboard_mingyu`(개발 서버 5174)로 옮김. `dashboard_web`은 `archive/`로 이동 |
+| 2026-12-15 | 작업 순서 최적화(`planning.py` `_best_order`, 웹 `planning.ts` `orderTargets`): 최근접 순서에서 시작해 2-opt·or-opt로 개선. 정답 라벨 799칸에서 공중 이동 평균 1387 → 1230 mm (11.3% 감소, 62칸은 늘어남. 거리를 대상 가운데로 재고 단계마다 따로 최적화하기 때문). 웹 `buildRustBrushSegments`의 녹 덩어리 순서는 아직 최근접 |
 | 2026-12-15 | 대시보드에서 시작한 실물 작업이 백엔드로 기록을 보냄(`--backend`, 가상 작업은 안 보냄). 정지·비상 정지·오류로 끝난 작업은 `중단`, 실물 팔이 아니면 출처 `fake` |
 | 2026-12-15 | `dashboard_mingyu/`를 버리고 `frontend/`(개발 서버 기본 5174, 개인 포트는 `.env.local`)로 통일. `--render` 기본 주소·칸 사진 경로·계약 문서의 경로를 모두 `frontend`로 바꿈 |
 | 2026-12-14 | 기본 가중치 위치 변경: `study model(weld defect only)/weights/` → `pipeline/weights/roboflow_v3.pt` (study model 폴더를 `archive/`로 옮김) |

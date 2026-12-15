@@ -87,6 +87,22 @@ export interface SurfaceStrokeParams {
  * 125 mm 원판(판 반지름 6.3 mm)을 20° 눕히면 날이 약 70 mm 호 × 20 mm 폭으로 닿는다 (판 1 mm = 9.9 mm)
  */
 const RIM_HALF_LEN_MM = 3.5;
+/** 그라인더로 깎은 맨 강판 색 (밝은 은회색, 살짝 푸름) */
+const STEEL_GROUND: [number, number, number] = [134, 139, 146]; // 연마도만큼 × 1.16 까지 밝아짐 → 약 155~170
+/** 연삭 결 간격 (판 mm). 실물 사진처럼 촘촘한 가는 줄 */
+const GRIND_SCRATCH_MM = 0.3;
+/**
+ * 연삭 결 밝기: 결 번호마다 깊이가 다르고(줄마다 밝기 차이), 가끔 빛을 받아 밝게 튀는 줄, 줄 안에서 가는 결.
+ * u = 결과 직각 방향 좌표 / 결 간격. 판 좌표에 고정이라 공구가 움직여도 결이 번지지 않는다
+ */
+function grindScratch(u: number, px: number, py: number): number {
+  const id = Math.floor(u);
+  const depth = fastHash(id, 7) - 0.5;
+  const glint = fastHash(id, 19) > 0.8 ? 16 : 0;
+  const fine = Math.sin((u - id) * Math.PI * 2);
+  const grain = (fastHash(px, py) - 0.5) * 5;
+  return depth * 26 + glint + fine * 3 + grain;
+}
 const RIM_HALF_WIDTH_MM = 1.1;
 
 type CoatingTextureKey = "stripeWhite" | "sprayPrimer";
@@ -733,26 +749,21 @@ function applySubtractiveAbrasion(
           // 판 좌표에 고정된 결이라 공구가 움직여도 번지지 않고, 지나간 자리마다 호가 겹쳐 쌓인다
           const tl = (px - projX) * -rimDy + (py - projY) * rimDx;
           const sAlong = px * rimDx + py * rimDy + (tl * tl) / (2 * rimR);
-          const ring = sAlong / (0.55 * pxPerMm);
-          const ringId = Math.floor(ring);
-          const depth = fastHash(ringId, 7) - 0.5;
-          const fine = Math.sin((ring - ringId) * Math.PI * 2);
-          grooves = depth * 16 + fine * 3.5 + (h - 0.5) * 4.0;
+          grooves = grindScratch(sAlong / (GRIND_SCRATCH_MM * pxPerMm), px, py);
         } else {
           if (effNorm > 1.0) continue;
+          // 원판 중심 둘레의 원호 결 (회전 방향)
           const rDisc = Math.hypot(px - discCx, py - discCy);
-          const angDisc = Math.atan2(py - discCy, px - discCx);
-          const scratch1 = Math.sin(rDisc * 2.35 + Math.sin(angDisc * 7) * 0.8);
-          const scratch2 = Math.sin(rDisc * 4.9 + angDisc * 3.0);
-          grooves = scratch1 * 7.5 + scratch2 * 4.0 + (h - 0.5) * 7.0;
+          grooves = grindScratch(rDisc / (GRIND_SCRATCH_MM * pxPerMm), px, py);
         }
         const falloff = Math.pow(1 - Math.max(0, effNorm), rim ? 0.45 : 0.75);
         // 연삭면은 밝은 은색(무채색에 가깝고 살짝 푸름). 비드는 깎여 평평 → 비드 명암을 거의 지움
-        const flatRelief = relief * (bead > 0 ? 0.1 : 0.5) + beadLight * 0.15;
-        const silver = (sR + sG + sB) / 3 + 46;
-        targR = silver - 3 + flatRelief + grooves;
-        targG = silver - 1 + flatRelief + grooves;
-        targB = silver + 3 + flatRelief + grooves;
+        // 그라인더가 지나간 자리 = 녹·프라이머·도장이 하나도 없는 쇠 그 자체 (바탕 색을 따르지 않는다)
+        const flatRelief = relief * 0.12 + beadLight * 0.1;
+        const mottle = (fastHash(px >> 3, py >> 3) - 0.5) * 6; // 넓은 얼룩: 쇠 면이 완전히 균일하진 않게
+        targR = STEEL_GROUND[0] + mottle + flatRelief + grooves;
+        targG = STEEL_GROUND[1] + mottle + flatRelief + grooves;
+        targB = STEEL_GROUND[2] + mottle + flatRelief + grooves;
         if (bead > 0 && effNorm > 0.72) {
           // 열변색: 바깥쪽일수록 푸른색, 안쪽은 밀짚색
           const tEdge = Math.min(1, (effNorm - 0.72) / 0.28);
@@ -760,9 +771,7 @@ function applySubtractiveAbrasion(
           targG += 6 * (1 - tEdge) - 10 * tEdge;
           targB += -20 * (1 - tEdge) + 24 * tEdge;
         }
-        if (bead > 0) mix = 0.95 * falloff;
-        else if (isSoundCoat || isLoose) mix = (effNorm < 0.65 ? 0.95 : 0.55) * falloff;
-        else mix = 0.62 * falloff;
+        mix = Math.min(1, (effNorm < 0.7 ? 1 : 0.7) * falloff * 1.1);
       } else if (toolId === "03_power_wire_brush") {
         // 와이어 컵 브러시 (FullbodyTwist brushset_test/tools.js 'wire' 방식을 옮김):
         //  · 붉은 녹·흰 녹: 잘 떨어짐 (MATRIX 0.8, 문서 근거) → 문질린 강판, 결이 진행 방향으로 난 줄무늬
@@ -1605,9 +1614,14 @@ const GRIND = {
   looseMm: 0.15, // 녹·들뜬 오염
   slagMm: 0.6, // 어두운 슬래그
   beadMaxMm: 2.5, // 비드 꼭대기 높이
-  ratePerCallMm: 0.4, // 필압 기본값으로 날 한가운데가 한 번 지날 때 깎이는 깊이 (비드 3 mm ≈ 8번에 평평)
-  /** 한 자리에 대고 있을 때(0.1초마다 한 번)는 지나갈 때보다 덜 깎임: ratePerCallMm × 이 값 (≈ 1 mm/초, 최대 깊이까지 약 3초) */
-  dwellFactor: 0.25,
+  ratePerCallMm: 1.4, // 필압 기본값으로 날 한가운데가 한 번 지날 때 깎이는 깊이. B3 경로(가운데 선 한 번 왕복 = 2번)로 비드 2.5 + 도막 0.3 mm 가 평평해지게 (2026-12-15, 예전 0.4 = 7번)
+  /**
+   * 거의 안 움직이고 한 자리에 댈 때(스패터 점 작업 등)의 한 번 깊이. 비드를 미는 세기(ratePerCallMm)를 그대로 쓰면
+   * 스패터 하나 떼려다 비드·모재까지 깊게 팠다. 예전 값(0.4 × 0.25)과 같게 얕게 둔다
+   */
+  dabRateMm: 0.1,
+  /** 한 번 그은 길이가 이보다 짧으면(판 mm) 한 자리에 댄 것으로 본다 */
+  dabMoveMm: 0.5,
   basePressure: 0.6, // pressure 기본값 (이 값일 때 rate 그대로)
   gougeShade: 0.9,
   /** 원래 강판 면 아래로 파일 수 있는 최대 깊이(mm) */
@@ -1718,24 +1732,9 @@ function applyGrinderDepthStroke(
     const n2 = Math.min(1, (tPx * tPx) / (baseHalfLen * baseHalfLen));
     return Math.max(rimRiseMm(tPx), RIM_LIFT_MM * (1 - (1 - n2) * (1 - n2)));
   };
-  let halfLen = baseHalfLen;
-  if (rim) {
-    // 닿는 점에서 날을 따라 양쪽으로 나가며, 표면이 원판 가장자리 높이에 닿는 데까지 접촉 길이를 늘린다.
-    // (기준은 닿는 점 높이 → 판 전체가 고르게 깎인 곳이나 비드 꼭대기에서는 늘지 않고, 움푹 파고든 자리에서만 늘어난다)
-    const hAt = (x: number, y: number) => {
-      const i = Math.max(0, Math.min(ch - 1, Math.round(y))) * cw + Math.max(0, Math.min(cw - 1, Math.round(x)));
-      return st.coat[i] + st.bead[i] - st.removed[i];
-    };
-    const hc = hAt(x1, y1);
-    const maxLen = rimR * 0.85;
-    for (let t = halfLen + k / 2; t <= maxLen; t += k / 2) {
-      const sag = rimSag(t);
-      const bx = x1 - rimDx * sag, by = y1 - rimDy * sag;
-      const hSide = Math.max(hAt(bx - rimDy * t, by + rimDx * t), hAt(bx + rimDy * t, by - rimDx * t));
-      if (hSide < hc + tangLiftMm(t) - RIM_LIFT_MM * 0.9) break; // 평평한 면에서는 늘지 않는다 (여유 0.9배)
-      halfLen = t;
-    }
-  }
+  // 접촉 길이는 고정: 파인 깊이에 따라 늘리던 계산은 뺐다 (2026-12-15). 한 번에 깊게 깎으면(ratePerCallMm 1.4)
+  // 매 호출 끝이 파여 다음 호출에서 접촉 길이가 갑자기 늘었다 줄어, 띠에 갈비뼈 같은 초승달이 튀어나왔다
+  const halfLen = baseHalfLen;
   const discR = 11.2 * pxPerMm;
   const reach = rim ? Math.hypot(halfLen, rimSag(halfLen)) + halfW : discR;
 
@@ -1749,7 +1748,7 @@ function applyGrinderDepthStroke(
   const segDx = x1 - x0, segDy = y1 - y0;
   const segLenSq = segDx * segDx + segDy * segDy;
   const pressure = Math.max(0, params.pressure ?? GRIND.basePressure) / GRIND.basePressure;
-  const rate = GRIND.ratePerCallMm * pressure * (segLenSq < 0.01 ? GRIND.dwellFactor : 1);
+  const rate = (Math.sqrt(segLenSq) / pxPerMm < GRIND.dabMoveMm ? GRIND.dabRateMm : GRIND.ratePerCallMm) * pressure;
 
   // 1) 깊이·열 쌓기
   const touched: number[] = [];
@@ -1839,14 +1838,13 @@ function applyGrinderDepthStroke(
   const img = ctx.getImageData(rx0 - 1, ry0 - 1, rx1 - rx0 + 3, ry1 - ry0 + 3);
   const out = img.data;
   const iw = rx1 - rx0 + 3;
-  // 연삭된 강판 색 (brushset_test surface.js 방식): 바탕 강판 색을 밝은 무채색 쪽으로 끌어올린 뒤
-  // 연마도만큼 밝게(× 1 + 0.16·연마도), 그 위에 열변색을 곱한다. 흰 도막보다 확실히 어둡고 회색이어야 한다.
-  // (판 사진의 강판은 밀스케일·그을음으로 갈색이 돌지만, 갈아 낸 면은 거의 무채색의 밝은 강 회색)
-  const steelAvg = Math.max(100, Math.min(150, (sR + sG + sB) / 3));
-  const gR = steelAvg * 0.5 + 66, gG = steelAvg * 0.5 + 62, gB = steelAvg * 0.5 + 57; // 작업장 조명 아래 살짝 따뜻한 강 회색 (brushset_test 참고본 색)
+  // 연삭된 강판 색: 녹·프라이머·도장이 하나도 없는 쇠 그 자체의 은빛 (바탕 색을 따르지 않는다, 2026-12-15).
+  // 연마도만큼 밝게(× 1 + 0.16·연마도), 그 위에 열변색을 곱한다
+  void sR; void sG; void sB;
+  const [gR, gG, gB] = STEEL_GROUND;
   // 원판 중심 (연삭 결 = 원판 중심에 동심인 호, 마지막으로 지나간 원판 기준)
   const discCx = rim ? x1 - rimDx * rimR : x1, discCy = rim ? y1 - rimDy * rimR : y1;
-  const ringPx = 0.32 * pxPerMm;
+  const ringPx = GRIND_SCRATCH_MM * pxPerMm;
   // 모재가 패인 깊이 (도막·비드를 다 지나서 더 깎인 만큼)
   const gouge = (i: number) => Math.max(0, st.removed[i] - st.coat[i] - st.bead[i]);
   // 지금 표면 높이 (원래 꼭대기 기준 음수)
@@ -1866,10 +1864,9 @@ function applyGrinderDepthStroke(
       const bR = base.data[bo], bG = base.data[bo + 1], bB = base.data[bo + 2];
       const coat = st.coat[i], bead = st.bead[i];
 
-      // 연삭 결: 원판 중심에 동심인 가는 호 (brushset_test: floor(r·4) 해시로 0.25 mm 간격). 판에서는 아주 옅게
+      // 연삭 결: 원판 중심에 동심인 가는 호 = 날 방향 스크래치 (줄마다 깊이가 다르고 가끔 빛을 받아 튐)
       const rr = Math.hypot(px - discCx, py - discCy) / ringPx;
-      const ringId = Math.floor(rr);
-      const grain = ((fastHash(ringId, 7) - 0.5) * 7 + (fastHash(px, py) - 0.5) * 3) * (0.4 + 0.6 * pol);
+      const grain = grindScratch(rr, px, py) * (0.6 + 0.4 * pol);
 
       // 빛: 위에서 비스듬히 → 높이 기울기로 명암 (깎인 턱·남은 비드·패인 곳의 테두리)
       const hx = height(i - 1) - height(i + 1);
@@ -1886,7 +1883,7 @@ function applyGrinderDepthStroke(
       let g = (gG * polF + grain + sheen) * dark - beadLeft * 5;
       let b = (gB * polF + grain + sheen) * dark - beadLeft * 5;
       // 드러난 정도: 도막·녹이 덜 벗겨졌으면 바탕색, 맨 강판은 문질린 만큼 (판 사진의 밀스케일·그을음이 걷힘)
-      const reveal = coat > 0 ? sm((d / coat) * 1.5) : sm(pol * 2.2);
+      const reveal = coat > 0 ? sm((d / coat) * 2) : sm(pol * 3);
       r = mixc(bR, r, reveal); g = mixc(bG, g, reveal); b = mixc(bB, b, reveal);
       const lit = light * (0.3 + 0.7 * reveal);
       r += lit; g += lit; b += lit;

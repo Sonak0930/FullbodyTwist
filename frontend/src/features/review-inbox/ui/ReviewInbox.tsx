@@ -1,9 +1,10 @@
 /**
  * 관리자 확인 요청 알림 (로봇이 사람에게 묻는 창구).
  * - 왼쪽 메뉴 '알림함': 답 대기 건수를 빨간 숫자로 계속 보여 준다. 누르면 화면 가운데에 크게 뜬다.
- * - 새 요청이 오면 오른쪽 아래에 메신저처럼 말풍선이 뜬다. 닫아도 알림함에서 다시 열 수 있다.
+ * - 새 요청이 오면 어느 탭에 있든 화면 가운데에 바로 뜬다. 답하지 않고 닫으면 오른쪽 아래 말풍선이 답할 때까지 남는다.
  * - OVERDUE_MIN 분 넘게 답이 없는 요청은 빨갛게 표시한다.
- * 백엔드 GET /reviews?status=waiting, POST /reviews/{id} 를 그대로 쓴다 (답은 저장만, 로봇은 슈퍼바이저가 움직임).
+ * 백엔드 GET /reviews?status=waiting, POST /reviews/{id} 를 그대로 쓴다.
+ * 답은 DB 에 저장되고, 펜을 들고 기다리던 슈퍼바이저가 1초 안에 읽어 이어서 움직인다 (--wait-review).
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -93,15 +94,21 @@ export function ReviewInbox({ baseUrl }: { baseUrl: string }) {
   }, [load]);
 
   const overdue = items.filter((r) => waitedMin(r, now) >= OVERDUE_MIN);
-  const toast = items.find((r) => !seen.has(r.review_id)) ?? null;
+  const toast = items[0] ?? null; // 답할 때까지 남는다
 
-  function dismissToast(id: number) {
-    const next = new Set(seen).add(id);
+  // 새 요청: 바로 가운데 팝업
+  useEffect(() => {
+    const fresh = items.filter((r) => !seen.has(r.review_id));
+    if (!fresh.length) return;
+    const next = new Set(seen);
+    fresh.forEach((r) => next.add(r.review_id));
     setSeen(next);
     writeSeen(next);
-  }
+    setMsg(null);
+    setOpen(true);
+  }, [items, seen]);
 
-  async function answer(r: Review, ans: Answer, label: string) {
+  async function answer(r: Review, ans: Answer, label: string, note?: string) {
     let retryCount: number | undefined;
     if (ans === "retry") {
       retryCount = Number(counts[r.review_id] ?? "1");
@@ -116,10 +123,10 @@ export function ReviewInbox({ baseUrl }: { baseUrl: string }) {
       await client.post(`/reviews/${r.review_id}`, {
         answer: ans,
         answered_by: who.trim() || null,
+        ...(note ? { note } : {}),
         ...(retryCount !== undefined ? { retry_count: retryCount } : {}),
       });
-      setMsg({ ok: true, text: `${r.review_id}번에 '${label}' 답을 보냈어요.` });
-      dismissToast(r.review_id);
+      setMsg({ ok: true, text: `${r.review_id}번에 '${label}' 답을 보냈어요. ${ans === "abort" ? "이 칸 작업을 끝내요." : "로봇이 곧 이어서 움직여요."}` });
       setRetryOpen(null);
       void load();
     } catch (e) {
@@ -161,19 +168,16 @@ export function ReviewInbox({ baseUrl }: { baseUrl: string }) {
     <>
       {slot && createPortal(navButton, slot)}
 
-      {/* 오른쪽 아래: 새 요청 말풍선 (닫아도 알림함에 남아 있다) */}
+      {/* 오른쪽 아래: 아직 답하지 않은 요청 */}
       {toast && !open && (
         <div className={`ri-toast ${waitedMin(toast, now) >= OVERDUE_MIN ? "overdue" : ""}`} role="alert">
           <div className="ri-toast-head">
             <strong>로봇이 확인을 요청했어요</strong>
-            <button type="button" className="ri-x" onClick={() => dismissToast(toast.review_id)} aria-label="알림 닫기">
-              <X size={14} />
-            </button>
           </div>
           <div className="ri-toast-body">{title(toast)}</div>
           {toast.reason && <div className="ri-muted">{toast.reason}</div>}
           <div className="ri-toast-actions">
-            <button type="button" className="btn btn-xs btn-primary" onClick={() => { dismissToast(toast.review_id); setOpen(true); }}>
+            <button type="button" className="btn btn-xs btn-primary" onClick={() => setOpen(true)}>
               답하기
             </button>
             {items.length > 1 && <span className="ri-muted">대기 {items.length}건</span>}
@@ -186,7 +190,7 @@ export function ReviewInbox({ baseUrl }: { baseUrl: string }) {
         <div className="ri-backdrop" onClick={() => setOpen(false)}>
           <div className="ri-modal" role="dialog" aria-label="관리자 확인 요청" onClick={(e) => e.stopPropagation()}>
             <div className="ri-panel-head">
-              <strong className="ri-modal-title">관리자 확인 요청 {items.length}건</strong>
+              <strong className="ri-modal-title">로봇이 멈추고 기다려요 · 확인 요청 {items.length}건</strong>
               <button type="button" className="ri-x" onClick={() => setOpen(false)} aria-label="닫기">
                 <X size={18} />
               </button>
@@ -231,6 +235,15 @@ export function ReviewInbox({ baseUrl }: { baseUrl: string }) {
                           </button>
                           <button type="button" className="btn btn-xs btn-danger" disabled={busy !== null} onClick={() => void answer(r, "abort", "이 칸 중단")}>
                             이 칸 중단
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-xs"
+                            disabled={busy !== null}
+                            title="사람이 손으로 마무리했으니 다음 단계로 넘어갑니다"
+                            onClick={() => void answer(r, "accept", "직접 처리했음", "관리자가 직접 처리")}
+                          >
+                            직접 처리했음
                           </button>
                           <button
                             type="button"

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>아키텍처 비교</title>
+<style>
+body{margin:0;padding:16px 24px;font-family:"Malgun Gothic",sans-serif;color:#173b59;background:#fff}
+h1{font-size:20px;margin:0 0 12px}
+label{margin-right:16px;cursor:pointer}
+main{display:grid;gap:24px;margin-top:16px}
+figure{margin:0}
+figcaption{font-weight:700;margin-bottom:8px}
+img{width:100%;height:auto;display:block}
+body:has(#side:checked) main{grid-template-columns:1fr 1fr}
+body:has(#old:checked) .new,body:has(#new:checked) .old{display:none}
+</style>
+</head>
+<body>
+<h1>시스템 아키텍처 비교</h1>
+<label><input type="radio" name="v" id="side"> 나란히</label>
+<label><input type="radio" name="v" id="old"> 원본만</label>
+<label><input type="radio" name="v" id="new" checked> 수정안만</label>
+<main>
+<figure class="old"><figcaption>원본</figcaption><img src="img/시스템_아키텍처_흐름.svg" alt="원본 시스템 아키텍처"></figure>
+<figure class="new"><figcaption>수정안</figcaption><img src="img/시스템_아키텍처_흐름_수정안.svg" alt="수정한 시스템 아키텍처"></figure>
+</main>
+</body>
+</html>

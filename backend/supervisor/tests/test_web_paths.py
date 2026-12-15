@@ -33,6 +33,24 @@ def _same(a, b):
                                     for p, q in zip(a, b))
 
 
+def _order_same(fx):
+    """작업 순서 최적화도 웹과 같은지: 대상마다 작업인 단계를 거꾸로 섞어 넣고 웹이 정한 순서가 나오는지 본다."""
+    ok, pos = True, (0.5, 0.5)
+    for action in ('chip_slag', 'remove_spatter', 'grind_bead'):
+        items = [i for i in fx['planned'] if i['task']['action'] == action]
+        want = [i['task']['targets'][0]['id'] for i in items]
+        if action != 'remove_spatter':                       # 스패터는 작업 하나 (묶음 순서는 경로점으로 비교)
+            tasks = [Task(0, i['task']['stage'], action, i['task']['tool'], i['task']['path_type'],
+                          [Detection(d['id'], d['cls'], d['conf'], tuple(d['box'])) for d in i['task']['targets']])
+                     for i in sorted(items, key=lambda i: -i['task']['targets'][0]['id'])]
+            got = [p.task.targets[0].id for p in PlanningNode(start=pos)(tasks)]
+            if got != want:
+                ok = False
+                print(f'순서 다름 {action}: 웹 {want} / 수퍼바이저 {got}')
+        pos = tuple(items[-1]['waypoints'][-1][:2])
+    return ok
+
+
 def run():
     fx = json.loads(FIX.read_text(encoding='utf-8'))
     joints = detect_joints(imread(ROOT / fx['image']))
@@ -64,7 +82,9 @@ def run():
         prev_stage = t['stage']
     print(f'같음 {ok} · 다름 {bad} · 규칙이 아직 다른 작업(비교 안 함): ' +
           ', '.join(sorted({i["task"]["action"] for i in fx["planned"] if i["task"]["action"] not in SAME})))
-    return bad == 0
+    order = _order_same(fx)
+    print('작업 순서 ' + ('같음' if order else '다름'))
+    return bad == 0 and order
 
 
 if __name__ == '__main__':

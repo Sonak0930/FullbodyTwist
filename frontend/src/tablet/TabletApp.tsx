@@ -339,7 +339,7 @@ function slotStyle(range: [number, number, number, number], g: StageGeometry) {
   };
 }
 
-const OWN_RENDER_TOOLS = new Set(["02_disc_grinder", "03_power_wire_brush"]);
+const OWN_RENDER_TOOLS = new Set(["03_power_wire_brush"]);
 
 export function TabletApp() {
   const params = new URLSearchParams(window.location.search);
@@ -382,7 +382,8 @@ export function TabletApp() {
   const [pathOverlay, setPathOverlay] = useState<PathOverlay | null>(null);
   /** EXECUTION CELL 3D 판에 보이는 그림 (대시보드가 보냄). 있으면 판·작업·분진·라벨·경로를 직접 그리지 않고 이걸 그대로 띄운다 */
   const [plateFrame, setPlateFrame] = useState<string | null>(null);
-  // 그라인더·와이어 브러시는 예전처럼 태블릿이 자기 렌더러로 그린 자국을 보인다 (3D 판 그림을 쓰면 자국이 이상했음, 2026-12-15).
+  // 와이어 브러시는 예전처럼 태블릿이 자기 렌더러로 그린 자국을 보인다 (3D 판 그림을 쓰면 자국이 이상했음, 2026-12-15).
+  // 그라인더는 3D 판 그림으로 되돌림: 3D 쪽 그라인더 표현을 고친다.
   // 태블릿 작업층은 판 그림을 띄우는 동안에도 계속 그려 두므로 바꿔 보여도 빠진 자국이 없다
   const showPlateFrame = Boolean(plateFrame) && !OWN_RENDER_TOOLS.has(activeToolId);
   const estopRef = useRef<boolean>(false);

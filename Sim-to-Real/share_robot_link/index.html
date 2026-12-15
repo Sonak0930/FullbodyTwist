@@ -58,13 +58,14 @@ pre{overflow:auto;max-height:70vh;background:var(--panel);border:1px solid var(-
 <tr><td>실행</td><td><code>시뮬레이터_실행.bat --robot COM4</code> → 실물 로봇 패널 → "시뮬레이터 관절로 실물 팔 움직이기"</td></tr>
 </table>
 
-<div class="bar"><h2>robot_link.py 원본</h2><button id="cp" type="button">코드 복사</button></div>
+<div class="bar"><h2>robot_link.py 원본 <small>(<code>llm_check/robot_link.py</code> 최신본을 그대로 불러옴)</small></h2><button id="cp" type="button">코드 복사</button></div>
 <pre id="code">불러오는 중…</pre>
 </main>
 <script>
 {
   const pre = document.getElementById('code'), cp = document.getElementById('cp');
-  fetch('robot_link.py').then(r => r.ok ? r.text() : Promise.reject()).then(t => { pre.textContent = t; }).catch(() => { pre.textContent = '코드를 불러오지 못했어요.'; });
+  // 복사본을 두지 않고 원본을 직접 읽는다 (복사본은 12-10 이후 안전 기능이 빠진 채 멈춰 있었음)
+  fetch('../llm_check/robot_link.py').then(r => r.ok ? r.text() : Promise.reject()).then(t => { pre.textContent = t; }).catch(() => { pre.textContent = '코드를 불러오지 못했어요. 저장소의 Sim-to-Real/llm_check/robot_link.py 를 직접 여세요.'; });
   cp.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(pre.textContent); cp.textContent = '복사했어요'; }
     catch (e) { const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); cp.textContent = 'Ctrl+C로 복사하세요'; }

@@ -339,6 +339,56 @@ export function orderNearest<T>(items: T[], center: (t: T) => [number, number], 
   return out;
 }
 
+/** 순서 개선 반복 상한 (수퍼바이저 MAX_PASSES 와 같음) */
+const MAX_PASSES = 50;
+
+/**
+ * 순서 최적화: 이동 거리가 줄어드는 동안 구간 뒤집기(2-opt)와 1~3개 옮기기(or-opt)를 되풀이한다.
+ * 수퍼바이저 planning._improve_order 와 같은 순서로 계산해야 결과가 같다 (한쪽을 고치면 같이 고친다).
+ */
+function improveOrder<T>(items: T[], center: (t: T) => [number, number], start: [number, number]): T[] {
+  const s: { p: [number, number]; t?: T }[] = [{ p: start }, ...items.map((t) => ({ p: center(t), t }))];
+  const n = s.length;
+  const d = (i: number, j: number) => {
+    if (j >= n) return 0; // 마지막 작업 뒤로는 갈 곳이 없음
+    const dx = s[i].p[0] - s[j].p[0], dy = s[i].p[1] - s[j].p[1];
+    return Math.sqrt(dx * dx + dy * dy);
+  };
+  for (let pass = 0; pass < MAX_PASSES; pass++) {
+    let better = false;
+    for (let i = 1; i < n - 1; i++) {
+      for (let j = i + 1; j < n; j++) {
+        if (d(i - 1, j) + d(i, j + 1) < d(i - 1, i) + d(j, j + 1) - 1e-6) {
+          s.splice(i, j - i + 1, ...s.slice(i, j + 1).reverse());
+          better = true;
+        }
+      }
+    }
+    for (const size of [1, 2, 3]) {
+      for (let i = 1; i <= n - size; i++) {
+        const e = i + size - 1;
+        const gain = d(i - 1, i) + d(e, e + 1) - d(i - 1, e + 1);
+        for (let k = 0; k < n; k++) {
+          if (k >= i - 1 && k <= e) continue;
+          if (d(k, i) + d(e, k + 1) - d(k, k + 1) < gain - 1e-6) {
+            const seg = s.splice(i, size);
+            s.splice(k < i ? k + 1 : k + 1 - size, 0, ...seg);
+            better = true;
+            break;
+          }
+        }
+      }
+    }
+    if (!better) break;
+  }
+  return s.slice(1).map((x) => x.t as T);
+}
+
+/** 작업 순서: 최근접 순서로 시작해 이동 거리를 줄인다 (수퍼바이저 planning._best_order) */
+export function orderTargets<T>(items: T[], center: (t: T) => [number, number], start: [number, number]): T[] {
+  return improveOrder(orderNearest(items, center, start), center, start);
+}
+
 /** 경로 묶음들의 마지막 점 (다음 작업 순서를 정할 때 지금 공구 위치로 씀) */
 export function segsEnd(segs: MotionSegment[], fallback: [number, number]): [number, number] {
   for (let i = segs.length - 1; i >= 0; i--) {
@@ -349,7 +399,7 @@ export function segsEnd(segs: MotionSegment[], fallback: [number, number]): [num
 }
 
 /**
- * 대상마다 작업: 대상을 최근접 순서로 놓고 대상마다 경로를 만들어 이어 붙인다 (수퍼바이저 PlanningNode.__call__ 와 같은 순서 규칙).
+ * 대상마다 작업: 대상을 이동이 짧은 순서로 놓고 대상마다 경로를 만들어 이어 붙인다 (수퍼바이저 PlanningNode.__call__ 와 같은 순서 규칙).
  * 반환: 경로 묶음, 대상별 작업(경로 구간), 끝난 위치
  */
 export function planPerTarget(
@@ -359,7 +409,7 @@ export function planPerTarget(
 ): { segs: MotionSegment[]; tasks: StageTask[]; end: [number, number] } {
   const segs: MotionSegment[] = [];
   const tasks: StageTask[] = [];
-  for (const d of orderNearest(targets, boxCenter, start)) {
+  for (const d of orderTargets(targets, boxCenter, start)) {
     const from = segs.length;
     segs.push(...build(d));
     tasks.push({ targetIds: [d.id], segFrom: from, segTo: segs.length });
@@ -389,8 +439,8 @@ function clusterPoints(pts: Array<[number, number]>, radiusMm: number, start?: [
     clusters.push([sx / cnt, sy / cnt]);
   }
 
-  // Nearest-neighbor ordering (start 를 주면 그 위치에서 가장 가까운 묶음부터: 수퍼바이저와 같은 규칙)
-  if (start) return orderNearest(clusters, (p) => p, start);
+  // start 를 주면 그 위치에서 이동이 짧은 순서로 (수퍼바이저와 같은 규칙), 없으면 최근접 순서
+  if (start) return orderTargets(clusters, (p) => p, start);
   if (clusters.length <= 2) return clusters;
   const ordered: Array<[number, number]> = [clusters.shift()!];
   while (clusters.length) {

@@ -5,7 +5,8 @@ real_run.py 가 실물에서 켜는 것 (하나라도 빠지면 정확도가 '�
   ② tablet_pose.json 의 높이 격자(z)·실측 펜 방향(pen)·누름 깊이(press_mm)
   ③ 잔차 모델을 배운 접근 조건 (15 mm 앞에서 1 mm 높이로 수평 접근: lead_mm 15, land_h 1.0)
   ④ 3점 맞추기(reg.json) + 잔차 모델(residual_p20.json) → 모든 획(ctrl.correct), 공구 칸 누르기(ctrl.aim)
-  ⑤ 시뮬레이터 서버(8770) 비상 정지·정지 요청, 윈도우 F4 → 다음 관절 명령(20 ms 안)에서 그 자리 정지
+  ⑤ 시뮬레이터 서버(8770) 비상 정지·정지 요청, 윈도우 F4 → 다음 관절 명령(20 ms 안)에서 정지 → 펜 들고 기본 자세로 → 힘 풀기
+     (복귀 중 다시 누르면 그 자리에서 힘을 유지한 채 멈춤. SO101Arm.park)
 
 보정 파일이 없거나 꺼져 있으면 실행을 거부한다 (모르고 보정 없이 실물을 돌리지 않게). 일부러 끌 때만 residual='none'.
 robot_link·residual 이 sag.json·tablet_pose.json 을 작업 폴더 기준으로 읽기 때문에, 연결하는 동안만 Sim-to-Real 폴더로 옮겨 간다.
@@ -62,7 +63,7 @@ def connect_real(cfg, port, joint_map=None, tablet_pose=None, residual=DEFAULT_R
         reg = model = None
         if residual != 'none':
             import register3
-            import residual as res
+            import residual_apply as res   # 적용 쪽만 (배우는 코드 residual.py 는 안 불러옴)
             reg = register3.load(str(SIM_TO_REAL / 'reg.json'))
             model = res.load(str(SIM_TO_REAL / residual))
             missing = [name for name, ok in (('reg.json', reg), (residual, model and model.get('on'))) if not ok]
@@ -89,6 +90,29 @@ def connect_real(cfg, port, joint_map=None, tablet_pose=None, residual=DEFAULT_R
         if reg:
             ctrl.aim = lambda q: tuple(float(v) for v in register3.aim(reg, q))
         ctrl.interrupt = link.take_stop
+
+        def park_guard():
+            """정지 뒤 복귀하는 동안 쓸 interrupt: F4 를 뗐다 다시 누르거나 비상 정지가 새로 오면 그 자리에 선다"""
+            if link.estop_msg.startswith('F4'):
+                link.estop, link.estop_msg = False, ''          # 첫 F4 는 복귀로 처리함. 손을 떼기 전에는 아래에서 무시
+            first, up = link.estop, [os.name != 'nt']
+            key = None
+            if os.name == 'nt':
+                import ctypes
+                key = ctypes.windll.user32.GetAsyncKeyState
+
+            def check():
+                down = bool(key and key(0x73) & 0x8000)
+                if not up[0]:
+                    up[0] = not down
+                    if link.estop_msg.startswith('F4'):         # 누르고 있는 동안 F4 감시가 다시 세운 표시
+                        link.estop, link.estop_msg = first, ''
+                    return None
+                if down or (link.estop and not first):
+                    return link.estop_msg or 'F4 다시 누름'
+                return None
+            return check
+        ctrl.park_guard = park_guard
         from so101_control.controller import pen_contact, pen_position
         ctrl.contact = pen_contact(sim_url)                   # 공구 칸은 펜이 닿을 때까지 내려가 누름
         ctrl.hover_pos = pen_position(sim_url)

@@ -61,6 +61,30 @@ const OIL_MAX_DIFF = 75;
 /** 기름 라벨인데 사진에서 잡힌 기름 픽셀이 이보다 적으면 상자 안에 옅은 기름막을 깐다 */
 const OIL_MIN_PX = 40;
 
+/**
+ * 상자 둘레(ring px)에 실제로 있는 바탕색들 (32 단계로 묶어 둘레의 6% 이상인 색만).
+ * cleanColor 는 둘레 중앙값 하나라 흰 도장 띠·붉은 도장에 걸친 상자에서는 그 도장이 결함으로 잡혀,
+ * 결함을 떼면 상자 모양대로 cleanColor 가 칠해졌다 (각진 붉은 사각형). 이 색들과 비슷한 픽셀은 바탕으로 둔다.
+ */
+function ringPalette(src: Uint8ClampedArray, w: number, h: number, x0: number, y0: number, x1: number, y1: number, ring: number): [number, number, number][] {
+  const bins = new Map<number, { n: number; r: number; g: number; b: number }>();
+  let total = 0;
+  const rx0 = Math.max(0, x0 - ring), ry0 = Math.max(0, y0 - ring), rx1 = Math.min(w - 1, x1 + ring), ry1 = Math.min(h - 1, y1 + ring);
+  for (let y = ry0; y <= ry1; y++) {
+    for (let x = rx0; x <= rx1; x++) {
+      if (x >= x0 && x <= x1 && y >= y0 && y <= y1) continue;
+      const o = (y * w + x) * 4;
+      const r = src[o], g = src[o + 1], b = src[o + 2];
+      const k = ((r >> 5) << 6) | ((g >> 5) << 3) | (b >> 5);
+      const e = bins.get(k) ?? { n: 0, r: 0, g: 0, b: 0 };
+      e.n++; e.r += r; e.g += g; e.b += b;
+      bins.set(k, e);
+      total++;
+    }
+  }
+  return [...bins.values()].filter((e) => e.n >= total * 0.06).map((e) => [e.r / e.n, e.g / e.n, e.b / e.n]);
+}
+
 function makeCanvas(w: number, h: number): HTMLCanvasElement {
   const c = document.createElement("canvas");
   c.width = w;
@@ -93,6 +117,9 @@ export function buildDefectLayers(base: BaseSurfaceData, defects: DefectLike[], 
     const [cr, cg, cb] = d.cleanColor;
     const cl = (cr * 3 + cg * 6 + cb) / 10;
     const thr = thresholdFor(d.cls);
+    const palette = ringPalette(src, w, h, x0, y0, x1, y1, Math.max(3, Math.round(pxPerMm * 1.5)));
+    const isBackground = (r: number, g: number, b: number) =>
+      palette.some(([pr, pg, pb]) => Math.abs(r - pr) + Math.abs(g - pg) + Math.abs(b - pb) < thr);
     let n = 0;
     for (let y = y0; y <= y1; y++) {
       for (let x = x0; x <= x1; x++) {
@@ -105,11 +132,12 @@ export function buildDefectLayers(base: BaseSurfaceData, defects: DefectLike[], 
         // 상자 통째 결함(슬래그): 상자 안 픽셀을 전부 이 결함 것으로 잡는다. 바탕과 비슷한 픽셀은 떨어져도 그대로 보이고,
         // 다른 픽셀(슬래그 덩어리·슬래그에 덮인 어두운 줄)은 떨어지면 깨끗한 비드로 바뀐다 → 띠 안에 찌꺼기가 남지 않는다
         const whole = WHOLE_BOX.has(d.cls);
-        if (!whole && diff < thr) continue;
+        const bg = diff < thr || isBackground(r, g, b); // 둘레에 있는 바탕(도장 띠 포함)과 같은 색
+        if (!whole && bg) continue;
         // 기름막: 바탕보다 조금 어둡게 비치는 얼룩만 기름이다. 색이 크게 다른 픽셀(도막·용접 홈·녹)은
         // 상자 안에 있어도 기름이 아니므로 잡지 않는다 (와이퍼는 기름만 닦는다)
         if (d.cls === "oil" && (diff > OIL_MAX_DIFF || lum > cl - 2)) continue;
-        const keep = whole && diff < thr; // 바탕과 같은 픽셀: clean = 원본
+        const keep = whole && bg; // 바탕과 같은 픽셀: clean = 원본
         owner[i] = d.id;
         n++;
         // layer = 원래 결함 픽셀

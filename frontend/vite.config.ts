@@ -28,7 +28,10 @@ function mergeRun(tile: string, run: string) {
       .map((e) => ({ ...e, round: Number(m![2]) })));
   const result = existsSync(join(runDir, "result.json")) ? JSON.parse(readFileSync(join(runDir, "result.json"), "utf-8")) : {}; // 실행 중이면 아직 없음
   const detector = (result.events ?? []).find((e: { event?: string; kind?: string }) => (e.event ?? e.kind) === "detector");
-  return { tile, run, image: result.image, stages: result.stages, detector: detector?.mode ?? null, entries };
+  // 끝까지 못 간 이유: 환경 미달이면 그 이유, 아니면 마지막으로 실패한 작업의 메모 (F4·정지·과부하 등)
+  const events = (result.events ?? []) as Array<{ kind?: string; ok?: boolean; note?: string; reasons?: string[] }>;
+  const bad = [...events].reverse().find((e) => e.kind === "env_wait" || (e.kind === "work" && e.ok === false));
+  return { tile, run, image: result.image, stages: result.stages, detector: detector?.mode ?? null, entries, reason: bad?.reasons?.join(", ") ?? bad?.note?.replace(". 팔은 그 자리에 서 있음", "") ?? null };
 }
 // 대시보드 ↔ Kamvas 태블릿(다른 크롬 프로필) 화면 맞추기 (frontend tabletSync.ts).
 // 상태 메시지는 종류마다 마지막 것만, 사건(획·조각·지우기)은 최근 500개를 번호 순으로 준다. since=-1 (새 창) 은 지금 상태만
@@ -123,7 +126,7 @@ function supervisorRuns(): Plugin {
           const port = q.get("port") ?? "";
           if (real && !PORT_RE.test(port)) return send(400, { error: "실물 팔 포트 (예: COM5)", port });
           if (real && realArmBusy) return send(409, { error: "실물 팔이 이미 다른 작업을 실행 중이에요" });
-          const armArgs = real ? ["--arm", "real", "--port", port, ...BACKEND_ARGS] : [];
+          const armArgs = real ? ["--arm", "real", "--port", port, ...BACKEND_ARGS, "--wait-review"] : [];
           if (real) realArmBusy = true;
           const py = existsSync(YOLO_PY) ? YOLO_PY : "python";
           if (real) {

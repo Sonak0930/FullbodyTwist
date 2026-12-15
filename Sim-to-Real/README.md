@@ -175,4 +175,7 @@ python llm_check/real_run.py --scenario W01 --model mock --backend fake   # 가�
 - 서버가 포트를 쥐고 있으니 lerobot-calibrate·hw_check 를 쓸 땐 패널의 '포트 놓기' 먼저. real_run·calibrate 는 알아서 포트를 넘겨받음.
 - calibrate.py 결과: `joint_map.json`(관절 0점, 이전 것은 .bak), `tablet_pose.json`(태블릿 좌우·거리·기울기, real_run 이 자동으로 읽음), `runs_real/calib_*.json`.
 - 기준면은 `calibrate.RefSurface` 로 바꿔 끼움: 지금은 태블릿, 현장용은 강판 ArUco 기준점·터치 프로브(설계안).
-- 파일: `llm_check/robot_link.py`(감지·STS3215 읽기·가짜 장치·WebSocket 상태), `llm_check/calibrate.py`, `sim_server.py`·`real_run.py`·`sim_local/index.html`·`tablet_weld.html` 수정.
+- 파일: `llm_check/robot_link.py`(서버 쪽 연결 관리 RobotLink: 감지·상태·따라 움직이기·정지. 아래 모듈을 전부 다시 내보내서 `import robot_link as rl` 그대로 씀),
+  `llm_check/sts_bus.py`(STS3215 버스·레지스터·각도 변환·포트 찾기), `llm_check/robot_drive.py`(팔을 움직이는 쪽: StsBackend·SimLink·EStop·make_real_backend, 안전 기능),
+  `llm_check/robot_fake.py`(가짜 팔·가짜 버스·FakeBackend), `llm_check/robot_link_tools.py`(RobotLink 의 보정·태블릿 화면 기능),
+  `llm_check/residual_apply.py`(배운 잔차 모델 적용. 배우는 쪽은 `residual.py`), `llm_check/calibrate.py`, `sim_server.py`·`real_run.py`·`sim_local/index.html`·`tablet_weld.html` 수정.
