@@ -225,26 +225,33 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 #why .hd h2{position:absolute;top:34px;left:0;opacity:0;transition:opacity .4s}
 #why[data-b="0"] .hd .h0,#why[data-b="1"] .hd .h1,#why[data-b="2"] .hd .h2x{opacity:1}
 #why .top{margin-top:30px;height:84px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:16px;font-size:28px;font-weight:700;border:2px solid var(--acc);background:linear-gradient(90deg,#0c2a3e,#0f3550,#0c2a3e);box-shadow:0 0 40px rgba(56,189,248,.25);opacity:0;transition:opacity .5s}
-#why[data-b="2"] .top{opacity:1}
+#why.done .top{opacity:1}
 #why .top b{font-family:Consolas,monospace;color:var(--acc);letter-spacing:.2em;font-size:30px}
 #why .chain{flex:1;display:flex;align-items:center;margin-top:10px}
 #why .n{width:300px;display:flex;flex-direction:column;align-items:center;gap:16px;flex:0 0 auto}
 #why .n .rp{position:relative;width:300px;height:300px;border-radius:50%;overflow:hidden;background:#000;border:4px solid var(--line);transition:border-color .5s,box-shadow .5s}
 #why .n .rp img{width:100%;height:100%;object-fit:cover;display:block}
 #why[data-b="1"] .n .rp{border-color:#5b2a2a}
-#why[data-b="2"] .n .rp{border-color:var(--acc);box-shadow:0 0 26px rgba(56,189,248,.3)}
+#why[data-b="2"] .n .rp.lit{border-color:var(--acc);box-shadow:0 0 26px rgba(56,189,248,.3)}
 #why .n .l{font-size:28px;font-weight:700}
 #why .lk{flex:1;height:6px;position:relative;margin-bottom:62px;background:transparent;transition:background .5s}
 #why[data-b="1"] .lk{background:repeating-linear-gradient(90deg,#7f1d1d 0 14px,transparent 14px 26px)}
-#why[data-b="2"] .lk{background:var(--acc)}
+#why[data-b="2"] .lk{background:repeating-linear-gradient(90deg,#334155 0 14px,transparent 14px 26px)}
+#why[data-b="2"] .lk.lit{background:var(--acc);box-shadow:0 0 12px rgba(56,189,248,.7)}
 #why .lk:after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-55%);font-size:36px;font-weight:800;background:var(--bg);padding:0 6px}
 #why[data-b="1"] .lk:after{content:"✕";color:var(--bad)}
-#why[data-b="2"] .lk:after{content:"→";color:var(--acc)}
+#why[data-b="2"] .lk.lit:after{content:"→";color:var(--acc)}
 #why .wires{position:absolute;left:0;top:0;width:1600px;height:900px;pointer-events:none;z-index:2;overflow:visible}
 #why .wires path{fill:none;stroke:var(--acc);stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 6px rgba(56,189,248,.7));stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .6s ease-out}
 #why .wires circle{fill:var(--acc);opacity:0;transition:opacity .3s}
 #why .wires.go path{stroke-dashoffset:0}
 #why .wires.go circle{opacity:1}
+#why .bt{position:absolute;left:0;top:0;width:110px;height:143px;z-index:5;pointer-events:none;display:none;will-change:transform}
+#why[data-b="2"] .bt{display:block}
+#why .bt .bb{width:100%;height:100%;transform-origin:50% 100%}
+#why .bt svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
+#why .bt .arm{transform-box:fill-box}
+#why .bt .al{transform-origin:100% 50%}#why .bt .ar{transform-origin:0% 50%}
 #why .src{position:absolute;left:80px;right:80px;bottom:42px;font-size:12.5px;color:#51627f}
 </style>
   <div class="hd">
@@ -261,6 +268,20 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
     <div class="n"><div class="rp"><img src="media/03_robot_aicip.jpg" alt="AI 도막 검사 업무협약" style="object-position:50% 20%"></div><div class="l">검사</div></div>
   </div>
   <svg class="wires"></svg>
+  <div class="bt"><div class="bb"><svg viewBox="0 0 100 130" aria-label="ONBI 로봇">
+    <line x1="50" y1="9" x2="50" y2="22" stroke="#9aa3ad" stroke-width="4"/><circle cx="50" cy="7" r="6" fill="#f59e0b"/>
+    <rect x="5" y="34" width="11" height="20" rx="3" fill="#9aa3ad"/><rect x="84" y="34" width="11" height="20" rx="3" fill="#9aa3ad"/>
+    <rect x="14" y="20" width="72" height="48" rx="14" fill="#fbf3e4" stroke="#f0a35a" stroke-width="4"/>
+    <rect x="22" y="29" width="56" height="23" rx="10" fill="#39414d"/>
+    <circle cx="37" cy="40.5" r="6.5" fill="#fff"/><circle cx="38.5" cy="41" r="3.2" fill="#111"/><circle cx="63" cy="40.5" r="6.5" fill="#fff"/><circle cx="64.5" cy="41" r="3.2" fill="#111"/>
+    <rect x="36" y="56" width="28" height="7" rx="3.5" fill="#fff" stroke="#f0a35a" stroke-width="1.5"/>
+    <rect class="arm al" x="6" y="74" width="19" height="8" rx="4" fill="#9aa3ad"/><rect class="arm ar" x="75" y="74" width="19" height="8" rx="4" fill="#9aa3ad"/>
+    <rect x="34" y="104" width="9" height="16" rx="3" fill="#9aa3ad"/><rect x="57" y="104" width="9" height="16" rx="3" fill="#9aa3ad"/>
+    <rect x="29" y="118" width="18" height="9" rx="4.5" fill="#f0a35a"/><rect x="53" y="118" width="18" height="9" rx="4.5" fill="#f0a35a"/>
+    <rect x="24" y="70" width="52" height="36" rx="10" fill="#fbf3e4" stroke="#f0a35a" stroke-width="4"/>
+    <rect x="32" y="78" width="36" height="19" rx="4" fill="#e2e8f0"/>
+    <line x1="37" y1="83" x2="63" y2="83" stroke="#f0a35a" stroke-width="3" stroke-linecap="round"/><line x1="37" y1="88" x2="55" y2="88" stroke="#14b8a6" stroke-width="3" stroke-linecap="round"/><line x1="37" y1="93" x2="60" y2="93" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+  </svg></div></div>
   <div class="src">사진: CMU NREC (Envirobot 워터젯 크롤러) · Damen Shiprepair Dunkerque (AMBPR 블라스트·도장, 2025) · Marine Link (HHI 선저 자동 도장, 2014) · 헤럴드경제·HD현대중공업 (AI CIP 도막 검사, 2026)</div>
   <div class="notes">외판 자동화 로봇은 이미 현장에 있습니다: 초고압 워터젯 자석 크롤러, 고소차 블라스트·도장 로봇, 선저 자동 도장 헤드, AI 도막 검사. (→) 그런데 로봇마다 작업자가 따로 조종하고 서로의 결과를 모릅니다. 순서·환경·재작업 판단은 여전히 사람 몫이라 공정이 이어지지 않습니다. (→) ONBI는 로봇을 하나 더 만드는 게 아니라 이 로봇들 위에서 보고·판단·움직이고·검사하며 공정을 하나로 잇는 지휘 계층입니다.</div>
 <script>
@@ -280,7 +301,44 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   sec.querySelectorAll('.n .rp').forEach((c,i)=>{const r=R(c),x=r.x+r.w/2,y1=r.y-6,d=(i*0.12).toFixed(2);
    h+=`<path pathLength="1" style="transition-delay:${d}s" d="M${x} ${y0} L${x} ${y1}"/><circle cx="${x}" cy="${y0}" r="6"/><circle cx="${x}" cy="${y1}" r="6" style="transition-delay:${(+d+0.5).toFixed(2)}s"/>`});
   W.innerHTML=h}
- const set0=set;set=n=>{set0(n);W.classList.remove('go');if(b===2){wires();W.getBoundingClientRect();requestAnimationFrame(()=>requestAnimationFrame(()=>{if(b===2)W.classList.add('go')}))}};
+ /* 로봇 캐릭터가 사진 4장을 징검다리처럼 뛰어 건넘 → 내려앉을 때마다 다음 사진과 선이 이어짐 → 세 번째에서 휘청하다 중심 잡기 → 끝에 ONBI 띠·선 */
+ const BT=sec.querySelector('.bt'),BB=BT.querySelector('.bb'),AL=BT.querySelector('.al'),AR=BT.querySelector('.ar'),LK=[...sec.querySelectorAll('.lk')],RP=[...sec.querySelectorAll('.n .rp')];
+ let an=[],tm=[];const at=(ms,f)=>tm.push(setTimeout(f,ms));
+ function stop(){an.forEach(a=>a.cancel());an=[];tm.forEach(clearTimeout);tm=[]}
+ function spots(){const S=sec.getBoundingClientRect(),z=S.width/1600;return RP.map(c=>{const r=c.getBoundingClientRect();return{x:(r.left-S.left)/z+r.width/z/2-55,y:(r.top-S.top)/z-143+6}})}
+ const T=(x,y)=>`translate(${x}px,${y}px)`;
+ function hopKF(a,b2,h){const k=[];for(let i=0;i<=12;i++){const t=i/12;k.push({transform:T(a.x+(b2.x-a.x)*t,a.y+(b2.y-a.y)*t-h*4*t*(1-t))})}return k}
+ const A=(el,kf,o)=>{const x=el.animate(kf,Object.assign({fill:'forwards'},o));an.push(x);return x};
+ function squash(d){A(BB,[{transform:'scale(1,1)'},{transform:'scale(1.3,.72)',offset:.3},{transform:'scale(.92,1.1)',offset:.65},{transform:'scale(1,1)'}],{duration:320,delay:d,easing:'ease-out'})}
+ function hop(p0,p1,start,h){
+  A(BB,[{transform:'scale(1,1)'},{transform:'scale(1.12,.8)'}],{duration:140,delay:start,easing:'ease-in'});
+  A(BB,[{transform:'scale(.9,1.14) rotate(6deg)'},{transform:'scale(.96,1.05) rotate(4deg)',offset:.5},{transform:'scale(1,1) rotate(0)'}],{duration:540,delay:start+140});
+  A(BT,hopKF(p0,p1,h),{duration:540,delay:start+140,easing:'linear'});
+  A(AL,[{transform:'rotate(0)'},{transform:'rotate(55deg)',offset:.4},{transform:'rotate(0)'}],{duration:540,delay:start+140});
+  A(AR,[{transform:'rotate(0)'},{transform:'rotate(-55deg)',offset:.4},{transform:'rotate(0)'}],{duration:540,delay:start+140});
+  squash(start+680);return start+680}
+ function lite(i){if(LK[i])LK[i].classList.add('lit');RP[i+1].classList.add('lit')}
+ function finish(){sec.classList.add('done');wires();W.getBoundingClientRect();requestAnimationFrame(()=>requestAnimationFrame(()=>{if(b===2)W.classList.add('go')}))}
+ function clearState(){stop();sec.classList.remove('done');W.classList.remove('go');LK.forEach(l=>l.classList.remove('lit'));RP.forEach(r=>r.classList.remove('lit'))}
+ function endState(){clearState();const P=spots();BT.style.transform=T(P[3].x,P[3].y);LK.forEach(l=>l.classList.add('lit'));RP.forEach(r=>r.classList.add('lit'));finish()}
+ function play(){clearState();const P=spots();BT.style.transform='';
+  A(BT,[0,.25,.5,.75,1].map(t=>({transform:T(P[0].x,P[0].y-320*(1-t*t))})),{duration:420,easing:'linear'});RP[0].classList.add('lit');
+  squash(420);
+  let L=hop(P[0],P[1],900,170);at(L,()=>lite(0));
+  L=hop(P[1],P[2],L+380,170);at(L,()=>lite(1));
+  /* 휘청: 앞으로 기울었다가 팔을 휘저으며 중심 잡기 */
+  const w=L+260;
+  A(BB,[{transform:'rotate(0)'},{transform:'rotate(28deg) translateX(6px)',offset:.22},{transform:'rotate(-17deg)',offset:.45},{transform:'rotate(10deg)',offset:.64},{transform:'rotate(-5deg)',offset:.8},{transform:'rotate(2deg)',offset:.9},{transform:'rotate(0)'}],{duration:1150,delay:w,easing:'ease-in-out'});
+  A(AL,[{transform:'rotate(0)'},{transform:'rotate(80deg)',offset:.15},{transform:'rotate(-30deg)',offset:.3},{transform:'rotate(70deg)',offset:.45},{transform:'rotate(-20deg)',offset:.6},{transform:'rotate(40deg)',offset:.75},{transform:'rotate(0)'}],{duration:1150,delay:w});
+  A(AR,[{transform:'rotate(0)'},{transform:'rotate(-70deg)',offset:.15},{transform:'rotate(30deg)',offset:.3},{transform:'rotate(-80deg)',offset:.45},{transform:'rotate(20deg)',offset:.6},{transform:'rotate(-40deg)',offset:.75},{transform:'rotate(0)'}],{duration:1150,delay:w});
+  L=hop(P[2],P[3],w+1250,170);at(L,()=>lite(2));
+  /* 도착 만세: 제자리 콩 */
+  const v=L+380;A(BT,hopKF(P[3],P[3],60),{duration:380,delay:v,easing:'linear'});
+  A(AL,[{transform:'rotate(0)'},{transform:'rotate(70deg)',offset:.4},{transform:'rotate(70deg)',offset:.8},{transform:'rotate(0)'}],{duration:700,delay:v});
+  A(AR,[{transform:'rotate(0)'},{transform:'rotate(-70deg)',offset:.4},{transform:'rotate(-70deg)',offset:.8},{transform:'rotate(0)'}],{duration:700,delay:v});
+  squash(v+380);at(v+500,finish)}
+ const set0=set;set=(n,now)=>{const prev=b;set0(n);if(b!==2){clearState();return}
+  if(!now&&prev===1&&sec.classList.contains('on'))play();else endState()};
  addEventListener('resize',wires);
  window.__why=set;set(0)})();
 </script>

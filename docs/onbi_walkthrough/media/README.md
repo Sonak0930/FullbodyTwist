@@ -17,8 +17,9 @@
 | 03_robot_ambpr.jpg | 3 WHY | 고소차 블라스트·도장 로봇 AMBPR | Damen Shiprepair "DSDu takes delivery of five AMBPR robots" (2025-02, damen.com) |
 | 03_robot_hhi_spray.jpg | 3 WHY | HHI 선저 자동 도장 스프레이 헤드 | Marine Link "HHI automatic painting" (2014-09) |
 | 03_robot_aicip.jpg | 3 WHY | HD현대중공업 AI CIP 도막 검사 협약 (위쪽 잘라 씀) | 헤럴드경제 2026-10-30, 사진 HD현대중공업 |
-| 03_why_no_conductor.png | 3 WHY (PPT) | 실제 외판 자동화 로봇 4종 + "지휘 계층 없음" 단계 (HTML 화면 캡처) | index.html 3장 2단계. 로봇 사진 출처는 장 아래와 위 표 |
-| 03_why_onbi_conductor.png | 3 WHY (PPT) | ONBI 지휘 계층 단계: 사진 칸이 ONBI 화면(07_yolo_labels_overlay, 07_yolo_path_end, 06_rail_station_path_3d, 11_db_record)으로 바뀜 | index.html 3장 3단계 |
+| 03_why_no_conductor.png | 3 WHY (PPT) | 끊긴 공정 사슬 단계 (둥근 사진 4장, 점선 ✕) | index.html 3장 2단계 캡처 |
+| 03_why_onbi_conductor.png | 3 WHY (PPT) | ONBI 띠 + 선으로 이어진 마지막 상태 (영상 포스터) | index.html 3장 3단계 캡처 |
+| 03_why_onbi_hop.mp4 | PPT 3 WHY | 로봇 캐릭터가 사진 4장을 징검다리처럼 건너며 공정을 잇고 ONBI 띠·선이 나타남 | HTML WHY 3단계 녹화 (12-16) |
 | 04_cine_tools.jpg | 4 STEP 1 줌아웃 ① | 가상 공구 T1~T8 한 줄 (3200×1800, 첫 장면은 T7 끝 확대) | ONBI 시뮬레이터 공구 모델을 따로 렌더 (2026-12-15) |
 | 04_cine_atc.mp4 / .webm · 04_cine_atc_end.jpg | 4 STEP 1 ② | 시뮬레이터 실제 공구 교체(ATC): SO-101이 T1을 반납하고 T7 롤러를 끼움 (3.5초) / 끝 장면 | So101Scene 헤드리스 렌더 (가상 시계로 한 장씩) |
 | 04_cine_pull.mp4 / .webm | 4 STEP 1 ③④ | kcs_sim 한 컷: 레일 로봇 헤드의 팔 → 레일 로봇 전체(4.0초에서 멈춤) → 도크 전체 (8.4초) | kcs_sim 자체 렌더러, 카메라 경로 보간 |

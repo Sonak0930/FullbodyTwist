@@ -180,9 +180,13 @@ s.shapes.add_movie(str(M / "02_overview_human_to_onbi.mp4"), 0, 0, prs.slide_wid
 WHY_NOTES = ("이미 외판 자동화 로봇은 있습니다: 자석 크롤러 초고압 워터젯 박리 로봇, 고소차 블라스트·도장 로봇(AMBPR), 선저 자동 도장 헤드, AI 도막 검사. "
              "그런데 각자 작업자가 따로 조종하고 서로의 결과를 모릅니다. 순서·환경·재작업 판단은 여전히 사람이 합니다. "
              "ONBI는 로봇을 하나 더 만드는 게 아니라 이 로봇들 위에서 보고·판단·움직이고·검사하는 지휘 계층입니다.")
-for img in ("03_why_no_conductor.png", "03_why_onbi_conductor.png"):
+for img in ("03_why_no_conductor.png", "03_why_onbi_hop.mp4"):
     s = new("", "", WHY_NOTES, 3)
-    p = s.shapes.add_picture(str(M / img), 0, 0, prs.slide_width, prs.slide_height)
+    if img.endswith(".mp4"):  # 로봇이 사진 4장을 징검다리처럼 건너며 공정을 잇는 장면 (HTML 녹화)
+        p = s.shapes.add_movie(str(M / img), 0, 0, prs.slide_width, prs.slide_height,
+                               poster_frame_image=str(M / "03_why_onbi_conductor.png"), mime_type="video/mp4")
+    else:
+        p = s.shapes.add_picture(str(M / img), 0, 0, prs.slide_width, prs.slide_height)
     s.shapes._spTree.remove(p._element)
     s.shapes._spTree.insert(2, p._element)  # 그림을 맨 뒤로 → 쪽 번호가 위에 보이게
 
