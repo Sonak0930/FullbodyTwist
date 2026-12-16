@@ -864,14 +864,16 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   <div class="kicker">STEP 6 · 실행 — 시뮬레이터와 실물</div>
   <h2>시뮬레이터 팔과 <em>실제 SO-101</em>이 같은 동작을 합니다</h2>
   <div class="pair" style="position:relative">
-    <div class="v"><video src="media/08_tool_T2_needle.mp4" poster="media/08_tool_T2_needle.jpg" muted loop playsinline></video><span class="lb"><i>시뮬레이터</i> · ONBI 모사 실험</span></div>
+    <div class="v" id="s6sim"><video src="media/09_sim_so101_arm.mp4" poster="media/09_sim_so101_arm.jpg" muted playsinline preload="auto"></video><span class="lb"><i>시뮬레이터</i> · ONBI 모사 실험</span></div>
     <div class="eq">=</div>
-    <div class="v" id="s6real"><video src="media/09_real_so101_arm.mp4" muted loop playsinline preload="metadata"></video>
+    <div class="v" id="s6real"><video src="media/09_real_so101_arm.mp4" poster="media/09_real_so101_arm.jpg" muted loop playsinline preload="auto"></video>
       <div class="ph"><b style="color:var(--ink)">실제 SO-101 영상</b>media/09_real_so101_arm.mp4 를 넣으면 여기서 재생됩니다</div>
       <span class="lb"><i>실물</i> · SO-101 + 태블릿</span></div>
   </div>
-  <div class="notes">왼쪽은 ONBI 모사 실험 탭의 시뮬레이터 팔, 오른쪽은 같은 경로를 실제 SO-101 팔이 태블릿 위에서 그리는 영상입니다. 시뮬레이터에서 만든 경로를 그대로 실물 팔에 보내고, 펜이 닿은 위치는 태블릿이 읽어 다시 비교합니다.</div>
-<script>(()=>{const v=document.querySelector('#s6real video');v.addEventListener('loadeddata',()=>v.parentElement.classList.add('has'))})();</script>
+  <div class="notes">왼쪽은 ONBI 모사 실험 탭의 시뮬레이터 팔(화면 녹화), 오른쪽은 실제 SO-101 팔이 태블릿 위에서 같은 작업을 하는 영상입니다. 두 영상은 따로 찍어서 팔 움직임(공구대 쪽으로 뻗기, 접었다 돌아오기)으로 시간을 맞췄고, 늘 같이 재생됩니다. 시뮬레이터에서 만든 경로를 그대로 실물 팔에 보내고, 펜이 닿은 위치는 태블릿이 읽어 다시 비교합니다.</div>
+<script>/* 두 영상은 같은 길이(86초)로 싱크를 맞춰 잘라 둠. 실물 영상이 기준이고 시뮬레이터가 따라간다 */(()=>{const v=document.querySelector('#s6real video'),m=document.querySelector('#s6sim video');v.addEventListener('loadeddata',()=>v.parentElement.classList.add('has'));
+ v.addEventListener('play',()=>{m.currentTime=v.currentTime;m.play().catch(()=>{})});v.addEventListener('pause',()=>m.pause());v.addEventListener('seeked',()=>{m.currentTime=v.currentTime});
+ setInterval(()=>{if(v.paused||m.readyState<2)return;if(m.paused)m.play().catch(()=>{});if(Math.abs(m.currentTime-v.currentTime)>0.12)m.currentTime=v.currentTime},400)})();</script>
 </section>
 
 <!-- 9b STEP 6-2 Sim-to-Real 결과: 민규 Sim-to-Real_실험보고서_1215 수치와 그림 -->

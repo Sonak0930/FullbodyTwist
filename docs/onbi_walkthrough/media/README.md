@@ -55,7 +55,9 @@
 | 08_path_plan.png | (예비) | 스테이션 묶음과 작업 순서 | 경로 계획 그림 (12-12) |
 | 08_blast_boundary_path.jpg | (예비) | 블라스팅 경계 경로 | 12-14 캡처 |
 | 09_exec_cell.jpg | 9 실행 | EXECUTION CELL (시뮬레이터 팔) | ONBI 캡처 |
-| **09_real_so101_arm.mp4** | 9 실행 | **실제 SO-101 팔 영상 1분 — 아직 없음, 이 이름으로 넣으면 됨** | 민규 제공 예정 |
+| 09_real_so101_arm.mp4 / .jpg | 9 STEP 6-1 | 실물 SO-101 팔이 태블릿 위에서 작업하는 영상 (86초, 960×540) | 민규 휴대폰 촬영 KakaoTalk_20261216_142326825.mp4, 앞 6초(카메라 이동) 뺌 (12-16) |
+| 09_sim_so101_arm.mp4 / .jpg | 9 STEP 6-1 | 같은 작업의 시뮬레이터 팔 (86초, 위 영상과 싱크) | 민규 화면 녹화 KakaoTalk_20261216_141257502.mp4에서 EXECUTION CELL 팔 부분만 잘라 확대, 실물보다 5.7초 앞에서 시작 (팔 뻗기·접기 순간으로 맞춤) |
+| 09_sim_real_pair.mp4 / .jpg | PPT 9 | 위 두 영상을 나란히 붙인 것 (1920×540) | ffmpeg hstack (12-16) |
 | 09_s2r_w01_before_after.png | 9 실행 | W01 지그재그 보정 전후 | Sim-to-Real 실험보고서 1215 그림 1 |
 | 10_dft_look_vs_map.jpg | (미사용, Step 7 삭제) | 보이는 도장 vs DFT 지도 | 12-14 캡처 |
 | 10_dft_map.jpg | (미사용, Step 7 삭제) | 칸 위 DFT 지도 | 12-14 캡처 |
