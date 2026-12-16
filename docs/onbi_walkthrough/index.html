@@ -1113,9 +1113,43 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 #s8follow .uid.on{opacity:1;transition:opacity .4s 1.7s}
 #s8follow .wk{position:absolute;inset:0;background:#05080d;opacity:0;transition:opacity .6s}
 #s8follow .wk.on{opacity:1}
-#s8follow .wk svg{position:absolute;inset:0;width:100%;height:100%}
-#s8follow .wk .st{opacity:0}#s8follow .wk .st.prev{opacity:1}#s8follow .wk .st.on{opacity:1;animation:s8in .25s}@keyframes s8in{from{opacity:0}}
-#s8follow .wk .sc{position:static;inset:auto;width:auto;height:auto;display:none}
+/* ── 대시보드 HTML (scene 2) ── */
+#s8follow .db{position:absolute;inset:0;display:flex;background:#0b1220;font-family:"Noto Sans KR",system-ui,sans-serif;font-size:12px;color:#e0eaf5;overflow:hidden}
+#s8follow .dbs{width:11%;min-width:0;background:#080c16;border-right:1px solid #1a2235;display:flex;flex-direction:column;padding:12% 0 0;gap:2px}
+#s8follow .dbs span{display:block;padding:6% 14%;font-size:11px;white-space:nowrap;color:#6b7a94;overflow:hidden}
+#s8follow .dbs span.act{color:#e0f2fe;background:rgba(56,189,248,.12);border-left:2px solid #38bdf8}
+#s8follow .dbm{width:34%;display:flex;flex-direction:column;border-right:1px solid #1a2235;overflow:hidden}
+#s8follow .dbh{padding:3% 4% 1.5%;font-size:15px;font-weight:800;white-space:nowrap}
+#s8follow .dbt{display:flex;gap:2px;padding:0 4% 2%;font-size:11px}
+#s8follow .dbt span{padding:3px 10px;border-radius:4px;background:#131a24;color:#8b9bb0}
+#s8follow .dbt span.act{background:rgba(14,165,233,.18);color:#e0f2fe;font-weight:700}
+#s8follow .dbpb{margin:0 4% 2%;height:6px;border-radius:3px;background:#1e2736;overflow:hidden}
+#s8follow .dbpb i{display:block;height:100%;width:40%;border-radius:3px;background:linear-gradient(90deg,#0ea5e9,#38bdf8)}
+#s8follow .dbl{flex:1;min-height:0;overflow-y:auto;padding:0 4%}
+#s8follow .dbl .row{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:5px;font-size:11.5px;cursor:default;border:1px solid transparent}
+#s8follow .dbl .row:hover,#s8follow .dbl .row.act{background:rgba(56,189,248,.08);border-color:#1e2736}
+#s8follow .dbl .row .ic{width:16px;text-align:center;flex-shrink:0}
+#s8follow .dbl .row .ic.ok{color:#10b981}#s8follow .dbl .row .ic.prog{color:#f59e0b}#s8follow .dbl .row .ic.wait{color:#475569}
+#s8follow .dp{position:absolute;right:0;top:0;bottom:0;width:55%;display:none;flex-direction:column;padding:3% 3%;overflow-y:auto;gap:10px;background:#0f1724}
+#s8follow .dp.on{display:flex}
+#s8follow .dp h4{font-size:14px;font-weight:700;margin:0 0 2px}
+#s8follow .dp .tag{display:inline-block;font-size:10px;padding:2px 7px;border-radius:3px;font-weight:700}
+#s8follow .dp .tag.ok{background:rgba(16,185,129,.18);color:#6ee7b7}
+#s8follow .dp .tag.prog{background:rgba(245,158,2,.18);color:#fcd34d}
+#s8follow .dp .bar{height:8px;border-radius:4px;background:#1e2736;margin:4px 0;overflow:hidden}
+#s8follow .dp .bar i{display:block;height:100%;border-radius:4px}
+#s8follow .dp .bar i.cy{background:#38bdf8}#s8follow .dp .bar i.gn{background:#10b981}#s8follow .dp .bar i.yw{background:#f59e0b}
+#s8follow .dp .ph{height:60px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#475569}
+#s8follow .dp .ph.bf{background:#1a1210}#s8follow .dp .ph.af{background:#0d1a1a}
+#s8follow .dp .row2{display:flex;gap:8px}
+#s8follow .dp .row2>div{flex:1}
+#s8follow .dp .lbl{font-size:10px;color:#8b9bb0;margin-bottom:2px}
+#s8follow .dp .val{font-size:13px;font-weight:700}
+#s8follow .dp .scr{max-height:100%;overflow-y:auto}
+#s8follow .wkc{position:absolute;left:0;top:0;z-index:10;opacity:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));transition:left .6s cubic-bezier(.5,0,.2,1),top .6s cubic-bezier(.5,0,.2,1),opacity .2s;pointer-events:none}
+#s8follow .wkc.down svg{transform:scale(.85);transform-origin:0 0}
+#s8follow .wkr{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;border:2px solid #e0f2fe;opacity:0;pointer-events:none}
+#s8follow .hit{filter:brightness(1.5)}
 /* 알림 3건 창 → QA 리포트. 모두 같은 프레임 안, 왼쪽 메뉴는 그대로, 전환은 페이드만 */
 #s8follow .vs,#s8follow .vq{position:absolute;inset:0;overflow:hidden;background:#05080d;opacity:0;pointer-events:none;transition:opacity .45s;color:#e6edf7}
 #s8follow .vq{left:11%;background:#0d111a}
@@ -1201,7 +1235,38 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   <div class="wrap8">
     <div class="st8" id="s8st">
       <svg class="mon" viewBox="-4522 -1604 8148 4585" preserveAspectRatio="none" role="img" aria-label="관제·로그 화면"><image href="media/12_monitoring_hull.jpg" x="-4522" y="-1604" width="8148" height="4585" preserveAspectRatio="none"/><g class="vec" opacity="0"><rect x="-1692" y="-24" width="3960" height="555" fill="#0b1626"/><path d="M-1692 -24V390Q-1692 470 -1692 531M-1604 -24V390Q-1604 470 -1604 531M-1516 -24V390Q-1516 470 -1516 531M-1428 -24V390Q-1428 470 -1428 531M-1340 -24V390Q-1340 470 -1340 531M-1252 -24V390Q-1252 470 -1252 531M-1164 -24V390Q-1164 470 -1164 531M-1076 -24V390Q-1076 470 -1076 531M-988 -24V390Q-988 470 -988 531M-900 -24V390Q-900 470 -900 531M-812 -24V390Q-812 470 -812 531M-724 -24V390Q-724 470 -724 531M-636 -24V390Q-636 470 -636 531M-548 -24V390Q-548 470 -548 531M-460 -24V390Q-460 470 -460 531M-372 -24V390Q-372 470 -372 531M-284 -24V390Q-284 470 -284 531M-196 -24V390Q-196 470 -196 531M-108 -24V390Q-108 470 -108 531M-20 -24V390Q-20 470 -20 531M68 -24V390Q68 470 68 531M156 -24V390Q156 470 154 531M244 -24V390Q244 470 241 531M332 -24V390Q332 470 328 531M420 -24V390Q420 470 414 531M508 -24V390Q508 470 501 531M596 -24V390Q596 470 588 531M684 -24V390Q684 470 673 531M772 -24V390Q772 470 760 531M860 -24V390Q860 470 846 531M948 -24V390Q948 470 931 531M1036 -24V390Q1036 470 1014 531M1124 -24V390Q1124 470 1096 531M1212 -24V390Q1212 470 1178 531M1300 -24V390Q1300 470 1260 531M1388 -24V390Q1388 470 1342 531M1476 -24V390Q1476 470 1424 531M1564 -24V390Q1564 470 1506 531M1652 -24V390Q1652 470 1588 531M1740 -24V390Q1740 470 1670 531M1828 -24V390Q1828 470 1752 531M1916 -24V390Q1916 470 1834 531M2004 -24V390Q2004 470 1916 531M2092 -24V390Q2092 470 1998 531M2180 -24V390Q2180 470 2080 531M2268 -24V390Q2268 470 2162 531M-1692 -24H2268M-1692 32H2268M-1692 95H2268M-1692 157H2268M-1692 220H2268M-1692 283H2268M-1692 345H2268M-1692 408H700L2268 384M-1692 468H600L2268 438M-1692 515H0Q650 514 1100 484L2268 440M-1692 527H0Q750 528 1100 512L2268 488" fill="none" stroke="#38d6f5" stroke-width="1.6"/><path d="M-1692 531H2268" stroke="#38d6f5" stroke-width="2"/></g><g class="donec"><image class="dc" x="333" y="-24" width="88" height="56" preserveAspectRatio="none"/><image class="dc" x="333" y="32" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="333" y="95" width="88" height="62" preserveAspectRatio="none"/><image class="dc" x="333" y="157" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="333" y="220" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="333" y="283" width="88" height="62" preserveAspectRatio="none"/><image class="dc" x="333" y="345" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="333" y="408" width="88" height="60" preserveAspectRatio="none"/><image class="dc" x="333" y="468" width="88" height="47" preserveAspectRatio="none"/><image class="dc" x="421" y="-24" width="88" height="56" preserveAspectRatio="none"/><image class="dc" x="421" y="32" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="421" y="95" width="88" height="62" preserveAspectRatio="none"/><image class="dc" x="421" y="157" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="421" y="220" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="421" y="283" width="88" height="62" preserveAspectRatio="none"/><image class="dc" x="421" y="345" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="421" y="408" width="88" height="60" preserveAspectRatio="none"/><image class="dc" x="421" y="468" width="88" height="47" preserveAspectRatio="none"/><image class="dc" x="509" y="-24" width="88" height="56" preserveAspectRatio="none"/><image class="dc" x="509" y="32" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="509" y="95" width="88" height="62" preserveAspectRatio="none"/><image class="dc" x="509" y="157" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="509" y="220" width="88" height="63" preserveAspectRatio="none"/></g><g class="work"><foreignObject x="0" y="0" width="512" height="360" transform="translate(509 283) scale(.171875 .1722222)"><canvas xmlns="http://www.w3.org/1999/xhtml" class="cellcv" width="512" height="360" style="display:block;width:512px;height:360px"></canvas></foreignObject><rect class="outl" x="509" y="283" width="88" height="62" fill="none" stroke="#e0f2fe" stroke-width="1.4"/></g></svg>
-      <div class="wk"><svg viewBox="0 0 1920 1080" role="img" aria-label="칸 작업 화면 (실제 대시보드 캡처)"><image class="st" data-s="closed" href="media/s8_closed.jpg" width="1920" height="1080"/><image class="st" data-s="slag" href="media/s8_slag.jpg" width="1920" height="1080"/><image class="st" data-s="temp" href="media/s8_temp.jpg" width="1920" height="1080"/><image class="st" data-s="load" href="media/s8_load.jpg" width="1920" height="1080"/><image class="st" data-s="volt" href="media/s8_volt.jpg" width="1920" height="1080"/><image class="st" data-s="resid" href="media/s8_resid.jpg" width="1920" height="1080"/><image class="st" data-s="spatter" href="media/s8_spatter.jpg" width="1920" height="1080"/><image class="st" data-s="sum" href="media/s8_sum.jpg" width="1920" height="1080"/><image class="st" data-s="att" href="media/s8_att.jpg" width="1920" height="1080"/><svg class="sc" x="1240" y="282" width="660" height="750" viewBox="0 0 660 750"><image width="660"/></svg><circle class="rip" r="0" fill="none" stroke="#e0f2fe" stroke-width="3"/><path class="pt" d="M2 2V23L7.5 18.2L11.2 27L15 25.4L11.4 17H19Z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+      <div class="wk">
+        <div class="db">
+          <div class="dbs"><span>대시보드</span><span>선체 현황</span><span class="act">작업 관리</span><span>로봇 상태</span><span>품질 검사</span><span>환경 모니터</span><span>설정</span></div>
+          <div class="dbm">
+            <div class="dbh">P-U050-07 · 표면처리 작업</div>
+            <div class="dbt"><span class="act">표면처리</span><span>도장</span><span>검사</span><span>이력</span></div>
+            <div class="dbpb"><i></i></div>
+            <div class="dbl">
+              <div class="row" data-p="slag"><span class="ic ok">✓</span>슬래그 제거</div>
+              <div class="row" data-p="temp"><span class="ic ok">✓</span>표면 온도</div>
+              <div class="row" data-p="load"><span class="ic ok">✓</span>하중 측정</div>
+              <div class="row" data-p="volt"><span class="ic ok">✓</span>전압 확인</div>
+              <div class="row" data-p="resid"><span class="ic ok">✓</span>잔류 응력</div>
+              <div class="row" data-p="spatter"><span class="ic prog">◎</span>스패터 제거</div>
+              <div class="row" data-p="sum"><span class="ic wait">○</span>종합 요약</div>
+              <div class="row" data-p="att"><span class="ic wait">○</span>회차 상세</div>
+            </div>
+          </div>
+          <!-- 우측 디테일 패널 -->
+          <div class="dp on" data-p="closed"><h4 style="margin-top:30%;text-align:center;color:#475569">단계를 선택하세요</h4></div>
+          <div class="dp" data-p="slag"><h4>슬래그 제거 <span class="tag ok">완료</span></h4><div class="row2"><div><div class="lbl">작업 시간</div><div class="val">12분 38초</div></div><div><div class="lbl">제거율</div><div class="val">96.2%</div></div></div><div class="bar"><i class="gn" style="width:96%"></i></div><div class="lbl">전후 비교</div><div class="row2"><div class="ph bf">Before (촬영)</div><div class="ph af">After (촬영)</div></div><div class="lbl">모터 부하</div><div class="bar"><i class="cy" style="width:72%"></i></div><div class="lbl">디스크 마모</div><div class="bar"><i class="yw" style="width:45%"></i></div></div>
+          <div class="dp" data-p="temp"><h4>표면 온도 <span class="tag ok">완료</span></h4><div class="row2"><div><div class="lbl">측정값</div><div class="val">42.3°C</div></div><div><div class="lbl">기준</div><div class="val">≤ 60°C</div></div></div><div class="bar"><i class="gn" style="width:70%"></i></div></div>
+          <div class="dp" data-p="load"><h4>하중 측정 <span class="tag ok">완료</span></h4><div class="row2"><div><div class="lbl">측정값</div><div class="val">8.4 kN</div></div><div><div class="lbl">기준</div><div class="val">5–12 kN</div></div></div><div class="bar"><i class="cy" style="width:60%"></i></div></div>
+          <div class="dp" data-p="volt"><h4>전압 확인 <span class="tag ok">완료</span></h4><div class="row2"><div><div class="lbl">측정값</div><div class="val">24.1 V</div></div><div><div class="lbl">기준</div><div class="val">22–26 V</div></div></div><div class="bar"><i class="gn" style="width:55%"></i></div></div>
+          <div class="dp" data-p="resid"><h4>잔류 응력 <span class="tag ok">완료</span></h4><div class="row2"><div><div class="lbl">측정값</div><div class="val">38 MPa</div></div><div><div class="lbl">기준</div><div class="val">≤ 80 MPa</div></div></div><div class="bar"><i class="gn" style="width:48%"></i></div></div>
+          <div class="dp" data-p="spatter"><h4>스패터 제거 <span class="tag prog">진행중</span></h4><div class="row2"><div><div class="lbl">진행률</div><div class="val">40%</div></div><div><div class="lbl">남은 시간</div><div class="val">약 7분</div></div></div><div class="bar"><i class="yw" style="width:40%"></i></div><div class="lbl">현재 구역</div><div class="val">S-c41-r03</div></div>
+          <div class="dp" data-p="sum"><h4>종합 요약</h4><div class="lbl">전체 진행</div><div class="bar"><i class="cy" style="width:68%"></i></div><div class="row2"><div><div class="lbl">완료</div><div class="val">5 / 8</div></div><div><div class="lbl">불합격</div><div class="val">0건</div></div></div><div class="lbl">작업 시간</div><div class="val">1시간 12분</div></div>
+          <div class="dp" data-p="att"><h4>회차 상세</h4><div class="lbl">1회차 — 슬래그</div><div class="bar"><i class="gn" style="width:96%"></i></div><div class="lbl">1회차 — 표면 온도</div><div class="bar"><i class="gn" style="width:70%"></i></div><div class="lbl">1회차 — 하중</div><div class="bar"><i class="cy" style="width:60%"></i></div><div class="lbl">1회차 — 전압</div><div class="bar"><i class="gn" style="width:55%"></i></div><div class="lbl">1회차 — 잔류 응력</div><div class="bar"><i class="gn" style="width:48%"></i></div><div class="lbl">1회차 — 스패터</div><div class="bar"><i class="yw" style="width:40%"></i></div></div>
+        </div>
+        <svg class="wkc" width="22" height="30" viewBox="0 0 22 30"><path d="M2 2V23L7.5 18.2L11.2 27L15 25.4L11.4 17H19Z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        <div class="wkr"></div>
+      </div>
       <div class="ring" style="left:50%;top:50%"></div><div class="uid" style="left:50%;top:71%">P-U050-07</div>
       <div class="vs">
         <div class="shade"></div>
@@ -1238,27 +1303,34 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   </div>
   <div class="notes">① 관제·로그: 끝난 칸이 3D 선체에 파랗게 표시됩니다. ② 그 칸으로 들어갑니다. ③ 칸을 누르면 그 칸의 작업 단계 화면이 열립니다. 끝난 슬래그를 눌러 작업 기록·전후 사진·모터 그래프(목업)를 보고, 작업 중인 스패터의 진행 요약과 회차 상세를 봅니다(실제 대시보드 캡처를 애니메이션으로). ④ 여기서 → 한 번이면 끝까지 자동 재생: 확인 요청 3건 → 70번에 2회 재작업 보내기 → QA 리포트에서 71번에 대해 질문하고 답 받기. (→ 다음 장면으로 건너뛰기, ← 앞 장면. 소리를 켜 두세요.)</div>
 <script>
-/* STEP 8 작업 장면: 실제 대시보드 캡처 이미지 + 커서·클릭·스크롤 애니메이션 (영상 아님) */
-window.s8work=(()=>{const w=document.querySelector('#s8follow .wk'),st=[...w.querySelectorAll('.st')],sc=w.querySelector('.sc'),tall=sc.querySelector('image'),pt=w.querySelector('.pt'),rip=w.querySelector('.rip');
- const H={slag_tall:1039,att_tall:1058};let gen=0,cx=1080,cy=624;
- /* 새 화면은 맨 위에서 나타나고, 직전 화면은 밑에 그대로 둔다 (겹쳐 비치지 않게) */
- const show=n=>{const e=st.find(x=>x.dataset.s===n),p=st.find(x=>x.classList.contains('on'));st.forEach(x=>x.classList.remove('on','prev'));if(p&&p!==e&&n!=='closed')p.classList.add('prev');sc.before(e);e.classList.add('on')};
- const place=(x,y)=>{cx=x;cy=y;pt.setAttribute('transform',`translate(${x-2},${y-2}) scale(1.25)`)};
- const scroll=(name,y)=>{sc.style.display=name?'block':'none';if(!name)return;tall.setAttribute('href',`media/s8_${name}.jpg`);tall.setAttribute('height',H[name]);tall.setAttribute('y',-y)};
- const reset=()=>{gen++;show('closed');scroll();place(1080,624);rip.setAttribute('r',0)};
+/* STEP 8 작업 장면: 순수 HTML 대시보드 + 커서·클릭 애니메이션 */
+window.s8work=(()=>{
+ const db=document.querySelector('#s8follow .db'),
+       panels=[...db.querySelectorAll('.dp')],
+       rows=[...db.querySelectorAll('.dbl .row')],
+       cur=document.querySelector('#s8follow .wkc'),
+       rip=document.querySelector('#s8follow .wkr');
+ let gen=0,tms=[];
+ const show=n=>{panels.forEach(p=>p.classList.toggle('on',p.dataset.p===n||(!n&&p.dataset.p==='closed')));rows.forEach(r=>r.classList.toggle('act',r.dataset.p===n))};
+ const pos=el=>{const r=el.getBoundingClientRect(),d=db.getBoundingClientRect();return[r.left-d.left+r.width/2, r.top-d.top+r.height/2]};
+ const reset=()=>{gen++;show('closed');cur.style.opacity='0';cur.classList.remove('down');tms.forEach(clearTimeout);tms=[]};
  async function play(delay){reset();const g=gen;
   const tween=(ms,f)=>new Promise((ok,no)=>{let t0;const step=t=>{if(g!==gen)return no('stop');t0??=t;const k=Math.min(1,(t-t0)/ms);f(k<.5?2*k*k:1-(-2*k+2)**2/2,k);k<1?requestAnimationFrame(step):ok()};requestAnimationFrame(step)});
   const wait=ms=>tween(ms,()=>{});
-  const move=(x,y,ms=700)=>{const ax=cx,ay=cy;return tween(ms,e=>place(ax+(x-ax)*e,ay+(y-ay)*e))};
-  const click=async(x,y,state,after)=>{await move(x,y);await wait(200);rip.setAttribute('cx',x);rip.setAttribute('cy',y);tween(350,(e,k)=>{rip.setAttribute('r',8+28*k);rip.style.opacity=1-k}).catch(()=>{});scroll();show(state);await wait(after)};
-  const roll=(name,a,b,ms)=>tween(ms,e=>scroll(name,a+(b-a)*e));
+  const move=el=>{const[x,y]=pos(el);cur.style.left=x+'px';cur.style.top=y+'px';cur.style.opacity='1';return wait(700)};
+  const hit=el=>{cur.classList.add('down');el.classList.add('hit');const h=setTimeout(()=>{cur.classList.remove('down');el.classList.remove('hit')},170);tms.push(h)};
+  const click=async(el,state,after)=>{await move(el);await wait(200);hit(el);show(state);await wait(after)};
+  const row=n=>rows.find(r=>r.dataset.p===n);
   try{await wait(delay);await wait(900);
-   await click(1202,280,'slag',2200);                       /* 끝난 슬래그 → 회차 상세 */
-   await move(1620,672);await roll('slag_tall',0,130,1400);await wait(900);await roll('slag_tall',130,289,1200);show('temp');scroll();await wait(900);
-   for(const[x,n]of[[1753,'load'],[1803,'volt'],[1854,'resid']])await click(x,512,n,1100);
-   await click(863,377,'spatter',900);                      /* 작업 중 스패터 */
-   await click(1305,260,'sum',2000);await click(1398,260,'att',1600);
-   await roll('att_tall',0,150,1300);await wait(900);await roll('att_tall',150,308,1200);
+   await click(row('slag'),'slag',2200);
+   await click(row('temp'),'temp',900);
+   await click(row('load'),'load',1100);
+   await click(row('volt'),'volt',1100);
+   await click(row('resid'),'resid',1100);
+   await click(row('spatter'),'spatter',900);
+   await click(row('sum'),'sum',2000);
+   await click(row('att'),'att',1600);
+   await wait(1200);
   }catch(e){if(e!=='stop')throw e}}
  reset();return{play,reset,stop:()=>{gen++}}})();
 </script>
