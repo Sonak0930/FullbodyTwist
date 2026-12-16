@@ -5,7 +5,7 @@
 
 | 파일 | 장 | 내용 | 출처 |
 |---|---|---|---|
-| 00_onbi_logo_cover.png | 1 표지 | ONBI 로고 (오른쪽 위 흰 카드) | 민규 제공 이미지, 흰 배경 투명 처리 |
+| 00_onbi_logo_cover.png | 1 표지 | ONBI 로고 (오른쪽 위, 투명 배경, 부제 글씨 삭제, 짙은 남색은 흰색으로 바꿔 어두운 영상 위에서 보이게) | 민규 제공 이미지 가공 |
 | 00_samsung_logo.png / .svg | 1 표지 | 삼성 로고 (왼쪽 위) | Wikimedia Commons "Samsung old logo before year 2015.svg" (cairosvg로 PNG 변환) |
 | 01_cover_cinematic.mp4 | 1 표지 | 시뮬레이터(kcs_sim) 화면 녹화: "경로대로 작업 시연"으로 레일 로봇(기중기)이 레일·마스트를 따라 이동하며 작업 (15초, 예상 경로·시연 글자 숨김) | Playwright 가상 시계로 프레임 단위 녹화, 패널 숨김(compact) |
 | 01_cover_poster.jpg | 1 표지 | 위 영상 첫 장면 (영상 못 틀 때) | 같은 렌더 |
