@@ -29,6 +29,8 @@ const CELL_MM = 2;
 const SNAP_MM = 4;
 /** 밝은 테두리 폭 (판 mm). 회색 도막은 띠 사각형에서 이만큼 안쪽까지만 칠한다 */
 export const JOINT_RIM_MM = 2;
+/** 한 이음부 띠 안의 비드 줄 틈 (칸 수). 이보다 좁게 갈린 줄들은 같은 띠로 본다 */
+const BEAD_GAP = 3;
 
 type Cell = 0 | 1 | 2; // 0 = 도막(빨강·남색), 1 = 흰 경계, 2 = 맨 강판
 
@@ -91,7 +93,8 @@ export function detectJointLayout(base: BaseSurfaceData | null | undefined, lugB
   };
   const bands: RectMm[] = [];
   const inHBand = new Uint8Array(rows);
-  for (const [r0, r1] of runs((gy) => rowFrac(gy) > 0.6, rows, 1)) {
+  // 틈 3칸(6 mm)까지 잇는다: 띠 가운데 용접 비드(녹·붉은 빛)가 도막으로 분류돼 띠가 둘로 갈리고 비드 줄만 안 칠해지던 문제
+  for (const [r0, r1] of runs((gy) => rowFrac(gy) > 0.6, rows, BEAD_GAP)) {
     if ((r1 - r0) * CELL_MM < 8) continue;
     // 띠 안에 맨 강판이 있어야 이음부 (흰 경계만 있는 줄은 아님)
     let bare = 0;
@@ -120,7 +123,7 @@ export function detectJointLayout(base: BaseSurfaceData | null | undefined, lugB
       for (const gy of freeRows) if (joint(gx, gy)) j++;
       return j / freeRows.length;
     };
-    for (const [c0, c1] of runs((gx) => colFrac(gx) > 0.6, cols, 1)) {
+    for (const [c0, c1] of runs((gx) => colFrac(gx) > 0.6, cols, BEAD_GAP)) {
       if ((c1 - c0) * CELL_MM < 8) continue;
       let bare = 0;
       for (const gy of freeRows) for (let gx = c0; gx < c1; gx++) if (at(gx, gy) === 2) bare++;
