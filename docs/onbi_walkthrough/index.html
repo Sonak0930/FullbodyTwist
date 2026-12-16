@@ -435,7 +435,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
     <div class="ly" data-i="0"><img src="media/04_cine_tools.jpg" alt="가상 공구 8종"></div>
     <div class="ly vd" data-i="1"><video id="s1v1" muted playsinline preload="auto" poster="media/04_cine_atc_end.jpg"><source src="media/04_cine_atc.webm" type="video/webm"><source src="media/04_cine_atc.mp4" type="video/mp4"></video></div>
     <div class="ly vd" data-i="2"><video id="s1v2" muted playsinline preload="auto" poster="media/04_cine_dock.jpg"><source src="media/04_cine_pull.webm" type="video/webm"><source src="media/04_cine_pull.mp4" type="video/mp4"></video></div>
-    <div class="ly vd" data-i="3"><video id="s1v3" muted playsinline loop preload="auto" poster="media/04_cine_dock.jpg"><source src="media/04_cine_dockloop.webm" type="video/webm"><source src="media/04_cine_dockloop.mp4" type="video/mp4"></video></div>
+    <div class="ly vd" data-i="3"><video id="s1v3" muted playsinline preload="auto" poster="media/04_cine_dock.jpg"><source src="media/04_cine_drift.webm" type="video/webm"><source src="media/04_cine_drift.mp4" type="video/mp4"></video></div>
     <div class="fly" id="s1fly"><img src="media/04_fly_T1.webp" alt="T1"><img src="media/04_fly_T2.webp" alt="T2"><img src="media/04_fly_T3.webp" alt="T3"><img src="media/04_fly_T4.webp" alt="T4"><img src="media/04_fly_T5.webp" alt="T5"><img src="media/04_fly_T6.webp" alt="T6"><img src="media/04_fly_T7.webp" alt="T7"><img src="media/04_fly_T8.webp" alt="T8"></div>
   </div>
   <div class="dim" id="s1dim"></div>
@@ -486,8 +486,8 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
  /* 공구 그림: T7 끝(A0)에서 S0배로 시작해 전체로 빠짐. 그다음은 실제 렌더 영상 두 편:
     ① 시뮬레이터 공구 교체(ATC) — 팔이 T1을 내려놓고 T7을 끼움
     ② 도크 3D — 같은 팔(레일 로봇 헤드) → 레일 로봇 전체(SPLIT초에서 멈춤) → 도크 전체
-    ③ 도크 위를 천천히 크게 도는 반복 영상 (첫 장면 = ②의 끝 장면, 4번 장면부터 계속 돎) */
- const A0=[1300,630],S0=4.6,SPLIT=4.0;
+    ③ 도크 전체에서 카메라가 한 방향으로 아주 천천히 흐르다 멈춤 (20초, 반복 없음, 첫 장면 = ②의 끝 장면) */
+ const A0=[1300,630],S0=4.6,SPLIT=6.0;
  const CAP=[["","공구 하나부터","",""],
   ["","공구를 필요한 개수만큼 가상으로","실제 크기·모양대로 3D 모델과 표면 효과까지",""],
   ["","로봇팔을 직접 만들어","부품을 사고 3D로 출력해 직접 조립한 실물 SO-101",""],
@@ -513,7 +513,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
  function seek(v,t){try{v.pause();const d=v.duration||0;v.currentTime=t<0?Math.max(0,d-0.04):t}catch(e){}}
  function rest(n){/* n번 장면의 끝 상태 */cancelAnimationFrame(raf);tok++;flyBox.style.display='none';
   if(n===0){only(0);pose(L[0],S0,C,A0)}else if(n===1){only(0);pose(L[0],1,[0,0],[0,0])}
-  else if(n===2){only(1);seek(V1,-1)}else if(n===3){only(2);seek(V2,SPLIT)}else{only(3);seek(V2,-1);if(V3.paused)V3.play().catch(()=>{})}
+  else if(n===2){only(1);seek(V1,-1)}else if(n===3){only(2);seek(V2,SPLIT)}else{only(3);seek(V2,-1);if(V3.paused&&!V3.ended)V3.play().catch(()=>{})}
   if(n<2)seek(V1,0);if(n<3)seek(V2,0);if(n<4)seek(V3,0);
   real.classList.toggle('on',n===2);L[1].classList.toggle('dk',n===2);dim.classList.toggle('on',n>=5);flow.classList.toggle('on',n>=5);onbi.classList.toggle('on',n>=6);sec.classList.toggle('fin',n>=6);
   chips.forEach((c,k)=>{c.classList.toggle('on',k<n);c.classList.toggle('now',k===n-1&&n<6)});setCap(n)}
