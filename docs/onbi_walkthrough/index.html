@@ -706,22 +706,22 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 #s4yolo svg.pth{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #s4yolo svg.pth path{fill:none;stroke:#f8fafc;stroke-width:2.5;stroke-opacity:.9;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 4px rgba(0,0,0,.9))}
 
-#s4yolo .flow{position:absolute;left:0;right:0;top:0;height:70%;background:#0b1220;border:1px solid #22314d;border-radius:10px;overflow:hidden;opacity:0;transform:translateY(-14px);transition:opacity .35s,transform .35s;box-shadow:0 10px 30px rgba(0,0,0,.55);z-index:3}
+#s4yolo .flow{position:absolute;left:0;right:0;top:0;height:70%;background:#f7f9fc;border:1px solid #b9cbe0;border-radius:10px;overflow:hidden;opacity:0;transform:translateY(-14px);transition:opacity .35s,transform .35s;box-shadow:0 10px 30px rgba(0,0,0,.55);z-index:3}
 #s4yolo .flow.on{opacity:1;transform:none}
-#s4yolo .flow .ft{position:absolute;left:14px;top:6px;font-size:17px;color:#8ea0bd;z-index:1;background:rgba(11,18,32,.9);padding:0 6px;border-radius:4px}
-#s4yolo .flow .ft b{color:#e6edf7}
+#s4yolo .flow .ft{position:absolute;left:14px;top:6px;font-size:17px;color:#475569;z-index:1;background:rgba(247,249,252,.9);padding:0 6px;border-radius:4px}
+#s4yolo .flow .ft b{color:#173b67}
 #s4yolo .flow .fv{position:absolute;left:0;right:0;top:30px;bottom:40px;overflow:hidden}
 #s4yolo .flow .fv svg{position:absolute;left:0;top:0;max-width:none}
 #s4yolo .flow g.node.dn>rect,#s4yolo .flow g.node.dn>polygon,#s4yolo .flow g.node.dn>path{stroke:#16a34a!important;stroke-width:3px!important}
 #s4yolo .flow g.node.hl>rect,#s4yolo .flow g.node.hl>polygon,#s4yolo .flow g.node.hl>path{stroke:#f97316!important;stroke-width:5px!important;filter:drop-shadow(0 0 8px rgba(249,115,22,.85))}
 #s4yolo .flow foreignObject{overflow:visible}
-#s4yolo .flow foreignObject div,#s4yolo .flow foreignObject span,#s4yolo .flow foreignObject p{color:#e6edf7!important;opacity:1!important;font-family:"Noto Sans KR",sans-serif!important;font-size:13px!important;line-height:1.4!important;margin:0!important;white-space:nowrap!important}
-#s4yolo .flow .edgeLabel span,#s4yolo .flow .edgeLabel p{color:#8ea0bd!important}
-#s4yolo .flow .lgd{position:absolute;left:0;right:0;bottom:6px;display:flex;gap:10px;justify-content:center;font-size:15px;color:#e6edf7}
-#s4yolo .flow .lgd span{opacity:.18;transition:opacity .3s;display:flex;align-items:center;gap:6px;background:#111a2c;border:1px solid #22314d;border-radius:999px;padding:2px 12px 2px 3px}
+#s4yolo .flow foreignObject div,#s4yolo .flow foreignObject span,#s4yolo .flow foreignObject p{color:#173b67!important;opacity:1!important;font-family:"Noto Sans KR",sans-serif!important;font-size:13px!important;line-height:1.4!important;margin:0!important;white-space:nowrap!important}
+#s4yolo .flow .edgeLabel span,#s4yolo .flow .edgeLabel p{color:#64748b!important}
+#s4yolo .flow .lgd{position:absolute;left:0;right:0;bottom:6px;display:flex;gap:10px;justify-content:center;font-size:15px;color:#1e293b}
+#s4yolo .flow .lgd span{opacity:.18;transition:opacity .3s;display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #cbd5e1;border-radius:999px;padding:2px 12px 2px 3px}
 #s4yolo .flow .lgd span.on{opacity:1}
 #s4yolo .flow .lgd i{font-style:normal;width:22px;height:22px;border-radius:50%;color:#05080f;font:700 13px/22px Consolas,monospace;text-align:center}
-#s4yolo .flow .lgd b{font-family:Consolas,monospace;color:#e6edf7;margin-left:2px}
+#s4yolo .flow .lgd b{font-family:Consolas,monospace;color:#0f172a;margin-left:2px}
 #s4yolo .mk{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#05080f;border:2px solid #f8fafc;color:#f8fafc;font:700 13px/22px Consolas,monospace;text-align:center;opacity:0;transform:scale(.4);transition:opacity .15s,transform .2s}
 #s4yolo .mk.on{opacity:1;transform:none}
 #s4yolo .mk{color:#05080f}
@@ -739,54 +739,54 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   <div class="wrap">
     <div class="row"><div class="train"><div class="ar">학습 데이터</div><img src="media/07_train_renders.jpg" alt="3D로 렌더한 강판 사진과 정답 상자"><div class="cap">3D로 직접 렌더한 강판 사진 <b>2,316</b>장<br>정답 상자 <b>55,740</b>개 · 결함 7종<br><span class="ar">→ 이 사진으로 YOLO 학습</span></div></div><div class="stage" id="s4st"><img src="media/07_scan_plate.jpg" alt="선체 판 렌더 사진"><div class="shade"></div><div class="dim"></div><svg class="pth" viewBox="0 0 100 100" preserveAspectRatio="none"></svg><div class="beam"></div><button class="go">▶ 스캔 시작 (→)</button></div><div class="flow" id="s4flow"><div class="ft">작업 우선순위 판단 · 팀 <b>보호도장 작업 흐름도</b></div><div class="fv"><svg id="s4fsvg" xmlns="http://www.w3.org/2000/svg" class="flowchart" viewBox="0 0 760 280">
 <style>
-text{font-family:"Noto Sans KR",sans-serif;font-size:15px;fill:#e6edf7}
-text.sub{font-size:12px;fill:#6b7280}
+text{font-family:"Noto Sans KR",sans-serif;font-size:15px;fill:#173b67}
+text.sub{font-size:12px;fill:#475569}
 text.yes{font-size:12px;fill:#f97316;font-weight:700}
-text.work{fill:#fbbf24;font-size:15px}
-text.tool{font-size:12px;fill:#86efac}
-text.end{fill:#93c5fd}
+text.work{fill:#92400e;font-size:15px}
+text.tool{font-size:12px;fill:#15803d}
+text.end{fill:#1e40af}
 </style>
 <g class="node" id="s4f-flowchart-B1-0">
-<rect x="30" y="10" width="250" height="48" rx="10" fill="#111a2c" stroke="#22314d" stroke-width="1.5"/>
+<rect x="30" y="10" width="250" height="48" rx="10" fill="#e0e7ef" stroke="#94a3b8" stroke-width="1.5"/>
 <text x="155" y="40" text-anchor="middle">슬래그 존재?</text>
 </g>
-<line x1="155" y1="58" x2="155" y2="74" stroke="#4b5563" stroke-width="1.5" marker-end="url(#arrowD)"/>
+<line x1="155" y1="58" x2="155" y2="74" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrowD)"/>
 <text x="145" y="70" text-anchor="end" class="sub">No</text>
 <line x1="280" y1="34" x2="320" y2="34" stroke="#f97316" stroke-width="2" stroke-dasharray="6 3" marker-end="url(#arrowR)"/>
 <text x="285" y="27" class="yes">Yes</text>
-<rect x="320" y="10" width="200" height="48" rx="10" fill="#1c1500" stroke="#f59e0b" stroke-width="1.5"/>
+<rect x="320" y="10" width="200" height="48" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
 <text x="420" y="40" text-anchor="middle" class="work">슬래그 치핑·박리</text>
-<rect x="530" y="10" width="200" height="48" rx="10" fill="#071a07" stroke="rgba(34,197,94,0.4)" stroke-width="1"/>
+<rect x="530" y="10" width="200" height="48" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-width="1"/>
 <text x="630" y="40" text-anchor="middle" class="tool">치핑 해머·니들 스케일러</text>
 <g class="node" id="s4f-flowchart-B2-1">
-<rect x="30" y="74" width="250" height="48" rx="10" fill="#111a2c" stroke="#22314d" stroke-width="1.5"/>
+<rect x="30" y="74" width="250" height="48" rx="10" fill="#e0e7ef" stroke="#94a3b8" stroke-width="1.5"/>
 <text x="155" y="104" text-anchor="middle">스패터 존재?</text>
 </g>
-<line x1="155" y1="122" x2="155" y2="138" stroke="#4b5563" stroke-width="1.5" marker-end="url(#arrowD)"/>
+<line x1="155" y1="122" x2="155" y2="138" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrowD)"/>
 <text x="145" y="134" text-anchor="end" class="sub">No</text>
 <line x1="280" y1="98" x2="320" y2="98" stroke="#f97316" stroke-width="2" stroke-dasharray="6 3" marker-end="url(#arrowR)"/>
 <text x="285" y="91" class="yes">Yes</text>
-<rect x="320" y="74" width="200" height="48" rx="10" fill="#1c1500" stroke="#f59e0b" stroke-width="1.5"/>
+<rect x="320" y="74" width="200" height="48" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
 <text x="420" y="104" text-anchor="middle" class="work">스패터 긁기·연삭</text>
-<rect x="530" y="74" width="200" height="48" rx="10" fill="#071a07" stroke="rgba(34,197,94,0.4)" stroke-width="1"/>
+<rect x="530" y="74" width="200" height="48" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-width="1"/>
 <text x="630" y="104" text-anchor="middle" class="tool">스크레이퍼·그라인더</text>
 <g class="node" id="s4f-flowchart-B3-2">
-<rect x="30" y="138" width="250" height="48" rx="10" fill="#111a2c" stroke="#22314d" stroke-width="1.5"/>
+<rect x="30" y="138" width="250" height="48" rx="10" fill="#e0e7ef" stroke="#94a3b8" stroke-width="1.5"/>
 <text x="155" y="168" text-anchor="middle">비드 정리 필요?</text>
 </g>
-<line x1="155" y1="186" x2="155" y2="202" stroke="#4b5563" stroke-width="1.5" marker-end="url(#arrowD)"/>
+<line x1="155" y1="186" x2="155" y2="202" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrowD)"/>
 <line x1="280" y1="162" x2="320" y2="162" stroke="#f97316" stroke-width="2" stroke-dasharray="6 3" marker-end="url(#arrowR)"/>
 <text x="285" y="155" class="yes">Yes</text>
-<rect x="320" y="138" width="200" height="48" rx="10" fill="#1c1500" stroke="#f59e0b" stroke-width="1.5"/>
+<rect x="320" y="138" width="200" height="48" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
 <text x="420" y="168" text-anchor="middle" class="work">비드 돌출부 연삭</text>
-<rect x="530" y="138" width="200" height="48" rx="10" fill="#071a07" stroke="rgba(34,197,94,0.4)" stroke-width="1"/>
+<rect x="530" y="138" width="200" height="48" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-width="1"/>
 <text x="630" y="168" text-anchor="middle" class="tool">디스크 그라인더</text>
 <g class="node" id="s4f-flowchart-NX-3">
-<rect x="30" y="202" width="250" height="48" rx="10" fill="#0d1d33" stroke="#3b82f6" stroke-width="1.5"/>
+<rect x="30" y="202" width="250" height="48" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
 <text x="155" y="232" text-anchor="middle" class="end">→ ③ 도장으로</text>
 </g>
 <defs>
-<marker id="arrowD" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#4b5563"/></marker>
+<marker id="arrowD" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#94a3b8"/></marker>
 <marker id="arrowR" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#f97316"/></marker>
 </defs>
 </svg></div><div class="lgd"></div></div></div>
