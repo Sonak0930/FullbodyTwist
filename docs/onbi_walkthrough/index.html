@@ -457,7 +457,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   </div>
   <div class="cap" id="s1cap"><span class="n"></span><h3></h3><p></p><span class="big"></span></div>
   <div class="onbi" id="s1onbi"><b>ONBI</b><span>이 모든 것을 하나로 묶은 시스템</span></div>
-  <div class="notes">공구 끝 하나에서 시작해 → 를 누를 때마다 장면이 이어집니다. 공구 여덟 가지(→ 누르면 공구들이 태블릿 거치대 칸으로 날아가 꽂힘) → SO-101 팔이 거치대에서 T7 롤러를 끼움(시뮬레이터 실제 공구 교체) → 같은 팔을 붐 끝에 단 레일 로봇으로 카메라가 빠짐 → 레일 로봇이 서 있는 도크와 LNG 운반선까지, 전부 우리가 직접 만들었습니다. 마지막으로 현장 장치(카메라·온습도 센서·로봇팔) → 백엔드 서버(슈퍼바이저·기록기·DB·FastAPI·리포트 LLM) → 프론트엔드(관제·시뮬레이션·Q&amp;A)로 이어지는 시스템 전체를 도크 위에 겹쳐 보여 줍니다. 그 전체가 ONBI입니다. ← 는 한 단계 뒤, R 은 처음부터.</div>
+  <div class="notes">공구 하나부터 시작해 → 를 누를 때마다 장면이 이어집니다. 공구 여덟 가지(→ 누르면 공구들이 태블릿 거치대 칸으로 날아가 꽂힘) → SO-101 팔이 거치대에서 T7 롤러를 끼움(시뮬레이터 실제 공구 교체) → 같은 팔을 붐 끝에 단 레일 로봇으로 카메라가 빠짐 → 레일 로봇이 서 있는 도크와 LNG 운반선까지, 전부 우리가 직접 만들었습니다. 마지막으로 현장 장치(카메라·온습도 센서·로봇팔) → 백엔드 서버(슈퍼바이저·기록기·DB·FastAPI·리포트 LLM) → 프론트엔드(관제·시뮬레이션·Q&amp;A)로 이어지는 시스템 전체를 도크 위에 겹쳐 보여 줍니다. 그 전체가 ONBI입니다. ← 는 한 단계 뒤, R 은 처음부터.</div>
 <script>
 (()=>{const sec=document.getElementById('s1cine'),L=[...sec.querySelectorAll('#s1st .ly')],dim=document.getElementById('s1dim'),flow=document.getElementById('s1flow'),
  chips=[...sec.querySelectorAll('#s1chips .chip')],cap=document.getElementById('s1cap'),onbi=document.getElementById('s1onbi'),
@@ -468,7 +468,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
     ② 도크 3D — 같은 팔(레일 로봇 헤드) → 레일 로봇 전체(SPLIT초에서 멈춤) → 도크 전체
     ③ 도크 위를 천천히 크게 도는 반복 영상 (첫 장면 = ②의 끝 장면, 4번 장면부터 계속 돎) */
  const A0=[1300,630],S0=4.6,SPLIT=4.0;
- const CAP=[["00 · 시작","공구 끝 하나에서","",""],
+ const CAP=[["","공구 하나부터","",""],
   ["01 · 가상 공구","공구 8종을 가상으로","실제 크기·모양대로 3D 모델과 표면 효과까지","T1 ~ T8"],
   ["02 · 실물 로봇","로봇팔을 직접 사서","SO-101이 공구 거치대에서 T7 롤러를 스스로 끼웁니다","SO-101 × 태블릿"],
   ["03 · 레일 로봇","레일 로봇을 직접 설계","그 팔을 붐 끝에 단 도크 바닥 레일 로봇, 한 현에 스테이션 21개","스테이션 21"],
@@ -497,7 +497,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   if(n<2)seek(V1,0);if(n<3)seek(V2,0);if(n<4)seek(V3,0);
   dim.classList.toggle('on',n>=5);flow.classList.toggle('on',n>=5);onbi.classList.toggle('on',n>=6);sec.classList.toggle('fin',n>=6);
   chips.forEach((c,k)=>{c.classList.toggle('on',k<n);c.classList.toggle('now',k===n-1&&n<6)});setCap(n)}
- function setCap(n){const c=CAP[n];cap.querySelector('.n').textContent=c[0];cap.querySelector('h3').textContent=c[1];cap.querySelector('p').textContent=c[2];cap.querySelector('p').style.display=c[2]?'':'none';
+ function setCap(n){const c=CAP[n];cap.querySelector('.n').textContent=c[0];cap.querySelector('.n').style.display=c[0]?'':'none';cap.querySelector('h3').textContent=c[1];cap.querySelector('p').textContent=c[2];cap.querySelector('p').style.display=c[2]?'':'none';
   const bg=cap.querySelector('.big');bg.textContent=c[3];bg.style.display=c[3]?'':'none';cap.style.display=c[1]?'':'none'}
  function xfade(from,to){/* to 층을 위에 올려 0.7초 동안 나타나게 */L.forEach(l=>l.style.zIndex=0);from.style.zIndex=1;to.style.zIndex=2;to.classList.add('fade');to.style.opacity=0;void to.offsetWidth;to.style.opacity=1}
  function playTo(v,stop,n){const my=tok;v.play().catch(()=>{});const lim=performance.now()+((v.duration||10)+3)*1000;
