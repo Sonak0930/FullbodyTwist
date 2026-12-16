@@ -23,7 +23,7 @@ OK, WARN, BAD = RGBColor(0x22, 0xC5, 0x5E), RGBColor(0xF5, 0x9E, 0x0B), RGBColor
 prs = Presentation()
 prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
 BLANK = prs.slide_layouts[6]
-TOTAL = 15  # index.html 13장 + WHY 두 장 + 개요 앞 외업 사진 1장
+TOTAL = 21  # index.html 16장 + WHY 두 장 + 개요 앞 외업 사진 1장 + STEP 6 ③ 캘리브레이션의 → 장면 3장
 
 
 def new(kicker, title, notes, n):
@@ -88,11 +88,11 @@ def card(s, x, y, w, h, head, lines, size=14, head_color=ACC, border=LINE):
     return b
 
 
-def pic(s, name, x, y, w, h, label=None, white=False):
-    """상자 (x,y,w,h) 안에 비율 유지로 맞춰 넣는다."""
+def pic(s, name, x, y, w, h, label=None, white=False, fill=None):
+    """상자 (x,y,w,h) 안에 비율 유지로 맞춰 넣는다. fill = 바탕색 (없으면 white 에 따라 흰색/검정)"""
     frame = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
     frame.fill.solid()
-    frame.fill.fore_color.rgb = RGBColor(255, 255, 255) if white else RGBColor(0, 0, 0)
+    frame.fill.fore_color.rgb = fill or (RGBColor(255, 255, 255) if white else RGBColor(0, 0, 0))
     frame.line.color.rgb = LINE
     iw, ih = Image.open(M / name).size
     k = min(w / iw, h / ih)
@@ -249,20 +249,64 @@ s = new("STEP 6 · 실행 — 시뮬레이터와 실물", "시뮬레이터 팔�
         "왼쪽은 ONBI 모사 실험 탭의 시뮬레이터 팔, 오른쪽은 같은 경로를 실제 SO-101 팔이 태블릿 위에서 그리는 영상입니다.", 9)
 video(s, "09_sim_real_pair.mp4", "09_sim_real_pair.jpg", 0.65, 1.75, 12.03, 3.38, None, "")
 
-# 9b STEP 6-2 ---------------------------------------------------------
-s = new("STEP 6 · Sim-to-Real", "실물 오차를 0.8 mm까지 줄였습니다",
-        "보정과 학습으로 평균 1.2 mm 빗나가던 선을 0.8 mm까지 줄였고, 펜을 2.0 mm 눌러 선이 99~100% 이어집니다. "
-        "그림: 같은 W01 지그재그를 실제 팔로 그린 결과(검은 선 목표, 점 = 태블릿이 읽은 펜 위치). 남은 문제: 공구 버튼 칸 누르기, 먼 구석 계획 거부, 대시보드 시작 버튼 미연결.", 10)
-for k, (big, small) in enumerate([("2.93 → 0.83 mm", "W01 지그재그 평균 오차"), ("1.23 → 0.82 mm", "무작위 도형 4개 × 2회 A/B"),
+# 9b~9e STEP 6 Sim-to-Real (발표 대본 순서: ① 잔차 학습 → ② 가설 실험 → ③ 캘리브레이션 → 결론) ---------------------
+def flow(s, items, y):
+    """숫자 카드 가로 줄: [(작은 글씨, 큰 숫자, 강조?)] 사이에 → """
+    w = (12.03 - 0.45 * (len(items) - 1)) / len(items)
+    for k, (small, big, hi) in enumerate(items):
+        x = 0.65 + k * (w + 0.45)
+        c = card(s, x, y, w, 0.95, None, [], 12)
+        if hi:
+            c.line.color.rgb = OK
+        text(s, small, x + 0.12, y + 0.05, w - 0.2, 0.3, 11, MUT)
+        text(s, big, x + 0.12, y + 0.35, w - 0.2, 0.5, 22, OK if hi else INK, bold=True)
+        if k:
+            text(s, "→", x - 0.38, y + 0.3, 0.35, 0.4, 18, MUT)
+
+
+s = new("STEP 6 · Sim-to-Real ① 잔차 학습", "명령과 실제의 차이, 잔차를 학습했습니다",
+        "명령한 동작과 실제 동작의 차이(잔차)의 크기와 방향을 학습해 그릴 경로를 미리 반대로 비틉니다. 왼쪽 = 12-08 첫 학습 회차(빨강 목표, 파랑 실제), 오른쪽 = 위치별로 배운 예상 오차(화살표 4배). "
+        "교육과정에서 배운 릿지 회귀부터 시작했고(처음 보는 도형 0.98 mm), 데이터가 쌓이면서 MLP 신경망이 0.78 mm 로 더 좋아 채택했습니다.", 10)
+flow(s, [("보정 없음", "2.03 mm", False), ("릿지 회귀 · 처음 사용", "0.98 mm", False), ("MLP 신경망 · 데이터가 쌓인 뒤 채택", "0.78 mm", True)], 1.55)
+pic(s, "09_s2r_residual_r01.png", 0.65, 2.7, 12.03, 4.2, fill=PANEL)
+
+s = new("STEP 6 · Sim-to-Real ② 가설 실험", "하나씩 바꿔 보고, 효과 있는 것만 남겼습니다",
+        "학습 곡선: 표본 약 1만 개(반나절)부터 0.72~0.78 mm 에서 평평 → 같은 조건으로 더 학습하기보다 조건을 하나씩 바꿔 실물 A/B 로 비교했습니다. "
+        "효과 있던 것: 적분 보정(관절 추종 오차 펜끝 환산 4~4.6 → 0.1~0.2 mm), 누름 2 mm(누름 1 mm 가 높이 오차 ±1 mm 와 같은 크기라 펜이 뜸), 세로선 보강. "
+        "적분 보정을 켜자 옛 모델은 0.66 → 1.48 mm 로 나빠져 다시 학습했습니다.", 11)
+pic(s, "09_s2r_curve.png", 0.65, 1.55, 4.6, 5.35, fill=PANEL)
+for k, (h, d, ok) in enumerate([("모터 적분 보정  · 팔 무게로 덜 도는 각도", "관절 각도 오차 1.5° → 0.1°", True),
+                                ("펜 누름 깊이 1 → 2 mm  · 높이 오차 ±1 mm 와 같은 크기", "선 이어짐 83~95% → 98~100%", True),
+                                ("세로선 데이터 보강  · 세로선만 오차가 컸음", "세로선 오차 0.97 → 0.57 mm", True),
+                                ("효과 없어서 버린 것", "속도 일정하게 (1.23 → 1.29 mm) · 강화학습 (반복 흔들림 수준) · 입력 더 주기 (0.76 → 0.80 mm) · 서보 P·D · 펜 기울이기", False)]):
+    c = card(s, 5.45, 1.55 + k * 1.36, 7.23, 1.24, h, ["§" + d], 13, head_color=INK)
+    c.line.color.rgb = OK if ok else LINE
+
+CAL = [("09_s2r_reg3.png", PANEL, "3점 보정: 파란 십자 = 명령, 빨간 십자 = 태블릿이 읽은 자리 (12-14 실측). 세 점으로 밀림 x +1.8, y +6.6 mm, 회전 −0.27° 를 구해 모든 경로에 적용."),
+       ("09_s2r_fixture_blueprint.png", RGBColor(255, 255, 255), "고정대 설계도(배성우): 아크릴 판 배치 · 조립 위에서 본 모습 · 옆 단면."),
+       ("09_s2r_makercenter.jpg", PANEL, "메이커센터의 도움으로 레이저 커팅 고정대를 만든 날(12-11)."),
+       ("04_real_so101_cut.jpg", RGBColor(255, 255, 255), "고정대 위의 실물 SO-101 팔과 태블릿. 고정 뒤 3점 맞추기를 다시 해도 차이 0.1~0.3 mm.")]
+for img, bg, note in CAL:   # HTML 은 → 마다 왼쪽 그림만 바뀜. PPT 는 장면마다 한 장
+    s = new("STEP 6 · Sim-to-Real ③ 캘리브레이션", "팔과 태블릿의 위치를 고정했습니다",
+            "실험하며 로봇을 분해하거나 태블릿 위치가 바뀔 때마다 학습한 내용이 노이즈가 됐습니다. 처음엔 3점 보정과 높이 격자로 맞췄지만, 데이터가 쌓일수록 문제가 커져 고정 장치를 만들었습니다. " + note, 12)
+    pic(s, img, 0.65, 1.55, 7.6, 5.35, fill=bg)
+    for k, (h, d, ok) in enumerate([("문제", "팔을 분해하거나 태블릿이 움직이면 학습한 내용이 노이즈가 됨 · 정합을 끄면 그림 전체가 약 6 mm 밀림", False),
+                                    ("3점 보정 + 높이 격자  12-08 ~ 12-12", "위치·회전 정합, 높이는 20곳 격자 (곳마다 최대 3 mm 차이)", True),
+                                    ("고정 장치 제작  설계 배성우 · 메이커센터", "팔·태블릿 영구 고정 → 다시 재도 0.1~0.3 mm", True)]):
+        c = card(s, 8.45, 1.55 + k * 1.83, 4.23, 1.7, h, ["§" + d], 13, head_color=INK)
+        c.line.color.rgb = OK if ok else LINE
+
+s = new("STEP 6 · Sim-to-Real 결론", "실물 오차를 0.8 mm까지 줄였습니다",
+        "왼쪽: 같은 지그재그 작업(W01)을 실제 팔로 그린 점을 겹침. 빨강 = 정합·모델을 모두 끈 12-13 실행(2.93 mm, 전체가 약 6 mm 밀림), 초록 = 12-14 최종 모델(0.83 mm), 흰 선 = 목표. "
+        "오른쪽: 실제 SO-101 팔이 최종 모델로 그리는 영상(14초). 신경망만의 효과는 무작위 도형 A/B 1.23 → 0.82 mm, 펜을 2 mm 눌러 선이 99~100% 이어집니다. 다음은 DB 전문가 박재홍 님.", 13)
+for k, (big, small) in enumerate([("2.93 → 0.83 mm", "W01 지그재그 평균 오차"), ("1.23 → 0.82 mm", "무작위 도형 A/B (신경망만의 효과)"),
                                   ("0.99 ~ 1.00", "선이 끊기지 않고 이어진 비율"), ("22회차", "학습 표본 21,553개")]):
     card(s, 0.65 + k * 3.03, 1.55, 2.88, 1.15, None, [], 12)
     text(s, big, 0.75 + k * 3.03, 1.6, 2.7, 0.55, 22, OK, bold=True)
     text(s, small, 0.75 + k * 3.03, 2.15, 2.7, 0.45, 11, MUT)
-pic(s, "09_s2r_w01_before_after.png", 0.65, 2.9, 7.6, 3.9, white=True)
-for k, (h, d) in enumerate([("① 캘리브레이션  12-08 ~ 12-11", "3점 정합 · 높이 격자 · 펜 각도 · 고정 → 3점 차이 0.1~0.3 mm"),
-                            ("② 실물 A/B 실험  12-09 ~ 12-14", "누름 깊이 · 접근 방식 · 서보 적분 보정 → 추종 오차 4 → 0.2 mm"),
-                            ("③ 잔차 신경망  12-13 ~ 12-14", "residual_p20 학습 → 1.23 → 0.82 mm")]):
-    card(s, 8.45, 2.9 + k * 1.33, 4.2, 1.2, h, ["§" + d], 12)
+VH = 4.0
+pic(s, "09_s2r_w01_overlay.png", 0.65, 2.9, 12.03 - VH * 720 / 852 - 0.2, VH, fill=PANEL)
+video(s, "09_s2r_real_run.mp4", "09_s2r_real_run.jpg", 12.68 - VH * 720 / 852, 2.9, VH * 720 / 852, VH, "실물 · 최종 모델로 그리는 중", "media/09_s2r_real_run.mp4 없음")
 
 # STEP 7 DB --------------------------------------------------------
 s = new("STEP 7 · 기록 (DB)", "작업 하나하나가 DB 한 줄로 남습니다",

@@ -876,40 +876,107 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
  setInterval(()=>{if(v.paused||m.readyState<2)return;if(m.paused)m.play().catch(()=>{});if(Math.abs(m.currentTime-v.currentTime)>0.12)m.currentTime=v.currentTime},400)})();</script>
 </section>
 
-<!-- 9b STEP 6-2 Sim-to-Real 결과: 민규 Sim-to-Real_실험보고서_1215 수치와 그림 -->
-<section class="slide" data-title="STEP 6 Sim-to-Real" id="s6res">
+<!-- 9b~9d STEP 6 Sim-to-Real 세 장 (발표 대본 순서: ① 잔차 학습 → ② 가설 실험 → ③ 캘리브레이션). 수치·그림 = 학습기록/Sim-to-Real_실험보고서_1215, report/figs -->
+<section class="slide s6p" data-title="STEP 6 ① 잔차 학습" id="s6res">
 <style>
-#s6res .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:4px}
-#s6res .n{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 20px}
-#s6res .n b{display:block;font-size:38px;font-weight:800;color:var(--ok);line-height:1.1;white-space:nowrap}
-#s6res .n span{display:block;font-size:17px;color:var(--mut);margin-top:6px}
-#s6res .low{flex:1;min-height:0;display:flex;gap:20px;margin-top:18px}
-#s6res .fg{flex:1.55;background:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center;padding:8px;min-width:0}
-#s6res .fg img{width:100%;height:100%;object-fit:contain}
-#s6res .st{flex:1;display:flex;flex-direction:column;gap:12px}
-#s6res .s{flex:1;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:10px;padding:12px 18px;display:flex;flex-direction:column;justify-content:center}
-#s6res .s h3{font-size:23px;color:var(--ink);margin-bottom:4px}
-#s6res .s h3 small{font-size:15px;color:var(--mut);font-weight:500;margin-left:8px}
-#s6res .s p{font-size:17px;line-height:1.45;color:var(--mut)}
-#s6res .s p em{font-style:normal;color:var(--ok);font-weight:700}
+.s6p .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:4px}
+.s6p .n{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 20px}
+.s6p .n b{display:block;font-size:38px;font-weight:800;color:var(--ok);line-height:1.1;white-space:nowrap}
+.s6p .n span{display:block;font-size:17px;color:var(--mut);margin-top:6px}
+.s6p .low{flex:1;min-height:0;display:flex;gap:20px;margin-top:18px}
+.s6p .fg{flex:1;background:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center;padding:8px;min-width:0}
+.s6p .fg img{width:100%;height:100%;object-fit:contain}
+.s6p .st{flex:1;display:flex;flex-direction:column;gap:12px;min-width:0}
+.s6p .s{flex:1;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:10px;padding:12px 20px;display:flex;flex-direction:column;justify-content:center}
+.s6p .s.no{border-left-color:var(--mut)}
+.s6p .s h3{font-size:24px;color:var(--ink);margin-bottom:6px}
+.s6p .s h3 small{font-size:16px;color:var(--mut);font-weight:500;margin-left:8px}
+.s6p .s p{font-size:19px;line-height:1.45;color:var(--mut)}
+.s6p .s p em{font-style:normal;color:var(--ok);font-weight:700}
+.s6p .mflow{display:flex;align-items:center;gap:14px;margin-top:2px}
+.s6p .mflow .m{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 20px}
+.s6p .mflow .m span{display:block;font-size:17px;color:var(--mut)}
+.s6p .mflow .m b{display:block;font-size:34px;font-weight:800;color:var(--ink);line-height:1.15}
+.s6p .mflow .m.ok{border-color:var(--ok)}.s6p .mflow .m.ok b{color:var(--ok)}
+.s6p .mflow i{font-style:normal;font-size:30px;color:var(--mut)}
+.s6p .mflow .cap{font-size:15px;color:var(--mut);line-height:1.4;white-space:nowrap}
+.s6p .vid{position:relative;flex:0 0 auto;height:100%;aspect-ratio:720/852;border-radius:12px;overflow:hidden;background:#000}
+.s6p .vid video{width:100%;height:100%;object-fit:cover;display:block}
+.s6p .vid span{position:absolute;left:12px;top:12px;background:rgba(11,18,32,.75);color:var(--ink);font-size:16px;padding:4px 10px;border-radius:6px}
+.s6p .fg.dk{background:var(--panel);border:1px solid var(--line)}
+#s6cal .sw2 .b{background:#fff;border-radius:8px}
 </style>
-  <div class="kicker">STEP 6 · Sim-to-Real</div>
+  <div class="kicker">STEP 6 · Sim-to-Real ① 잔차 학습</div>
+  <h2>명령과 실제의 차이, <em>잔차</em>를 학습했습니다</h2>
+  <div class="mflow">
+    <div class="m"><span>보정 없음</span><b>2.03 mm</b></div><i>→</i>
+    <div class="m"><span>릿지 회귀 · 처음 사용</span><b>0.98 mm</b></div><i>→</i>
+    <div class="m ok"><span>MLP 신경망 · 데이터가 쌓인 뒤 채택</span><b>0.78 mm</b></div>
+    <div class="cap">처음 보는 도형의<br>예상 오차 (교차검증)</div>
+  </div>
+  <div class="low" style="margin-top:14px">
+    <div class="fg dk"><img src="media/09_s2r_residual_r01.png" alt="1회차: 목표(빨강)와 그려진 자리(파랑), 오른쪽은 위치별로 배운 예상 오차 화살표"></div>
+  </div>
+  <div class="notes">명령한 동작과 실제 동작의 차이(잔차)의 크기와 방향을 학습해, 그릴 경로를 미리 반대로 비틀어 그립니다. 왼쪽 = 12-08 첫 학습 회차(빨강 목표, 파랑 실제로 그려진 자리, 그려진 오차 1.51 mm), 오른쪽 = 지금까지 배운 위치별 예상 오차 방향(화살표 4배). 위 줄: 교육과정에서 배운 릿지 회귀부터 시작했고(처음 보는 도형 0.98 mm), 데이터가 쌓이면서 MLP 신경망(은닉 32×2, 3개 평균)이 0.78 mm 로 더 좋아 채택했습니다. 12-09 첫 비교에서도 보정 없음 2.01 / 릿지 0.94 / 신경망 0.74 mm.</div>
+</section>
+
+<section class="slide s6p" data-title="STEP 6 ② 가설 실험" id="s6exp">
+  <div class="kicker">STEP 6 · Sim-to-Real ② 가설 실험</div>
+  <h2>하나씩 바꿔 보고, <em>효과 있는 것만</em> 남겼습니다</h2>
+  <div class="low" style="margin-top:8px">
+    <div class="fg dk" style="flex:1"><img src="media/09_s2r_curve.png" alt="학습 곡선: 표본 약 1만 개(반나절)부터 0.72~0.74 mm 에서 평평"></div>
+    <div class="st" style="flex:1.15">
+      <div class="s"><h3>모터 적분 보정<small>팔 무게로 덜 도는 각도</small></h3><p>관절 각도 오차 <em>1.5° → 0.1°</em></p></div>
+      <div class="s"><h3>펜 누름 깊이 1 → 2 mm<small>높이 오차 ±1 mm 와 같은 크기</small></h3><p>선 이어짐 <em>83~95% → 98~100%</em></p></div>
+      <div class="s"><h3>세로선 데이터 보강<small>세로선만 오차가 컸음</small></h3><p>세로선 오차 <em>0.97 → 0.57 mm</em></p></div>
+      <div class="s no"><h3>효과 없어서 버린 것</h3><p>속도 일정하게 (1.23 → 1.29 mm, 나빠짐) · 강화학습 (반복 흔들림 수준) · 입력 더 주기 (0.76 → 0.80 mm) · 서보 P·D · 펜 기울이기</p></div>
+    </div>
+  </div>
+  <div class="notes">오른쪽 학습 곡선: 표본 약 1만 개(반나절)부터 0.72~0.74 mm 에서 평평해짐. 학습은 시간을 들일수록 좋아지지만 반나절쯤 지나면 효율이 떨어져, 같은 조건으로 계속 학습하기보다 조건을 하나씩 바꿔 실물 A/B 로 비교했습니다(같은 날 같은 도형을 번갈아 그림, 0.05 mm 안쪽 차이는 "차이 없음"). 효과 있던 것: 적분 보정(관절 추종 오차 펜끝 환산 4~4.6 → 0.1~0.2 mm), 누름 2 mm(원인 = 누름 1 mm 가 높이 격자 오차 ±1 mm 와 같은 크기라 펜이 뜸), 세로선 보강. 이 결과로 최종 학습 조건을 정했습니다. 단, 적분 보정을 켜자 옛 모델은 0.66 → 1.48 mm 로 나빠져 다시 학습했습니다.</div>
+</section>
+
+<section class="slide s6p" data-title="STEP 6 ③ 캘리브레이션" id="s6cal">
+  <div class="kicker">STEP 6 · Sim-to-Real ③ 캘리브레이션</div>
+  <h2>팔과 태블릿의 <em>위치를 고정</em>했습니다</h2>
+  <div class="low" style="margin-top:8px">
+    <div class="fg dk sw2" style="flex:1.6;position:relative"><img class="a" src="media/09_s2r_reg3.png" alt="3점 보정: 명령한 십자 vs 태블릿이 읽은 십자, 밀림 x +1.8 y +6.6 mm 회전 −0.27°"><img class="b" src="media/09_s2r_fixture_blueprint.png" alt="팔·태블릿 고정 장치 설계도: 아크릴 판 배치, 조립 위에서 본 모습, 옆 단면"><img class="c" src="media/09_s2r_makercenter.jpg" alt="메이커센터에서 고정대를 만든 날 팀 사진"><img class="d" src="media/04_real_so101_cut.webp" alt="고정대 위의 실물 SO-101 로봇팔과 태블릿"></div>
+    <div class="st">
+      <div class="s no"><h3>문제</h3><p>팔을 분해하거나 태블릿이 움직이면 학습한 내용이 노이즈가 됨 · 정합을 끄면 그림 전체가 <em style="color:var(--bad)">약 6 mm</em> 밀림</p></div>
+      <div class="s"><h3>3점 보정 + 높이 격자<small>12-08 ~ 12-12</small></h3><p>위치·회전 정합, 높이는 20곳 격자 (곳마다 최대 3 mm 차이)</p></div>
+      <div class="s"><h3>고정 장치 제작<small>설계 배성우 · 메이커센터</small></h3><p>팔·태블릿 영구 고정 → 다시 재도 <em>0.1~0.3 mm</em></p></div>
+    </div>
+  </div>
+  <div class="notes">실험하며 로봇을 분해하거나 태블릿 위치가 바뀔 때마다 학습한 내용이 노이즈가 됐습니다. 처음엔 3점 보정(위치 밀림·회전)과 높이 격자(태블릿 면이 곳마다 최대 3 mm 다름)로 맞췄지만, 데이터가 쌓일수록 문제가 커져 팀 회의에서 고정 장치가 필요하다고 정했고, 배성우 학생이 설계하고 메이커센터의 도움으로 레이저 커팅 고정대를 만들었습니다(12-11). 왼쪽 그림: 처음엔 3점 보정(파란 십자 = 명령, 빨간 십자 = 태블릿이 읽은 자리, 12-14 실측), (→) 고정대 설계도(아크릴 판 배치 · 조립 위에서 본 모습 · 옆 단면), (→) 메이커센터에서 만든 날 사진, (→) 고정대 위의 실물 SO-101. 고정 뒤 3점 맞추기를 다시 해도 차이 0.1~0.3 mm. 그 결과 경로 오차 2.9 → 0.8 mm.</div>
+<style>
+#s6cal .sw2 img{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain;transition:opacity .5s}
+#s6cal .sw2 img{opacity:0}#s6cal[data-st="0"] .sw2 .a,#s6cal[data-st="1"] .sw2 .b,#s6cal[data-st="2"] .sw2 .c,#s6cal[data-st="3"] .sw2 .d{opacity:1}
+#s6cal .sw2 .c{object-fit:cover;border-radius:8px}
+</style>
+<script>
+/* ③ 캘리브레이션: 들어오면 3점 보정 그림 → (→) 고정대 설계도 → (→) 메이커센터 사진 → (→) 실물 SO-101. ← 는 한 단계씩 되돌림 */
+(()=>{const sec=document.getElementById('s6cal'),N=4;let st=0;const set=k=>{st=k;sec.dataset.st=k};set(0);
+ let was=sec.classList.contains('on');new MutationObserver(()=>{const on=sec.classList.contains('on');if(on!==was){was=on;if(on)set(0)}}).observe(sec,{attributes:true,attributeFilter:['class']});
+ const F=k=>['ArrowRight','PageDown',' ','Enter'].includes(k),B=k=>['ArrowLeft','PageUp','Backspace'].includes(k);
+ addEventListener('keydown',e=>{if(!sec.classList.contains('on'))return;
+  if(F(e.key)&&st<N-1){e.preventDefault();e.stopImmediatePropagation();set(st+1)}else if(B(e.key)&&st>0){e.preventDefault();e.stopImmediatePropagation();set(st-1)}},true);
+ addEventListener('click',e=>{if(!sec.classList.contains('on'))return;
+  if(e.clientX>innerWidth/2&&st<N-1){e.stopImmediatePropagation();set(st+1)}else if(e.clientX<=innerWidth/2&&st>0){e.stopImmediatePropagation();set(st-1)}},true)})();
+</script>
+</section>
+<section class="slide s6p" data-title="STEP 6 결론" id="s6end">
+  <div class="kicker">STEP 6 · Sim-to-Real 결론</div>
   <h2>실물 오차를 <em>0.8 mm</em>까지 줄였습니다</h2>
   <div class="nums">
     <div class="n"><b>2.93 → 0.83 mm</b><span>W01 지그재그 평균 오차</span></div>
-    <div class="n"><b>1.23 → 0.82 mm</b><span>무작위 도형 4개 × 2회 A/B</span></div>
+    <div class="n"><b>1.23 → 0.82 mm</b><span>무작위 도형 A/B (신경망만의 효과)</span></div>
     <div class="n"><b>0.99 ~ 1.00</b><span>선이 끊기지 않고 이어진 비율</span></div>
     <div class="n"><b>22회차</b><span>학습 표본 21,553개</span></div>
   </div>
   <div class="low">
-    <div class="fg"><img src="media/09_s2r_w01_before_after.png" alt="W01 지그재그: 보정 없음 2.93 mm vs 최종 모델 0.83 mm"></div>
-    <div class="st">
-      <div class="s"><h3>① 캘리브레이션<small>12-08 ~ 12-11</small></h3><p>3점 정합 · 높이 격자 · 펜 각도 · 팔·태블릿 고정 → 3점 차이 <em>0.1~0.3 mm</em></p></div>
-      <div class="s"><h3>② 실물 A/B 실험<small>12-09 ~ 12-14</small></h3><p>누름 깊이 · 접근 방식 · 서보 적분 보정 → 서보 추종 오차 <em>4 → 0.2 mm</em></p></div>
-      <div class="s"><h3>③ 잔차 신경망<small>12-13 ~ 12-14</small></h3><p>residual_p20 학습 → <em>1.23 → 0.82 mm</em></p></div>
-    </div>
+    <div class="fg dk"><img src="media/09_s2r_w01_overlay.png" alt="W01 지그재그를 실제 팔로 그린 점: 보정 없음(빨강, 2.93 mm)과 최종 모델(초록, 0.83 mm)을 한 그래프에 겹침"></div>
+    <div class="vid"><video src="media/09_s2r_real_run.mp4" poster="media/09_s2r_real_run.jpg" muted loop playsinline></video><span>실물 · 최종 모델로 그리는 중</span></div>
   </div>
-  <div class="notes">로봇 팔이 태블릿에 선을 그리면 목표에서 평균 1.2 mm 정도 빗나갔는데, 보정과 학습으로 0.8 mm까지 줄였고 선이 점선처럼 끊기던 문제도 해결했습니다(펜을 1.0 mm 대신 2.0 mm 눌러 그려 99~100% 이어짐). 그림은 같은 지그재그 작업(W01)을 실제 팔로 그린 결과로, 검은 선이 목표, 점이 태블릿이 읽은 펜 위치입니다. 왼쪽은 정합·모델을 모두 끈 12-13 실행, 오른쪽은 12-14 최종 모델. 조건이 바뀌면 배운 모델이 맞지 않아(적분 보정 켠 뒤 옛 모델 0.66 → 1.48 mm) 학습을 마지막에 했습니다. 남은 문제: 공구 버튼 칸이 실제로 눌리지 않음, 오른쪽 먼 구석 계획 거부, 대시보드 시작 버튼이 아직 실물 팔을 부르지 않음.</div>
+  <div class="notes">오른쪽 영상: 실제 SO-101 팔이 최종 모델로 태블릿에 지그재그를 그리는 모습(14초, 반복). 왼쪽 그래프: 같은 지그재그 작업(W01)을 실제 팔로 그린 결과입니다. 검은 선이 목표, 점이 태블릿이 읽은 펜 위치. 빨강은 정합·모델을 모두 끈 12-13 실행(2.93 mm, 전체가 약 6 mm 밀림), 초록은 12-14 최종 모델(0.83 mm). 신경망만의 효과는 무작위 도형 A/B 1.23 → 0.82 mm. 펜을 2 mm 눌러 선이 99~100% 이어집니다. 다음은 DB 전문가 박재홍 님.</div>
 </section>
 
 <!-- STEP 7 기록 (DB): → 마다 작업 이벤트 한 개가 데이터 조각으로 날아가 실제 SQLite 표(backend/schema.sql)에 한 줄씩 꽂힌다. 마지막 → 는 습도 120 % 가 CHECK 제약에 튕겨 나가고 "CHECK 제약 71개" (이 장의 CSS·JS는 이 section 안에만 있다) -->
