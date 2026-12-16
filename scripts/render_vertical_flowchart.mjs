@@ -14,6 +14,10 @@ const src = readFileSync('frontend/src/features/telemetry/flow/coatingFlow.ts', 
 const match = src.match(/export const FLOW_MMD = `([\s\S]*?)`;/);
 if (!match) { console.error('FLOW_MMD not found'); process.exit(1); }
 let mmd = match[1];
+// 흐름도 선 모양: 원본의 %%{init}%% 지시문(linear)이 아래 설정을 덮어쓰지 않게 제거
+mmd = mmd.replace(/^%%\{init:[^\r\n]*\}%%\r?\n/, '');
+const CURVE = process.env.CURVE || 'step';
+const OUT = process.env.OUT || 'docs/onbi_walkthrough/media/flowchart_vertical.svg';
 
 // Dark theme classDefs
 mmd = mmd
@@ -52,7 +56,7 @@ mermaid.initialize({
     textColor: '#e2e8f0', fontSize: '15px',
     fontFamily: 'Noto Sans KR, NanumBarunGothic, sans-serif'
   },
-  flowchart: { curve: 'linear', nodeSpacing: 40, rankSpacing: 45, wrappingWidth: 400, htmlLabels: true }
+  flowchart: { curve: '${CURVE}', nodeSpacing: 40, rankSpacing: 45, wrappingWidth: 400, htmlLabels: true }
 });
 const def = ${JSON.stringify(mmd)};
 try {
@@ -128,6 +132,8 @@ const svgContent = await page.evaluate(() => {
   if (!svg) return null;
   svg.setAttribute('id', 's4fsvg');
   svg.classList.add('flowchart');
+  // mermaid 가 만든 <style> 은 #flowchart 기준이라 id 를 바꾸면 적용되지 않는다 -> 같이 바꿔 준다
+  svg.querySelectorAll('style').forEach(st => { st.textContent = st.textContent.split('#flowchart').join('#s4fsvg'); });
   return svg.outerHTML;
 });
 
@@ -136,7 +142,7 @@ server.close();
 
 if (!svgContent) { console.error('No SVG found'); process.exit(1); }
 
-writeFileSync('docs/onbi_walkthrough/media/flowchart_vertical.svg', svgContent, 'utf8');
+writeFileSync(OUT, svgContent, 'utf8');
 console.log('Saved! Size:', (svgContent.length / 1024).toFixed(1), 'KB');
 const vb = svgContent.match(/viewBox="([^"]+)"/);
 if (vb) console.log('viewBox:', vb[1]);
