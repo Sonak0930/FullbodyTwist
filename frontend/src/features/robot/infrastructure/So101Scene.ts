@@ -68,6 +68,15 @@ const STRIPE_ROLLER = "06_pressure_fed_stripe_brush";
 const SPRAY = "07_airless_spray_gun";
 
 /**
+ * 공구별 파이프라인 재생 속도 배율. 탈지(와이퍼)는 1.0×, 나머지는 0.75× (25 % 느리게).
+ * stepPipeline에서 pl.speed에 곱해 실제 작업 동작(이동·체류·점)만 느리게 한다.
+ * YOLO 탐지·빈 단계(환경 확인 등) 대기에는 적용하지 않는다.
+ */
+function toolSpeedScale(toolId: string): number {
+  return toolId === WIPER_TOOL_ID ? 1.0 : 0.75;
+}
+
+/**
  * 공구 머리(판에 닿는 부분)만 판 축척으로 줄인다. 몸통·결합부는 그대로.
  *   배율 k = 실물 반지름(판 mm) × 보기 배율 ÷ 모델 반지름(mm). 판 1 mm = 실제 9.9 mm라
  *   칸 전체 보기(1×)에서 원판·롤러·노즐이 판에 남는 자국과 같은 크기가 된다.
@@ -3212,6 +3221,8 @@ export class So101Scene {
       return;
     }
 
+    const tss = toolSpeedScale(stage.toolId);
+
     if (pl.lifting) {
       this.lastTrailPt = null;
       const startPt = seg.points[0];
@@ -3219,7 +3230,7 @@ export class So101Scene {
         const [tbx, tby] = plateToTabletMm(startPt[0], startPt[1], pl.quadrant);
         this.moveToTabletPoint(tbx, tby, false);
       }
-      pl.dwellLeft -= dt * pl.speed;
+      pl.dwellLeft -= dt * pl.speed * tss;
       const [sbx, sby] = startPt ? plateToTabletMm(startPt[0], startPt[1], pl.quadrant) : this.tipWorkMm;
       if (pl.dwellLeft <= 0 && this.pipelineTipArrived(sbx, sby, seg.kind === "point" ? 5 : 2.5, dt)) {
         pl.lifting = false;
@@ -3235,7 +3246,7 @@ export class So101Scene {
       const [px, py] = seg.points[0];
       const [tbx, tby] = plateToTabletMm(px, py, pl.quadrant);
       this.moveToTabletPoint(tbx, tby, true);
-      pl.dwellLeft -= dt * pl.speed;
+      pl.dwellLeft -= dt * pl.speed * tss;
       if (pl.dwellLeft <= 0) {
         pl.segIdx++;
         pl.lifting = true;
@@ -3260,7 +3271,7 @@ export class So101Scene {
     const len = Math.max(1, Math.hypot(pB[0] - pA[0], pB[1] - pA[1]));
     // 목표점이 실제 공구 끝보다 너무 앞서가지 않게 한다 (앞서가면 꺾이는 곳을 잘라 먹는다)
     const leadMm = Math.hypot(this.tipWorkMm[0] - this.lastWorkPos[0], this.tipWorkMm[1] - this.lastWorkPos[1]);
-    if (leadMm < 20) pl.segFrac += (dt * 145 * pl.speed) / (len * qm.scale);
+    if (leadMm < 20) pl.segFrac += (dt * 145 * pl.speed * tss) / (len * qm.scale);
     const t = Math.min(1, pl.segFrac);
     const px = pA[0] + (pB[0] - pA[0]) * t;
     const py = pA[1] + (pB[1] - pA[1]) * t;

@@ -8,11 +8,14 @@ import { refillWiper, setWiperParams } from "../../tooling/domain/wiperState";
 const JOINT_LABELS_3D = true;
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ChevronLeft,
+  ChevronRight,
   Crosshair,
   ChevronDown,
   Droplet,
   Eraser,
   FastForward,
+  Layers,
   Maximize2,
   Minimize2,
   Pause,
@@ -62,6 +65,18 @@ import {
 } from "../infrastructure/So101Scene";
 import { ShipContextPane, type KcsInsetRegion, type KcsTileSummary } from "../../vessel/ui/ShipContextPane";
 
+/** T1→T8 순서 (공정 순서): 단계별 보기에서 한 도구씩 보여 준다 */
+const WALKTHROUGH_TOOLS = [
+  "09_solvent_wiper",    // T1 탈지 와이퍼
+  "01_needle_scaler",    // T2 니들
+  "02_disc_grinder",     // T3 그라인더
+  "03_power_wire_brush", // T4 와이어붓
+  "04_blasting_nozzle",  // T5 블라스트
+  "05_vacuum_air_nozzle",// T6 진공·에어
+  "06_pressure_fed_stripe_brush", // T7 스트라이프 롤러
+  "07_airless_spray_gun", // T8 스프레이
+] as const;
+
 /** 이 대시보드 창과 그 안의 내장 태블릿끼리만 주고받는 동기화 버스 */
 const createTabletSyncBusForDashboard = (onMessage: Parameters<typeof createTabletSyncBus>[1]) =>
   createTabletSyncBus("dashboard", onMessage, DASHBOARD_PEER_ID);
@@ -105,6 +120,9 @@ export function RobotSimView({
   const [, setClickNote] = useState<string>("작업판 클릭으로 IK 이동");
   // 테스트 중: 시연 재생은 자동으로 시작하지 않음 ('시연 재생' 버튼으로 켬)
   const [autoplay, setAutoplay] = useState(false);
+  // 단계별 보기: T1→T8 도구를 한 개씩 순차 표시 (작업면 클로즈업)
+  const [walkthroughMode, setWalkthroughMode] = useState(false);
+  const [walkthroughStep, setWalkthroughStep] = useState(0); // 0–7 → T1–T8
   const [manualMode, setManualMode] = useState(false);
   const [surfaceKey, setSurfaceKey] = useState<"headcam" | "hull" | "weld">("headcam");
   const lastSyncedTileIdRef = useRef("");
@@ -402,8 +420,41 @@ export function RobotSimView({
     });
   }, [timeHour, activeShipTile?.side]);
 
+  // 단계별 보기: walkthroughStep이 바뀌면 공구 전환 + 카메라 클로즈업
+  useEffect(() => {
+    if (!walkthroughMode) return;
+    const toolId = WALKTHROUGH_TOOLS[walkthroughStep];
+    if (!toolId) return;
+    activeToolIdRef.current = toolId;
+    setActiveToolId(toolId);
+    sceneRef.current?.setActiveTool(toolId);
+    sceneRef.current?.setView("closeup");
+    setCamPreset("closeup");
+    setFollowTip(false);
+    syncBusRef.current?.post({ type: "tool_change", source: "dashboard", toolId });
+    if (autoClear) {
+      sceneRef.current?.clearTrail();
+      setWorkedQuadrants({});
+      syncBusRef.current?.post({ type: "clear_work", source: "dashboard" });
+    }
+  }, [walkthroughMode, walkthroughStep]);
+
   useEffect(() => {
     if (!autoCycle) return;
+    if (walkthroughMode) {
+      // 단계별 보기 자동 진행: 12초마다 다음 단계 (탈지 외 25% 느리므로 간격 늘림)
+      const id = window.setInterval(() => {
+        setWalkthroughStep((prev) => {
+          if (prev >= WALKTHROUGH_TOOLS.length - 1) {
+            // 마지막 단계(T8) 뒤 처음(T1)으로 돌아감
+            return 0;
+          }
+          return prev + 1;
+        });
+      }, 12000);
+      return () => window.clearInterval(id);
+    }
+    // 기존 자동 순회 (단계별 보기가 아닌 일반 시연)
     const tools = END_EFFECTOR_CATALOG.slice(1);
     const id = window.setInterval(() => {
       setActiveToolId((prev) => {
@@ -421,7 +472,7 @@ export function RobotSimView({
       });
     }, 7000);
     return () => window.clearInterval(id);
-  }, [autoCycle, autoClear]);
+  }, [autoCycle, autoClear, walkthroughMode]);
 
   useEffect(() => {
     syncBusRef.current?.post({
@@ -1014,6 +1065,27 @@ export function RobotSimView({
                         className="mc-menu-item"
                         onClick={() => {
                           setDemoMenuOpen(false);
+                          if (pipelineStatus?.running) handleStopFullPipeline();
+                          setManualMode(false);
+                          if (walkthroughMode) {
+                            // 이미 단계별 보기 중이면 끈다
+                            setWalkthroughMode(false);
+                            setAutoplay(false);
+                          } else {
+                            setWalkthroughMode(true);
+                            setWalkthroughStep(0);
+                            setAutoplay(true);
+                          }
+                        }}
+                        title="T1→T8 도구를 한 개씩 순서대로 보여 줍니다 (작업면 클로즈업)"
+                      >
+                        <Layers size={12} /> {walkthroughMode ? "단계별 보기 멈춤" : "단계별 보기 (T1→T8)"}
+                      </button>
+                      <button
+                        type="button"
+                        className="mc-menu-item"
+                        onClick={() => {
+                          setDemoMenuOpen(false);
                           void handleStartOilDemo();
                         }}
                         title="우현 S-c76-r07 좌상 구역(기름 4건): B0 탈지 → C2 UV 유분 재검사 → E1 판정"
@@ -1084,6 +1156,52 @@ export function RobotSimView({
                   <Radio size={12} />
                   {wsConnected ? `WS 해제 (${wsFrames})` : "WS 연결"}
                 </button>
+              )}
+              {/* 단계별 보기 스텝 표시 + 이전/다음 버튼 */}
+              {walkthroughMode && (
+                <div style={{ display: "inline-flex", alignItems: "center", gap: "2px", marginLeft: 4 }}>
+                  <button
+                    type="button"
+                    className="mc-btn"
+                    disabled={walkthroughStep === 0}
+                    onClick={() => setWalkthroughStep((s) => Math.max(0, s - 1))}
+                    title="이전 도구"
+                    style={{ padding: "2px 4px", minWidth: 0 }}
+                  >
+                    <ChevronLeft size={12} />
+                  </button>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      whiteSpace: "nowrap",
+                      fontWeight: 600,
+                      padding: "0 4px",
+                      color: "var(--mc-fg, #e2e8f0)",
+                    }}
+                    title={END_EFFECTOR_CATALOG.find((t) => t.id === WALKTHROUGH_TOOLS[walkthroughStep])?.process ?? ""}
+                  >
+                    STEP {walkthroughStep + 1}/8 · {SHORT_TOOL_NAMES[WALKTHROUGH_TOOLS[walkthroughStep]] ?? ""}
+                  </span>
+                  <button
+                    type="button"
+                    className="mc-btn"
+                    disabled={walkthroughStep >= WALKTHROUGH_TOOLS.length - 1}
+                    onClick={() => setWalkthroughStep((s) => Math.min(WALKTHROUGH_TOOLS.length - 1, s + 1))}
+                    title="다음 도구"
+                    style={{ padding: "2px 4px", minWidth: 0 }}
+                  >
+                    <ChevronRight size={12} />
+                  </button>
+                  <button
+                    type="button"
+                    className={`mc-btn ${autoplay ? "active" : ""}`}
+                    onClick={() => setAutoplay((a) => !a)}
+                    title={autoplay ? "자동 진행 멈춤 (수동 조작)" : "자동 진행 (12초 간격)"}
+                    style={{ padding: "2px 6px", minWidth: 0, marginLeft: 2 }}
+                  >
+                    {autoplay ? <Pause size={11} /> : <Play size={11} />}
+                  </button>
+                </div>
               )}
               <select
                 className="mc-select"
