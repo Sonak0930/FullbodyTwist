@@ -226,9 +226,11 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 #why .hd{position:relative;height:96px}
 #why .hd h2{position:absolute;top:34px;left:0;opacity:0;transition:opacity .4s}
 #why[data-b="0"] .hd .h0,#why[data-b="1"] .hd .h1,#why[data-b="2"] .hd .h2x{opacity:1}
-#why .top{margin-top:30px;height:84px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:16px;font-size:28px;font-weight:700;border:2px solid var(--acc);background:linear-gradient(90deg,#0c2a3e,#0f3550,#0c2a3e);box-shadow:0 0 40px rgba(56,189,248,.25);opacity:0;transition:opacity .5s}
+#why .top{margin-top:30px;height:110px;position:relative;opacity:0;transition:opacity .5s}
 #why.done .top{opacity:1}
-#why .top b{font-family:Consolas,monospace;color:var(--acc);letter-spacing:.2em;font-size:30px}
+#why .top .ln{position:absolute;left:0;right:0;top:30px;height:2px;background:linear-gradient(90deg,transparent,var(--acc) 12%,var(--acc) 88%,transparent);box-shadow:0 0 12px rgba(56,189,248,.8)}
+#why .top .nm{position:absolute;left:50%;top:0;transform:translateX(-50%);font-family:Consolas,monospace;font-size:44px;font-weight:900;letter-spacing:.35em;padding:0 10px 0 32px;color:var(--acc);text-shadow:0 0 24px rgba(56,189,248,.6);background:var(--bg);line-height:60px}
+#why .top .wd{position:absolute;top:70px;transform:translateX(-50%);font-size:24px;font-weight:700;color:var(--ink);letter-spacing:.04em;white-space:nowrap}
 #why .chain{flex:1;display:flex;align-items:center;margin-top:10px}
 #why .n{width:300px;display:flex;flex-direction:column;align-items:center;gap:16px;flex:0 0 auto}
 #why .n .rp{position:relative;width:300px;height:300px;border-radius:50%;overflow:hidden;background:#000;border:4px solid var(--line);transition:border-color .5s,box-shadow .5s}
@@ -255,6 +257,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 #why .bt .arm{transform-box:fill-box}
 #why .bt .leg{transform-box:fill-box;transform-origin:50% 0%}
 #why .bt .al{transform-origin:100% 0%}#why .bt .ar{transform-origin:0% 0%}
+#why .bt .ex{transform-box:fill-box;transform-origin:50% 100%}
 #why .src{position:absolute;left:80px;right:80px;bottom:42px;font-size:12.5px;color:#51627f}
 </style>
   <div class="hd">
@@ -263,7 +266,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
     <h2 class="h1">공정이 <em>이어지지 않습니다</em></h2>
     <h2 class="h2x"><em>ONBI</em>가 공정을 하나로 잇습니다</h2>
   </div>
-  <div class="top"><b>● ONBI</b> 보고 · 판단 · 움직이고 · 검사</div>
+  <div class="top"><span class="ln"></span><span class="nm">ONBI</span><span class="wd">보고</span><span class="wd">판단</span><span class="wd">움직이고</span><span class="wd">검사</span></div>
   <div class="chain">
     <div class="n"><div class="rp"><img src="media/03_robot_envirobot.jpg" alt="선체에 붙은 워터젯 크롤러 로봇"></div><div class="l">표면처리</div></div><div class="lk"></div>
     <div class="n"><div class="rp"><img src="media/03_robot_ambpr.jpg" alt="고소차에 달린 블라스트·도장 로봇"></div><div class="l">블라스팅</div></div><div class="lk"></div>
@@ -282,8 +285,13 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
     <line x1="27.5" y1="6" x2="27.5" y2="9.5" stroke="#e9b949" stroke-width="1.6"/><circle cx="27.5" cy="4.8" r="2" fill="#e9b949"/>
     <rect x="9" y="13.6" width="3.8" height="7" rx="1.6" fill="#c87a5f"/><rect x="42.2" y="13.6" width="3.8" height="7" rx="1.6" fill="#c87a5f"/>
     <rect x="11.8" y="8.8" width="31.4" height="15.6" rx="3.6" fill="#a8cfd8"/>
-    <circle cx="21.5" cy="15.2" r="1.9" fill="#c87a5f"/><circle cx="33.5" cy="15.2" r="1.9" fill="#c87a5f"/>
-    <path d="M21.2 19.2 Q27.5 23.4 33.8 19.2" fill="none" stroke="#c87a5f" stroke-width="1.4" stroke-linecap="round"/>
+    <g class="fn"><circle cx="21.5" cy="15.2" r="1.9" fill="#c87a5f"/><circle cx="33.5" cy="15.2" r="1.9" fill="#c87a5f"/>
+    <path d="M21.2 19.2 Q27.5 23.4 33.8 19.2" fill="none" stroke="#c87a5f" stroke-width="1.4" stroke-linecap="round"/></g>
+    <g class="fs" opacity="0"><circle cx="21.3" cy="15" r="3.2" fill="#fff" stroke="#c87a5f" stroke-width=".8"/><circle cx="33.7" cy="15" r="3.2" fill="#fff" stroke="#c87a5f" stroke-width=".8"/>
+    <circle cx="20.6" cy="13.9" r="1.4" fill="#3b2a24"/><circle cx="33" cy="13.9" r="1.4" fill="#3b2a24"/>
+    <path d="M18.4 10.6 Q21.3 9.2 24 10.4 M31 10.4 Q33.7 9.2 36.6 10.6" fill="none" stroke="#c87a5f" stroke-width="1.1" stroke-linecap="round"/>
+    <ellipse cx="27.5" cy="21" rx="2" ry="2.4" fill="#c87a5f"/></g>
+    <g class="ex" opacity="0"><path d="M50 -9 L48.4 4" stroke="#facc15" stroke-width="3.4" stroke-linecap="round"/><circle cx="48" cy="9" r="1.8" fill="#facc15"/><path d="M8 -2 L3 -6 M6 4 L0 3 M47 -12 L52 -15" stroke="#facc15" stroke-width="1.4" stroke-linecap="round" opacity=".8"/></g>
   </svg></div></div>
   <div class="src">사진: CMU NREC (Envirobot 워터젯 크롤러) · Damen Shiprepair Dunkerque (AMBPR 블라스트·도장, 2025) · Marine Link (HHI 선저 자동 도장, 2014) · 헤럴드경제·HD현대중공업 (AI CIP 도막 검사, 2026)</div>
   <div class="notes">외판 자동화 로봇은 이미 현장에 있습니다: 초고압 워터젯 자석 크롤러, 고소차 블라스트·도장 로봇, 선저 자동 도장 헤드, AI 도막 검사. (→) 그런데 로봇마다 작업자가 따로 조종하고 서로의 결과를 모릅니다. 순서·환경·재작업 판단은 여전히 사람 몫이라 공정이 이어지지 않습니다. (→) ONBI는 로봇을 하나 더 만드는 게 아니라 이 로봇들 위에서 보고·판단·움직이고·검사하며 공정을 하나로 잇는 지휘 계층입니다.</div>
@@ -300,7 +308,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
  /* ONBI 띠 → 사진 4개로 내려오는 선 (띠가 보일 때 위에서 아래로 그려짐) */
  const W=sec.querySelector('.wires'),bar=sec.querySelector('.top');
  function wires(){const S=sec.getBoundingClientRect();if(!S.width)return;const z=S.width/1600,R=e=>{const r=e.getBoundingClientRect();return{x:(r.left-S.left)/z,y:(r.top-S.top)/z,w:r.width/z,h:r.height/z}};
-  const t=R(bar),y0=t.y+t.h+12;let h='';
+  const t=R(bar),y0=t.y+t.h+12;let h='';const WD=bar.querySelectorAll('.wd');RP.forEach((c,i)=>{const r=R(c);WD[i].style.left=(r.x+r.w/2-t.x)+'px'});
   sec.querySelectorAll('.n .rp').forEach((c,i)=>{const r=R(c),x=r.x+r.w/2,y1=r.y-6,d=(i*0.12).toFixed(2);
    h+=`<path pathLength="1" style="transition-delay:${d}s" d="M${x} ${y0} L${x} ${y1}"/><circle cx="${x}" cy="${y0}" r="6"/><circle cx="${x}" cy="${y1}" r="6" style="transition-delay:${(+d+0.5).toFixed(2)}s"/>`});
   W.innerHTML=h}
@@ -345,7 +353,16 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   A(AR,[{transform:'rotate(0)'},{transform:'rotate(-75deg)',offset:.35},{transform:'rotate(-75deg)',offset:.7},{transform:'rotate(0)'}],{duration:900,delay:v+140});
   LG.forEach((g,i)=>A(g,[{transform:'rotate(0)'},{transform:`rotate(${i?-22:22}deg)`,offset:.6},{transform:'rotate(0)'}],{duration:420,delay:v+300}));
   A(BB,[{transform:'scale(1,1)'},{transform:'scale(1.16,.86)',offset:.35},{transform:'scale(.97,1.04)',offset:.7},{transform:'scale(1,1)'}],{duration:360,delay:v+660,easing:'ease-out'});
-  swing(v+1000);at(v+700,finish)}
+  swing(v+1000);at(v+1100,finish);surprise(v+1350)}
+ /* ONBI 글자가 뜨면 깜짝 놀람: 눈 동그랗게·입 O·느낌표, 몸이 뒤로 움찔 튀었다가 다시 웃는 얼굴 */
+ const FN=BT.querySelector('.fn'),FS=BT.querySelector('.fs'),EX=BT.querySelector('.ex');
+ function surprise(d){const D=2300;
+  A(FS,[{opacity:0},{opacity:1,offset:.03},{opacity:1,offset:.82},{opacity:0,offset:.86},{opacity:0}],{duration:D,delay:d});
+  A(FN,[{opacity:1},{opacity:0,offset:.03},{opacity:0,offset:.82},{opacity:1,offset:.86},{opacity:1}],{duration:D,delay:d});
+  A(EX,[{opacity:0,transform:'translateY(6px) scale(.3)'},{opacity:1,transform:'translateY(-3px) scale(1.25)',offset:.08},{opacity:1,transform:'translateY(0) scale(1)',offset:.16},{opacity:1,transform:'translateY(0) scale(1)',offset:.7},{opacity:0,transform:'translateY(-4px) scale(1)',offset:.8},{opacity:0}],{duration:D,delay:d});
+  A(BB,[{transform:'translateY(0) scale(1,1) rotate(0)'},{transform:'translateY(-26px) scale(.86,1.2) rotate(-12deg)',offset:.07},{transform:'translateY(-4px) scale(1.12,.9) rotate(-7deg)',offset:.15},{transform:'translateY(-8px) scale(1,1.02) rotate(-9deg)',offset:.22},{transform:'translateY(-6px) scale(1,1) rotate(-8deg)',offset:.75},{transform:'translateY(0) scale(1,1) rotate(0)',offset:.9},{transform:'translateY(0) scale(1,1) rotate(0)'}],{duration:D,delay:d,easing:'ease-out'});
+  A(AL,[{transform:'rotate(0)'},{transform:'rotate(120deg)',offset:.07},{transform:'rotate(100deg)',offset:.16},{transform:'rotate(105deg)',offset:.75},{transform:'rotate(0)',offset:.9},{transform:'rotate(0)'}],{duration:D,delay:d});
+  A(AR,[{transform:'rotate(0)'},{transform:'rotate(-120deg)',offset:.07},{transform:'rotate(-100deg)',offset:.16},{transform:'rotate(-105deg)',offset:.75},{transform:'rotate(0)',offset:.9},{transform:'rotate(0)'}],{duration:D,delay:d})}
  const set0=set;set=(n,now)=>{const prev=b;set0(n);if(b!==2){clearState();return}
   if(!now&&prev===1&&sec.classList.contains('on'))play();else endState()};
  addEventListener('resize',wires);
