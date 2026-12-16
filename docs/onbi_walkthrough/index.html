@@ -1029,25 +1029,85 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 </section>
 
 <!-- 13 정리 -->
-<section class="slide sum" data-title="정리와 다음 단계">
-  <div class="kicker">SUMMARY</div>
-  <h2>지금 된 것과 <em>다음에 할 것</em></h2>
-  <div class="row">
-    <div class="col" style="flex:1"><div class="card" style="flex:1"><h3 style="color:var(--ok)">지금 된 것</h3><ul>
-      <li>LNG 운반선 외판 칸·작업 단위, 레일 로봇 스테이션 경로</li>
-      <li>16단계 공정 흐름과 환경 게이트, 공구 T1~T8</li>
-      <li>시뮬레이터 팔과 실물 SO-101이 같은 경로 (실물 오차 0.8 mm)</li>
-      <li>SQLite 7개 테이블 + CHECK 제약 71개, 관제·알림함·Q&amp;A가 같은 DB 사용</li>
-    </ul></div></div>
-    <div class="col" style="flex:1"><div class="card" style="flex:1"><h3 style="color:var(--warn)">다음에 할 것</h3><ul>
-      <li>검사 구현: 도막 두께·외관 검사 결과로 재작업 판정</li>
-      <li>대시보드 작업 시작 → 실물 팔 실행 연결 (슈퍼바이저 실물 제어 노드 시험)</li>
-      <li>관리자 답(재작업·통과·중단)을 슈퍼바이저가 읽어 반영</li>
-      <li>환경이 안 맞을 때 스테이션 순서 재계획</li>
-      <li>실물: 공구 버튼 칸 누르기, 먼 구석 도달, 접근 길이 줄인 뒤 재학습</li>
-    </ul></div></div>
-  </div>
-  <div class="notes">정리 장은 계획 중심으로 읽습니다. 강화학습, VLA·월드 모델 같은 방향은 정해진 경로를 실물에서 정확히 그리는 기반을 먼저 만든 뒤 검토할 단계입니다.</div>
+<section class="slide" data-title="TO-BE ONBI가 가는 길" id="tobe">
+<style>
+#tobe .rail{position:absolute;left:150px;right:150px;top:640px;height:10px;border-radius:5px;background:#1e293b;overflow:hidden}
+#tobe .rail i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,var(--ok),var(--acc) 55%,#a78bfa 100%);background-size:1300px 100%;transition:width 1.5s cubic-bezier(.45,0,.3,1)}
+#tobe .ties{position:absolute;left:150px;right:150px;top:662px;height:3px;background:repeating-linear-gradient(90deg,#334155 0 26px,transparent 26px 40px)}
+#tobe .st{position:absolute;top:225px;width:300px;display:flex;flex-direction:column;align-items:center;transform:translateX(-50%)}
+#tobe .st .c{width:290px;height:290px;border-radius:50%;overflow:hidden;border:5px solid var(--line);background:#000;transition:border-color .6s,box-shadow .6s,transform .6s}
+#tobe .st .c img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) brightness(.35);transition:filter .7s}
+#tobe .st .w{position:absolute;top:455px;font-size:34px;font-weight:800;color:#475569;transition:color .6s}
+#tobe .st .s{position:absolute;top:508px;font-size:22px;color:#475569;white-space:nowrap;transition:color .6s}
+#tobe .pin{position:absolute;top:627px;width:36px;height:36px;border-radius:50%;background:var(--bg);border:6px solid #334155;transform:translateX(-50%);transition:border-color .5s,box-shadow .5s}
+#tobe .st.on .c img{filter:none}#tobe .st.on .s{color:var(--mut)}
+#tobe .st.on.g .c{border-color:var(--ok)}#tobe .st.on.g .w{color:var(--ok)}
+#tobe .st.on.b .c{border-color:var(--acc);box-shadow:0 0 30px rgba(56,189,248,.3)}#tobe .st.on.b .w{color:var(--acc)}
+#tobe .st.on.v .c{border-color:#a78bfa;box-shadow:0 0 50px rgba(167,139,250,.45);transform:scale(1.06)}#tobe .st.on.v .w{color:#c4b5fd}
+#tobe .pin.on.g{border-color:var(--ok)}#tobe .pin.on.b{border-color:var(--acc)}#tobe .pin.on.v{border-color:#a78bfa;box-shadow:0 0 18px #a78bfa}
+#tobe .bt{position:absolute;left:0;top:0;width:96px;height:98px;z-index:5;pointer-events:none;will-change:transform}
+#tobe .bt .bb{width:100%;height:100%;transform-origin:50% 100%}
+#tobe .bt svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
+#tobe .bt .arm{transform-box:fill-box}#tobe .bt .al{transform-origin:100% 0%}#tobe .bt .ar{transform-origin:0% 0%}
+#tobe .bt .leg{transform-box:fill-box;transform-origin:50% 0%}
+#tobe .dust{position:absolute;top:625px;width:14px;height:14px;border-radius:50%;background:#64748b;opacity:0;pointer-events:none}
+</style>
+  <div class="kicker">TO-BE</div>
+  <h2>ONBI가 <em>가는 길</em></h2>
+  <div class="rail"><i></i></div><div class="ties"></div>
+  <div class="st g" style="left:330px"><div class="c"><img src="media/09_exec_cell.jpg" alt="SO-101 팔 한 대와 작업 판"></div><div class="w">지금</div><div class="s">팔 한 대 · 판 하나</div></div>
+  <div class="st b" style="left:800px"><div class="c"><img src="media/10_dft_map.jpg" alt="도막 두께 검사 지도"></div><div class="w">다음</div><div class="s">검사 → 재작업까지 스스로</div></div>
+  <div class="st v" style="left:1270px"><div class="c"><img src="media/04_cine_dock.jpg" alt="도크 전체와 레일 로봇"></div><div class="w">To-Be</div><div class="s">도크 전체 · 로봇 여러 대</div></div>
+  <div class="pin g" style="left:330px"></div><div class="pin b" style="left:800px"></div><div class="pin v" style="left:1270px"></div>
+  <div class="bt"><div class="bb"><svg viewBox="0 0 55 56" aria-label="ONBI 로봇">
+    <g class="arm al"><path d="M14 29.5 Q9.5 31.5 9 37.5 L8.6 40" fill="none" stroke="#c87a5f" stroke-width="3.1" stroke-linecap="round"/><path d="M6.6 39.6 Q8.6 43.4 10.8 39.6" fill="none" stroke="#c87a5f" stroke-width="2.2" stroke-linecap="round"/></g>
+    <g class="arm ar"><path d="M41 29.5 Q45.5 31.5 46 37.5 L46.4 40" fill="none" stroke="#c87a5f" stroke-width="3.1" stroke-linecap="round"/><path d="M44.2 39.6 Q46.4 43.4 48.4 39.6" fill="none" stroke="#c87a5f" stroke-width="2.2" stroke-linecap="round"/></g>
+    <g class="leg lgl"><rect x="19" y="42" width="6" height="8" rx="1" fill="#e9b949"/><rect x="17" y="48.8" width="9" height="3" rx="1.2" fill="#e9b949"/></g><g class="leg lgr"><rect x="30.5" y="42" width="6" height="8" rx="1" fill="#e9b949"/><rect x="29.5" y="48.8" width="9" height="3" rx="1.2" fill="#e9b949"/></g>
+    <rect x="25" y="23.5" width="5" height="3" fill="#8fbac6"/>
+    <rect x="13" y="25.6" width="29" height="17.6" rx="3.4" fill="#a8cfd8"/>
+    <rect x="17.4" y="30.4" width="20.4" height="7" rx="2.4" fill="#f3ead8"/>
+    <circle cx="20.8" cy="33.9" r="1.4" fill="#e9b949"/><path d="M23.6 33.4 q1 1.6 2 0 t2 0 t2 0" fill="none" stroke="#8fbac6" stroke-width="1"/><path d="M32.6 35.2 q1.5 -2.6 3 0 z" fill="#c87a5f"/>
+    <line x1="27.5" y1="6" x2="27.5" y2="9.5" stroke="#e9b949" stroke-width="1.6"/><circle cx="27.5" cy="4.8" r="2" fill="#e9b949"/>
+    <rect x="9" y="13.6" width="3.8" height="7" rx="1.6" fill="#c87a5f"/><rect x="42.2" y="13.6" width="3.8" height="7" rx="1.6" fill="#c87a5f"/>
+    <rect x="11.8" y="8.8" width="31.4" height="15.6" rx="3.6" fill="#a8cfd8"/>
+    <circle cx="21.5" cy="15.2" r="1.9" fill="#c87a5f"/><circle cx="33.5" cy="15.2" r="1.9" fill="#c87a5f"/>
+    <path d="M21.2 19.2 Q27.5 23.4 33.8 19.2" fill="none" stroke="#c87a5f" stroke-width="1.4" stroke-linecap="round"/>
+  </svg></div></div>
+  <div class="notes">지금은 SO-101 팔 한 대가 작업 단위 판 하나를 처리합니다(시뮬레이터와 실물이 같은 경로, 실물 오차 0.8 mm). (→) 다음은 검사 구현입니다: 도막 두께·외관 검사 결과로 재작업을 스스로 판정하고, 대시보드 작업 시작이 실물 팔 실행으로 이어지고, 관리자 답을 슈퍼바이저가 반영합니다. (→) To-Be: 레일 로봇 여러 대가 도크 전체 선체를 맡고, 환경이 안 맞으면 순서를 스스로 다시 짜며, 사람은 승인만 합니다.</div>
+<script>
+(()=>{const sec=document.getElementById('tobe'),$=q=>sec.querySelector(q),$$=q=>[...sec.querySelectorAll(q)];
+ const ST=$$('.st'),PN=$$('.pin'),fill=$('.rail i'),BT=$('.bt'),BB=$('.bb'),AL=$('.al'),AR=$('.ar'),LG=[$('.lgl'),$('.lgr')];
+ const X=[330,800,1270],Y=548,N=3,W=1300;let b=0,an=[],tm=[];
+ const T=x=>`translate(${x-48}px,${Y}px)`,A=(el,kf,o)=>{const x=el.animate(kf,Object.assign({fill:'forwards'},o));an.push(x);return x};
+ function stop(){an.forEach(a=>a.cancel());an=[];tm.forEach(clearTimeout);tm=[]}
+ function light(n){ST.forEach((e,i)=>e.classList.toggle('on',i<=n));PN.forEach((e,i)=>e.classList.toggle('on',i<=n));fill.style.width=(X[n]-150)+'px'}
+ function idle(){LG.forEach((g,i)=>A(g,[{transform:'rotate(0)'},{transform:`rotate(${i?-6:6}deg)`},{transform:'rotate(0)'}],{duration:1600,delay:i*300,iterations:Infinity,easing:'ease-in-out'}));
+  A(BB,[{transform:'scale(1,1)'},{transform:'scale(1.03,.97)'},{transform:'scale(1,1)'}],{duration:1600,iterations:Infinity,easing:'ease-in-out'})}
+ function place(n){stop();light(n);fill.style.transition='none';fill.offsetWidth;fill.style.transition='';BT.style.transform=T(X[n]);idle()}
+ /* 달리기: 레일 위를 통통 튀며 달려 다음 역에 도착 → 브레이크 → 역 사진이 켜짐 */
+ function run(f,t){stop();BT.style.transform=T(X[f]);const D=1500,steps=7,k=[];
+  for(let i=0;i<=60;i++){const u=i/60,e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2,ph=Math.abs(Math.sin(u*Math.PI*steps));k.push({transform:`translate(${X[f]-48+(X[t]-X[f])*e}px,${Y-14*ph*(u<.92?1:0)}px)`})}
+  A(BT,k,{duration:D,easing:'linear'});
+  A(BB,[{transform:'rotate(0)'},{transform:'rotate(12deg)',offset:.12},{transform:'rotate(12deg)',offset:.8},{transform:'rotate(-14deg) scale(1.08,.9)',offset:.9},{transform:'rotate(4deg)',offset:.96},{transform:'rotate(0)'}],{duration:D+300});
+  LG.forEach((g,i)=>A(g,[{transform:'rotate(0)'},{transform:`rotate(${i?-35:35}deg)`},{transform:'rotate(0)'},{transform:`rotate(${i?35:-35}deg)`},{transform:'rotate(0)'}],{duration:D/steps*2,iterations:steps/2,delay:0}));
+  A(AL,[{transform:'rotate(0)'},{transform:'rotate(50deg)'},{transform:'rotate(-20deg)'},{transform:'rotate(0)'}],{duration:D/steps*2,iterations:steps/2});
+  A(AR,[{transform:'rotate(0)'},{transform:'rotate(20deg)'},{transform:'rotate(-50deg)'},{transform:'rotate(0)'}],{duration:D/steps*2,iterations:steps/2});
+  for(let i=1;i<6;i++){const d=document.createElement('div');d.className='dust';sec.appendChild(d);const x=X[f]+(X[t]-X[f])*(i/6)-20;
+   const a=d.animate([{left:x+'px',opacity:0,transform:'scale(.4)'},{opacity:.6,offset:.2},{left:(x-30)+'px',opacity:0,transform:'translateY(-14px) scale(1.6)'}],{duration:700,delay:D*(i/6)});a.onfinish=()=>d.remove()}
+  fill.style.width=(X[t]-150)+'px';
+  tm.push(setTimeout(()=>{light(t);
+   if(t===N-1){A(BB,[{transform:'translateY(0)'},{transform:'translateY(-40px) scale(.94,1.08)',offset:.35},{transform:'translateY(0) scale(1.1,.9)',offset:.7},{transform:'translateY(0)'}],{duration:650,delay:250});
+    A(AL,[{transform:'rotate(0)'},{transform:'rotate(80deg)',offset:.35},{transform:'rotate(80deg)',offset:.7},{transform:'rotate(0)'}],{duration:900,delay:250});
+    A(AR,[{transform:'rotate(0)'},{transform:'rotate(-80deg)',offset:.35},{transform:'rotate(-80deg)',offset:.7},{transform:'rotate(0)'}],{duration:900,delay:250})}
+   tm.push(setTimeout(idle,t===N-1?1200:400))},D))}
+ function set(n,now){const p=b;b=Math.max(0,Math.min(N-1,n));if(!now&&b===p+1&&sec.classList.contains('on'))run(p,b);else place(b)}
+ const fwd=k=>['ArrowRight','PageDown',' ','Enter'].includes(k),back=k=>['ArrowLeft','PageUp','Backspace'].includes(k);
+ addEventListener('keydown',e=>{const on=sec.classList.contains('on');
+  if(!on){if(fwd(e.key)&&sec.previousElementSibling&&sec.previousElementSibling.classList.contains('on'))set(0,true);return}
+  if(fwd(e.key)&&b<N-1){e.preventDefault();e.stopImmediatePropagation();set(b+1)}else if(back(e.key)&&b>0){e.preventDefault();e.stopImmediatePropagation();set(b-1,true)}},true);
+ addEventListener('click',e=>{if(!sec.classList.contains('on'))return;const r=e.clientX>innerWidth/2;if(r&&b<N-1){e.stopImmediatePropagation();set(b+1)}else if(!r&&b>0){e.stopImmediatePropagation();set(b-1,true)}},true);
+ window.__tobe=set;place(0)})();
+</script>
 </section>
 
 </div>
