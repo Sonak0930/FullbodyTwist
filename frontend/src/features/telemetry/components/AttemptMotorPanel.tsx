@@ -50,16 +50,28 @@ function val(f: Frame, k: Kind, m: number): number | null {
   return k === "load" ? Math.abs(v) : v;
 }
 
-/** 작은 면 그래프 (눈금은 밖에서 같이 정해 줘서 모터끼리 비교된다) */
-function Spark({ values, lo, hi }: { values: (number | null)[]; lo: number; hi: number }) {
+/** 이동/작업 구간 비율 (mockFrames 에서 쓰는 것과 같아야 한다) */
+const BANDS: { from: number; to: number; kind: "move" | "work" }[] = [
+  { from: 0.00, to: 0.25, kind: "move" },
+  { from: 0.25, to: 0.45, kind: "work" },
+  { from: 0.50, to: 0.60, kind: "move" },
+  { from: 0.60, to: 0.85, kind: "work" },
+];
+
+/** 작은 면 그래프 (눈금은 밖에서 같이 정해 줘서 모터끼리 비교된다). 배경에 이동(노란)/작업(파란) 띠 */
+function Spark({ values, lo, hi, bands = true }: { values: (number | null)[]; lo: number; hi: number; bands?: boolean }) {
   const W = 200;
-  const H = 60;
+  const H = 80;
   const pts = values.map((v, i) => (v == null ? null : [(i / Math.max(1, values.length - 1)) * W, H - ((v - lo) / (hi - lo || 1)) * H] as const)).filter((p): p is readonly [number, number] => p != null);
   if (pts.length < 2) return <div className="amp-empty">기록 없음</div>;
   const line = pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
   return (
     <div className="amp-chart">
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="amp-spark">
+        {bands && BANDS.map((b) => (
+          <rect key={`${b.from}-${b.kind}`} x={b.from * W} y={0} width={(b.to - b.from) * W} height={H}
+            fill={b.kind === "move" ? "rgba(255,200,0,0.12)" : "rgba(56,140,237,0.12)"} />
+        ))}
         {[0.5].map((g) => (
           <line key={g} x1="0" x2={W} y1={H * g} y2={H * g} className="amp-grid" />
         ))}
@@ -70,29 +82,102 @@ function Spark({ values, lo, hi }: { values: (number | null)[]; lo: number; hi: 
   );
 }
 
-/** 목업 모터 기록: 회차 구간마다 60점. 온도는 서서히 오르고, 부하는 작업 동작처럼 출렁이고, 잔차는 작게 흔들린다.
- *  관절마다 조금씩 다르게, 뒤 회차일수록 조금 더 뜨겁게. (기록이 없을 때 그래프 모양 확인용) */
+/** p 가 구간 안인지 (move 또는 work) */
+function bandAt(p: number): "move" | "work" | "idle" {
+  for (const b of BANDS) if (p >= b.from && p < b.to) return b.kind;
+  return "idle";
+}
+
+function seededRng(seed: number) {
+  let s = seed | 0;
+  return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+}
+
+// 관절별 목표 최고 온도 (°C). J1 낮고 J2 가장 높음
+const PEAK_TEMP = [35, 41, 40, 38, 34];
+// 관절별 부하 스파이크 최고 (%). J2 가장 높음
+const PEAK_LOAD = [38, 65, 50, 42, 30];
+// 관절별 전압 딥 최저 (V). J3~J5 가 가장 낮음
+const DIP_VOLT = [11.85, 11.70, 11.50, 11.50, 11.50];
+// 관절별 잔차 스파이크 최고 (°). J1 가장 높음
+const PEAK_RESID = [3.2, 2.1, 1.8, 1.5, 1.0];
+
+/** 목업 모터 기록: 회차 구간마다 60점. 메트릭별 현실적인 패턴:
+ *  - 온도: 계단 (이동 구간에서 오르고 작업 구간에서 유지)
+ *  - 부하: 작업 구간에서 스파이크
+ *  - 전압: 작업 구간에서 V-딥
+ *  - 잔차: 작업 구간에서 뾰족한 스파이크 */
 function mockFrames(wins: MotorWin[]): Frame[] {
   const out: Frame[] = [];
+  const rng = seededRng(42);
   wins.forEach((w, wi) => {
     const a = ms(w.from);
     const b = w.to ? ms(w.to) : Date.now();
     const t0 = Number.isFinite(a) ? a : Date.now() - (wins.length - wi) * 6 * 60000;
     const t1 = Number.isFinite(a) && Number.isFinite(b) && b > a ? b : t0 + 5 * 60000;
+
+    // 회차가 뒤일수록 온도 baseline 올라감
+    const tempOffset = wi * 2;
+    // 각 관절의 현재 온도 (계단 함수용)
+    const curTemp = MOTORS.map((mi) => 30 + mi * 0.5 + tempOffset);
+
     for (let i = 0; i < 60; i++) {
       const p = i / 59;
       const t = new Date(t0 + (t1 - t0) * p);
       const iso = new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 23);
-      const load = MOTORS.map((mi) => Math.round((8 + mi * 4 + 10 * Math.abs(Math.sin(p * 9 + mi))) * 10) / 10);
-      const goal = MOTORS.map((mi) => Math.sin(p * 6 + mi) * 0.6);
+      const phase = bandAt(p);
+
+      // --- 온도: 계단 함수. 이동 구간에서 오르고 작업/idle 에서 유지·약간 하강 ---
+      const temp = MOTORS.map((mi) => {
+        if (phase === "move") {
+          curTemp[mi] = Math.min(PEAK_TEMP[mi] + tempOffset, curTemp[mi] + (PEAK_TEMP[mi] + tempOffset - 30) / 30);
+        } else if (phase === "work") {
+          curTemp[mi] = Math.max(30 + tempOffset, curTemp[mi] - 0.05);
+        }
+        return Math.round((curTemp[mi] + (rng() - 0.5) * 0.3) * 10) / 10;
+      });
+
+      // --- 부하: 작업 구간 중 특정 지점에서 스파이크 ---
+      const load = MOTORS.map((mi) => {
+        const base = 5 + mi * 1.5;
+        if (phase !== "work") return Math.round((base + rng() * 2) * 10) / 10;
+        // 작업 구간 내 상대 위치
+        const band = BANDS.find((bb) => p >= bb.from && p < bb.to)!;
+        const rel = (p - band.from) / (band.to - band.from);
+        // 스파이크: 구간 중앙(0.4~0.6) 에서 급등
+        const spike = Math.exp(-((rel - 0.5) ** 2) / 0.01) * (PEAK_LOAD[mi] - base);
+        return Math.round((base + spike + rng() * 2) * 10) / 10;
+      });
+
+      // --- 전압: 작업 구간에서 V-딥 ---
+      const voltBase = 12.1;
+      const volt_each = MOTORS.map((mi) => {
+        if (phase !== "work") return Math.round((voltBase + (rng() - 0.5) * 0.03) * 100) / 100;
+        const band = BANDS.find((bb) => p >= bb.from && p < bb.to)!;
+        const rel = (p - band.from) / (band.to - band.from);
+        const dip = Math.exp(-((rel - 0.5) ** 2) / 0.01) * (voltBase - DIP_VOLT[mi]);
+        return Math.round((voltBase - dip + (rng() - 0.5) * 0.02) * 100) / 100;
+      });
+
+      // --- 잔차: 작업 구간에서 뾰족한 스파이크 ---
+      const residBase = MOTORS.map((mi) => 0.1 + mi * 0.02);
+      const goalArr = MOTORS.map((mi) => Math.sin(p * 6 + mi) * 0.6);
+      const actualArr = goalArr.map((g, mi) => {
+        if (phase !== "work") return g - (residBase[mi] / RAD2DEG) * (1 + rng() * 0.3);
+        const band = BANDS.find((bb) => p >= bb.from && p < bb.to)!;
+        const rel = (p - band.from) / (band.to - band.from);
+        const spike = Math.exp(-((rel - 0.5) ** 2) / 0.005) * (PEAK_RESID[mi] / RAD2DEG);
+        return g - spike - (residBase[mi] / RAD2DEG) * rng();
+      });
+
       out.push({
         mock: true,
         t: iso,
-        temp: MOTORS.map((mi) => Math.round((32 + mi * 2.5 + wi * 2 + p * (4 + mi)) * 10) / 10),
+        temp,
         load,
-        goal_joint: goal,
-        actual_joint: goal.map((g, mi) => g - (0.004 + 0.002 * mi) * Math.sin(p * 13 + mi)),
-        volt: Math.round((12.1 - load.reduce((x, y) => x + y, 0) * 0.0008) * 100) / 100,
+        goal_joint: goalArr,
+        actual_joint: actualArr,
+        volt_each: volt_each as (number | null)[],
       });
     }
   });
@@ -298,7 +383,7 @@ export function AttemptMotorPanel({
             </tbody>
           </table>
           <p className="amp-note">
-            {kind === "volt" ? "색이 진할수록 전압이 낮아요. 가장 낮은 칸은 테두리로 표시해요." : "색이 진할수록 높아요. 가장 높은 칸은 테두리로 표시해요."} 경고 기준값은 아직 정하지 않았어요.
+            {kind === "volt" ? "색이 진할수록 전압이 낮아요. 가장 낮은 칸은 빨간 테두리로 표시해요." : "색이 진할수록 높아요. 가장 높은 칸은 빨간 테두리로 표시해요."}
           </p>
           <div className="amp-grid5">
             {MOTORS.map((mi) => {

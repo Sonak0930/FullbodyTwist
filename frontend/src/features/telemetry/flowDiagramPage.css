@@ -283,10 +283,10 @@
 .amp-table td.top { outline: 2px solid #ef4444; outline-offset: -2px; font-weight: 700; }
 .amp-table tr.on td:first-child { color: #ff8a1f; font-weight: 700; }
 .amp-note { margin: 0; font-size: 11px; color: #6f8296; }
-.amp-grid5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.amp-grid5 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .amp-tile { border: 1px solid #22303f; border-radius: 6px; padding: 6px 8px; background: #0a1118; }
 .amp-tile-head { display: flex; justify-content: space-between; font-size: 11px; color: #8b9bb0; margin-bottom: 4px; }
-.amp-spark { display: block; width: 100%; height: 60px; border: 1px solid #1c2836; }
+.amp-spark { display: block; width: 100%; height: 80px; border: 1px solid #1c2836; }
 .amp-grid { stroke: #1c2836; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .amp-fill { fill: rgba(255, 138, 31, 0.22); }
 .amp-line { fill: none; stroke: #ff8a1f; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
@@ -296,7 +296,7 @@
 .amp-tile-foot b { font-size: 15px; color: #e8eef5; font-weight: 500; }
 
 /* 눈금 글씨를 그래프 칸 왼쪽, 가로줄 높이에 */
-.amp-chart { display: flex; gap: 4px; height: 60px; }
+.amp-chart { display: flex; gap: 4px; height: 80px; }
 .amp-axis { display: flex; flex-direction: column; justify-content: space-between; font-size: 10px; color: #6f8296; text-align: right; min-width: 34px; line-height: 1; }
 .amp-chart .amp-spark { flex: 1 1 auto; min-width: 0; height: 100%; }
 
