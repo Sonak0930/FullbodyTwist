@@ -44,7 +44,7 @@
 | 06_rail_unit_travel.mp4 | 6 레일 로봇 | 레일 이동(먼 시점) → 헤드 근접: 스테이션 칸 표시, 지나온 작업 단위만 번호와 함께 경로로 이어짐 (예상 경로 없음). 자막은 C안: 상자 없이 흰 글자 + 가리키는 선, 한 번에 둘까지 (21초, 5배속) | kcs_sim을 PC 브라우저에서 자막 없이 녹화(+프레임별 화면 좌표) → 클라우드에서 자막·선·칸·경로 합성 (12-16) |
 | 06_rail_unit_travel.jpg | 6 레일 로봇 | 위 영상의 포스터 (첫 장면) | 위 영상에서 추출 |
 | 07_scan_plate.jpg | 7 표면 보기 | 스캔 연출 바탕 칸 사진 (상자는 HTML이 그림) | rendered_tiles P-c43-r07_tab.jpg |
-| 07_yolo_scan.mp4 | 7 STEP 4 | 백업 PPT용 녹화 (왼쪽 학습 데이터 패널은 숨기고 PPT에 따로 넣음): ① YOLO 스캔 → ② 결함마다 경유점 → ③ 결함을 가까운 순서로 잇는 작업 경로 (13.6초, 태블릿 시뮬레이터 경로 방식) | index.html 의 window.__s4(t) 를 headless 로 프레임 캡처 (12-15) |
+| 07_yolo_scan.mp4 | 7 STEP 4 | 백업 PPT용 녹화 (학습 데이터 패널 포함 전체): ① YOLO 스캔 → ② 경유점 → ③ 작업 우선순위 판단 (팀 보호도장 작업 흐름도 Mermaid가 판단 칸을 차례로 비춤) → ④ 우선순위대로 경로 (24초) | HTML 슬라이드를 Playwright로 프레임마다 window.__s4(t) 찍어 합침 (12-16) |
 | 07_yolo_path_end.jpg | 7 STEP 4 | 위 영상의 끝 장면 (PPT 포스터) | 위 영상에서 추출 |
 | 07_train_renders.jpg | 7 STEP 4 | 학습 데이터 패널: 3D로 렌더한 강판 사진 12장 + 정답 상자 (전체 2,316장, 상자 55,740개, 결함 7종) | frontend/public/assets/rendered_tiles 의 _tab.jpg + _labels.json 으로 합성 (12-15) |
 | 07_yolo_labels_overlay.jpg | (예비) | 칸 P-c43-r07 렌더 위 학습 정답 상자 193개 (결함 7종 색) | rendered_tiles P-c43-r07_tab.jpg + _labels.json 으로 그림 |
