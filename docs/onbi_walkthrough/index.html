@@ -421,6 +421,11 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 #s1cine .real .tg{position:absolute;transform:translate(-50%,calc(-100% - 14px));font:700 17px "Noto Sans KR",sans-serif;color:#fff;white-space:nowrap;background:rgba(5,8,15,.86);border:1px solid rgba(56,189,248,.55);border-radius:999px;padding:5px 13px;opacity:0;transition:opacity .4s}
 #s1cine .real .tg::after{content:"";position:absolute;left:50%;bottom:-14px;width:9px;height:9px;margin-left:-5px;border-radius:50%;background:#7dd3fc;box-shadow:0 0 10px #38bdf8}
 #s1cine .real.on .tg{opacity:1}#s1cine .real.on .tg:nth-of-type(1){transition-delay:.5s}#s1cine .real.on .tg:nth-of-type(2){transition-delay:.8s}#s1cine .real.on .tg:nth-of-type(3){transition-delay:1.1s}
+#s1cine .onbi.oC{background:none;border:none;padding:0}
+#s1cine .onbi.oC::before{content:"";position:absolute;left:50%;top:50%;width:900px;height:760px;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(5,10,20,.92),rgba(5,10,20,.75) 55%,rgba(5,10,20,0));z-index:-1}
+#s1cine .oC img{display:block;width:300px;margin:0 auto 10px;filter:drop-shadow(0 0 24px rgba(56,189,248,.55))}
+#s1cine .oC b{font:900 120px/1 "Arial Black","Noto Sans KR",sans-serif;letter-spacing:.04em;color:#fff;text-shadow:0 0 34px rgba(56,189,248,.6)}
+#s1cine .oC span{margin-top:14px}
 #s1cine .hint{position:absolute;right:80px;bottom:40px;font-size:15px;color:#7f8fa9}
 </style>
   <div class="st" id="s1st">
@@ -468,7 +473,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   </div>
   <div class="real" id="s1real"><img src="media/04_real_so101_cut.webp" alt="실물 SO-101 로봇팔과 태블릿"><span class="rt">실물 · 직접 조립</span><i class="tg" style="left:28.5%;top:40%">서보 모터 · 구매</i><i class="tg" style="left:21%;top:53%">몸체 · 3D 출력</i><i class="tg" style="left:44%;top:30%">펜 홀더 · 직접 설계 · 출력</i></div>
   <div class="cap" id="s1cap"><span class="n"></span><h3></h3><p></p><span class="big"></span></div>
-  <div class="onbi" id="s1onbi"><b>ONBI</b><span>이 모든 것을 하나로 묶은 시스템</span></div>
+  <div class="onbi oC" id="s1onbi"><img src="media/04_onbi_emblem_dark.webp" alt="ONBI 엠블럼"><b>ONBI</b><span>이 모든 것을 하나로 묶은 시스템</span></div>
   <div class="notes">공구 하나부터 시작해 → 를 누를 때마다 장면이 이어집니다. 필요한 공구들(→ 누르면 공구들이 태블릿 거치대 칸으로 날아가 꽂힘) → SO-101 팔이 거치대에서 T7 롤러를 끼움(시뮬레이터 실제 공구 교체) → 부품을 사고 3D 출력해 직접 조립한 실물 SO-101과 태블릿 사진이 옆에 나타남 → 같은 팔을 붐 끝에 단 레일 로봇으로 카메라가 빠짐 → 레일 로봇이 서 있는 도크와 LNG 운반선까지, 전부 우리가 직접 만들었습니다. 마지막으로 현장 장치(카메라·온습도 센서·로봇팔) → 백엔드 서버(슈퍼바이저·기록기·DB·FastAPI·리포트 LLM) → 프론트엔드(관제·시뮬레이션·Q&amp;A)로 이어지는 시스템 전체를 도크 위에 겹쳐 보여 줍니다. 그 전체가 ONBI입니다. ← 는 한 단계 뒤, R 은 처음부터.</div>
 <script>
 (()=>{const sec=document.getElementById('s1cine'),L=[...sec.querySelectorAll('#s1st .ly')],dim=document.getElementById('s1dim'),flow=document.getElementById('s1flow'),
