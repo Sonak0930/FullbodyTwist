@@ -1,0 +1,35 @@
+"""작업 구역(q1~q4): 팔 좌표가 태블릿 경로 표시(TabletApp X/Y)와 같은 자리인지, 탐지가 구역 안만 남는지.
+
+    python -m backend.supervisor.tests.test_quadrant
+"""
+from ..nodes.control.node import AREA, QUADRANTS, arm_strokes, quadrant_region, work_strokes, zoom_strokes
+from ..schema import Detection
+
+
+def main():
+    wp = [(0.9229, 0.84488, True), (0.2, 0.9, True), (0.5, 0.2, True)]   # 좌현 칸: 화면 x = 300 - 0.9229×300 = 23.1
+    full = work_strokes(wp, mirror=True)
+    ox, oy, w, h = QUADRANTS['q3']
+    # 태블릿은 그림 좌표 (x, y) 를 화면 (x-ox)/w, (y-oy)/h 비율 자리에 그린다. 팔도 같은 비율 자리 (AREA 안) 여야 한다
+    pen = arm_strokes(wp, mirror=True, quadrant='q3')
+    want = [[(AREA[0] + (x - ox) / w * AREA[2], AREA[1] + (y - oy) / h * AREA[3]) for x, y in s if ox <= x <= ox + w and oy <= y <= oy + h]
+            for s in full]
+    want = [s for s in want if s]
+    assert all(abs(a - b) < 1e-6 for s, t in zip(pen, want) for p, q in zip(s, t) for a, b in zip(p, q)) and len(pen[0]) == 1, (pen, want)
+    # 구역 밖 점(위쪽 0.2, 오른쪽 반)은 빠지고 획이 끊긴다
+    assert zoom_strokes([[(10, 150), (200, 150), (20, 160)]], 'q3') == [[(20.0, 100.0)], [(40.0, 120.0)]]
+    assert arm_strokes(wp, True, 'full') == arm_strokes(wp, True)
+    # 탐지 구역: 좌현 q3(화면 왼쪽 아래) = 사진 오른쪽 아래
+    r = quadrant_region('q3', mirror=True)
+    assert r == (0.5, 0.5, 1.0, 1.0), r
+    assert quadrant_region('q3', mirror=False) == (0.0, 0.5, 0.5, 1.0) and quadrant_region('full') is None
+    from ..nodes.detection import DetectionNode
+    det = DetectionNode('labels')
+    det._detect = lambda *a, **k: [Detection(0, 'slag', 1, (0.9, 0.8, .01, .01)), Detection(1, 'slag', 1, (0.2, 0.8, .01, .01))]
+    det.region = r
+    assert [d.id for d in det(None)] == [0]
+    print('작업 구역 통과: 팔 좌표 = 태블릿 경로 자리 · 구역 밖 점 제외 · 좌현 반전 · 탐지 구역 필터')
+
+
+if __name__ == '__main__':
+    main()

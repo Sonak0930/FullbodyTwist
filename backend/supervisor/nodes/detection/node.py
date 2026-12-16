@@ -65,6 +65,7 @@ class DetectionNode:
             raise ValueError(f'탐지 모드는 {MODES} 중 하나: {mode}')
         self.mode, self.conf, self.imgsz, self.rules = mode, conf, imgsz, rules
         self.tile, self.removed = None, set()
+        self.region = None          # (x0, y0, x1, y1) 정규화: 작업 구역. 중심이 이 밖인 대상은 버린다 (run.py --quadrant)
         self.model, self.weights, self.names = None, None, list(TILE_CLASSES)
         if mode == 'labels':
             return
@@ -97,7 +98,15 @@ class DetectionNode:
             self.removed |= {d.id for d in targets}
 
     def __call__(self, img, depth=None, roi=None):
-        """img: BGR ndarray. depth: (H, W) mm 배열(선택). roi: (cx, cy, w, h)면 그 영역만 본다."""
+        """img: BGR ndarray. depth: (H, W) mm 배열(선택). roi: (cx, cy, w, h)면 그 영역만 본다.
+        작업 구역(region)이 있으면 그 안의 대상만 돌려준다 (판단·검사가 모두 이 결과를 쓴다)"""
+        out = self._detect(img, depth, roi)
+        if self.region is None:
+            return out
+        x0, y0, x1, y1 = self.region
+        return [d for d in out if x0 <= d.box[0] <= x1 and y0 <= d.box[1] <= y1]
+
+    def _detect(self, img, depth=None, roi=None):
         if self.mode == 'labels':
             return self._labels(depth, roi)
         from core.autolabel import label_image

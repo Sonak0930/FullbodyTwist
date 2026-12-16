@@ -364,6 +364,7 @@ class LinkedBackend:
 
     def __init__(self, inner, link):
         self.inner, self.link = inner, link
+        self._servo_t = 0.0
 
     def __getattr__(self, k):
         return getattr(self.inner, k)
@@ -374,4 +375,21 @@ class LinkedBackend:
         fake = getattr(self.inner, "fake", None)
         if fake is not None:
             body["pen_fake"] = fake.pen_reading()
+        now = time.monotonic()
+        if now - self._servo_t >= 0.2:                       # 모터별 부하·온도·전압·전류: 5 Hz 로만 보냄 (서버가 이전 값을 유지) → 대시보드 모터 기록(DB)에 쌓임
+            self._servo_t = now
+            sv = self._servos()
+            if sv:
+                body["servos"] = sv
         self.link.push(**body)
+
+    def _servos(self):
+        """직전에 읽은 서보 레지스터(StsBackend._regs)를 robot_link 가 쓰는 servos 목록 모양으로 바꿈. 못 읽으면 빈 목록"""
+        regs = getattr(self.inner, "_regs", None)
+        if not regs:
+            return []
+        try:
+            from sts_bus import decode_present, SERVO_NAMES as _N
+            return [{"id": i, "name": _N[i - 1], **decode_present(regs[i])} for i in sorted(regs) if i <= len(_N)]
+        except Exception:
+            return []

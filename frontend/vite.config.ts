@@ -125,8 +125,12 @@ function supervisorRuns(): Plugin {
           const real = q.get("arm") === "real";
           const port = q.get("port") ?? "";
           if (real && !PORT_RE.test(port)) return send(400, { error: "실물 팔 포트 (예: COM5)", port });
+          const quad = q.get("quadrant") ?? "full"; // 태블릿이 보여 주는 구역: 팔·탐지를 그 구역 기준으로 (supervisor --quadrant)
+          if (!["full", "q1", "q2", "q3", "q4"].includes(quad)) return send(400, { error: "구역은 full|q1|q2|q3|q4", quadrant: quad });
           if (real && realArmBusy) return send(409, { error: "실물 팔이 이미 다른 작업을 실행 중이에요" });
-          const armArgs = real ? ["--arm", "real", "--port", port, ...BACKEND_ARGS, "--wait-review"] : [];
+          const demo = q.get("demo"); // 녹화용 짧은 시연: 작업 N개 (supervisor --demo)
+          if (demo && !/^[1-9]$/.test(demo)) return send(400, { error: "demo 는 1~9", demo });
+          const armArgs = [...(real ? ["--arm", "real", "--port", port, "--quadrant", quad, ...BACKEND_ARGS, "--wait-review"] : []), ...(demo ? ["--demo", demo] : [])];
           if (real) realArmBusy = true;
           const py = existsSync(YOLO_PY) ? YOLO_PY : "python";
           if (real) {

@@ -1078,6 +1078,10 @@ export function TabletApp() {
     const [sx, sy] = rot180Ref.current ? [KV_WORK_W - bx, KV_WORK_H - by] : [bx, by]; // 화면 자리
     const [x, y] = toContent(sx, sy); // 그림 좌표. 칸 판정도 같은 좌표 (칸도 같은 비율로 줄여 놓음)
     const inWork = x >= 0 && x <= KV_WORK_W && y >= 0 && y <= KV_WORK_H;
+    // 작업판과 공구 칸 사이가 2(≈1.7mm)뿐이라, 가장자리 작업이 조금만 넘쳐도 칸을 누른 것이 된다.
+    // 판 둘레 EDGE 안쪽에 새로 닿으면 작업 접촉으로 보고 판 안으로 당긴다. 팔은 칸 가운데를 누르므로 칸 누름은 그대로 들어온다.
+    const EDGE = 8; // ponytail: 고정 여유, 칸 누름이 가장자리에서 빗나가면 줄이거나 칸 판정을 가운데 원으로 바꾼다
+    const nearWork = x >= -EDGE && x <= KV_WORK_W + EDGE && y >= -EDGE && y <= KV_WORK_H + EDGE;
     if (!down) {
       if (drawingRef.current) penUp();
       if (inWork) setCursorMm([x, y]);
@@ -1086,8 +1090,8 @@ export function TabletApp() {
     if (estopRef.current) return;
     if (drawingRef.current) {
       penMove([Math.max(0, Math.min(KV_WORK_W, x)), Math.max(0, Math.min(KV_WORK_H, y))], p);
-    } else if (inWork) {
-      penDown([x, y], p);
+    } else if (nearWork) {
+      penDown([Math.max(0, Math.min(KV_WORK_W, x)), Math.max(0, Math.min(KV_WORK_H, y))], p);
     } else if (!wasDown) {
       tapSlot(x, y);
     }

@@ -3975,7 +3975,9 @@ export class So101Scene {
    * 관절 각도를 그대로 쓰면 펜(18 mm)보다 긴 공구(90~110 mm)가 판에 파묻힌다.
    * 자국은 태블릿 펜 획(applyExternalStroke)으로만 남기고 여기서는 찍지 않는다.
    */
-  followRealTip(bxMm: number, byMm: number, dzMm: number, contact: boolean): void {
+  followRealTip(bxMm: number, byMm: number, dzMm: number, contact: boolean, realQ?: number[]): void {
+    // IK 를 실물 관절에서 시작 → 같은 끝 위치라도 실물과 같은 쪽 자세(팔꿈치·손목)로 풀린다
+    if (realQ) this.setTargetJoints(realQ);
     this.moveToTabletPoint(bxMm, byMm, contact, Math.max(3, Math.min(80, dzMm)));
     this.trailSuppressed = true;
   }

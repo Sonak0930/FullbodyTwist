@@ -11,6 +11,7 @@ from .nodes.detection import DetectionNode
 from .nodes.decision import DecisionNode
 from .nodes.gate import GateNode, DeviceSensor, StubSensor
 from .nodes.control import ControlNode, StubArm, SO101Arm, TabletMirror, is_mirrored
+from .nodes.control.node import QUADRANTS, quadrant_region
 from .nodes.inspection import Gauge, DEFAULTS as MEASURE_DEFAULTS
 from .backend_link import BackendLink
 
@@ -36,6 +37,8 @@ def main():
     ap.add_argument('--arm', choices=['stub', 'sim', 'real'], default='stub',
                     help='stub: 기록만 / sim: 가상 SO-101 / real: 실물 SO-101 (--port 필요)')
     ap.add_argument('--port', help='실물 SO-101 포트 (예: COM5)')
+    ap.add_argument('--quadrant', choices=list(QUADRANTS), default='full',
+                    help='태블릿이 보여 주는 작업 구역 (q1~q4 = 칸의 4분의 1을 2배로). 그 구역의 대상만 작업하고 팔도 그 구역 기준으로 긋는다')
     ap.add_argument('--residual', default='residual_p20.json',
                     help='실물 획 보정 잔차 모델 (control/calib_data 폴더). none = 3점 맞추기·잔차 보정 끔 (real_run.py 와 같음)')
     ap.add_argument('--arm-speed', type=float, help='공구를 누른 채 긋는 속도 mm/s (기본 so101_control 값 20)')
@@ -43,6 +46,7 @@ def main():
                     help='stub/sim 팔의 공구 선택·획을 태블릿 화면에 보여 줌 (시뮬레이터 서버 주소, 생략하면 http://localhost:8770)')
     ap.add_argument('--tablet-speed', type=float, default=100.0, help='태블릿 화면에 긋는 속도 mm/s')
     ap.add_argument('--fail', default='', help='로봇이 실패한 것으로 흉내낼 작업 id, 쉼표 구분')
+    ap.add_argument('--demo', type=int, help='녹화용 짧은 시연: 단계마다 작업 1개씩, 모두 N개 하고 끝 (예: 3)')
     ap.add_argument('--max-attempts', type=int, default=5, help='한 단계 최대 작업 횟수, 넘으면 일시 중단 후 관리자 확인 요청')
     ap.add_argument('--pass-pct', type=float, default=10.0, help='남은 결함 비율(%%)이 이 값 이하면 done')
     ap.add_argument('--measure', default='', help='모의 측정 초기값 덮어쓰기 k=v 쉼표 구분. 키: ' + ', '.join(MEASURE_DEFAULTS))
@@ -57,8 +61,9 @@ def main():
 
     fail = [int(x) for x in a.fail.split(',') if x.strip()]
     arm = StubArm(fail_ids=fail) if a.arm == 'stub' else SO101Arm(a.arm, port=a.port, speed=a.arm_speed, residual=a.residual)
+    mirror = is_mirrored(a.tile or Path(a.image).stem)
     if a.arm != 'stub':
-        arm.mirror = is_mirrored(a.tile or Path(a.image).stem)
+        arm.mirror, arm.quadrant = mirror, a.quadrant
     if a.tablet:
         if a.arm == 'real':
             raise SystemExit('--tablet 은 stub/sim 전용이에요. 실물 팔은 펜이 화면에 닿는 대로 pen_hid.py 가 보냅니다')
@@ -67,9 +72,11 @@ def main():
     if a.render:
         from .render_bridge import DashboardRender, DEFAULT_PAGE
         render = DashboardRender(a.render_url or DEFAULT_PAGE, show=a.render_show)
+    detector = DetectionNode(a.detect, weights=a.weights, conf=min(a.conf, 0.2), rules=not a.no_rules)
+    detector.region = quadrant_region(a.quadrant, mirror)
     sv = Supervisor(
         capture_after=render,
-        detector=DetectionNode(a.detect, weights=a.weights, conf=min(a.conf, 0.2), rules=not a.no_rules),
+        detector=detector,
         decision=DecisionNode(min_conf=a.conf),
         gate=GateNode(
             StubSensor(22.0 if a.temp is None else a.temp, 55.0 if a.humidity is None else a.humidity)
@@ -82,6 +89,7 @@ def main():
         sim_depth=not a.no_sim_depth,
         gauge=Gauge(**_kv(a.measure)),
         wait_review=a.wait_review,
+        demo=a.demo,
         backend=BackendLink(a.backend, send_images=not a.no_backend_images,
                             source='real' if a.arm == 'real' else 'fake') if a.backend else None,
     )
