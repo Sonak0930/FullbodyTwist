@@ -5,8 +5,9 @@
 
 | 파일 | 장 | 내용 | 출처 |
 |---|---|---|---|
+| 00_onbi_logo_cover.png | 1 표지 | ONBI 로고 (오른쪽 위 흰 카드) | 민규 제공 이미지, 흰 배경 투명 처리 |
 | 00_samsung_logo.png / .svg | 1 표지 | 삼성 로고 (왼쪽 위) | Wikimedia Commons "Samsung old logo before year 2015.svg" (cairosvg로 PNG 변환) |
-| 01_cover_cinematic.mp4 | 1 표지 | 시뮬레이터(kcs_sim) 화면 녹화: "경로대로 작업 시연"으로 레일 로봇(기중기)이 스테이션 안 작업 단위를 따라 이동·작업 (15초) | Playwright 가상 시계로 프레임 단위 녹화, 패널 숨김(compact) |
+| 01_cover_cinematic.mp4 | 1 표지 | 시뮬레이터(kcs_sim) 화면 녹화: "경로대로 작업 시연"으로 레일 로봇(기중기)이 레일·마스트를 따라 이동하며 작업 (15초, 예상 경로·시연 글자 숨김) | Playwright 가상 시계로 프레임 단위 녹화, 패널 숨김(compact) |
 | 01_cover_poster.jpg | 1 표지 | 위 영상 첫 장면 (영상 못 틀 때) | 같은 렌더 |
 | 01_cover_yard.jpg | (예비) | 3D 관제 조선소 전경 | ONBI 3D 관제 캡처 (2026-12-15) |
 | 02_flow_1_see.jpg | 2 요약 | ① 보고: 결함 모인 부분 확대 + 탐지 박스 | archive/study model 0023 plan.json, 원본 (870,215) 560×315 잘라 확대 |
@@ -60,5 +61,5 @@
 | 11_db_blast.webm | 10 STEP 7 | 왼쪽 작업 영상 (08_tool_T5_blast.mp4의 webm, 헤드리스 녹화용) | ffmpeg VP9 (12-15) |
 | 11_db_record.mp4 / .jpg | PPT STEP 7 | HTML STEP 7 클릭 연출 녹화 (이벤트 → 표 7개 → CHECK 거부 → 67개) | Playwright recordVideo, 본문만 crop (12-15) |
 | 11_backend_db_flow.png | (예비) | 슈퍼바이저 → FastAPI → DB → 화면 | 발표자료 핵심 정리 그림 |
-| 12_monitoring.jpg | 12 모니터링 | 관제·로그 탭 | ONBI 캡처 |
-| 12_qa_report.jpg | 12 Q&A | QA 리포트 탭 | ONBI 캡처 |
+| 12_monitoring.jpg | STEP 8 | 관제·로그 탭 (LIVE, 3D 선체 진행·작업 시간) | 192.168.0.54:5174 대시보드 캡처 2026-12-16, 1600×900 @1.5 |
+| 12_qa_report.jpg | STEP 8 | QA 리포트 탭 (DEMO 예시 답 + 작업 보고서 생성, 민규 결정) | 192.168.0.54:5174 대시보드 캡처 2026-12-16 |

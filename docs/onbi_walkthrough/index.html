@@ -66,6 +66,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 .cover-bg::after{content:"";position:absolute;inset:0;z-index:1;transform:translateZ(0);will-change:transform;background:linear-gradient(0deg,rgba(5,8,15,.82) 0%,rgba(5,8,15,.45) 30%,rgba(5,8,15,0) 52%),linear-gradient(90deg,rgba(5,8,15,.55) 0%,rgba(5,8,15,.2) 35%,rgba(5,8,15,0) 60%)}
 .cover h1,.cover p,.cover .kick{text-shadow:0 2px 14px rgba(0,0,0,.55)}
 .cover-in{position:relative;margin-top:auto}
+.cover-onbi{position:absolute;z-index:3;right:56px;top:36px;width:132px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.92);box-shadow:0 4px 18px rgba(0,0,0,.3)}.cover-onbi img{display:block;width:100%;height:auto}
 .cover-logo{position:absolute;z-index:3;left:56px;top:44px;width:230px;height:auto;filter:drop-shadow(0 2px 10px rgba(0,0,0,.35))}
 .brand{font-family:Consolas,monospace;font-size:28px;letter-spacing:.3em;color:var(--acc);margin-bottom:12px}
 /* OVERVIEW: 클릭(→)마다 한 단계. 칸 클래스 h(사람 등장) → w(ONBI 화면으로 와이프), 장 클래스 bn(문구) · ws(제목 전환) · fin(마지막) */
@@ -171,6 +172,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 <section class="slide" data-title="표지">
   <div class="cover-bg"><video src="media/01_cover_cinematic.mp4" poster="media/01_cover_poster.jpg" muted loop playsinline autoplay preload="auto"></video></div>
   <img class="cover-logo" src="media/00_samsung_logo.png" alt="SAMSUNG">
+  <div class="cover-onbi"><img src="media/00_onbi_logo_cover.png" alt="ONBI 로고"></div>
   <div class="cover-in">
     <div class="brand">● ONBI</div>
     <h1>선박 표면처리·도장<br><em>AI 오케스트레이션 시스템</em> Walkthrough</h1>
@@ -611,7 +613,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
         <p style="font-family:Consolas,monospace;font-size:34px;color:var(--warn);margin:2px 0 6px">P-U050-07</p>
         <p style="font-size:18px">현측(P/S) · 단위 열 000~163 (선미 → 선수) · 단위 줄 00~31 (갑판 → 선저)</p></div>
     </div>
-    <span class="tg" style="left:80px;top:842px">모사 실험 EXECUTION CELL · SO-101 팔 + 태블릿</span>
+    <span class="tg" style="left:80px;top:150px">모사 실험 EXECUTION CELL · SO-101 팔 + 태블릿</span>
   </div>
   <div class="replay">R 다시 보기 · ← 처음으로</div>
 </div>
@@ -974,9 +976,9 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   <h2>같은 기록으로 <em>진행을 보고, 질문에 답합니다</em></h2>
   <div class="row">
     <div class="col" style="flex:1"><div class="fig" style="flex:1"><img src="media/12_monitoring.jpg" alt="관제·로그 탭"><span class="tag">관제·로그</span></div>
-      <p class="cap">전체 진행률은 단계 개수가 아니라 소요시간 기준 · 시간순 로그는 steps + inspections · 확인 요청 뱃지는 reviews</p></div>
+      <p class="cap">3D 선체 위에 끝난 칸 표시 · 선체 전체 진행률(완료 칸 / 2,316칸) · 지금까지 작업 시간과 남은 작업 예상 · 칸을 누르면 그 칸 공정 화면</p></div>
     <div class="col" style="flex:1"><div class="fig" style="flex:1"><img src="media/12_qa_report.jpg" alt="QA 리포트 탭"><span class="tag">QA 리포트</span></div>
-      <p class="cap">로컬 LLM(Ollama qwen3:8b)이 DB 기록만 근거로 답함 · 요청 값이 DB와 다르면 서버가 비교해 ⚠ 안내 · 날짜·작업별 보고서</p></div>
+      <p class="cap">LLM이 DB 기록만 근거로 답하고 작업 전후 검사 사진을 같이 보여 줌 · 오른쪽은 공정별 검사 결과를 담은 작업 보고서(.md 저장) · 화면은 DEMO 예시 답</p></div>
   </div>
   <div class="notes">관제 화면의 각 요소는 백엔드 값과 1:1로 이어져 있습니다. Q&A는 외부 무료 키 한도 문제로 로컬 Ollama로 바꿨고, 설정에서 Gemini로 되돌릴 수 있습니다. 알림함에서는 확인 요청에 재작업·통과·중단·질문하기로 답합니다.</div>
 </section>
