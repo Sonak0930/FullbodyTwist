@@ -7,7 +7,7 @@
 |---|---|---|---|
 | 00_onbi_logo_cover.png | 1 표지 | ONBI 로고 (오른쪽 위, 투명 배경, 부제 글씨 삭제, 짙은 남색은 흰색으로 바꿔 어두운 영상 위에서 보이게) | 민규 제공 이미지 가공 |
 | 00_samsung_logo.png / .svg | 1 표지 | 삼성 로고 (왼쪽 위) | Wikimedia Commons "Samsung old logo before year 2015.svg" (cairosvg로 PNG 변환) |
-| 01_cover_cinematic.mp4 | 1 표지 | 시뮬레이터(kcs_sim) 화면 녹화: 도크·선체가 넓게 보이는 고정 카메라 한 컷, 레일 기중기 로봇이 레일을 따라 이동 후 리프트를 내려 작업 시작, 작업한 단위는 선체 도장색으로 옅게 (16초, 예상 경로·시연 글자·선택 칸 테두리 숨김, 1.5배 해상도로 그려 줄임 → 떨림 없음) | Playwright clock.fastForward(66) + 2400×1350 캡처 → lanczos 1600×900, crf 18 (12-16, 민규 B안) |
+| 01_cover_cinematic.mp4 | 1 표지 | 시뮬레이터(kcs_sim) 화면 녹화: 도크 전체를 높이서 잡은 화면에서 카메라가 한 방향으로 천천히 내려오며 레일 기중기 로봇에 다가감, 로봇은 레일로 약 24 m 이동·리프트 하강 후 작업 단위 작업 (16초, 예상 경로·시연 글자·선택 칸 테두리 숨김) | Playwright clock.fastForward(66) + 프레임 캡처, 카메라 sine ease p[-5,190,-245]→p[-40,45,-92] (12-16) |
 | 01_cover_poster.jpg | 1 표지 | 위 영상 첫 장면 (영상 못 틀 때) | 같은 렌더 |
 | 01_cover_yard.jpg | (예비) | 3D 관제 조선소 전경 | ONBI 3D 관제 캡처 (2026-12-15) |
 | 02_field_photo.jpg | 2 개요 첫 화면 | 외업 현장: 도크에서 고소차를 타고 선체를 블라스팅하는 작업자 (민규 선택 A) | U.S. Navy photo by MC2 Allen Michael McNair, DVIDS 3504494 (public domain), 16:9 crop 1600×900 |
@@ -32,7 +32,7 @@
 | 04_cine_pull.mp4 / .webm | 4 STEP 1 ③④ | kcs_sim 한 컷: 레일 로봇 헤드의 팔 → 레일 로봇 전체(6.0초에서 멈춤) → 도크 전체 (13초, 카메라는 한 방향으로 뒤로·위로만) | kcs_sim 자체 렌더러, 카메라 경로 보간 |
 | 04_cine_drift.mp4 / .webm | 4 STEP 1 ④~ | 도크 전체에서 카메라가 한 방향으로 아주 천천히 흐르다 멈춤 (20초, 반복 없음, 첫 장면 = 위 영상 끝 장면). 예상 이동경로 끔 | kcs_sim 렌더 (2026-12-16) |
 | 04_cine_dock.jpg | 4 STEP 1 ④ | 도크 전체 장면 (영상 포스터), 그 위에 시스템 아키텍처 | 04_cine_pull 마지막 프레임 |
-| 04_step1_cinematic.mp4 / 04_step1_poster.jpg | 4 STEP 1 (PPT) | HTML 줌아웃 시네마틱 녹화 (약 49초, 1600×900, 자막: 필요한 공구를 → 필요한 개수만큼 → 로봇팔에 부착하고 → 기중기에 달아 → 동작할 환경을 만들어주자!) / 끝 장면 | index.html 4장 녹화 |
+| 04_step1_cinematic.mp4 / 04_step1_poster.jpg | 4 STEP 1 (PPT) | HTML 줌아웃 시네마틱 녹화 (약 20초, 1600×900) / 끝 장면 | index.html 4장 녹화 |
 | 05_lngc_side_zoom.mp4 / .webm | 5 칸 고르기 | LNGC 옆모습 → 좌현 외판 칸 P-c25-r03 줌 (5초, 1600×900) | ONBI 시뮬레이터(kcs_sim) 카메라 렌더, 조선소 건물 숨김 |
 | 05_lngc_side.jpg | 5 칸 고르기 | 줌 영상 첫 장면 (처음 화면) | 같은 렌더 첫 프레임 |
 | 05_hull_unit_close.jpg | 5 칸 고르기 | 줌 영상 끝 장면, 떠오르는 작업 단위 판 그림 | 같은 렌더 끝 프레임 |
@@ -55,20 +55,19 @@
 | 08_path_plan.png | (예비) | 스테이션 묶음과 작업 순서 | 경로 계획 그림 (12-12) |
 | 08_blast_boundary_path.jpg | (예비) | 블라스팅 경계 경로 | 12-14 캡처 |
 | 09_exec_cell.jpg | 9 실행 | EXECUTION CELL (시뮬레이터 팔) | ONBI 캡처 |
-| 09_real_so101_arm.mp4 / .jpg | 9 STEP 6-1 | 실물 SO-101 팔이 태블릿 위에서 작업하는 영상 (70초, 960×540, 싱크 기준) | 민규 휴대폰 촬영 KakaoTalk_20261216_155218140.mp4 전체 (12-16) |
-| 09_sim_so101_arm.mp4 / .jpg | 9 STEP 6-1 | 같은 작업의 시뮬레이터 팔 (70초, 실물 영상에 싱크) | 민규 화면 녹화 KakaoTalk_20261216_155032092.mp4의 61.4초부터 70초, 팔 부분 crop 800×450 (230,150) 확대. 공구 궤적 상관으로 맞춤 |
-| 09_sim_real_pair.mp4 / .jpg | PPT 9 | 위 두 영상을 나란히 붙인 것 (1920×540) | ffmpeg hstack (12-16) |
+| **09_real_so101_arm.mp4** | 9 실행 | **실제 SO-101 팔 영상 1분 — 아직 없음, 이 이름으로 넣으면 됨** | 민규 제공 예정 |
 | 09_s2r_w01_before_after.png | 9 실행 | W01 지그재그 보정 전후 | Sim-to-Real 실험보고서 1215 그림 1 |
 | 10_dft_look_vs_map.jpg | (미사용, Step 7 삭제) | 보이는 도장 vs DFT 지도 | 12-14 캡처 |
 | 10_dft_map.jpg | (미사용, Step 7 삭제) | 칸 위 DFT 지도 | 12-14 캡처 |
 | 11_db_blast.webm | 10 STEP 7 | 왼쪽 작업 영상 (08_tool_T5_blast.mp4의 webm, 헤드리스 녹화용) | ffmpeg VP9 (12-15) |
 | 11_db_record.mp4 / .jpg | PPT STEP 7 | HTML STEP 7 클릭 연출 녹화 (이벤트 → 표 7개 → CHECK 거부 → 67개) | Playwright recordVideo, 본문만 crop (12-15) |
 | 11_backend_db_flow.png | (예비) | 슈퍼바이저 → FastAPI → DB → 화면 | 발표자료 핵심 정리 그림 |
-| 12_monitoring.jpg | STEP 8 | 관제·로그 탭 (LIVE, 3D 선체 진행·작업 시간) | 192.168.0.54:5174 대시보드 캡처 2026-12-16, 1600×900 @1.5 |
+| 12_monitoring.jpg | STEP 8 | 관제·로그 탭 (LIVE, 3D 선체 진행·작업 시간) | 192.168.0.54:5174 대시보드 캡처(LIVE) 2026-12-16, 1600×900 @2 (Edge 헤드리스) |
 | 12_qa_report.jpg | STEP 8 | QA 리포트 탭 (DEMO 예시 답 + 작업 보고서 생성, 민규 결정) | 192.168.0.54:5174 대시보드 캡처 2026-12-16 |
-| 12_work_steps.mp4 | STEP 8 | 칸 작업 화면(관제·로그 → 작업 중 칸 자세히)에서 작업 단위 P-U050-07 한 칸이 표면처리 → 청소 → 도장 → 검사로 진행: 단계 카드가 대기 → 진행 중 → 완료(재작업 ↻ 2회 표시)로 넘어가고, 공정 묶음이 바뀌면 해당 탭으로 넘김, 끝은 작업 #1 통과·모든 단계 완료 (25초, 1920×1080, H.264, 실제 13분을 바뀌는 순간마다 0.8초 멈추며 줄임, 예상 경로·카메라 이동 없음) | main frontend + backend 가짜 공정(칸 이름만 P-U050-07, 관리자 확인 요청 끔)을 클라우드에서 띄워 Playwright 0.5초 간격 캡처 → ffmpeg (12-16) |
-| 12_work_steps.jpg | STEP 8 | 위 영상의 포스터 (첫 장면: 표면처리 묶음, 스패터 진행 중) | 위 녹화 첫 프레임 |
-| 12_step8_follow.mp4 / .jpg | STEP 8 (PPT) | HTML STEP 8 장면 녹화 (관제 화면 → 칸 줌인 → 진행 중인 작업 상황 영상 + 왼쪽 아래 EXECUTION CELL → 질문 → 답·전후 사진 → 보고서, 45초) | Playwright recordVideo of index.html#12 with window.__s8(n) (12-16) |
+| 12_side_qa.jpg | STEP 8 | QA 리포트 탭이 선택된 왼쪽 메뉴 | 192.168.0.54:5174 QA 리포트 탭(LIVE) @2 캡처의 왼쪽 메뉴 (12-16) |
+| 12_monitoring_hull.jpg | STEP 8 | 흩어진 완료 칸 3개를 지운 관제 화면 (완료 칸은 HTML 이 연속으로 그림) | 12_monitoring.jpg 편집 (12-16) |
+| s8_closed·slag·temp·load·volt·resid·spatter·sum·att.jpg, s8_slag_tall·att_tall.jpg | STEP 8 | 칸 작업 장면. 실제 대시보드 캡처(1920×1080)와 패널을 길게 이어 붙인 2장을 HTML 이 커서·클릭·스크롤 애니메이션으로 보여 준다 (영상 아님): 슬래그 회차 상세 → 모터 그래프 탭 → 스패터 진행 요약·회차 상세. 작업 표면은 P-c25-r03 예전 기록 사진, 공정 데이터는 가짜, 모터 그래프는 목업 | 임시 백엔드(8081) 대시보드를 Edge 헤드리스로 캡처 (12-16) |
+| 12_step8_follow.mp4 / .jpg | STEP 8 (PPT) | HTML STEP 8 장면 녹화 (관제 화면 → 칸 줌인 → 작업 단계 영상 + 왼쪽 아래 EXECUTION CELL → 질문 → 답·전후 사진 → 보고서, 45초) | Playwright recordVideo of index.html#12 with window.__s8(n) (12-16) |
 | 12_exec_cell.mp4 | STEP 8 | 작업 단계 장면 왼쪽 아래 작은 화면: EXECUTION CELL 시뮬레이터에서 SO-101 팔이 태블릿 위 판을 니들 → 그라인더 → 와이어 → 블라스트 → 진공 순서로 작업 (26초, 카메라 고정) | So101Scene 단독 페이지 + Playwright clock 녹화 (12-16) |
 | 13_tobe_rail.mp4 | TO-BE (마지막 장) | 로봇이 레일을 달려 지금 → 다음 → To-Be 역에 도착 → "감사합니다" + 앞으로 달려 나와 인사 (PPT용, 약 13초) | index.html #tobe를 Playwright recordVideo로 녹화 (12-16) |
 | 13_tobe_end.png | TO-BE (마지막 장) | 마지막 "감사합니다" 화면 (PPT 영상 포스터) | 같은 장 스크린샷 (12-16) |
