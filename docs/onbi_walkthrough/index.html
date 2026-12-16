@@ -1155,7 +1155,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 <script>
 (()=>{const sec=document.getElementById('tobe'),$=q=>sec.querySelector(q),$$=q=>[...sec.querySelectorAll(q)];
  const ST=$$('.st'),PN=$$('.pin'),fill=$('.rail i'),BT=$('.bt'),BB=$('.bb'),AL=$('.al'),AR=$('.ar'),LG=[$('.lgl'),$('.lgr')];
- const X=[330,800,1270],Y=548,N=4,W=1300,TY={x:800,y:620,s:1.7};let b=0,an=[],tm=[];
+ const X=[330,800,1270],Y=548,N=4,W=1300,TY={x:800,y:860,s:2.5};let b=0,an=[],tm=[];
  const T=x=>`translate(${x-48}px,${Y}px)`,A=(el,kf,o)=>{const x=el.animate(kf,Object.assign({fill:'forwards'},o));an.push(x);return x};
  function stop(){an.forEach(a=>a.cancel());an=[];tm.forEach(clearTimeout);tm=[]}
  function light(n){ST.forEach((e,i)=>e.classList.toggle('on',i<=n));PN.forEach((e,i)=>e.classList.toggle('on',i<=n));fill.style.width=(X[n]-150)+'px'}
@@ -1179,14 +1179,21 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
     A(AR,[{transform:'rotate(0)'},{transform:'rotate(-80deg)',offset:.35},{transform:'rotate(-80deg)',offset:.7},{transform:'rotate(0)'}],{duration:900,delay:250})}
    tm.push(setTimeout(idle,t===N-1?1200:400))},D))}
  /* 감사합니다: 화면이 어두워지며 글자, 로봇이 가운데로 뛰어와 크게 → 꾸벅 인사 → 손 흔들기 */
- function thanks(){stop();sec.classList.add('ty');BT.style.transformOrigin='50% 100%';const a={x:X[2]-48,y:Y},c={x:TY.x-48,y:TY.y-98},k=[];
-  for(let i=0;i<=20;i++){const u=i/20,sc=1+(TY.s-1)*u;k.push({transform:`translate(${a.x+(c.x-a.x)*u}px,${a.y+(c.y-a.y)*u-160*4*u*(1-u)}px) scale(${sc})`})}
-  BT.style.transform=k[20].transform;A(BT,k,{duration:800,delay:300,easing:'ease-in-out',fill:'backwards'});
-  A(BB,[{transform:'scale(1,1)'},{transform:'scale(1.15,.82)',offset:.3},{transform:'scale(1,1)'}],{duration:300,delay:1100});
-  A(BB,[{transform:'perspective(260px) rotateX(0)'},{transform:'perspective(260px) rotateX(38deg) translateY(4px)',offset:.35},{transform:'perspective(260px) rotateX(38deg) translateY(4px)',offset:.65},{transform:'perspective(260px) rotateX(0)'}],{duration:1100,delay:1600,easing:'ease-in-out'});
-  A(AL,[{transform:'rotate(0)'},{transform:'rotate(-25deg)',offset:.35},{transform:'rotate(-25deg)',offset:.65},{transform:'rotate(0)'}],{duration:1100,delay:1600});
-  A(AR,[{transform:'rotate(0)'},{transform:'rotate(25deg)',offset:.35},{transform:'rotate(25deg)',offset:.65},{transform:'rotate(0)'}],{duration:1100,delay:1600});
-  tm.push(setTimeout(()=>{idle();A(AR,[{transform:'rotate(0)'},{transform:'rotate(-130deg)',offset:.2},{transform:'rotate(-105deg)',offset:.35},{transform:'rotate(-130deg)',offset:.5},{transform:'rotate(-105deg)',offset:.65},{transform:'rotate(-130deg)',offset:.8},{transform:'rotate(0)'}],{duration:1800})},2900))}
+ function thanks(){stop();sec.classList.add('ty');BT.style.transformOrigin='50% 100%';
+  /* 앞으로 달려 나옴: 발 위치가 화면 아래로 내려오면서 원근처럼 점점 빨리 커짐 + 통통 뛰는 걸음 */
+  const D=1700,steps=8,x0=X[2],y0=Y+98,x1=TY.x,y1=TY.y,k=[];
+  for(let i=0;i<=80;i++){const u=i/80,p=1/(1-.62*u),q=(p-1)/(1/(1-.62)-1),sc=1+(TY.s-1)*q,bob=Math.abs(Math.sin(u*Math.PI*steps))*16*sc*(u<.95?1:0);
+   k.push({transform:`translate(${x0+(x1-x0)*q-48}px,${y0+(y1-y0)*q-98-bob}px) scale(${sc})`})}
+  BT.style.transform=k[80].transform;A(BT,k,{duration:D,delay:250,easing:'linear',fill:'backwards'});
+  LG.forEach((g,i)=>A(g,[{transform:'rotate(0)'},{transform:`rotate(${i?-35:35}deg)`},{transform:'rotate(0)'},{transform:`rotate(${i?35:-35}deg)`},{transform:'rotate(0)'}],{duration:D/steps*2,delay:250,iterations:steps/2}));
+  A(AL,[{transform:'rotate(0)'},{transform:'rotate(50deg)'},{transform:'rotate(-20deg)'},{transform:'rotate(0)'}],{duration:D/steps*2,delay:250,iterations:steps/2});
+  A(AR,[{transform:'rotate(0)'},{transform:'rotate(20deg)'},{transform:'rotate(-50deg)'},{transform:'rotate(0)'}],{duration:D/steps*2,delay:250,iterations:steps/2});
+  A(BB,[{transform:'rotate(0)'},{transform:'rotate(-6deg)',offset:.1},{transform:'rotate(6deg)',offset:.3},{transform:'rotate(-6deg)',offset:.5},{transform:'rotate(6deg)',offset:.7},{transform:'scale(1.12,.86)',offset:.93},{transform:'scale(1,1)'}],{duration:D+250,delay:250});
+  const t=D+700;
+  A(BB,[{transform:'perspective(260px) rotateX(0)'},{transform:'perspective(260px) rotateX(38deg) translateY(4px)',offset:.35},{transform:'perspective(260px) rotateX(38deg) translateY(4px)',offset:.65},{transform:'perspective(260px) rotateX(0)'}],{duration:1100,delay:t,easing:'ease-in-out'});
+  A(AL,[{transform:'rotate(0)'},{transform:'rotate(-25deg)',offset:.35},{transform:'rotate(-25deg)',offset:.65},{transform:'rotate(0)'}],{duration:1100,delay:t});
+  A(AR,[{transform:'rotate(0)'},{transform:'rotate(25deg)',offset:.35},{transform:'rotate(25deg)',offset:.65},{transform:'rotate(0)'}],{duration:1100,delay:t});
+  tm.push(setTimeout(()=>{idle();A(AR,[{transform:'rotate(0)'},{transform:'rotate(-130deg)',offset:.2},{transform:'rotate(-105deg)',offset:.35},{transform:'rotate(-130deg)',offset:.5},{transform:'rotate(-105deg)',offset:.65},{transform:'rotate(-130deg)',offset:.8},{transform:'rotate(0)'}],{duration:1800})},t+1300))}
  function set(n,now){const p=b;b=Math.max(0,Math.min(N-1,n));if(!now&&b===p+1&&sec.classList.contains('on')){if(b===3)thanks();else{sec.classList.remove('ty');run(p,b)}}else place(b)}
  const fwd=k=>['ArrowRight','PageDown',' ','Enter'].includes(k),back=k=>['ArrowLeft','PageUp','Backspace'].includes(k);
  addEventListener('keydown',e=>{const on=sec.classList.contains('on');

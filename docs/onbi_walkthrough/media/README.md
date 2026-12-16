@@ -68,5 +68,5 @@
 | 12_work_steps.jpg | STEP 8 | 위 영상의 포스터 (첫 장면: 표면처리 묶음, 스패터 진행 중) | 위 녹화 첫 프레임 |
 | 12_step8_follow.mp4 / .jpg | STEP 8 (PPT) | HTML STEP 8 장면 녹화 (관제 화면 → 칸 줌인 → 작업 단계 영상 + 왼쪽 아래 EXECUTION CELL → 질문 → 답·전후 사진 → 보고서, 45초) | Playwright recordVideo of index.html#12 with window.__s8(n) (12-16) |
 | 12_exec_cell.mp4 | STEP 8 | 작업 단계 장면 왼쪽 아래 작은 화면: EXECUTION CELL 시뮬레이터에서 SO-101 팔이 태블릿 위 판을 니들 → 그라인더 → 와이어 → 블라스트 → 진공 순서로 작업 (26초, 카메라 고정) | So101Scene 단독 페이지 + Playwright clock 녹화 (12-16) |
-| 13_tobe_rail.mp4 | TO-BE (마지막 장) | 로봇이 레일을 달려 지금 → 다음 → To-Be 역에 도착 → "감사합니다" + 가운데로 와서 인사 (PPT용, 약 12초) | index.html #tobe를 Playwright recordVideo로 녹화 (12-16) |
+| 13_tobe_rail.mp4 | TO-BE (마지막 장) | 로봇이 레일을 달려 지금 → 다음 → To-Be 역에 도착 → "감사합니다" + 앞으로 달려 나와 인사 (PPT용, 약 13초) | index.html #tobe를 Playwright recordVideo로 녹화 (12-16) |
 | 13_tobe_end.png | TO-BE (마지막 장) | 마지막 "감사합니다" 화면 (PPT 영상 포스터) | 같은 장 스크린샷 (12-16) |
