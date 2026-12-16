@@ -253,6 +253,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 #why .bt .bb{width:100%;height:100%;transform-origin:50% 100%}
 #why .bt svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
 #why .bt .arm{transform-box:fill-box}
+#why .bt .leg{transform-box:fill-box;transform-origin:50% 0%}
 #why .bt .al{transform-origin:100% 0%}#why .bt .ar{transform-origin:0% 0%}
 #why .src{position:absolute;left:80px;right:80px;bottom:42px;font-size:12.5px;color:#51627f}
 </style>
@@ -273,8 +274,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   <div class="bt"><div class="bb"><svg viewBox="0 0 55 56" aria-label="ONBI 로봇">
     <g class="arm al"><path d="M14 29.5 Q9.5 31.5 9 37.5 L8.6 40" fill="none" stroke="#c87a5f" stroke-width="3.1" stroke-linecap="round"/><path d="M6.6 39.6 Q8.6 43.4 10.8 39.6" fill="none" stroke="#c87a5f" stroke-width="2.2" stroke-linecap="round"/></g>
     <g class="arm ar"><path d="M41 29.5 Q45.5 31.5 46 37.5 L46.4 40" fill="none" stroke="#c87a5f" stroke-width="3.1" stroke-linecap="round"/><path d="M44.2 39.6 Q46.4 43.4 48.4 39.6" fill="none" stroke="#c87a5f" stroke-width="2.2" stroke-linecap="round"/></g>
-    <rect x="19" y="42" width="6" height="8" rx="1" fill="#e9b949"/><rect x="30.5" y="42" width="6" height="8" rx="1" fill="#e9b949"/>
-    <rect x="17" y="48.8" width="9" height="3" rx="1.2" fill="#e9b949"/><rect x="29.5" y="48.8" width="9" height="3" rx="1.2" fill="#e9b949"/>
+    <g class="leg lgl"><rect x="19" y="42" width="6" height="8" rx="1" fill="#e9b949"/><rect x="17" y="48.8" width="9" height="3" rx="1.2" fill="#e9b949"/></g><g class="leg lgr"><rect x="30.5" y="42" width="6" height="8" rx="1" fill="#e9b949"/><rect x="29.5" y="48.8" width="9" height="3" rx="1.2" fill="#e9b949"/></g>
     <rect x="25" y="23.5" width="5" height="3" fill="#8fbac6"/>
     <rect x="13" y="25.6" width="29" height="17.6" rx="3.4" fill="#a8cfd8"/>
     <rect x="17.4" y="30.4" width="20.4" height="7" rx="2.4" fill="#f3ead8"/>
@@ -305,7 +305,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
    h+=`<path pathLength="1" style="transition-delay:${d}s" d="M${x} ${y0} L${x} ${y1}"/><circle cx="${x}" cy="${y0}" r="6"/><circle cx="${x}" cy="${y1}" r="6" style="transition-delay:${(+d+0.5).toFixed(2)}s"/>`});
   W.innerHTML=h}
  /* 로봇 캐릭터가 사진 4장을 징검다리처럼 뛰어 건넘 → 내려앉을 때마다 다음 사진과 선이 이어짐 → 세 번째에서 휘청하다 중심 잡기 → 끝에 ONBI 띠·선 */
- const BT=sec.querySelector('.bt'),BB=BT.querySelector('.bb'),AL=BT.querySelector('.al'),AR=BT.querySelector('.ar'),LK=[...sec.querySelectorAll('.lk')],RP=[...sec.querySelectorAll('.n .rp')];
+ const BT=sec.querySelector('.bt'),BB=BT.querySelector('.bb'),AL=BT.querySelector('.al'),AR=BT.querySelector('.ar'),LG=[BT.querySelector('.lgl'),BT.querySelector('.lgr')],LK=[...sec.querySelectorAll('.lk')],RP=[...sec.querySelectorAll('.n .rp')];
  let an=[],tm=[];const at=(ms,f)=>tm.push(setTimeout(f,ms));
  function stop(){an.forEach(a=>a.cancel());an=[];tm.forEach(clearTimeout);tm=[]}
  function spots(){const S=sec.getBoundingClientRect(),z=S.width/1600;return RP.map(c=>{const r=c.getBoundingClientRect();return{x:(r.left-S.left)/z+r.width/z/2-60,y:(r.top-S.top)/z-122+12}})}
@@ -323,7 +323,8 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
  function lite(i){if(LK[i])LK[i].classList.add('lit');RP[i+1].classList.add('lit')}
  function finish(){sec.classList.add('done');wires();W.getBoundingClientRect();requestAnimationFrame(()=>requestAnimationFrame(()=>{if(b===2)W.classList.add('go')}))}
  function clearState(){stop();sec.classList.remove('done');W.classList.remove('go');LK.forEach(l=>l.classList.remove('lit'));RP.forEach(r=>r.classList.remove('lit'))}
- function endState(){clearState();const P=spots();BT.style.transform=T(P[3].x,P[3].y);LK.forEach(l=>l.classList.add('lit'));RP.forEach(r=>r.classList.add('lit'));finish()}
+ const SIT=22;function swing(d){LG.forEach((g,i)=>A(g,[{transform:'rotate(0)'},{transform:`rotate(${i?-14:14}deg)`},{transform:'rotate(0)'},{transform:`rotate(${i?10:-10}deg)`},{transform:'rotate(0)'}],{duration:1300,delay:d+i*180,iterations:Infinity,easing:'ease-in-out'}))}
+ function endState(){clearState();const P=spots();BT.style.transform=T(P[3].x,P[3].y+SIT);swing(0);LK.forEach(l=>l.classList.add('lit'));RP.forEach(r=>r.classList.add('lit'));finish()}
  function play(){clearState();const P=spots();BT.style.transform='';
   A(BT,[0,.25,.5,.75,1].map(t=>({transform:T(P[0].x,P[0].y-320*(1-t*t))})),{duration:420,easing:'linear'});RP[0].classList.add('lit');
   squash(420);
@@ -335,11 +336,16 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   A(AL,[{transform:'rotate(0)'},{transform:'rotate(80deg)',offset:.15},{transform:'rotate(-30deg)',offset:.3},{transform:'rotate(70deg)',offset:.45},{transform:'rotate(-20deg)',offset:.6},{transform:'rotate(40deg)',offset:.75},{transform:'rotate(0)'}],{duration:1150,delay:w});
   A(AR,[{transform:'rotate(0)'},{transform:'rotate(-70deg)',offset:.15},{transform:'rotate(30deg)',offset:.3},{transform:'rotate(-80deg)',offset:.45},{transform:'rotate(20deg)',offset:.6},{transform:'rotate(-40deg)',offset:.75},{transform:'rotate(0)'}],{duration:1150,delay:w});
   L=hop(P[2],P[3],w+1250,170);at(L,()=>lite(2));
-  /* 도착 만세: 제자리 콩 */
-  const v=L+380;A(BT,hopKF(P[3],P[3],60),{duration:380,delay:v,easing:'linear'});
-  A(AL,[{transform:'rotate(0)'},{transform:'rotate(70deg)',offset:.4},{transform:'rotate(70deg)',offset:.8},{transform:'rotate(0)'}],{duration:700,delay:v});
-  A(AR,[{transform:'rotate(0)'},{transform:'rotate(-70deg)',offset:.4},{transform:'rotate(-70deg)',offset:.8},{transform:'rotate(0)'}],{duration:700,delay:v});
-  squash(v+380);at(v+500,finish)}
+  /* 마지막: 만세 점프 → 원 위에 다리를 내리고 걸터앉기 → 다리 달랑달랑 */
+  const v=L+380,S3={x:P[3].x,y:P[3].y+SIT};
+  A(BB,[{transform:'scale(1,1)'},{transform:'scale(1.12,.8)'}],{duration:140,delay:v,easing:'ease-in'});
+  A(BB,[{transform:'scale(.92,1.12)'},{transform:'scale(1,1)'}],{duration:520,delay:v+140});
+  A(BT,hopKF(P[3],S3,110),{duration:520,delay:v+140,easing:'linear'});
+  A(AL,[{transform:'rotate(0)'},{transform:'rotate(75deg)',offset:.35},{transform:'rotate(75deg)',offset:.7},{transform:'rotate(0)'}],{duration:900,delay:v+140});
+  A(AR,[{transform:'rotate(0)'},{transform:'rotate(-75deg)',offset:.35},{transform:'rotate(-75deg)',offset:.7},{transform:'rotate(0)'}],{duration:900,delay:v+140});
+  LG.forEach((g,i)=>A(g,[{transform:'rotate(0)'},{transform:`rotate(${i?-22:22}deg)`,offset:.6},{transform:'rotate(0)'}],{duration:420,delay:v+300}));
+  A(BB,[{transform:'scale(1,1)'},{transform:'scale(1.16,.86)',offset:.35},{transform:'scale(.97,1.04)',offset:.7},{transform:'scale(1,1)'}],{duration:360,delay:v+660,easing:'ease-out'});
+  swing(v+1000);at(v+700,finish)}
  const set0=set;set=(n,now)=>{const prev=b;set0(n);if(b!==2){clearState();return}
   if(!now&&prev===1&&sec.classList.contains('on'))play();else endState()};
  addEventListener('resize',wires);
