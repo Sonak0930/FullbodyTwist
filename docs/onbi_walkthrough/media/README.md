@@ -7,7 +7,7 @@
 |---|---|---|---|
 | 00_onbi_logo_cover.png | 1 표지 | ONBI 로고 (오른쪽 위, 투명 배경, 부제 글씨 삭제, 짙은 남색은 흰색으로 바꿔 어두운 영상 위에서 보이게) | 민규 제공 이미지 가공 |
 | 00_samsung_logo.png / .svg | 1 표지 | 삼성 로고 (왼쪽 위) | Wikimedia Commons "Samsung old logo before year 2015.svg" (cairosvg로 PNG 변환) |
-| 01_cover_cinematic.mp4 | 1 표지 | 시뮬레이터(kcs_sim) 화면 녹화: 도크 전체를 높이서 잡은 화면에서 카메라가 한 방향으로 천천히 내려오며 레일 기중기 로봇에 다가감, 로봇은 레일로 약 24 m 이동·리프트 하강 후 작업 단위 작업 (16초, 예상 경로·시연 글자·선택 칸 테두리 숨김) | Playwright clock.fastForward(66) + 프레임 캡처, 카메라 sine ease p[-5,190,-245]→p[-40,45,-92] (12-16) |
+| 01_cover_cinematic.mp4 | 1 표지 | 시뮬레이터(kcs_sim) 화면 녹화: 도크·선체가 넓게 보이는 고정 카메라 한 컷, 레일 기중기 로봇이 레일을 따라 이동 후 리프트를 내려 작업 시작, 작업한 단위는 선체 도장색으로 옅게 (16초, 예상 경로·시연 글자·선택 칸 테두리 숨김, 1.5배 해상도로 그려 줄임 → 떨림 없음) | Playwright clock.fastForward(66) + 2400×1350 캡처 → lanczos 1600×900, crf 18 (12-16, 민규 B안) |
 | 01_cover_poster.jpg | 1 표지 | 위 영상 첫 장면 (영상 못 틀 때) | 같은 렌더 |
 | 01_cover_yard.jpg | (예비) | 3D 관제 조선소 전경 | ONBI 3D 관제 캡처 (2026-12-15) |
 | 02_field_photo.jpg | 2 개요 첫 화면 | 외업 현장: 도크에서 고소차를 타고 선체를 블라스팅하는 작업자 (민규 선택 A) | U.S. Navy photo by MC2 Allen Michael McNair, DVIDS 3504494 (public domain), 16:9 crop 1600×900 |
@@ -68,7 +68,7 @@
 | 12_qa_report.jpg | STEP 8 | QA 리포트 탭 (DEMO 예시 답 + 작업 보고서 생성, 민규 결정) | 192.168.0.54:5174 대시보드 캡처 2026-12-16 |
 | 12_work_steps.mp4 | STEP 8 | 칸 작업 화면(관제·로그 → 작업 중 칸 자세히)에서 작업 단위 P-U050-07 한 칸이 표면처리 → 청소 → 도장 → 검사로 진행: 단계 카드가 대기 → 진행 중 → 완료(재작업 ↻ 2회 표시)로 넘어가고, 공정 묶음이 바뀌면 해당 탭으로 넘김, 끝은 작업 #1 통과·모든 단계 완료 (25초, 1920×1080, H.264, 실제 13분을 바뀌는 순간마다 0.8초 멈추며 줄임, 예상 경로·카메라 이동 없음) | main frontend + backend 가짜 공정(칸 이름만 P-U050-07, 관리자 확인 요청 끔)을 클라우드에서 띄워 Playwright 0.5초 간격 캡처 → ffmpeg (12-16) |
 | 12_work_steps.jpg | STEP 8 | 위 영상의 포스터 (첫 장면: 표면처리 묶음, 스패터 진행 중) | 위 녹화 첫 프레임 |
-| 12_step8_follow.mp4 / .jpg | STEP 8 (PPT) | HTML STEP 8 장면 녹화 (관제 화면 → 칸 줌인 → 작업 단계 영상 + 왼쪽 아래 EXECUTION CELL → 질문 → 답·전후 사진 → 보고서, 45초) | Playwright recordVideo of index.html#12 with window.__s8(n) (12-16) |
+| 12_step8_follow.mp4 / .jpg | STEP 8 (PPT) | HTML STEP 8 장면 녹화 (관제 화면 → 칸 줌인 → 진행 중인 작업 상황 영상 + 왼쪽 아래 EXECUTION CELL → 질문 → 답·전후 사진 → 보고서, 45초) | Playwright recordVideo of index.html#12 with window.__s8(n) (12-16) |
 | 12_exec_cell.mp4 | STEP 8 | 작업 단계 장면 왼쪽 아래 작은 화면: EXECUTION CELL 시뮬레이터에서 SO-101 팔이 태블릿 위 판을 니들 → 그라인더 → 와이어 → 블라스트 → 진공 순서로 작업 (26초, 카메라 고정) | So101Scene 단독 페이지 + Playwright clock 녹화 (12-16) |
 | 13_tobe_rail.mp4 | TO-BE (마지막 장) | 로봇이 레일을 달려 지금 → 다음 → To-Be 역에 도착 → "감사합니다" + 앞으로 달려 나와 인사 (PPT용, 약 13초) | index.html #tobe를 Playwright recordVideo로 녹화 (12-16) |
 | 13_tobe_end.png | TO-BE (마지막 장) | 마지막 "감사합니다" 화면 (PPT 영상 포스터) | 같은 장 스크린샷 (12-16) |

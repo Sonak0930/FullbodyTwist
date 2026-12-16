@@ -1071,12 +1071,12 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
     </div>
     <div class="cap8" id="s8cap"></div>
   </div>
-  <div class="notes">① 관제·로그: 끝난 칸이 3D 선체에 파랗게 표시됩니다. ② 그 칸으로 들어갑니다. ③ 칸을 누르면 그 칸의 작업 단계 화면이 열리고, 표면처리→청소→도장→검사 단계가 차례로 완료됩니다(실제 화면 녹화). ④ 같은 칸에 대해 질문합니다. ⑤ Q&amp;A는 DB 기록만 근거로 답하고 작업 전·후 검사 사진을 같이 보여 줍니다(DEMO 예시 답). ⑥ 오른쪽 보고서는 공정별 검사 결과를 .md로 저장합니다.</div>
+  <div class="notes">① 관제·로그: 끝난 칸이 3D 선체에 파랗게 표시됩니다. ② 그 칸으로 들어갑니다. ③ 칸을 누르면 그 칸에서 지금 진행 중인 작업 상황을 볼 수 있습니다. 표면처리→청소→도장→검사 단계 카드가 대기·진행 중·완료로 바뀌는 실제 화면 녹화이고, 왼쪽 아래는 같은 작업을 하는 EXECUTION CELL입니다. ④ 같은 칸에 대해 질문합니다. ⑤ Q&amp;A는 DB 기록만 근거로 답하고 작업 전·후 검사 사진을 같이 보여 줍니다(DEMO 예시 답). ⑥ 오른쪽 보고서는 공정별 검사 결과를 .md로 저장합니다.</div>
 <script>
 /* STEP 8: → 줌인 → 작업 단계(영상) → 질문 → 답+사진 → 보고서. ← 한 장면 뒤로, R 처음 */
 (()=>{const sec=document.getElementById('s8follow'),st=document.getElementById('s8st'),mon=st.querySelector('.mon'),ring=st.querySelector('.ring'),uid=st.querySelector('.uid'),wk=st.querySelector('.wk'),vid=wk.querySelector('video'),pv=wk.querySelector('.pip8 video'),qa=st.querySelector('.qa'),dim=st.querySelector('.dim8'),ask=st.querySelector('.ask'),askT=ask.querySelector('span'),cap=document.getElementById('s8cap');
  const Q='P-U050-07 어떻게 됐어?',MAX=5;
- const CAP=['관제·로그 · 끝난 칸이 <b>3D 선체</b>에 표시','그 칸으로','칸을 누르면 · <b>작업 단계</b>가 실제로 진행','그 칸에 대해 질문','DB 기록 근거 답 + <b>작업 전·후 검사 사진</b>','공정별 검사 결과 <b>보고서</b> (.md 저장)'];
+ const CAP=['관제·로그 · 끝난 칸이 <b>3D 선체</b>에 표시','그 칸으로','칸을 누르면 · <b>진행 중인 작업 상황</b>을 확인','그 칸에 대해 질문','DB 기록 근거 답 + <b>작업 전·후 검사 사진</b>','공정별 검사 결과 <b>보고서</b> (.md 저장)'];
  /* 화면 속 사각형(비율)으로 카메라 맞추기 */
  const fit=(el,x,y,w,h,on=true)=>{if(!on){el.style.transform='none';return}const s=Math.min(1/w,1/h),cx=x+w/2,cy=y+h/2;el.style.transform=`translate(${(0.5-cx*s)*100}%,${(0.5-cy*s)*100}%) scale(${s})`};
  vid.addEventListener('error',()=>wk.classList.add('miss'));fetch(vid.getAttribute('src'),{method:'HEAD'}).then(r=>{if(!r.ok)wk.classList.add('miss')}).catch(()=>{});
