@@ -32,7 +32,7 @@
 | 04_cine_pull.mp4 / .webm | 4 STEP 1 ③④ | kcs_sim 한 컷: 레일 로봇 헤드의 팔 → 레일 로봇 전체(6.0초에서 멈춤) → 도크 전체 (13초, 카메라는 한 방향으로 뒤로·위로만) | kcs_sim 자체 렌더러, 카메라 경로 보간 |
 | 04_cine_drift.mp4 / .webm | 4 STEP 1 ④~ | 도크 전체에서 카메라가 한 방향으로 아주 천천히 흐르다 멈춤 (20초, 반복 없음, 첫 장면 = 위 영상 끝 장면). 예상 이동경로 끔 | kcs_sim 렌더 (2026-12-16) |
 | 04_cine_dock.jpg | 4 STEP 1 ④ | 도크 전체 장면 (영상 포스터), 그 위에 시스템 아키텍처 | 04_cine_pull 마지막 프레임 |
-| 04_step1_cinematic.mp4 / 04_step1_poster.jpg | 4 STEP 1 (PPT) | HTML 줌아웃 시네마틱 녹화 (약 20초, 1600×900) / 끝 장면 | index.html 4장 녹화 |
+| 04_step1_cinematic.mp4 / 04_step1_poster.jpg | 4 STEP 1 (PPT) | HTML 줌아웃 시네마틱 녹화 (약 49초, 1600×900, 자막: 필요한 공구를 → 필요한 개수만큼 → 로봇팔에 부착하고 → 기중기에 달아 → 동작할 환경을 만들어주자!) / 끝 장면 | index.html 4장 녹화 |
 | 05_lngc_side_zoom.mp4 / .webm | 5 칸 고르기 | LNGC 옆모습 → 좌현 외판 칸 P-c25-r03 줌 (5초, 1600×900) | ONBI 시뮬레이터(kcs_sim) 카메라 렌더, 조선소 건물 숨김 |
 | 05_lngc_side.jpg | 5 칸 고르기 | 줌 영상 첫 장면 (처음 화면) | 같은 렌더 첫 프레임 |
 | 05_hull_unit_close.jpg | 5 칸 고르기 | 줌 영상 끝 장면, 떠오르는 작업 단위 판 그림 | 같은 렌더 끝 프레임 |
