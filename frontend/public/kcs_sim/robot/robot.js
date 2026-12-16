@@ -134,7 +134,6 @@ const camLocal = new V3(0, -0.9 - TAB_X * ARMK, 0.9 - TAB_Z * ARMK - CAMD);
   RB(0.42, 0.42, 1.15, 0.12, mat.white, headPitch, 0, 0, 0.45);
   const pl = new THREE.Group(); pl.name = 'PROC_ARM_PLATE'; pl.position.set(...ARM_B); headPitch.add(pl);
   RB(0.46, 1.0, 0.42, 0.12, mat.white, pl, 0, 0.55, -0.12);
-  RB(1.0, 1.25, 0.1, 0.05, mat.dark, pl, 0, 0.2, 0.05);
   tube(new V3(0, -0.25, -0.25), camLocal.clone().add(new V3(0, 0.25, 0)), 0.09, mat.white, headPitch);
   const ch = new THREE.Group(); ch.name = 'PROC_CAM_POD'; ch.position.copy(camLocal); headPitch.add(ch);
   RB(1.3, 0.26, 0.3, 0.1, mat.dark, ch); cyl(0.1, 0.02, mat.acc, ch, 0, 0, 0.155, 'z', 32);
@@ -187,7 +186,8 @@ const PROC = []; [robot, trolley, ...bsec, headYaw, headPitch].forEach(g => g.ch
   for (const nd of nodes) { const h = host[nd.name]; if (!h) continue; nd.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (MM[o.material.name]) o.material = MM[o.material.name] } }); h.add(nd); n++; if (nd.name === 'BASE') widenMast(nd); if (nd.name === 'TROLLEY') { widenTrolley(nd); if (LIFT_DRIVE) nd.visible = false } if (nd.name === 'HEAD_CAM') {   // Blender 포드는 팔 10배 기준 자리 → 지금 camLocal(브래킷 마운트 판 앞)로 중심을 옮겨 붙임 (예전엔 z만 옮겨서 팔 5배에서 1.3 m 아래 공중에 떠 있었음)
       { h.updateMatrixWorld(true); const inv = h.matrixWorld.clone().invert(), bb = new THREE.Box3(); nd.traverse(o => { if (o.isMesh) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld))) } }); nd.position.add(camLocal.clone().sub(bb.getCenter(new V3()))) } nd.traverse(o => o.layers.set(1)); K.cam.layers.enable(1) }
     if (nd.name === 'HEAD_ROLL') {   // Blender 모델의 가는 L자 카메라 막대·옛 받침(헤드 하우징 뒤쪽)은 접어서 숨김 → 카메라는 아래 상자형 브래킷이 받침
-      editVerts(nd, v => { if (v.z > -0.42) return false; v.set(0, 0, -0.3); return true }) } }   // pod on layer 1: drawn by the main view only, not by the head-camera inset
+      editVerts(nd, v => { if (v.z > -0.42) return false; v.set(0, 0, -0.3); return true });
+      editVerts(nd, v => { if (v.z < 0.88) return false; v.set(0, -0.5, 0.7); return true }) } }   // 팔 뒤 큰 검정 장착판(0.95×1.2 m, 팔 10배 시절 크기, z 0.9–0.96)은 접어서 없앰 → 팔 받침은 흰 브래킷 끝에 바로 붙음 (민규 요청)   // pod on layer 1: drawn by the main view only, not by the head-camera inset
   if (n >= 11) { PROC.forEach(o => o.visible = false); headPitch.children.forEach(c => { if (c.name.startsWith('PROC_')) c.visible = false }) } K.req() } catch (e) { console.warn('robot.glb', e) } })();   // PROC_*: 예전 대체용 포드·판(그룹이라 PROC에 안 잡힘)이 GLB와 겹쳐 떠 있던 것 숨김
 // work arm = SO-101 (so101_new_calib.urdf) × ARMK(5): 300×200 mm 태블릿 경로가 작업 단위 1.5×1.0 m를 덮음
 const J = [[[0.0388353, 0, 0.0624], [PI, 0, -PI], -1.91986, 1.91986], [[-0.0303992, -0.0182778, -0.0542], [-1.5708, -1.5708, 0], -1.74533, 1.74533],
