@@ -23,7 +23,7 @@ OK, WARN, BAD = RGBColor(0x22, 0xC5, 0x5E), RGBColor(0xF5, 0x9E, 0x0B), RGBColor
 prs = Presentation()
 prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
 BLANK = prs.slide_layouts[6]
-TOTAL = 14  # index.html 12장 + 2장 WHY가 PPT에서 두 장
+TOTAL = 15  # index.html 13장 + WHY 두 장 + 개요 앞 외업 사진 1장
 
 
 def new(kicker, title, notes, n):
@@ -172,6 +172,13 @@ text(s, "● ONBI", 0.65, 4.2, 6, 0.4, 18, ACC, bold=True)
 text(s, "선박 표면처리·도장\nAI 오케스트레이션 시스템 Walkthrough", 0.65, 4.6, 12, 1.5, 38, INK, bold=True)
 text(s, "팀 온몸비틀기 · 김민규 · 박재홍 · 배성우 · 차재민", 0.65, 6.6, 12, 0.4, 15, INK)
 
+# 2 요약 앞: 외업 현장 사진 (HTML은 개요 장의 첫 화면, → 로 개요 시작) ----------------------
+s = new(None, None, "지금 외업 현장: 작업자가 도크에서 고소차를 타고 선체 외판을 직접 블라스팅합니다. 다음 장부터 이 일을 ONBI가 어떻게 대신하는지 봅니다. (U.S. Navy photo, DVIDS 3504494, public domain)", 2)
+p = s.shapes.add_picture(str(M / "02_field_photo.jpg"), 0, 0, prs.slide_width, prs.slide_height)
+s.shapes._spTree.remove(p._element)
+s.shapes._spTree.insert(2, p._element)
+text(s, "U.S. Navy photo · DVIDS (public domain)", 9.4, 7.05, 3.8, 0.3, 10, INK)
+
 # 2 요약 ---------------------------------------------------------------
 s = new(None, None, "사람이 선체 표면을 보고·판단·움직이고·검사하는 모습과 단계마다의 현재 문제 → '이걸 ONBI가 대신합니다' → 같은 네 동작의 실제 시뮬레이터 화면으로 넘어가는 영상입니다. 아래 8단계가 오늘 발표 순서입니다.", 2)
 s.shapes.add_movie(str(M / "02_overview_human_to_onbi.mp4"), 0, 0, prs.slide_width, prs.slide_height,
@@ -268,13 +275,13 @@ VW = 11.4
 video(s, "11_db_record.mp4", "11_db_record.jpg", (13.333 - VW) / 2, 1.6, VW, VW * 656 / 1440, "작업 이벤트 → SQLite 표 7개", "media/11_db_record.mp4 없음")
 
 # STEP 8 -----------------------------------------------------------
-s = new("STEP 8 · 모니터링과 Q&A·보고서", "같은 기록으로 진행을 보고, 질문에 답합니다",
-        "관제 화면의 각 요소는 백엔드 값과 1:1로 이어져 있습니다. Q&A는 로컬 Ollama로 바꿨고 설정에서 Gemini로 되돌릴 수 있습니다. "
-        "알림함에서는 확인 요청에 재작업·통과·중단·질문하기로 답합니다.", 12)
-pic(s, "12_monitoring.jpg", 0.65, 1.6, 5.9, 4.4, "관제·로그")
-pic(s, "12_qa_report.jpg", 6.75, 1.6, 5.9, 4.4, "QA 리포트")
-text(s, "3D 선체 위에 끝난 칸 표시 · 선체 전체 진행률(완료 칸 / 2,316칸) · 지금까지 작업 시간과 남은 작업 예상 · 칸을 누르면 그 칸 공정 화면", 0.65, 6.1, 5.9, 0.8, 12, MUT)
-text(s, "LLM이 DB 기록만 근거로 답하고 작업 전후 검사 사진을 같이 보여 줌 · 오른쪽은 공정별 검사 결과를 담은 작업 보고서(.md 저장) · 화면은 DEMO 예시 답", 6.75, 6.1, 5.9, 0.8, 12, MUT)
+# HTML은 → 마다 한 장면 (관제 화면 → 칸 줌인 → 작업 단계 실제 화면 → 질문 → 답·전후 사진 → 보고서). PPT는 그 장면 녹화 영상.
+s = new("", "", "한 칸(P-U050-07)을 따라갑니다. 관제·로그에서 끝난 칸이 3D 선체에 표시되고, 그 칸을 누르면 작업 단계 화면에서 표면처리→청소→도장→검사 단계가 차례로 완료됩니다(실제 화면 녹화). "
+        "같은 칸에 대해 질문하면 Q&A가 DB 기록만 근거로 답하고 작업 전·후 검사 사진을 같이 보여 줍니다(DEMO 예시 답). 오른쪽 보고서는 공정별 검사 결과를 .md로 저장합니다.", 12)
+p = s.shapes.add_movie(str(M / "12_step8_follow.mp4"), 0, 0, prs.slide_width, prs.slide_height,
+                       poster_frame_image=str(M / "12_step8_follow.jpg"), mime_type="video/mp4")
+s.shapes._spTree.remove(p._element)
+s.shapes._spTree.insert(2, p._element)
 
 # 13 TO-BE: ONBI가 가는 길 (HTML은 → 마다 WHY의 로봇이 레일을 달려 다음 역에 도착, PPT는 그 장면 녹화 영상) -----------
 s = new("", "", "지금은 SO-101 팔 한 대가 작업 단위 판 하나를 처리합니다(실물 오차 0.8 mm). 다음은 검사 구현: 도막 두께·외관 검사 결과로 재작업을 스스로 판정하고, "
