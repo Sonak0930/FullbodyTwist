@@ -737,53 +737,53 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   <div class="kicker">STEP 4 · 표면 보기 → 경로</div>
   <h2>YOLO가 찾은 결함으로 <em>작업 경로</em>를 정합니다</h2>
   <div class="wrap">
-    <div class="row"><div class="train"><div class="ar">학습 데이터</div><img src="media/07_train_renders.jpg" alt="3D로 렌더한 강판 사진과 정답 상자"><div class="cap">3D로 직접 렌더한 강판 사진 <b>2,316</b>장<br>정답 상자 <b>55,740</b>개 · 결함 7종<br><span class="ar">→ 이 사진으로 YOLO 학습</span></div></div><div class="stage" id="s4st"><img src="media/07_scan_plate.jpg" alt="선체 판 렌더 사진"><div class="shade"></div><div class="dim"></div><svg class="pth" viewBox="0 0 100 100" preserveAspectRatio="none"></svg><div class="beam"></div><button class="go">▶ 스캔 시작 (→)</button></div><div class="flow" id="s4flow"><div class="ft">작업 우선순위 판단 · 팀 <b>보호도장 작업 흐름도</b></div><div class="fv"><svg id="s4fsvg" xmlns="http://www.w3.org/2000/svg" class="flowchart" viewBox="0 0 840 240">
+    <div class="row"><div class="train"><div class="ar">학습 데이터</div><img src="media/07_train_renders.jpg" alt="3D로 렌더한 강판 사진과 정답 상자"><div class="cap">3D로 직접 렌더한 강판 사진 <b>2,316</b>장<br>정답 상자 <b>55,740</b>개 · 결함 7종<br><span class="ar">→ 이 사진으로 YOLO 학습</span></div></div><div class="stage" id="s4st"><img src="media/07_scan_plate.jpg" alt="선체 판 렌더 사진"><div class="shade"></div><div class="dim"></div><svg class="pth" viewBox="0 0 100 100" preserveAspectRatio="none"></svg><div class="beam"></div><button class="go">▶ 스캔 시작 (→)</button></div><div class="flow" id="s4flow"><div class="ft">작업 우선순위 판단 · 팀 <b>보호도장 작업 흐름도</b></div><div class="fv"><svg id="s4fsvg" xmlns="http://www.w3.org/2000/svg" class="flowchart" viewBox="0 0 760 280">
 <style>
-text{font-family:"Noto Sans KR",sans-serif;font-size:13px;fill:#e6edf7}
-text.sub{font-size:11px;fill:#6b7280}
-text.yes{font-size:11px;fill:#f97316;font-weight:700}
-text.work{fill:#fbbf24;font-size:13px}
-text.tool{font-size:11px;fill:#86efac}
+text{font-family:"Noto Sans KR",sans-serif;font-size:15px;fill:#e6edf7}
+text.sub{font-size:12px;fill:#6b7280}
+text.yes{font-size:12px;fill:#f97316;font-weight:700}
+text.work{fill:#fbbf24;font-size:15px}
+text.tool{font-size:12px;fill:#86efac}
 text.end{fill:#93c5fd}
 </style>
 <g class="node" id="s4f-flowchart-B1-0">
-<rect x="40" y="10" width="240" height="42" rx="8" fill="#111a2c" stroke="#22314d" stroke-width="1.5"/>
-<text x="160" y="36" text-anchor="middle">슬래그 존재?</text>
+<rect x="30" y="10" width="250" height="48" rx="10" fill="#111a2c" stroke="#22314d" stroke-width="1.5"/>
+<text x="155" y="40" text-anchor="middle">슬래그 존재?</text>
 </g>
-<line x1="160" y1="52" x2="160" y2="66" stroke="#4b5563" stroke-width="1.5" marker-end="url(#arrowD)"/>
-<text x="150" y="62" text-anchor="end" class="sub">No</text>
-<line x1="280" y1="31" x2="320" y2="31" stroke="#f97316" stroke-width="2" stroke-dasharray="6 3" marker-end="url(#arrowR)"/>
-<text x="285" y="25" class="yes">Yes</text>
-<rect x="320" y="10" width="220" height="42" rx="8" fill="#1c1500" stroke="#f59e0b" stroke-width="1.5"/>
-<text x="430" y="36" text-anchor="middle" class="work">슬래그 치핑 및 박리</text>
-<rect x="550" y="10" width="260" height="42" rx="8" fill="#071a07" stroke="rgba(34,197,94,0.4)" stroke-width="1"/>
-<text x="680" y="36" text-anchor="middle" class="tool">치핑 해머 · 니들 스케일러 | 면형 반복</text>
+<line x1="155" y1="58" x2="155" y2="74" stroke="#4b5563" stroke-width="1.5" marker-end="url(#arrowD)"/>
+<text x="145" y="70" text-anchor="end" class="sub">No</text>
+<line x1="280" y1="34" x2="320" y2="34" stroke="#f97316" stroke-width="2" stroke-dasharray="6 3" marker-end="url(#arrowR)"/>
+<text x="285" y="27" class="yes">Yes</text>
+<rect x="320" y="10" width="200" height="48" rx="10" fill="#1c1500" stroke="#f59e0b" stroke-width="1.5"/>
+<text x="420" y="40" text-anchor="middle" class="work">슬래그 치핑·박리</text>
+<rect x="530" y="10" width="200" height="48" rx="10" fill="#071a07" stroke="rgba(34,197,94,0.4)" stroke-width="1"/>
+<text x="630" y="40" text-anchor="middle" class="tool">치핑 해머·니들 스케일러</text>
 <g class="node" id="s4f-flowchart-B2-1">
-<rect x="40" y="66" width="240" height="42" rx="8" fill="#111a2c" stroke="#22314d" stroke-width="1.5"/>
-<text x="160" y="92" text-anchor="middle">스패터 존재?</text>
+<rect x="30" y="74" width="250" height="48" rx="10" fill="#111a2c" stroke="#22314d" stroke-width="1.5"/>
+<text x="155" y="104" text-anchor="middle">스패터 존재?</text>
 </g>
-<line x1="160" y1="108" x2="160" y2="122" stroke="#4b5563" stroke-width="1.5" marker-end="url(#arrowD)"/>
-<text x="150" y="118" text-anchor="end" class="sub">No</text>
-<line x1="280" y1="87" x2="320" y2="87" stroke="#f97316" stroke-width="2" stroke-dasharray="6 3" marker-end="url(#arrowR)"/>
-<text x="285" y="81" class="yes">Yes</text>
-<rect x="320" y="66" width="220" height="42" rx="8" fill="#1c1500" stroke="#f59e0b" stroke-width="1.5"/>
-<text x="430" y="90" text-anchor="middle" class="work">스패터 긁기 · 국소 연삭</text>
-<rect x="550" y="66" width="260" height="42" rx="8" fill="#071a07" stroke="rgba(34,197,94,0.4)" stroke-width="1"/>
-<text x="680" y="92" text-anchor="middle" class="tool">스크레이퍼 · 그라인더 | 점형 국소</text>
+<line x1="155" y1="122" x2="155" y2="138" stroke="#4b5563" stroke-width="1.5" marker-end="url(#arrowD)"/>
+<text x="145" y="134" text-anchor="end" class="sub">No</text>
+<line x1="280" y1="98" x2="320" y2="98" stroke="#f97316" stroke-width="2" stroke-dasharray="6 3" marker-end="url(#arrowR)"/>
+<text x="285" y="91" class="yes">Yes</text>
+<rect x="320" y="74" width="200" height="48" rx="10" fill="#1c1500" stroke="#f59e0b" stroke-width="1.5"/>
+<text x="420" y="104" text-anchor="middle" class="work">스패터 긁기·연삭</text>
+<rect x="530" y="74" width="200" height="48" rx="10" fill="#071a07" stroke="rgba(34,197,94,0.4)" stroke-width="1"/>
+<text x="630" y="104" text-anchor="middle" class="tool">스크레이퍼·그라인더</text>
 <g class="node" id="s4f-flowchart-B3-2">
-<rect x="40" y="122" width="240" height="42" rx="8" fill="#111a2c" stroke="#22314d" stroke-width="1.5"/>
-<text x="160" y="148" text-anchor="middle">비드 정리 필요?</text>
+<rect x="30" y="138" width="250" height="48" rx="10" fill="#111a2c" stroke="#22314d" stroke-width="1.5"/>
+<text x="155" y="168" text-anchor="middle">비드 정리 필요?</text>
 </g>
-<line x1="160" y1="164" x2="160" y2="178" stroke="#4b5563" stroke-width="1.5" marker-end="url(#arrowD)"/>
-<line x1="280" y1="143" x2="320" y2="143" stroke="#f97316" stroke-width="2" stroke-dasharray="6 3" marker-end="url(#arrowR)"/>
-<text x="285" y="137" class="yes">Yes</text>
-<rect x="320" y="122" width="220" height="42" rx="8" fill="#1c1500" stroke="#f59e0b" stroke-width="1.5"/>
-<text x="430" y="146" text-anchor="middle" class="work">용접 비드 돌출부 연삭</text>
-<rect x="550" y="122" width="260" height="42" rx="8" fill="#071a07" stroke="rgba(34,197,94,0.4)" stroke-width="1"/>
-<text x="680" y="148" text-anchor="middle" class="tool">디스크 그라인더 | 선형 추종</text>
+<line x1="155" y1="186" x2="155" y2="202" stroke="#4b5563" stroke-width="1.5" marker-end="url(#arrowD)"/>
+<line x1="280" y1="162" x2="320" y2="162" stroke="#f97316" stroke-width="2" stroke-dasharray="6 3" marker-end="url(#arrowR)"/>
+<text x="285" y="155" class="yes">Yes</text>
+<rect x="320" y="138" width="200" height="48" rx="10" fill="#1c1500" stroke="#f59e0b" stroke-width="1.5"/>
+<text x="420" y="168" text-anchor="middle" class="work">비드 돌출부 연삭</text>
+<rect x="530" y="138" width="200" height="48" rx="10" fill="#071a07" stroke="rgba(34,197,94,0.4)" stroke-width="1"/>
+<text x="630" y="168" text-anchor="middle" class="tool">디스크 그라인더</text>
 <g class="node" id="s4f-flowchart-NX-3">
-<rect x="40" y="178" width="240" height="42" rx="8" fill="#0d1d33" stroke="#3b82f6" stroke-width="1.5"/>
-<text x="160" y="204" text-anchor="middle" class="end">③ 도장으로 →</text>
+<rect x="30" y="202" width="250" height="48" rx="10" fill="#0d1d33" stroke="#3b82f6" stroke-width="1.5"/>
+<text x="155" y="232" text-anchor="middle" class="end">→ ③ 도장으로</text>
 </g>
 <defs>
 <marker id="arrowD" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#4b5563"/></marker>
@@ -829,7 +829,7 @@ text.end{fill:#93c5fd}
  const lg=G.map((g,i)=>{const d=document.createElement('span');d.innerHTML=`<i style="background:${g.c}">${i+1}</i>${g.t}<b>${GW[i].length}</b>`;lgd.appendChild(d);return d});
  const VBW=fsvg.viewBox.baseVal.width,VBH=fsvg.viewBox.baseVal.height;
  /* 타임라인(초): 스캔 0–5.2, 경유점 5.2–6.8, 우선순위 판단 6.8–14.9, 경로 14.9–22.9 */
- const T1=5.2,T2=6.8,TI=0.6,TG=1.5,T3=T2+TI+G.length*TG,T4=T3+8,ENDS=[0,T1,T2,T3,T4];
+ const T1=5.2,T2=6.8,TI=0.6,TG=1.5,T3=T2+TI+G.length*TG,T4=T3+8,ENDS=[0,T1,T2,T2+TI+0.5,T2+TI+TG+0.5,T2+TI+2*TG+0.5,T3,T4];
  const tg=i=>T2+TI+i*TG;
  let ctr=null;
  const ZY=1.05; /* 세로 흐름도: 창에 높이의 이만큼이 보이게 확대 */
@@ -839,7 +839,7 @@ text.end{fill:#93c5fd}
   return{fw,fh,sw:VBW*sc,sh:VBH*sc,c,s:c[0]||[fw/2,fh/2]}}
  function render(T){const p=Math.min(1,Math.max(0,T/T1)),X=p*100;beam.style.left=X+'%';beam.style.opacity=(p>0&&p<1)?1:0;shade.style.left=X+'%';
   let n=0;els.forEach((d,i)=>{const on=p>0&&cx[i]<=X;d.classList.toggle('on',on);if(on)n++});cntEl.textContent=n;btn.style.display=T>0?'none':'';
-  const u=Math.min(1,Math.max(0,(T-T1)/(T2-T1)));els.forEach(d=>d.style.filter=u?`opacity(${1-0.75*u})`:'');dim.style.opacity=u;
+  const u=Math.min(1,Math.max(0,(T-T1)/(T2-T1)));els.forEach(d=>d.style.filter=u?`opacity(${1-0.75*u})`:'');dim.style.opacity=u;if(flow.classList.contains('on')){dim.style.opacity=1;dim.style.background='rgba(5,8,15,.82)'}else{dim.style.background=''}
   let nw=0;wps.forEach((d,k)=>{const on=u>0&&P[k][0]<=u*104;d.classList.toggle('on',on);if(on)nw++});wpEl.textContent=nw;
   /* ③ 우선순위 판단: 흐름도가 판단 칸을 차례로 비추고, 그 묶음 경유점이 묶음 색으로 바뀜 */
   const T3F=tg(3)+0.3,inF=T>T2&&T<T3F+0.4;flow.classList.toggle('on',T>T2+0.05&&T<T3F);
