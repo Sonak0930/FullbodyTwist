@@ -1050,6 +1050,10 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 #tobe .bt svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
 #tobe .bt .arm{transform-box:fill-box}#tobe .bt .al{transform-origin:100% 0%}#tobe .bt .ar{transform-origin:0% 0%}
 #tobe .bt .leg{transform-box:fill-box;transform-origin:50% 0%}
+#tobe .thx{position:absolute;left:0;right:0;top:190px;text-align:center;font-size:110px;font-weight:900;letter-spacing:.06em;color:#fff;opacity:0;transform:translateY(30px) scale(.9);transition:opacity .7s,transform .7s cubic-bezier(.2,1.4,.4,1);text-shadow:0 0 40px rgba(56,189,248,.5);z-index:4;pointer-events:none}
+#tobe .thx small{display:block;font-size:30px;font-weight:700;letter-spacing:.3em;color:var(--acc);margin-top:6px}
+#tobe .dim{position:absolute;inset:0;background:rgba(11,18,32,.88);opacity:0;transition:opacity .7s;z-index:3;pointer-events:none}
+#tobe.ty .dim{opacity:1}#tobe.ty .thx{opacity:1;transform:none}
 #tobe .dust{position:absolute;top:625px;width:14px;height:14px;border-radius:50%;background:#64748b;opacity:0;pointer-events:none}
 </style>
   <div class="kicker">TO-BE</div>
@@ -1059,6 +1063,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   <div class="st b" style="left:800px"><div class="c"><img src="media/10_dft_map.jpg" alt="도막 두께 검사 지도"></div><div class="w">다음</div><div class="s">검사 → 재작업까지 스스로</div></div>
   <div class="st v" style="left:1270px"><div class="c"><img src="media/04_cine_dock.jpg" alt="도크 전체와 레일 로봇"></div><div class="w">To-Be</div><div class="s">도크 전체 · 로봇 여러 대</div></div>
   <div class="pin g" style="left:330px"></div><div class="pin b" style="left:800px"></div><div class="pin v" style="left:1270px"></div>
+  <div class="dim"></div><div class="thx">감사합니다<small>ONBI · 팀 온몸비틀기</small></div>
   <div class="bt"><div class="bb"><svg viewBox="0 0 55 56" aria-label="ONBI 로봇">
     <g class="arm al"><path d="M14 29.5 Q9.5 31.5 9 37.5 L8.6 40" fill="none" stroke="#c87a5f" stroke-width="3.1" stroke-linecap="round"/><path d="M6.6 39.6 Q8.6 43.4 10.8 39.6" fill="none" stroke="#c87a5f" stroke-width="2.2" stroke-linecap="round"/></g>
     <g class="arm ar"><path d="M41 29.5 Q45.5 31.5 46 37.5 L46.4 40" fill="none" stroke="#c87a5f" stroke-width="3.1" stroke-linecap="round"/><path d="M44.2 39.6 Q46.4 43.4 48.4 39.6" fill="none" stroke="#c87a5f" stroke-width="2.2" stroke-linecap="round"/></g>
@@ -1077,13 +1082,13 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 <script>
 (()=>{const sec=document.getElementById('tobe'),$=q=>sec.querySelector(q),$$=q=>[...sec.querySelectorAll(q)];
  const ST=$$('.st'),PN=$$('.pin'),fill=$('.rail i'),BT=$('.bt'),BB=$('.bb'),AL=$('.al'),AR=$('.ar'),LG=[$('.lgl'),$('.lgr')];
- const X=[330,800,1270],Y=548,N=3,W=1300;let b=0,an=[],tm=[];
+ const X=[330,800,1270],Y=548,N=4,W=1300,TY={x:800,y:620,s:1.7};let b=0,an=[],tm=[];
  const T=x=>`translate(${x-48}px,${Y}px)`,A=(el,kf,o)=>{const x=el.animate(kf,Object.assign({fill:'forwards'},o));an.push(x);return x};
  function stop(){an.forEach(a=>a.cancel());an=[];tm.forEach(clearTimeout);tm=[]}
  function light(n){ST.forEach((e,i)=>e.classList.toggle('on',i<=n));PN.forEach((e,i)=>e.classList.toggle('on',i<=n));fill.style.width=(X[n]-150)+'px'}
  function idle(){LG.forEach((g,i)=>A(g,[{transform:'rotate(0)'},{transform:`rotate(${i?-6:6}deg)`},{transform:'rotate(0)'}],{duration:1600,delay:i*300,iterations:Infinity,easing:'ease-in-out'}));
   A(BB,[{transform:'scale(1,1)'},{transform:'scale(1.03,.97)'},{transform:'scale(1,1)'}],{duration:1600,iterations:Infinity,easing:'ease-in-out'})}
- function place(n){stop();light(n);fill.style.transition='none';fill.offsetWidth;fill.style.transition='';BT.style.transform=T(X[n]);idle()}
+ function place(n){stop();sec.classList.toggle('ty',n===3);if(n===3){light(2);BT.style.transform=`translate(${TY.x-48}px,${TY.y-98}px) scale(${TY.s})`;BT.style.transformOrigin='50% 100%';idle();return}BT.style.transformOrigin='';light(n);fill.style.transition='none';fill.offsetWidth;fill.style.transition='';BT.style.transform=T(X[n]);idle()}
  /* 달리기: 레일 위를 통통 튀며 달려 다음 역에 도착 → 브레이크 → 역 사진이 켜짐 */
  function run(f,t){stop();BT.style.transform=T(X[f]);const D=1500,steps=7,k=[];
   for(let i=0;i<=60;i++){const u=i/60,e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2,ph=Math.abs(Math.sin(u*Math.PI*steps));k.push({transform:`translate(${X[f]-48+(X[t]-X[f])*e}px,${Y-14*ph*(u<.92?1:0)}px)`})}
@@ -1100,7 +1105,16 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
     A(AL,[{transform:'rotate(0)'},{transform:'rotate(80deg)',offset:.35},{transform:'rotate(80deg)',offset:.7},{transform:'rotate(0)'}],{duration:900,delay:250});
     A(AR,[{transform:'rotate(0)'},{transform:'rotate(-80deg)',offset:.35},{transform:'rotate(-80deg)',offset:.7},{transform:'rotate(0)'}],{duration:900,delay:250})}
    tm.push(setTimeout(idle,t===N-1?1200:400))},D))}
- function set(n,now){const p=b;b=Math.max(0,Math.min(N-1,n));if(!now&&b===p+1&&sec.classList.contains('on'))run(p,b);else place(b)}
+ /* 감사합니다: 화면이 어두워지며 글자, 로봇이 가운데로 뛰어와 크게 → 꾸벅 인사 → 손 흔들기 */
+ function thanks(){stop();sec.classList.add('ty');BT.style.transformOrigin='50% 100%';const a={x:X[2]-48,y:Y},c={x:TY.x-48,y:TY.y-98},k=[];
+  for(let i=0;i<=20;i++){const u=i/20,sc=1+(TY.s-1)*u;k.push({transform:`translate(${a.x+(c.x-a.x)*u}px,${a.y+(c.y-a.y)*u-160*4*u*(1-u)}px) scale(${sc})`})}
+  BT.style.transform=k[20].transform;A(BT,k,{duration:800,delay:300,easing:'ease-in-out',fill:'backwards'});
+  A(BB,[{transform:'scale(1,1)'},{transform:'scale(1.15,.82)',offset:.3},{transform:'scale(1,1)'}],{duration:300,delay:1100});
+  A(BB,[{transform:'perspective(260px) rotateX(0)'},{transform:'perspective(260px) rotateX(38deg) translateY(4px)',offset:.35},{transform:'perspective(260px) rotateX(38deg) translateY(4px)',offset:.65},{transform:'perspective(260px) rotateX(0)'}],{duration:1100,delay:1600,easing:'ease-in-out'});
+  A(AL,[{transform:'rotate(0)'},{transform:'rotate(-25deg)',offset:.35},{transform:'rotate(-25deg)',offset:.65},{transform:'rotate(0)'}],{duration:1100,delay:1600});
+  A(AR,[{transform:'rotate(0)'},{transform:'rotate(25deg)',offset:.35},{transform:'rotate(25deg)',offset:.65},{transform:'rotate(0)'}],{duration:1100,delay:1600});
+  tm.push(setTimeout(()=>{idle();A(AR,[{transform:'rotate(0)'},{transform:'rotate(-130deg)',offset:.2},{transform:'rotate(-105deg)',offset:.35},{transform:'rotate(-130deg)',offset:.5},{transform:'rotate(-105deg)',offset:.65},{transform:'rotate(-130deg)',offset:.8},{transform:'rotate(0)'}],{duration:1800})},2900))}
+ function set(n,now){const p=b;b=Math.max(0,Math.min(N-1,n));if(!now&&b===p+1&&sec.classList.contains('on')){if(b===3)thanks();else{sec.classList.remove('ty');run(p,b)}}else place(b)}
  const fwd=k=>['ArrowRight','PageDown',' ','Enter'].includes(k),back=k=>['ArrowLeft','PageUp','Backspace'].includes(k);
  addEventListener('keydown',e=>{const on=sec.classList.contains('on');
   if(!on){if(fwd(e.key)&&sec.previousElementSibling&&sec.previousElementSibling.classList.contains('on'))set(0,true);return}
