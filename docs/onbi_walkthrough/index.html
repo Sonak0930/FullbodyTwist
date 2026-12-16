@@ -248,12 +248,12 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 #why .wires circle{fill:var(--acc);opacity:0;transition:opacity .3s}
 #why .wires.go path{stroke-dashoffset:0}
 #why .wires.go circle{opacity:1}
-#why .bt{position:absolute;left:0;top:0;width:110px;height:143px;z-index:5;pointer-events:none;display:none;will-change:transform}
+#why .bt{position:absolute;left:0;top:0;width:120px;height:122px;z-index:5;pointer-events:none;display:none;will-change:transform}
 #why[data-b="2"] .bt{display:block}
 #why .bt .bb{width:100%;height:100%;transform-origin:50% 100%}
 #why .bt svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
 #why .bt .arm{transform-box:fill-box}
-#why .bt .al{transform-origin:100% 50%}#why .bt .ar{transform-origin:0% 50%}
+#why .bt .al{transform-origin:100% 0%}#why .bt .ar{transform-origin:0% 0%}
 #why .src{position:absolute;left:80px;right:80px;bottom:42px;font-size:12.5px;color:#51627f}
 </style>
   <div class="hd">
@@ -270,19 +270,20 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
     <div class="n"><div class="rp"><img src="media/03_robot_aicip.jpg" alt="AI 도막 검사 업무협약" style="object-position:50% 20%"></div><div class="l">검사</div></div>
   </div>
   <svg class="wires"></svg>
-  <div class="bt"><div class="bb"><svg viewBox="0 0 100 130" aria-label="ONBI 로봇">
-    <line x1="50" y1="9" x2="50" y2="22" stroke="#9aa3ad" stroke-width="4"/><circle cx="50" cy="7" r="6" fill="#f59e0b"/>
-    <rect x="5" y="34" width="11" height="20" rx="3" fill="#9aa3ad"/><rect x="84" y="34" width="11" height="20" rx="3" fill="#9aa3ad"/>
-    <rect x="14" y="20" width="72" height="48" rx="14" fill="#fbf3e4" stroke="#f0a35a" stroke-width="4"/>
-    <rect x="22" y="29" width="56" height="23" rx="10" fill="#39414d"/>
-    <circle cx="37" cy="40.5" r="6.5" fill="#fff"/><circle cx="38.5" cy="41" r="3.2" fill="#111"/><circle cx="63" cy="40.5" r="6.5" fill="#fff"/><circle cx="64.5" cy="41" r="3.2" fill="#111"/>
-    <rect x="36" y="56" width="28" height="7" rx="3.5" fill="#fff" stroke="#f0a35a" stroke-width="1.5"/>
-    <rect class="arm al" x="6" y="74" width="19" height="8" rx="4" fill="#9aa3ad"/><rect class="arm ar" x="75" y="74" width="19" height="8" rx="4" fill="#9aa3ad"/>
-    <rect x="34" y="104" width="9" height="16" rx="3" fill="#9aa3ad"/><rect x="57" y="104" width="9" height="16" rx="3" fill="#9aa3ad"/>
-    <rect x="29" y="118" width="18" height="9" rx="4.5" fill="#f0a35a"/><rect x="53" y="118" width="18" height="9" rx="4.5" fill="#f0a35a"/>
-    <rect x="24" y="70" width="52" height="36" rx="10" fill="#fbf3e4" stroke="#f0a35a" stroke-width="4"/>
-    <rect x="32" y="78" width="36" height="19" rx="4" fill="#e2e8f0"/>
-    <line x1="37" y1="83" x2="63" y2="83" stroke="#f0a35a" stroke-width="3" stroke-linecap="round"/><line x1="37" y1="88" x2="55" y2="88" stroke="#14b8a6" stroke-width="3" stroke-linecap="round"/><line x1="37" y1="93" x2="60" y2="93" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+  <div class="bt"><div class="bb"><svg viewBox="0 0 55 56" aria-label="ONBI 로봇">
+    <g class="arm al"><path d="M14 29.5 Q9.5 31.5 9 37.5 L8.6 40" fill="none" stroke="#c87a5f" stroke-width="3.1" stroke-linecap="round"/><path d="M6.6 39.6 Q8.6 43.4 10.8 39.6" fill="none" stroke="#c87a5f" stroke-width="2.2" stroke-linecap="round"/></g>
+    <g class="arm ar"><path d="M41 29.5 Q45.5 31.5 46 37.5 L46.4 40" fill="none" stroke="#c87a5f" stroke-width="3.1" stroke-linecap="round"/><path d="M44.2 39.6 Q46.4 43.4 48.4 39.6" fill="none" stroke="#c87a5f" stroke-width="2.2" stroke-linecap="round"/></g>
+    <rect x="19" y="42" width="6" height="8" rx="1" fill="#e9b949"/><rect x="30.5" y="42" width="6" height="8" rx="1" fill="#e9b949"/>
+    <rect x="17" y="48.8" width="9" height="3" rx="1.2" fill="#e9b949"/><rect x="29.5" y="48.8" width="9" height="3" rx="1.2" fill="#e9b949"/>
+    <rect x="25" y="23.5" width="5" height="3" fill="#8fbac6"/>
+    <rect x="13" y="25.6" width="29" height="17.6" rx="3.4" fill="#a8cfd8"/>
+    <rect x="17.4" y="30.4" width="20.4" height="7" rx="2.4" fill="#f3ead8"/>
+    <circle cx="20.8" cy="33.9" r="1.4" fill="#e9b949"/><path d="M23.6 33.4 q1 1.6 2 0 t2 0 t2 0" fill="none" stroke="#8fbac6" stroke-width="1"/><path d="M32.6 35.2 q1.5 -2.6 3 0 z" fill="#c87a5f"/>
+    <line x1="27.5" y1="6" x2="27.5" y2="9.5" stroke="#e9b949" stroke-width="1.6"/><circle cx="27.5" cy="4.8" r="2" fill="#e9b949"/>
+    <rect x="9" y="13.6" width="3.8" height="7" rx="1.6" fill="#c87a5f"/><rect x="42.2" y="13.6" width="3.8" height="7" rx="1.6" fill="#c87a5f"/>
+    <rect x="11.8" y="8.8" width="31.4" height="15.6" rx="3.6" fill="#a8cfd8"/>
+    <circle cx="21.5" cy="15.2" r="1.9" fill="#c87a5f"/><circle cx="33.5" cy="15.2" r="1.9" fill="#c87a5f"/>
+    <path d="M21.2 19.2 Q27.5 23.4 33.8 19.2" fill="none" stroke="#c87a5f" stroke-width="1.4" stroke-linecap="round"/>
   </svg></div></div>
   <div class="src">사진: CMU NREC (Envirobot 워터젯 크롤러) · Damen Shiprepair Dunkerque (AMBPR 블라스트·도장, 2025) · Marine Link (HHI 선저 자동 도장, 2014) · 헤럴드경제·HD현대중공업 (AI CIP 도막 검사, 2026)</div>
   <div class="notes">외판 자동화 로봇은 이미 현장에 있습니다: 초고압 워터젯 자석 크롤러, 고소차 블라스트·도장 로봇, 선저 자동 도장 헤드, AI 도막 검사. (→) 그런데 로봇마다 작업자가 따로 조종하고 서로의 결과를 모릅니다. 순서·환경·재작업 판단은 여전히 사람 몫이라 공정이 이어지지 않습니다. (→) ONBI는 로봇을 하나 더 만드는 게 아니라 이 로봇들 위에서 보고·판단·움직이고·검사하며 공정을 하나로 잇는 지휘 계층입니다.</div>
@@ -307,7 +308,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
  const BT=sec.querySelector('.bt'),BB=BT.querySelector('.bb'),AL=BT.querySelector('.al'),AR=BT.querySelector('.ar'),LK=[...sec.querySelectorAll('.lk')],RP=[...sec.querySelectorAll('.n .rp')];
  let an=[],tm=[];const at=(ms,f)=>tm.push(setTimeout(f,ms));
  function stop(){an.forEach(a=>a.cancel());an=[];tm.forEach(clearTimeout);tm=[]}
- function spots(){const S=sec.getBoundingClientRect(),z=S.width/1600;return RP.map(c=>{const r=c.getBoundingClientRect();return{x:(r.left-S.left)/z+r.width/z/2-55,y:(r.top-S.top)/z-143+6}})}
+ function spots(){const S=sec.getBoundingClientRect(),z=S.width/1600;return RP.map(c=>{const r=c.getBoundingClientRect();return{x:(r.left-S.left)/z+r.width/z/2-60,y:(r.top-S.top)/z-122+12}})}
  const T=(x,y)=>`translate(${x}px,${y}px)`;
  function hopKF(a,b2,h){const k=[];for(let i=0;i<=12;i++){const t=i/12;k.push({transform:T(a.x+(b2.x-a.x)*t,a.y+(b2.y-a.y)*t-h*4*t*(1-t))})}return k}
  const A=(el,kf,o)=>{const x=el.animate(kf,Object.assign({fill:'forwards'},o));an.push(x);return x};
