@@ -167,6 +167,7 @@ a = clr.makeelement(qn("a:alpha"), {"val": "62000"})
 clr.append(a)
 shade.line.fill.background()
 s.shapes.add_picture(str(M / "00_samsung_logo.png"), Inches(0.5), Inches(0.38), width=Inches(1.95))  # 삼성 로고 (왼쪽 위)
+s.shapes.add_picture(str(M / "00_onbi_logo_cover.png"), Inches(11.85), Inches(0.32), width=Inches(0.95))  # ONBI 로고 (오른쪽 위, 투명 배경)
 text(s, "● ONBI", 0.65, 4.2, 6, 0.4, 18, ACC, bold=True)
 text(s, "선박 표면처리·도장\nAI 오케스트레이션 시스템 Walkthrough", 0.65, 4.6, 12, 1.5, 38, INK, bold=True)
 text(s, "팀 온몸비틀기 · 김민규 · 박재홍 · 배성우 · 차재민", 0.65, 6.6, 12, 0.4, 15, INK)
@@ -273,8 +274,8 @@ s = new("STEP 8 · 모니터링과 Q&A·보고서", "같은 기록으로 진행�
         "알림함에서는 확인 요청에 재작업·통과·중단·질문하기로 답합니다.", 12)
 pic(s, "12_monitoring.jpg", 0.65, 1.6, 5.9, 4.4, "관제·로그")
 pic(s, "12_qa_report.jpg", 6.75, 1.6, 5.9, 4.4, "QA 리포트")
-text(s, "전체 진행률은 단계 개수가 아니라 소요시간 기준 · 시간순 로그는 steps + inspections · 확인 요청 뱃지는 reviews", 0.65, 6.1, 5.9, 0.8, 12, MUT)
-text(s, "로컬 LLM(Ollama qwen3:8b)이 DB 기록만 근거로 답함 · 요청 값이 DB와 다르면 서버가 비교해 ⚠ 안내 · 날짜·작업별 보고서", 6.75, 6.1, 5.9, 0.8, 12, MUT)
+text(s, "3D 선체 위에 끝난 칸 표시 · 선체 전체 진행률(완료 칸 / 2,316칸) · 지금까지 작업 시간과 남은 작업 예상 · 칸을 누르면 그 칸 공정 화면", 0.65, 6.1, 5.9, 0.8, 12, MUT)
+text(s, "LLM이 DB 기록만 근거로 답하고 작업 전후 검사 사진을 같이 보여 줌 · 오른쪽은 공정별 검사 결과를 담은 작업 보고서(.md 저장) · 화면은 DEMO 예시 답", 6.75, 6.1, 5.9, 0.8, 12, MUT)
 
 # 13 정리 -------------------------------------------------------------
 s = new("SUMMARY", "지금 된 것과 다음에 할 것",

@@ -5,8 +5,9 @@
 
 | 파일 | 장 | 내용 | 출처 |
 |---|---|---|---|
+| 00_onbi_logo_cover.png | 1 표지 | ONBI 로고 (오른쪽 위, 투명 배경, 부제 글씨 삭제, 짙은 남색은 흰색으로 바꿔 어두운 영상 위에서 보이게) | 민규 제공 이미지 가공 |
 | 00_samsung_logo.png / .svg | 1 표지 | 삼성 로고 (왼쪽 위) | Wikimedia Commons "Samsung old logo before year 2015.svg" (cairosvg로 PNG 변환) |
-| 01_cover_cinematic.mp4 | 1 표지 | 시뮬레이터(kcs_sim) 화면 녹화: "경로대로 작업 시연"으로 레일 로봇(기중기)이 스테이션 안 작업 단위를 따라 이동·작업 (15초) | Playwright 가상 시계로 프레임 단위 녹화, 패널 숨김(compact) |
+| 01_cover_cinematic.mp4 | 1 표지 | 시뮬레이터(kcs_sim) 화면 녹화: "경로대로 작업 시연"으로 레일 로봇(기중기)이 레일·마스트를 따라 이동하며 작업 (15초, 예상 경로·시연 글자 숨김) | Playwright 가상 시계로 프레임 단위 녹화, 패널 숨김(compact) |
 | 01_cover_poster.jpg | 1 표지 | 위 영상 첫 장면 (영상 못 틀 때) | 같은 렌더 |
 | 01_cover_yard.jpg | (예비) | 3D 관제 조선소 전경 | ONBI 3D 관제 캡처 (2026-12-15) |
 | 02_flow_1_see.jpg | 2 요약 | ① 보고: 결함 모인 부분 확대 + 탐지 박스 | archive/study model 0023 plan.json, 원본 (870,215) 560×315 잘라 확대 |
@@ -24,6 +25,8 @@
 | 04_cine_tools.jpg | 4 STEP 1 줌아웃 ① | 가상 공구 T1~T8 한 줄 (3200×1800, 첫 장면은 T7 끝 확대) | ONBI 시뮬레이터 공구 모델을 따로 렌더 (2026-12-15) |
 | 04_fly_T1.webp ~ 04_fly_T8.webp | 4 STEP 1 공구 → 거치대 전환 | 공구 하나씩 투명 배경 그림 (너비 360). 공구 그림에서 태블릿 거치대 칸으로 날아가 꽂힘, T1은 팔이 든 자리로 | 공구 렌더에서 잘라냄 (2026-12-15) |
 | 04_real_so101_cut.webp | 4 STEP 1 로봇팔 장면 | 실물 SO-101(직접 조립)과 태블릿, 민규 사진에서 배경 제거 (rembg birefnet + 태블릿 다각형) | 민규 제공 사진 (2026-12-16) |
+| 04_onbi_emblem_dark.webp | 4 STEP 1 마지막 ONBI 장면 | ONBI 공식 로고 엠블럼, 어두운 배경용(흰색·하늘색)으로 바꿈 | 00_onbi_logo.png에서 만듦 (2026-12-16) |
+| 00_onbi_logo.png | (원본) | ONBI 공식 로고 원본 (흰 배경) | 민규 제공 (2026-12-16) |
 | 04_cine_atc.mp4 / .webm · 04_cine_atc_end.jpg | 4 STEP 1 ② | 시뮬레이터 실제 공구 교체(ATC): SO-101이 T1을 반납하고 T7 롤러를 끼움 (3.5초) / 끝 장면 | So101Scene 헤드리스 렌더 (가상 시계로 한 장씩) |
 | 04_cine_pull.mp4 / .webm | 4 STEP 1 ③④ | kcs_sim 한 컷: 레일 로봇 헤드의 팔 → 레일 로봇 전체(4.0초에서 멈춤) → 도크 전체 (8.4초) | kcs_sim 자체 렌더러, 카메라 경로 보간 |
 | 04_cine_dockloop.mp4 / .webm | 4 STEP 1 ④~ | 도크 위를 천천히 크게 도는 반복 영상 (첫 장면 = 위 영상 끝 장면) | kcs_sim 렌더 |
@@ -58,5 +61,5 @@
 | 11_db_blast.webm | 10 STEP 7 | 왼쪽 작업 영상 (08_tool_T5_blast.mp4의 webm, 헤드리스 녹화용) | ffmpeg VP9 (12-15) |
 | 11_db_record.mp4 / .jpg | PPT STEP 7 | HTML STEP 7 클릭 연출 녹화 (이벤트 → 표 7개 → CHECK 거부 → 67개) | Playwright recordVideo, 본문만 crop (12-15) |
 | 11_backend_db_flow.png | (예비) | 슈퍼바이저 → FastAPI → DB → 화면 | 발표자료 핵심 정리 그림 |
-| 12_monitoring.jpg | 12 모니터링 | 관제·로그 탭 | ONBI 캡처 |
-| 12_qa_report.jpg | 12 Q&A | QA 리포트 탭 | ONBI 캡처 |
+| 12_monitoring.jpg | STEP 8 | 관제·로그 탭 (LIVE, 3D 선체 진행·작업 시간) | 192.168.0.54:5174 대시보드 캡처 2026-12-16, 1600×900 @1.5 |
+| 12_qa_report.jpg | STEP 8 | QA 리포트 탭 (DEMO 예시 답 + 작업 보고서 생성, 민규 결정) | 192.168.0.54:5174 대시보드 캡처 2026-12-16 |

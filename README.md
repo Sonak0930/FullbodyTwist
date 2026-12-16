@@ -33,7 +33,7 @@ flowchart LR
 | `device/` | 현장 장치: 환경 센서(`env_sensor/`, 지금은 기상청 데이터로 흉내), Kamvas 펜 리더(`kamvas_pen/`) | |
 | `docs/fabrication/` | 직접 제작하는 부품의 3D 프린팅 파일 (펜 공구) | [README](docs/fabrication/README.md) |
 | `docs/` | 보고서, 발표 자료 | |
-| `archive/` | 더 쓰지 않는 예전 버전. 고치지 않는다 | [README](archive/README.md) |
+| (`archive` 브랜치) | 더 쓰지 않는 예전 버전. main에서 빼고 [`archive` 브랜치](https://github.com/Sonak0930/FullbodyTwist/tree/archive/archive)에만 둔다. 고치지 않는다 | [README](https://github.com/Sonak0930/FullbodyTwist/blob/archive/archive/README.md) |
 
 ## 켜는 법
 
