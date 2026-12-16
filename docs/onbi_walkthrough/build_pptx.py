@@ -334,6 +334,75 @@ p = s.shapes.add_movie(str(M / "13_tobe_rail.mp4"), 0, 0, prs.slide_width, prs.s
 s.shapes._spTree.remove(p._element)
 s.shapes._spTree.insert(2, p._element)
 
+# 영상 자동 재생 ---------------------------------------------------------
+# python-pptx 의 add_movie 는 '클릭하면 재생'만 넣는다 → 슬라이드가 열리면 바로 재생(PowerPoint '시작: 자동')으로 타이밍을 바꿈.
+# 반복은 HTML 에서 loop 인 영상만 (장면 녹화는 한 번).
+import hashlib
+import struct
+
+from lxml import etree
+
+LOOP = ("06_rail_unit_travel", "08_tools_grid", "09_sim_real_pair", "09_real_so101_arm", "09_sim_so101_arm", "09_s2r_real_run")
+NS = {"p": "http://schemas.openxmlformats.org/presentationml/2006/main", "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
+      "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships"}
+BY_HASH = {hashlib.sha1(f.read_bytes()).hexdigest(): f.stem for f in M.glob("*.mp4")}
+
+
+def mp4_ms(blob):
+    """mp4 길이(ms): mvhd 상자의 timescale·duration"""
+    i = blob.find(b"mvhd")
+    if i < 0:
+        return 10000
+    if blob[i + 4] == 1:
+        ts, du = struct.unpack(">IQ", blob[i + 24:i + 36])
+    else:
+        ts, du = struct.unpack(">II", blob[i + 16:i + 24])
+    return int(du * 1000 / ts) if ts else 10000
+
+
+def autoplay(slide):
+    vids = []
+    for pic in slide._element.iter("{%s}pic" % NS["p"]):
+        vf = pic.find(".//a:videoFile", NS)
+        if vf is None:
+            continue
+        part = slide.part.related_part(vf.get("{%s}link" % NS["r"]))
+        vids.append((pic.find(".//p:cNvPr", NS).get("id"), mp4_ms(part.blob), BY_HASH.get(hashlib.sha1(part.blob).hexdigest(), "")))
+    if not vids:
+        return
+    old = slide._element.find("p:timing", NS)
+    if old is not None:
+        slide._element.remove(old)
+    n = iter(range(3, 999))
+    plays = "".join(
+        f'<p:par><p:cTn id="{next(n)}" presetID="1" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="{"afterEffect" if k == 0 else "withEffect"}">'
+        f'<p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr>'
+        f'<p:cTn id="{next(n)}" dur="{ms}" fill="hold"/><p:tgtEl><p:spTgt spid="{sid}"/></p:tgtEl></p:cBhvr></p:cmd></p:childTnLst></p:cTn></p:par>'
+        for k, (sid, ms, _) in enumerate(vids))
+    a, b = next(n), next(n)
+    media = "".join(
+        f'<p:video><p:cMediaNode vol="80000" mute="1"><p:cTn id="{next(n)}"{" repeatCount=\"indefinite\"" if name.startswith(LOOP) else ""} fill="hold" display="0">'
+        f'<p:stCondLst><p:cond delay="indefinite"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="{sid}"/></p:tgtEl></p:cMediaNode></p:video>'
+        for sid, ms, name in vids)
+    xml = (f'<p:timing xmlns:p="{NS["p"]}"><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>'
+           f'<p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>'
+           f'<p:par><p:cTn id="{a}" fill="hold"><p:stCondLst><p:cond delay="indefinite"/><p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond></p:stCondLst><p:childTnLst>'
+           f'<p:par><p:cTn id="{b}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>{plays}</p:childTnLst></p:cTn></p:par>'
+           f'</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn>'
+           f'<p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst>'
+           f'<p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>'
+           f'{media}</p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>')
+    el = etree.fromstring(xml)
+    ext = slide._element.find("p:extLst", NS)          # timing 은 extLst 앞에 와야 함
+    if ext is not None:
+        ext.addprevious(el)
+    else:
+        slide._element.append(el)
+
+
+for sl in prs.slides:
+    autoplay(sl)
+
 assert len(prs.slides) == TOTAL
 prs.save(OUT)
 print("저장:", OUT)
