@@ -55,6 +55,50 @@ def work_box(box, mirror=False, work_mm=WORK_MM):
     return [round(x0, 2), round((cy - h / 2) * H, 2), round(x1, 2), round((cy + h / 2) * H, 2)]
 
 
+# 작업 구역 (frontend shared/domain/workCell.ts QUADRANT_META 와 같은 값): 그림 좌표 300×200 안의 (ox, oy, w, h).
+# 태블릿은 구역 하나를 화면 전체에 2배로 띄우므로, 팔도 그 구역만 화면 전체로 늘려 긋는다
+QUADRANTS = {'full': (0, 0, 300, 200), 'q1': (0, 0, 150, 100), 'q2': (150, 0, 150, 100),
+             'q3': (0, 100, 150, 100), 'q4': (150, 100, 150, 100)}
+
+
+def zoom_strokes(strokes, quadrant='full', work_mm=WORK_MM):
+    """그림 좌표 획(칸 전체 300×200) → 구역을 화면 전체로 늘린 그림 좌표 획. 구역 밖 점은 버리고 그 자리에서 획을 끊는다
+    (태블릿 화면 밖이라 팔이 갈 수 없음). ponytail: 구역 경계를 지나는 선분은 경계에서 자르지 않고 끝점만 본다"""
+    ox, oy, w, h = QUADRANTS[quadrant or 'full']
+    if (ox, oy, w, h) == (0, 0, *work_mm):
+        return strokes
+    W, H = work_mm
+    out = []
+    for s in strokes:
+        cur = []
+        for x, y in s:
+            if ox <= x <= ox + w and oy <= y <= oy + h:
+                cur.append(((x - ox) * W / w, (y - oy) * H / h))
+            elif cur:
+                out.append(cur)
+                cur = []
+        if cur:
+            out.append(cur)
+    return out
+
+
+def quadrant_region(quadrant='full', mirror=False, work_mm=WORK_MM):
+    """구역 → 칸 사진의 정규화 영역 (x0, y0, x1, y1). 좌현은 화면이 좌우 반전이라 사진에서는 반대쪽. 전체면 None"""
+    ox, oy, w, h = QUADRANTS[quadrant or 'full']
+    W, H = work_mm
+    if (ox, oy, w, h) == (0, 0, W, H):
+        return None
+    x0, x1 = ox / W, (ox + w) / W
+    if mirror:
+        x0, x1 = 1 - x1, 1 - x0
+    return (x0, oy / H, x1, (oy + h) / H)
+
+
+def arm_strokes(waypoints, mirror=False, quadrant='full'):
+    """경로점 → 펜이 갈 화면 자리: 화면 그림 좌표(work_strokes) → 구역 확대(zoom_strokes) → 화면 영역(to_screen)"""
+    return to_screen(zoom_strokes(work_strokes(waypoints, mirror), quadrant))
+
+
 def to_screen(strokes, work_mm=WORK_MM):
     """그림 좌표 획(work_strokes, 300×200) → 화면에서 펜이 갈 자리 (AREA 안). 팔이 구석까지 닿게 85% 로 줄인 것"""
     x0, y0, w, h = AREA
@@ -140,6 +184,7 @@ class SO101Arm:
         self.rack = rack_table()                                 # 공구 → (칸 번호, 칸 자리)
         self.slot = None                                         # 지금 고른 칸 번호
         self.mirror = False                                      # 좌현(P) 칸: 화면이 판 사진을 좌우 반전해 보여 주므로 획도 반전 (run.py)
+        self.quadrant = 'full'                                   # 태블릿이 보여 주는 구역 (q1~q4 = 2배 확대). 획을 그 구역 기준으로 늘린다 (run.py)
         self.history = []                                       # 작업별 실행 결과 (result.json 기록용)
         self.parked = self.failed = False                        # 정지 뒤 복귀했는지 · 오류로 끝났는지
         self.park_guard = getattr(self.ctrl, 'park_guard', None)  # 복귀 중 두 번째 정지를 듣는 함수를 만드는 함수 (real_arm.py)
@@ -220,7 +265,7 @@ class SO101Arm:
             self.history.append(rec)
             return RobotResult(t.id, True, 0.0, rec['note'])
         n = slot[0]
-        strokes = to_screen(work_strokes(planned.waypoints, self.mirror))
+        strokes = arm_strokes(planned.waypoints, self.mirror, self.quadrant)
         sec = 0.0
         if self.slot != n:                                       # 공구가 바뀌면 그 칸을 눌러 교체
             r = self.tap_slot(n)
@@ -345,7 +390,7 @@ class TabletMirror:
             if self.slot != n:
                 self.stroke([((x0 + x1) / 2, (y0 + y1) / 2)])
                 self.slot = n
-            for s in to_screen(work_strokes(planned.waypoints, getattr(self.arm, 'mirror', False))):
+            for s in arm_strokes(planned.waypoints, getattr(self.arm, 'mirror', False), getattr(self.arm, 'quadrant', 'full')):
                 self.stroke(s)
         return self.arm.execute(planned, on_state)
 

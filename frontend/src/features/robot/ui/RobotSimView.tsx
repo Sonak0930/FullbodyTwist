@@ -784,7 +784,7 @@ export function RobotSimView({
           setRealJoints(q);
           if (!tip) return sceneRef.current?.setTargetJoints(q);
           const [x, y] = screenToContentMm(tip.bx, tip.by);
-          sceneRef.current?.followRealTip(x, y, tip.dz, st.pen?.state === "down" && tip.dz < 5);
+          sceneRef.current?.followRealTip(x, y, tip.dz, st.pen?.state === "down" && tip.dz < 5, q);
         })
         .catch(() => {});
     }, 100);
@@ -815,7 +815,7 @@ export function RobotSimView({
     return entries;
   }
 
-  async function handleStartFullPipeline() {
+  async function handleStartFullPipeline(demo?: number) {
     if (emergencyStopRef.current || supervisorBusy) return;
     const tile = currentTileRef.current.tileId;
     // 작업 시작 = 항상 실물 (팔 없는 화면 재생은 2026-12-15 에 뺌). 3D 팔은 실물 팔의 상태를 따라간다
@@ -833,7 +833,8 @@ export function RobotSimView({
     try {
       setRealRunning(true);
       await robotPost("/api/robot/stop_clear", {});            // 지난 정지 요청이 남아 있으면 바로 멈추므로 지움
-      const r = await fetch(`/supervisor-runs/${encodeURIComponent(tile)}?detect=${mode}&arm=real&port=${encodeURIComponent(realPort)}`);
+      // 구역: 태블릿이 지금 보여 주는 구역(2×)과 같은 기준으로 팔이 긋도록 같이 보낸다
+      const r = await fetch(`/supervisor-runs/${encodeURIComponent(tile)}?detect=${mode}&arm=real&port=${encodeURIComponent(realPort)}&quadrant=${quadrantRef.current}${demo ? `&demo=${demo}` : ""}`);
       const data = (await r.json()) as { run?: string; error?: string; detail?: string; live?: boolean };
       if (!r.ok || !data.live || !data.run) {
         window.alert(`수퍼바이저 실행 실패 (${tile}, ${mode}): ${data.error ?? r.status}\n${data.detail ?? ""}`);
@@ -1039,6 +1040,18 @@ export function RobotSimView({
                 {pipelineStatus?.running ? <Square size={14} /> : <Play size={16} />}
                 {realRunning ? "실물 작업 중 · 정지" : pipelineStatus?.running ? "정지" : supervisorBusy ? "수퍼바이저 판단 중…" : "작업 시작"}
               </button>
+              {!realRunning && !supervisorBusy && !pipelineStatus?.running && (
+                <button
+                  type="button"
+                  className="mc-run-btn"
+                  disabled={emergencyStop}
+                  title="녹화용 짧은 시연: 단계마다 작업 1개씩 3개만 하고 끝 (실물 팔)"
+                  onClick={() => { sceneRef.current?.setWorkPaused(false); void handleStartFullPipeline(3); }}
+                >
+                  <Play size={16} />
+                  녹화용 시연
+                </button>
+              )}
             </div>
       {estopSlot}
     </>

@@ -33,6 +33,7 @@ from .nodes.gate import GateNode
 from .nodes.planning import PlanningNode
 from .nodes.joints import detect_joints
 from .nodes.control import ControlNode, is_mirrored, work_box, work_strokes
+from .nodes.control.node import rack_table
 from .nodes.inspection import InspectionNode, Gauge
 from .depth import tile_depth, save_depth
 from .backend_link import NullLink
@@ -124,7 +125,7 @@ def simulate_work(img, boxes):
 class Supervisor:
     def __init__(self, detector=None, decision=None, gate=None, planner=None, control=None, max_attempts=5,
                  pass_pct=10.0, tiles=DEFAULT_TILES, capture_after=None, on_review=None, sim_depth=True, gauge=None,
-                 backend=None, wait_review=False, log=print):
+                 backend=None, wait_review=False, demo=None, log=print):
         self.detect = detector or DetectionNode()
         self.decide = decision or DecisionNode()
         self.gate = gate or GateNode()
@@ -141,6 +142,7 @@ class Supervisor:
         self.log = log
         self.wait_review = wait_review       # 확인 요청을 낸 뒤 관리자 답을 기다렸다가 이어서 진행 (백엔드 필요). 끄면 예전처럼 멈추고 끝냄
         self.bk = backend or NullLink()      # 백엔드(FastAPI /ingest)로 노드 기록 보내기 (backend_link.BackendLink)
+        self.demo = demo                     # 녹화용 시연: 단계마다 작업 1개·재작업 없이, 모두 합쳐 demo 개 하고 끝 (None = 끄기)
 
     def _ev(self, run, kind, **kw):
         e = dict(t=round(time.time() - self._t0, 3), kind=kind, **kw)
@@ -252,6 +254,20 @@ class Supervisor:
                     halted = True
                     break
                 plans = self.plan(allowed)
+                if self.demo is not None:                            # 시연: 직선 작업 1개, 대상 3개까지 (짧은 영상)
+                    line = max((p for p in plans if p.task.path_type == 'line' and p.task.tool in rack_table()),   # 공구 칸 없는 공구(water_jet)는 팔이 안 함
+                               key=lambda p: p.length, default=None)   # 화면에 잘 보이게 가장 긴 선
+                    line = line and line.task
+                    if line is None:
+                        summary['result'] = 'skip (시연: 직선 없음)'
+                        break
+                    line.targets = line.targets[:3]
+                    plans = [p for p in self.plan([line]) if p.task.path_type == 'line'][:1]
+                    for p in plans:
+                        p.waypoints = _first_strokes(p.waypoints, 3)     # 넓은 면(블라스팅 등)도 3줄만
+                    if not plans:                                    # 대상을 줄였더니 점이 됨
+                        summary['result'] = 'skip (시연: 직선 없음)'
+                        break
                 all_plans += plans
                 rd = out / f'{stage}_round{round_}'                 # 회차별 기록
                 rd.mkdir()
@@ -303,6 +319,11 @@ class Supervisor:
                          **({'measure': '; '.join(info['reasons']) or '기준 충족'} if measured else
                             {'remaining': f'{len(left)}/{initial}' + (f' ({pct}%)' if pct is not None else '')}))
                 summary.update(rounds=round_, remaining=len(left), remaining_pct=pct)
+                if self.demo is not None:                            # 시연: 결과와 상관없이 이 단계는 한 번만
+                    self.demo -= len(plans)
+                    summary['result'] = 'done (시연)'
+                    halted = self.demo <= 0
+                    break
                 self.bk.inspect(stage, round_, passed, initial, len(left), pct, self.pass_pct, info if measured else None)
                 if passed:
                     for t in tasks:
@@ -385,6 +406,18 @@ def _mark(path, index, **done):
     rows = json.loads(path.read_text(encoding='utf-8'))
     rows[index].update(done)
     path.write_text(json.dumps(rows, ensure_ascii=False), encoding='utf-8')
+
+
+def _first_strokes(waypoints, n):
+    """경로에서 공구를 댄 획 n개까지만 남긴다 (waypoints = [(x, y, tool_on), ...])"""
+    out, k = [], 0
+    for w in waypoints:
+        if w[2] and (not out or not out[-1][2]):
+            k += 1
+            if k > n:
+                break
+        out.append(w)
+    return out
 
 
 def _dump(path, plans, mirror=False):
