@@ -11,9 +11,9 @@ flowchart LR
   ENV["device<br/>온습도 센서(지금은 가짜)"] -->|환경 값| SUP
   UI["frontend :5174<br/>대시보드 · 태블릿 화면"] -->|작업 시작| SUP["backend/supervisor<br/>탐지 → 판단 → 경로 → 검사"]
   SUP -->|실행 결과 파일| UI
-  SUP -->|관절 명령| ARM["Sim-to-Real/so101_control<br/>로봇팔 제어"]
+  SUP -->|관절 명령| ARM["control/robot/so101_control<br/>로봇팔 제어"]
   ARM -->|펜 접촉| TAB["Kamvas 태블릿"]
-  TAB -->|pen_hid.py| SIM["Sim-to-Real 서버 :8770<br/>팔·펜 상태, 정지"]
+  TAB -->|pen_hid.py| SIM["로봇 연결 서버 :8770<br/>팔·펜 상태, 정지"]
   SIM <-->|/api/robot| UI
   SUP -->|"실물 작업 기록<br/>POST /ingest"| API["backend :8000<br/>FastAPI, Q&A"]
   SIM -->|"로봇 상태 /ws/robot"| API
@@ -25,13 +25,13 @@ flowchart LR
 
 | 폴더 | 역할 | 설명서 |
 |---|---|---|
-| `frontend/` | 3D 관제 대시보드와 태블릿 화면 (React). **대시보드는 이 폴더만 고친다** | [README](frontend/README.md) |
+| `frontend/` | 3D 관제 대시보드와 태블릿 화면 (React). **대시보드는 이 폴더만 고친다**. 개발용 SO-101 시뮬레이터는 `frontend/dev_simulator/` | [README](frontend/README.md) |
 | `backend/` | 조회·기록 API, DB, Q&A·보고서 (FastAPI) | `main.py` 첫머리 |
-| `backend/supervisor/` | 결함 탐지 → 작업 판단 → 경로 → 실행 → 재검사 | [README](backend/supervisor/README.md) |
-| `Sim-to-Real/` | 로봇팔 제어, 보정, 시뮬레이터 서버, 실험 기록 | [README](Sim-to-Real/README.md) |
-| `cv/` | 결함 탐지 모델 라벨링·학습·평가 | [README](cv/README.md) |
-| `device/` | 환경 센서 (지금은 기상청 데이터로 흉내) | |
-| `fabrication/` | 직접 제작하는 부품의 3D 프린팅 파일 (펜 공구) | [README](fabrication/README.md) |
+| `backend/supervisor/` | 결함 탐지 → 작업 판단 → 경로 → 실행 → 재검사. 노드마다 폴더(`nodes/<노드>/`) | [README](backend/supervisor/README.md) |
+| `backend/supervisor/nodes/detection/` | 탐지 노드 + 결함 탐지 모델 라벨링·학습·평가(`training/`), 가중치(`weights/`), 컷아웃(`assets/`) | [README](backend/supervisor/nodes/detection/README.md) |
+| `backend/supervisor/nodes/control/` | 제어 노드 + 로봇 구동·연결(`robot/`, 8770 서버), 보정·점검(`calibration/`), 보정 데이터(`calib_data/`) | |
+| `device/` | 현장 장치: 환경 센서(`env_sensor/`, 지금은 기상청 데이터로 흉내), Kamvas 펜 리더(`kamvas_pen/`) | |
+| `docs/fabrication/` | 직접 제작하는 부품의 3D 프린팅 파일 (펜 공구) | [README](docs/fabrication/README.md) |
 | `docs/` | 보고서, 발표 자료 | |
 | `archive/` | 더 쓰지 않는 예전 버전. 고치지 않는다 | [README](archive/README.md) |
 
@@ -41,8 +41,8 @@ flowchart LR
 
 | 순서 | 무엇 | 명령 | 필요한 때 |
 |---|---|---|---|
-| 1 | 팔·태블릿 서버 (8770) | `cd Sim-to-Real; python llm_check/sim_server.py --no-browser` | 실물 팔, 태블릿 |
-| 2 | 펜 입력 | `cd Sim-to-Real; python llm_check/pen_hid.py` | 실물 팔, 태블릿 |
+| 1 | 로봇 연결 서버 (8770) | `python backend/supervisor/nodes/control/robot/robot_server.py` (개발 시뮬레이터까지 함께: `frontend/dev_simulator/시뮬레이터_실행.bat`) | 실물 팔, 태블릿 |
+| 2 | 펜 입력 | `python device/kamvas_pen/pen_hid.py` | 실물 팔, 태블릿 |
 | 3 | 백엔드 (8000) | `cd backend; uvicorn main:app --port 8000` | 관제 기록, Q&A |
 | 4 | 화면 (5174) | `cd frontend; npm install; npm run dev` | 항상 |
 
@@ -62,7 +62,7 @@ flowchart LR
 |---|---|
 | `backend/supervisor/contract.json` | 공구·단계·결함 이름. supervisor와 frontend |
 | `backend/supervisor/schema.py` | 작업·경로 형식. supervisor와 frontend |
-| `Sim-to-Real/sim_local/tool_buttons.json` | 태블릿 공구 칸 위치. frontend와 로봇팔 제어 |
+| `frontend/dev_simulator/sim_local/tool_buttons.json` | 태블릿 공구 칸 위치. frontend와 로봇팔 제어 |
 | `frontend/public/assets/rendered_tiles/` | 칸 사진과 정답 라벨. frontend, supervisor, cv |
 
 ## 아직 이어지지 않은 곳 (2026-12-15)

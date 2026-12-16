@@ -11,7 +11,7 @@ import { decideTool, type ToolState } from "./relayTool";
 //   GET /supervisor-runs/<칸>/<실행>   → 회차 폴더(<단계>_round<N>/paths.json)를 단계·회차 순서로 이은 경로 목록
 //   GET /supervisor-runs/<칸>?detect=labels|base|finetune → 그 자리에서 수퍼바이저를 돌리고(backend.supervisor.run, 대시보드 칸 사진)
 //                                       그 실행의 경로 목록을 돌려준다. 대시보드 '작업 시작'이 이걸 쓴다 (판단·경로 = 수퍼바이저)
-//   ...&arm=real&port=COM5             → 실물 SO-101 까지 움직인다 (run.py --arm real, 보정은 backend/supervisor/nodes/real_arm.py).
+//   ...&arm=real&port=COM5             → 실물 SO-101 까지 움직인다 (run.py --arm real, 보정은 backend/supervisor/nodes/control/real_arm.py).
 //                                       없으면 지금처럼 기록만(stub) = 대시보드 화면에서만 재생. 실물은 한 번에 하나만 돌린다
 const SUPERVISOR_OUT = fileURLToPath(new URL("../backend/supervisor/output", import.meta.url));
 const SAFE = /^[A-Za-z0-9_\-]+$/;
@@ -49,7 +49,7 @@ function tabletRelay(): Plugin {
         req.on("data", (c: Buffer) => { if (chunks.length < 8) chunks.push(c); });
         req.on("end", () => {
           try {
-            const dir = join(REPO, "Sim-to-Real", "runs_real");
+            const dir = join(REPO, "backend", "supervisor", "nodes", "control", "calib_data", "runs_real");
             mkdirSync(dir, { recursive: true });
             const t = new Date().toLocaleTimeString("ko-KR", { hour12: false });
             appendFileSync(join(dir, "tool_trace.log"), `${t} ${Buffer.concat(chunks).toString("utf-8").slice(0, 300)}\n`);
@@ -192,11 +192,11 @@ function supervisorRuns(): Plugin {
   };
 }
 
-// 대시보드 '탐지' 선택 → 수퍼바이저 객체 탐지 노드(backend/supervisor/nodes/detection.py DetectionNode)의 같은 모드
+// 대시보드 '탐지' 선택 → 수퍼바이저 객체 탐지 노드(backend/supervisor/nodes/detection/node.py DetectionNode)의 같은 모드
 //   labels 정답 / base YOLO (기본, 다운받은 YOLO-World) / finetune YOLO (파인튜닝, 같은 YOLO-World 를 셀 라벨로 학습)
 //   모드·가중치 고르는 규칙은 detection.py 한곳에 있고, 여기서는 backend.supervisor.tile_detect 를 부르기만 한다
 //   GET /detection-node                        → {labels, base, finetune} 모드별 가중치 이름 (없으면 null)
-//   GET /detection-node/<칸>?mode=labels|base|finetune → 칸 라벨과 같은 형식 (결과는 cv/pipeline/runs/_tile_detect 에 저장)
+//   GET /detection-node/<칸>?mode=labels|base|finetune → 칸 라벨과 같은 형식 (결과는 backend/supervisor/nodes/detection/training/runs/_tile_detect 에 저장)
 const REPO = fileURLToPath(new URL("..", import.meta.url));
 const YOLO_PY = join(REPO, ".venv_yolo", "Scripts", "python.exe");
 const DETECT_MODES = ["labels", "base", "finetune"];
@@ -244,13 +244,15 @@ export default defineConfig({
     port: Number(env.VITE_PORT) || 5174,
     // 수퍼바이저와 같이 쓰는 계약(backend/supervisor/contract.json)을 읽으려면 저장소 루트까지 열어 둔다
     fs: { allow: [fileURLToPath(new URL("..", import.meta.url))] },
+    // 태블릿 크롬 프로필은 크롬이 파일을 잠가 두어, 감시하면 vite가 EBUSY로 죽는다
+    watch: { ignored: ["**/.tablet_chrome/**"] },
     proxy: {
       "/ollama": {
         target: "http://localhost:11434",
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/ollama/, ""),
       },
-      // 실물 태블릿 화면 ↔ Sim-to-Real 서버 (/api 보다 먼저 와야 한다)
+      // 실물 태블릿 화면 ↔ 로봇 연결 서버 8770 (control/robot/robot_server.py, /api 보다 먼저 와야 한다)
       "/api/robot": { target: "http://localhost:8770" },
       "/api/tablet_state": { target: "http://localhost:8770" },
       "/api": {

@@ -2,7 +2,7 @@
 //   labels         탐지: 정답            칸을 렌더할 때 같이 적은 <칸>_labels.json 그대로
 //   yolo_base      탐지: YOLO (기본)     다운받은 YOLO-World 에 우리 결함 7종 이름만 알려 주고 탐지
 //   yolo_finetune  탐지: YOLO (파인튜닝) 같은 YOLO-World 를 셀 라벨(결함 7종)로 학습한 가중치
-// 세 가지 모두 수퍼바이저 객체 탐지 노드(backend/supervisor/nodes/detection.py DetectionNode)의 같은 이름 모드를 부른다
+// 세 가지 모두 수퍼바이저 객체 탐지 노드(backend/supervisor/nodes/detection/node.py DetectionNode)의 같은 이름 모드를 부른다
 // (개발 서버 /detection-node/<칸>?mode=labels|base|finetune). 개발 서버가 없으면 정답 라벨 파일을 바로 읽는다.
 // 고른 값은 localStorage 에 남기고, 바뀌면 구독한 화면이 지금 칸을 다시 읽는다.
 

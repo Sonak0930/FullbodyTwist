@@ -45,7 +45,7 @@ export function workCellHint(tileId: string, q: WorkQuadrant): string {
 }
 
 /** 화면에 그림이 놓이는 자리 (펜·로봇 작업 좌표 mm). 팔이 구석까지 닿게 300×200 의 85%, 위 맞춤·좌우 가운데.
- *  backend/supervisor/nodes/control.py AREA 와 같아야 함 */
+ *  backend/supervisor/nodes/control/node.py AREA 와 같아야 함 */
 export const SCREEN_AREA_MM = { x: 22.5, y: 0, w: 255, h: 170 };
 
 /** 펜·로봇 좌표 → 그림 좌표 (300×200) */

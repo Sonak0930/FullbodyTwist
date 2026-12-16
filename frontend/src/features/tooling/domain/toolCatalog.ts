@@ -258,7 +258,7 @@ const PI = Math.PI;
  * 오른쪽 수납 칸 8개. 칸 자리(번호·좌표)는 고정이고, 공정 순서대로 공구를 넣는다: 탈지가 표면처리의 첫 작업이라 1번.
  * 맨 아래 검사기 항목(T 번호 없음, 8번 자리를 빌려 씀)은 실제 칸이 없는 자리표시다 (검사 장비는 왼쪽 칸에 하나씩 수납).
  */
-// 실물 배치(Sim-to-Real/sim_local/tool_buttons.json)와 같은 자리: 칸 36 × 34 mm, 칸 사이 4 mm, 세로 2~150 mm.
+// 실물 배치(frontend/dev_simulator/sim_local/tool_buttons.json)와 같은 자리: 칸 36 × 34 mm, 칸 사이 4 mm, 세로 2~150 mm.
 // 예전 40 × 42 칸은 실물에서 8번째 자리(오른쪽 아래)에 팔이 닿지 않아 줄이고 로봇 쪽으로 당긴 것이다.
 export const TOOL_RACK_SLOTS: ToolRackSlot[] = [
   { slotNo: 1, toolId: "09_solvent_wiper", key: "solvent_wiper", bxMm: 320, byMm: 19, range: [302, 2, 338, 36], dockYaw: 0 },

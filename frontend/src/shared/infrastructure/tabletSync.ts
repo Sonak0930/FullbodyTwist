@@ -185,7 +185,7 @@ export interface TabletSyncBus {
  * 번호가 없는 쪽(따로 연 태블릿 화면)은 예전처럼 아무하고나 주고받는다.
  */
 export const DASHBOARD_PEER_ID: string = Math.random().toString(36).slice(2, 10);
-/** 공구가 바뀐 일·획이 선택과 다른 공구로 그려진 일을 서버 로그(Sim-to-Real/runs_real/tool_trace.log)에 남긴다. 어긋남을 나중에 따라가려는 용도 */
+/** 공구가 바뀐 일·획이 선택과 다른 공구로 그려진 일을 서버 로그(backend/supervisor/nodes/control/calib_data/runs_real/tool_trace.log)에 남긴다. 어긋남을 나중에 따라가려는 용도 */
 const lastTrace: Record<string, number> = {};
 export function traceTool(who: string, line: string): void {
   const key = `${who}|${line}`;
@@ -251,7 +251,7 @@ export function createTabletSyncBus(
 
   return {
     post: (msg) => {
-      // Kamvas 태블릿 창은 다른 크롬 프로필이라 BroadcastChannel 이 안 닿는다: 지우기는 Sim-to-Real 서버로도 보낸다 (RobotLink 가 읽음)
+      // Kamvas 태블릿 창은 다른 크롬 프로필이라 BroadcastChannel 이 안 닿는다: 지우기는 로봇 연결 서버(8770)로도 보낸다 (RobotLink 가 읽음)
       if (msg.type === "clear_work" && msg.source === "dashboard") {
         void fetch("/api/robot/tab_set", {
           method: "POST",

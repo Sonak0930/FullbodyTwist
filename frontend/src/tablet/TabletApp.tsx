@@ -346,7 +346,7 @@ export function TabletApp() {
   const isEmbed = params.get("embed") === "1";
   const stageGeo: StageGeometry = isEmbed
     ? { scrW: 478, scrH: 206, ox: 89, oy: 3 } // 왼쪽 검사 장비 버튼(−86..−2 mm) 자리만큼 작업판을 오른쪽으로
-    : // 실물 Kamvas: 작업판을 화면 가운데에. 로봇팔 기준값(Sim-to-Real so101_control/frames.py WORK_OX·WORK_OY)도 같은 자리라
+    : // 실물 Kamvas: 작업판을 화면 가운데에. 로봇팔 기준값(control/robot/so101_control/frames.py WORK_OX·WORK_OY)도 같은 자리라
       // 팔이 누르는 공구 칸 T1~T8이 이 화면의 칸과 겹친다
       { scrW: 476.64, scrH: 268.11, ox: (476.64 - KV_WORK_W) / 2, oy: (268.11 - KV_WORK_H) / 2 };
 

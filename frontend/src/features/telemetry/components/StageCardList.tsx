@@ -88,13 +88,6 @@ export function StageCardList({
         <h2>{GROUP_TITLE[group] ?? group}</h2>
         <button type="button" onClick={() => go(1)} aria-label="다음 공정 묶음"><ChevronRight size={20} /></button>
       </div>
-      <div className="scl-tabs" role="tablist">
-        {groups.map((g) => (
-          <button key={g} type="button" role="tab" aria-selected={g === group} className={g === group ? "on" : ""} onClick={() => setGroup(g)}>
-            {g}
-          </button>
-        ))}
-      </div>
       <ol className="scl-list">
         {stages.map((s, i) => {
           const look = looks.get(s.stage) ?? "wait";

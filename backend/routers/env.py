@@ -76,6 +76,12 @@ def env_calendar(source: Source = "dataset", month: str | None = None):
     return {"source": source, "month": month, "months": months, "days": out}
 
 
+@router.get("/env/readings")
+def env_readings(run_id: int):
+    """작업 하나(run_id)의 환경검사 기록 전부 (단계·회차별). 흐름도 화면의 회차 상세가 부른다. 조회만."""
+    return {"run_id": run_id, "items": db.query_env(run_id=run_id)}
+
+
 @router.get("/env/day")
 def env_day(date: str, source: Source = "dataset"):
     """하루(YYYY-MM-DD)의 측정 하나하나. readings 면 작업(run_id)·칸·단계도 같이."""

@@ -7,7 +7,7 @@ max_attempts번(기본 5) 해도 기준을 넘으면 일시 중단(paused)하고
 환경 조건 미달이면 해당 단계에서 대기(blocked) 상태로 멈춘다.
 
 작업은 외판 작업 칸(구역)마다 독립적으로 돈다. 칸 ID 예: S-c40-r03 (현 S/P - 열 c - 행 r, 작업 환경 시뮬레이터 기준).
-칸은 이미 나뉜 칸 목록 JSON(기본 Sim-to-Real/sim_local/hull/kcs_tiles.json)에서 확인하고 칸 정보를 가져온다.
+칸은 이미 나뉜 칸 목록 JSON(기본 frontend/dev_simulator/sim_local/hull/kcs_tiles.json)에서 확인하고 칸 정보를 가져온다.
 
 결과: output/<칸ID>/<시각>/        (칸을 모르면 output/_no_tile/<시각>_<이미지이름>/)
   result.json, paths.json, before.jpg, after.jpg, annotated.jpg, path.jpg   전체 요약
@@ -48,7 +48,7 @@ STAGE_COLORS = {'1_slag': (255, 0, 255), '2_spatter': (0, 255, 255), '3_bead': (
 
 TILE_RE = re.compile(r'([PS])-c(\d+)-r(\d+)')
 # 외판 칸 목록 (구획은 이미 나뉘어 있다고 가정). 칸 하나 = 태블릿 한 화면 = 외판 2.97 × 2.10 m
-DEFAULT_TILES = Path(__file__).resolve().parents[2] / 'Sim-to-Real' / 'sim_local' / 'hull' / 'kcs_tiles.json'
+DEFAULT_TILES = Path(__file__).resolve().parents[2] / 'frontend' / 'dev_simulator' / 'sim_local' / 'hull' / 'kcs_tiles.json'
 TILE_KEYS = {'id': 'id', 'side': 'side', 'col': 'col', 'row': 'row', 'block': 'block', 'x': 'x_m', 'girth': 'girth_m',
              'z': 'z_m', 'reach': 'reach', 'flat_dev_m': 'flat_dev_m', 'butt': 'butt', 'seam': 'seam'}
 _catalogs = {}

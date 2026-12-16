@@ -165,8 +165,10 @@ CREATE TABLE IF NOT EXISTS robot_states (
     pen_gap_mm   REAL,
     load         TEXT,                 -- JSON [5개] %
     temp         TEXT,                 -- JSON [5개] ℃
-    volt         REAL,
-    current_ma   REAL,
+    volt         REAL,                 -- 전체 값: 서보 평균 V
+    current_ma   REAL,                 -- 전체 값: 서보 합계 mA
+    volt_each    TEXT,                 -- JSON [5개] V, 서보 ID 1~5 자리. 응답 없는 서보는 null
+    current_each TEXT,                 -- JSON [5개] mA, 위와 같음
     moving       INTEGER,
     estop        INTEGER,
     link_status  TEXT,                  -- connected / offline
@@ -178,6 +180,8 @@ CREATE TABLE IF NOT EXISTS robot_states (
     CONSTRAINT ck_state_actp    CHECK (actual_pen IS NULL OR @JOBJ:actual_pen@),
     CONSTRAINT ck_state_load    CHECK (load IS NULL OR @JARR:load:5@),
     CONSTRAINT ck_state_temp    CHECK (temp IS NULL OR @JARR:temp:5@),
+    CONSTRAINT ck_state_volte   CHECK (volt_each IS NULL OR @JARR:volt_each:5@),
+    CONSTRAINT ck_state_cure    CHECK (current_each IS NULL OR @JARR:current_each:5@),
     CONSTRAINT ck_state_moving  CHECK (moving IS NULL OR moving IN (0, 1)),
     CONSTRAINT ck_state_estop   CHECK (estop IS NULL OR estop IN (0, 1)),
     CONSTRAINT ck_state_link    CHECK (link_status IS NULL OR link_status IN ('connected', 'offline'))

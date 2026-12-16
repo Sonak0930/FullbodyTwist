@@ -1,4 +1,4 @@
-// 작업 경로 설정 (수퍼바이저 nodes/planning.py 에 해당): 결함·구역 → 공구가 지나갈 점·선·면 경로.
+// 작업 경로 설정 (수퍼바이저 nodes/planning/node.py 에 해당): 결함·구역 → 공구가 지나갈 점·선·면 경로.
 import type { BareGrid, BeadLine } from "../../infrastructure/SurfaceWorkRenderer";
 import { rectRaster } from "../../domain/JointBands";
 import type { RectMm, ActiveDefect, MotionSegment, StageTask } from "./types";

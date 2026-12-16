@@ -14,5 +14,6 @@
 | `dashboard_web/` | React + Three.js 3D 관제 대시보드 (첫 버전) | 2026-12-14 | `dashboard_mingyu`로 대체. 슈퍼바이저 `--render`도 `dashboard_mingyu/render.html`(개발 서버 5174)로 옮김 |
 | `simulator/` | SO-101 2차 표면처리 시뮬레이터 첫 버전 (3D 팔·태블릿 작업면, 로컬 LLM 채점) | 2026-12-14 | `Sim-to-Real/`이 같은 구성(so101_control, sim_local, llm_check 등)의 최신판이라 대체됨 |
 | `hello.txt` | 저장소 연결 확인용 빈 파일 | 2026-12-14 | 쓰지 않음 |
+| `llm_graph/` | LangGraph(로컬 LLM) 그래프 실험: 채점(`bench`)·필수 시험(`gate`)·그래프 실험 탭(`playground`)·LLM 실물 실행(`real_run`)·튜토리얼 | 2026-12-16 | 수퍼바이저가 규칙 기반 판단을 써서 쓰지 않음. 태블릿 장면 상태는 `Sim-to-Real/llm_check/tablet_scene.py`로 떼어 남김 (자세한 건 `llm_graph/README.md`) |
 
 옮길 때 이 경로를 가리키던 링크도 함께 고쳤다: `docs/presentation.html` (당시 `Report/`), `archive/coating-env-check/README.md`, `archive/study model(weld defect only)/README.md`.

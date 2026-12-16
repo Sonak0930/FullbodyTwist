@@ -152,9 +152,14 @@ export function RobotSimView({
       syncBusRef.current?.post({ type: "path_overlay", source: "dashboard", path: null });
       return;
     }
+    // 바뀔 때만 보낸다: 중계(/tablet-relay)는 모든 대시보드 창이 같이 써서, 쉬는 창이 계속 null 을 보내면 실행 중인 창의 그림을 지워 깜빡였다
+    let sent: string | undefined;
     const push = () => {
-      if (liveRunRef.current) return; // 실물 실행 중에는 followLiveRun 이 보냄
+      if (liveRunRef.current) { sent = undefined; return; } // 실물 실행 중에는 followLiveRun 이 보냄
       const p = sceneRef.current?.getPathPreview() ?? null;
+      const key = JSON.stringify(p);
+      if (key === sent) return;
+      sent = key;
       syncBusRef.current?.post({ type: "path_overlay", source: "dashboard", path: p });
     };
     push();
@@ -185,8 +190,10 @@ export function RobotSimView({
       syncBusRef.current?.post({ type: "label_overlay", source: "dashboard", boxes: null });
       return;
     }
+    let sent: string | undefined; // 경로와 같은 이유로 바뀔 때만 보낸다
     const push = () => {
       const s = sceneRef.current;
+      if (liveRunRef.current) sent = undefined;
       if (!s || liveRunRef.current) return;
       // 지금 할 작업의 대상은 decision 이 정한다 (실물 실행: followLiveRun 이 paths.json targets 로 그림).
       // 작업 전에는 아직 정해진 대상이 없으므로 그리지 않는다. 고른 공구로 결함 종류를 추측하던 규칙은 뺐다 (2026-12-15).
@@ -195,7 +202,11 @@ export function RobotSimView({
       const shown = detectAllRef.current ? [...new Set(all.map((b) => b.cls))] : s.getWorkingTargetClasses();
       s.setLabelOverlay(shown); // 대시보드 3D 판
       // 태블릿: 판 그림에는 라벨이 없으므로 여기서 보낸다 (태블릿 라벨은 이 메시지와 followLiveRun 둘만 보냄)
-      syncBusRef.current?.post({ type: "label_overlay", source: "dashboard", boxes: shown ? all.filter((b) => shown.includes(b.cls)) : null });
+      const boxes = shown ? all.filter((b) => shown.includes(b.cls)) : null;
+      const key = JSON.stringify(boxes);
+      if (key === sent) return;
+      sent = key;
+      syncBusRef.current?.post({ type: "label_overlay", source: "dashboard", boxes });
     };
     push();
     // 작업으로 지워진 라벨(✓)·판 바뀜·단계(공구) 바뀜을 따라가도록 주기적으로 다시 보낸다
@@ -382,7 +393,7 @@ export function RobotSimView({
   useEffect(() => {
     sceneRef.current?.setEmergencyStop(emergencyStop);
     syncBusRef.current?.post({ type: "estop", source: "dashboard", active: emergencyStop });
-    // 실물 실행 중이면 팔도 멈춘다: 펜을 들고 기본 자세로 간 뒤 힘을 푼다 (backend/supervisor/nodes/control.py park)
+    // 실물 실행 중이면 팔도 멈춘다: 펜을 들고 기본 자세로 간 뒤 힘을 푼다 (backend/supervisor/nodes/control/node.py park)
     if (emergencyStop && realRunningRef.current) {
       realEstopSentRef.current = true;
       void robotPost("/api/robot/estop", {});
@@ -663,7 +674,7 @@ export function RobotSimView({
    * (3D 팔 = 실물 팔 상태, 라벨·경로 = 실행 폴더). 끝난 뒤 3D 로 다시 재생하지 않는다.
    */
   const [supervisorBusy, setSupervisorBusy] = useState(false);
-  // 작업 시작은 항상 실물 SO-101 (보정 = backend/supervisor/nodes/real_arm.py). 포트만 기억한다
+  // 작업 시작은 항상 실물 SO-101 (보정 = backend/supervisor/nodes/control/real_arm.py). 포트만 기억한다
   const [realPort, setRealPort] = useState(() =>
     (typeof localStorage !== "undefined" && localStorage.getItem("mingyu.realPort")) || "COM4"
   );
@@ -986,17 +997,17 @@ export function RobotSimView({
   useEffect(() => {
     const id = window.setInterval(() => {
       const t = lastStrokeToolRef.current;
-      setToolTrace(`선택: ${activeToolIdRef.current} (설정: ${toolByRef.current})${t ? ` · 마지막 획: ${t}${t !== activeToolIdRef.current ? " ⚠" : ""}` : ""}`);
+      setToolTrace(`선택: ${activeToolIdRef.current} (설정: ${toolByRef.current})${t ? `\n마지막 획: ${t}${t !== activeToolIdRef.current ? " ⚠" : ""}` : ""}`);
     }, 500);
     return () => window.clearInterval(id);
   }, []);
   const realArmToggle = (
     <label
       className="mc-real-arm"
-      style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, marginTop: 6 }}
+      style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, fontSize: 12, marginTop: 6 }}
       title="작업 시작은 수퍼바이저가 실물 SO-101 을 움직인다. 이 칸은 팔 포트"
     >
-      실물 팔 포트
+      <span style={{ whiteSpace: "nowrap" }}>실물 팔 포트</span>
       <input
         type="text"
         value={realPort}
@@ -1008,7 +1019,7 @@ export function RobotSimView({
           localStorage.setItem("mingyu.realPort", e.target.value.trim());
         }}
       />
-      <span style={{ marginLeft: 8, opacity: 0.65, fontSize: 10 }} title="공구 추적: 선택된 공구 · 설정한 쪽 · 마지막 획의 공구 (⚠ = 서로 다름). 기록은 Sim-to-Real/runs_real/tool_trace.log">{toolTrace}</span>
+      <span style={{ flexBasis: "100%", whiteSpace: "pre-line", wordBreak: "keep-all", lineHeight: 1.5, opacity: 0.65, fontSize: 10 }} title="공구 추적: 선택된 공구 · 설정한 쪽 · 마지막 획의 공구 (⚠ = 서로 다름). 기록은 control/calib_data/runs_real/tool_trace.log">{toolTrace}</span>
     </label>
   );
 

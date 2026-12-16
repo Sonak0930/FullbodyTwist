@@ -16,7 +16,7 @@ from datetime import datetime
 import requests
 
 import config
-from sources.base import trim_joints
+from sources.base import by_id, trim_joints
 
 
 class SimServerSource:
@@ -45,10 +45,11 @@ class SimServerSource:
             "actual_pen": last.get("tip"),
             "track_err_mm": last.get("track_err_mm"),
             "pen_gap_mm": s.get("pen_gap_mm"),
-            "load": [x.get("load") for x in servos] or None,
-            "temp": [x.get("temp") for x in servos] or None,
-            "volt": round(sum(x.get("volt", 0) for x in servos) / len(servos), 2) if servos else None,
-            "current_ma": round(sum(x.get("current_ma", 0) for x in servos), 1) if servos else None,
+            # 서보 ID 자리에 맞춰 넣는다 (빠진 서보 = None). volt·current_ma 목록은 trim_joints 가 _each 로 옮기고 평균·합계를 낸다
+            "load": by_id(servos, "load"),
+            "temp": by_id(servos, "temp"),
+            "volt": by_id(servos, "volt"),
+            "current_ma": by_id(servos, "current_ma"),
             "moving": int(any(x.get("moving") for x in servos)) if servos else None,
             "estop": int(bool(s.get("estop"))),
             # external = 수퍼바이저 등이 포트를 잡고 팔을 움직이며 상태를 보내 주는 중 (끊김이 아님)

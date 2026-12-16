@@ -12,8 +12,8 @@ import config
 
 # 리스트/딕셔너리라서 JSON 글자로 저장되는 칸들 (읽을 때 다시 되돌림). reasons 는 env_readings, found_counts 는 steps,
 #   detail 은 inspections (단계별 측정값: 조도 μm, DFT 값 등)
-JSON_COLS = {"goal_joint", "actual_joint", "goal_pen", "actual_pen", "load", "temp", "reasons", "found_counts",
-             "detail"}
+JSON_COLS = {"goal_joint", "actual_joint", "goal_pen", "actual_pen", "load", "temp", "volt_each", "current_each",
+             "reasons", "found_counts", "detail"}
 
 # 정해진 값 목록 (ingest 검증과 가짜 세계가 같이 쓴다)
 # 단계 ID = 시뮬레이터 작업 흐름도(archive/workflow-diagram/보호도장_작업흐름.mmd, 아티팩트판) 노드 이름 + 짧은 영어
@@ -127,6 +127,9 @@ def init_db() -> None:
             print("[db] 경고: 이 DB 는 사진을 DB 안에 저장하는 예전 방식이다. python tools/migrate_checks.py 로 이전하면 파일+경로 방식이 된다")
         if "retry_count" not in cols("reviews"):                 # 재작업 횟수 칸 (예전 DB 에 추가)
             c.execute("ALTER TABLE reviews ADD COLUMN retry_count INTEGER")
+        for k in ("volt_each", "current_each"):                  # 모터별 전압·전류 칸 (예전 DB 에 추가)
+            if k not in cols("robot_states"):
+                c.execute(f"ALTER TABLE robot_states ADD COLUMN {k} TEXT")
         c.execute("UPDATE reviews SET status='waiting' WHERE status='pending'")   # 예전 DB: pending → waiting
         _migrate_stage_names(c)
         old_runs = c.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='runs'").fetchone()
@@ -362,11 +365,12 @@ def add_state(run_id, s: dict) -> int:
     with connect() as c:
         cur = c.execute(
             "INSERT INTO robot_states(run_id, t, goal_joint, actual_joint, goal_pen, actual_pen, track_err_mm,"
-            " pen_gap_mm, load, temp, volt, current_ma, moving, estop, link_status)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            " pen_gap_mm, load, temp, volt, current_ma, volt_each, current_each, moving, estop, link_status)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (run_id, s.get("t") or now_iso(), _j(s.get("goal_joint")), _j(s.get("actual_joint")),
              _j(s.get("goal_pen")), _j(s.get("actual_pen")), s.get("track_err_mm"), s.get("pen_gap_mm"),
              _j(s.get("load")), _j(s.get("temp")), s.get("volt"), s.get("current_ma"),
+             _j(s.get("volt_each")), _j(s.get("current_each")),
              None if s.get("moving") is None else int(s["moving"]),
              None if s.get("estop") is None else int(s["estop"]), s.get("link_status")))
         return cur.lastrowid

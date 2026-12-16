@@ -7,16 +7,16 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from ..nodes.control import SO101Arm, SIM_TO_REAL
+from ..nodes.control import SO101Arm, CALIB_DATA
 from ..schema import PlannedTask, Task
 
 
 def make(stop_at, again_at=None):
     """stop_at 번째 관절 명령에서 정지. again_at = 복귀 시작 뒤 몇 번째 명령에서 또 정지"""
-    arm = SO101Arm('sim', log=lambda *_: None)                # Sim-to-Real 을 import 길에 넣음
+    arm = SO101Arm('sim', log=lambda *_: None)                # control/robot 을 import 길에 넣음
     from so101_control.frames import Tablet
     c = arm.ctrl
-    pose = SIM_TO_REAL / "tablet_pose.json"
+    pose = CALIB_DATA / "tablet_pose.json"
     if pose.exists():                                         # 이 PC 의 실측 태블릿 기울기·높이로
         p = json.loads(pose.read_text(encoding='utf-8'))
         c.tablet = Tablet(**{k: p[k] for k in ('tilt', 'dist', 'side', 'z', 'pen') if k in p})

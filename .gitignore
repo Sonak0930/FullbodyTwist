@@ -8,15 +8,15 @@ __pycache__/
 # 라벨링·학습 파이프라인 산출물
 # 데이터셋: 이미지는 한 세트(tex_raw, rf_640)만 추적하고 나머지 버전 폴더의 이미지는 제외.
 # 버전별 라벨(labels/*.txt)과 meta.json은 추적한다. (나머지 폴더 이미지는 tex_raw/rf_640과 동일한 파일)
-cv/pipeline/data/*/images/
-!cv/pipeline/data/tex_raw/images/
-!cv/pipeline/data/rf_640/images/
-cv/pipeline/runs/
-cv/pipeline/app.log
+backend/supervisor/nodes/detection/training/data/*/images/
+!backend/supervisor/nodes/detection/training/data/tex_raw/images/
+!backend/supervisor/nodes/detection/training/data/rf_640/images/
+backend/supervisor/nodes/detection/training/runs/
+backend/supervisor/nodes/detection/training/app.log
 yolo11n.pt
 
-cv/pipeline/exp_*.log
-cv/pipeline/app.err
+backend/supervisor/nodes/detection/training/exp_*.log
+backend/supervisor/nodes/detection/training/app.err
 
 labels.cache
 *.cache
@@ -30,9 +30,13 @@ yolo11n-seg.pt
 backend/supervisor/output/
 
 # 다운받은 YOLO-World 기본 가중치·CLIP (cv/weights, 용량 큼)
-cv/weights/yolov8s-worldv2.pt
-cv/weights/weights/
+backend/supervisor/nodes/detection/weights/yolov8s-worldv2.pt
+backend/supervisor/nodes/detection/weights/weights/
 
 # 개인 개발 설정 (포트·백엔드 주소)
 .env.local
 *.env.local
+
+# 백업·로그 (로컬에만)
+*.bak_*
+*.log

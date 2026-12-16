@@ -1,4 +1,4 @@
-// 탐지 결과 → 작업 대상 결함 (수퍼바이저 nodes/detection.py 에 해당): 판 라벨을 공구·신뢰도·바탕색이 붙은 ActiveDefect 로.
+// 탐지 결과 → 작업 대상 결함 (수퍼바이저 nodes/detection/node.py 에 해당): 판 라벨을 공구·신뢰도·바탕색이 붙은 ActiveDefect 로.
 import type { RectMm, RawTileDefect, ActiveDefect } from "./types";
 import { mapDefectToTool } from "./decision";
 

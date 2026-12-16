@@ -27,7 +27,7 @@
   },
 
   "rack": {
-    "_about": "태블릿 화면 오른쪽 공구 칸 번호(T1~T8) → 웹 공구 id. 대시보드 태블릿 화면(TOOL_RACK_SLOTS)과 같은 순서. 칸 자리(작업 영역 mm)는 Sim-to-Real/sim_local/tool_buttons.json 의 같은 id 칸. 로봇팔(control.py)은 이 칸을 펜으로 눌러 공구를 바꾼다",
+    "_about": "태블릿 화면 오른쪽 공구 칸 번호(T1~T8) → 웹 공구 id. 대시보드 태블릿 화면(TOOL_RACK_SLOTS)과 같은 순서. 칸 자리(작업 영역 mm)는 frontend/dev_simulator/sim_local/tool_buttons.json 의 같은 id 칸. 로봇팔(control.py)은 이 칸을 펜으로 눌러 공구를 바꾼다",
     "1": "09_solvent_wiper",
     "2": "01_needle_scaler",
     "3": "02_disc_grinder",

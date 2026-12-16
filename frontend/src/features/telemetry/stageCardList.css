@@ -1,12 +1,9 @@
 /* 칸 작업 화면 가운데 카드 목록 (StageCardList) */
 .scl { height: 100%; overflow-y: auto; padding: 14px 24px 28px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; }
-.scl-nav { display: flex; align-items: center; gap: 18px; margin-bottom: 8px; }
+.scl-nav { display: flex; align-items: center; gap: 18px; margin-bottom: 16px; }
 .scl-nav h2 { margin: 0; min-width: 120px; text-align: center; font-size: 22px; font-weight: 700; color: #f1f5f9; }
 .scl-nav button { display: inline-flex; padding: 4px; border-radius: 8px; color: #94a3b8; background: transparent; border: 1px solid transparent; cursor: pointer; }
 .scl-nav button:hover { color: #e2e8f0; border-color: rgba(56, 189, 248, 0.45); }
-.scl-tabs { display: flex; gap: 6px; margin-bottom: 16px; }
-.scl-tabs button { font-size: 11px; padding: 3px 10px; border-radius: 999px; color: #94a3b8; background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(148, 163, 184, 0.25); cursor: pointer; }
-.scl-tabs button.on { color: #67e8f9; border-color: rgba(34, 211, 238, 0.6); background: rgba(34, 211, 238, 0.1); }
 .scl-list { list-style: none; margin: 0; padding: 0; width: min(560px, 100%); display: flex; flex-direction: column; }
 .scl-list li { display: flex; flex-direction: column; align-items: center; }
 .scl-arrow { color: #22d3ee; margin: 3px 0; opacity: 0.8; }

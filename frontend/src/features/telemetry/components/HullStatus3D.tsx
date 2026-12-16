@@ -88,6 +88,9 @@ const NEON_FRAG = /* glsl */ `
   }
 `;
 
+/** 처음·현 보기 카메라가 바라보는 높이 (배 전체 0~43.6 m 가운데 22보다 조금 아래: 선체를 화면 가운데 쪽에, 작을수록 배가 화면 위로) */
+const SHIP_MID_Y = 17;
+
 /** 칸 위 % 판 (캔버스 글자) 이 보이기 시작/다 보이는 카메라 거리 (m) */
 const PCT_FAR = 70;
 const PCT_NEAR = 32;
@@ -218,10 +221,14 @@ export function HullStatus3D({ client, current, onOpenCell, footer, pinPreview =
     controls.screenSpacePanning = true;
     controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
     controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
-    controls.minDistance = 8;
-    controls.maxDistance = 900;
-    controls.target.set(0, 8, 0);
-    camera.position.set(-70, 60, -230);
+    // 줌 범위: 기본 전체 보기 거리 240 기준 최대 20배 확대(12, 작업 칸 가까이 보기 크기) ~ 1.5배 축소(360)
+    controls.minDistance = 12;
+    controls.maxDistance = 360;
+    controls.zoomSpeed = 1.5; // 휠 한 칸 약 7.5%
+    controls.target.set(0, SHIP_MID_Y, 0);
+    camera.position.set(0, SHIP_MID_Y, -230);
+    let lockY: number | null = null; // 손으로 끌 때 고정할 높이 (화면이 시점을 옮길 때는 풀림)
+    controls.addEventListener("start", () => { if (!fly) lockY = controls.target.y; });
 
     const disposables: Array<{ dispose(): void }> = [];
     const wireMat = new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -448,7 +455,8 @@ export function HullStatus3D({ client, current, onOpenCell, footer, pinPreview =
     // 카메라: 한 현 전체 3/4 시점, 또는 작업 중 칸 가까이
     let fly: { from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; t0: number } | null = null;
     const flyTo = (pos: THREE.Vector3, target: THREE.Vector3) => {
-      fly = { from: camera.position.clone(), to: pos, tFrom: controls.target.clone(), tTo: target, t0: performance.now() };
+      lockY = null;
+      fly ={ from: camera.position.clone(), to: pos, tFrom: controls.target.clone(), tTo: target, t0: performance.now() };
     };
     const focus = (side?: "P" | "S", instant = false) => {
       const act = [...cellsRef.current].find(([, v]) => v.state === "active");
@@ -459,10 +467,11 @@ export function HullStatus3D({ client, current, onOpenCell, footer, pinPreview =
         // 작업 칸 정면 가까이 (재홍 요청 크기: 칸 4개쯤이 화면 가운데 크게)
         // 첫 크기 고정 (재홍 2026-12-15 스샷 기준: 넓은 화면에서 칸 4개가 가로의 약 15%).
         // 화면 비율이 달라도 가로 대비 같은 크기로 보이게 거리를 맞춘다
-        const k = THREE.MathUtils.clamp(2.2 / (camera.aspect || 2.2), 0.6, 2.5);
-        const pos = new THREE.Vector3(c.x - 3 * k, c.y + 4 * k, c.z + s * 14 * k);
+        const k = THREE.MathUtils.clamp(2.2 / (camera.aspect || 2.2), 12 / 14, 2.5);
+        const pos = new THREE.Vector3(c.x, c.y, c.z + s * 14 * k);
         if (instant) {
           fly = null;
+          lockY = null;
           camera.position.copy(pos);
           controls.target.copy(c);
           controls.update();
@@ -472,7 +481,7 @@ export function HullStatus3D({ client, current, onOpenCell, footer, pinPreview =
       if (instant) return false; // 칸 그림이 아직 없음 → 다음에 다시
       const sd = side ?? t?.side ?? "P";
       const s = sd === "S" ? 1 : -1;
-      flyTo(new THREE.Vector3(-60, 70, s * 240), new THREE.Vector3(0, 6, 0));
+      flyTo(new THREE.Vector3(0, SHIP_MID_Y, s * 240), new THREE.Vector3(0, SHIP_MID_Y, 0));
       return true;
     };
     focusRef.current = focus;
@@ -566,14 +575,21 @@ export function HullStatus3D({ client, current, onOpenCell, footer, pinPreview =
       // 처음 시점: 작업 중 칸이 있는 현 전체
       const act = [...cellsRef.current].find(([, v]) => v.state === "active");
       const sd = (act && byId.get(act[0])?.side) || "P";
-      camera.position.set(-60, 70, (sd === "S" ? 1 : -1) * 240);
-      controls.target.set(0, 6, 0);
+      lockY = null;
+      camera.position.set(0, SHIP_MID_Y, (sd === "S" ? 1 : -1) * 240);
+      controls.target.set(0, SHIP_MID_Y, 0);
     });
 
     const size = () => {
       const w = host.clientWidth || 800, h = host.clientHeight || 500;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
+      // 확대 중심을 캔버스 가운데가 아니라 제목 아래 ~ 아래 카드 위 빈 곳의 가운데로
+      const top0 = host.getBoundingClientRect().top;
+      const headB = host.parentElement?.querySelector(".hs3-head")?.getBoundingClientRect().bottom;
+      const cardT = host.parentElement?.querySelector(".hpb")?.getBoundingClientRect().top;
+      const freeMid = ((headB ? headB - top0 : 0) + (cardT ? cardT - top0 : h)) / 2;
+      camera.setViewOffset(w, h, 0, h / 2 - freeMid, w, h);
       camera.updateProjectionMatrix();
     };
     const ro = new ResizeObserver(size);
@@ -597,6 +613,12 @@ export function HullStatus3D({ client, current, onOpenCell, footer, pinPreview =
         if (k >= 1) fly = null;
       }
       controls.update();
+      // 손으로 끌기는 좌우만: 끌기 시작한 높이에 고정 (카메라도 같이 내려서 시점 유지)
+      if (lockY !== null && !fly) {
+        const dy = lockY - controls.target.y;
+        controls.target.y += dy;
+        camera.position.y += dy;
+      }
       // 이동 범위: 선체 상자 밖으로 못 나가게 (카메라도 같이 밀어서 시점 유지)
       if (hullBox) {
         const t = controls.target;

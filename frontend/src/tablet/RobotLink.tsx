@@ -1,4 +1,4 @@
-// 실물 연결 (Sim-to-Real/llm_check/sim_server.py, vite 프록시 /api/robot → 8770). 예전 화면 sim_local/tablet_weld.html 의 동작을 옮긴 것.
+// 실물 연결 (frontend/dev_simulator/server/sim_server.py, vite 프록시 /api/robot → 8770). 예전 화면 sim_local/tablet_weld.html 의 동작을 옮긴 것.
 //   펜 리더(pen_hid.py) 값 → 공구 효과 · 전체화면/연결 신호 · real_run 실제 접촉 반영 · 캘리브레이션 점 · 펜 위치 맞추기(P)
 import { useEffect, useRef, useState } from "react";
 

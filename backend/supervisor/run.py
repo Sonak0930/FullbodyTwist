@@ -26,7 +26,7 @@ def main():
     ap.add_argument('--detect', choices=['labels', 'base', 'finetune'], default='finetune',
                     help='탐지 방식 (대시보드 탐지 선택과 같음). labels: 정답 라벨 / base: YOLO (기본, 다운받은 YOLO-World) / '
                          'finetune: YOLO (파인튜닝, 셀 라벨로 학습한 최신). 기본 finetune')
-    ap.add_argument('--weights', help='가중치 직접 지정 (주면 --detect 무시). 예: cv/weights/roboflow_v3.pt')
+    ap.add_argument('--weights', help='가중치 직접 지정 (주면 --detect 무시). 예: nodes/detection/weights/roboflow_v3.pt')
     ap.add_argument('--conf', type=float, default=0.25)
     ap.add_argument('--no-rules', action='store_true', help='규칙 기반(spatter 블랍·색 분할) 박스 끄기')
     # 환경: 기본은 현장 장치 온습도 센서(device/env_sensor, 지금은 기상청 거제 작년 이날·이 시각 날씨). --temp/--humidity 를 주면 그 값으로 고정
@@ -37,7 +37,7 @@ def main():
                     help='stub: 기록만 / sim: 가상 SO-101 / real: 실물 SO-101 (--port 필요)')
     ap.add_argument('--port', help='실물 SO-101 포트 (예: COM5)')
     ap.add_argument('--residual', default='residual_p20.json',
-                    help='실물 획 보정 잔차 모델 (Sim-to-Real 폴더). none = 3점 맞추기·잔차 보정 끔 (real_run.py 와 같음)')
+                    help='실물 획 보정 잔차 모델 (control/calib_data 폴더). none = 3점 맞추기·잔차 보정 끔 (real_run.py 와 같음)')
     ap.add_argument('--arm-speed', type=float, help='공구를 누른 채 긋는 속도 mm/s (기본 so101_control 값 20)')
     ap.add_argument('--tablet', nargs='?', const='http://localhost:8770',
                     help='stub/sim 팔의 공구 선택·획을 태블릿 화면에 보여 줌 (시뮬레이터 서버 주소, 생략하면 http://localhost:8770)')

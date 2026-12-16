@@ -1,328 +1,213 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1760 1224" role="img" aria-labelledby="t"><title id="t">Physical AI 오케스트레이션 시스템 아키텍처</title><defs><marker id="ak" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6b78"/></marker><marker id="ab" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4a86c5"/></marker><marker id="at" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#37b24d"/></marker><marker id="ap" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6a4fc4"/></marker><marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d6336c"/></marker><marker id="aq" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6741d9"/></marker><marker id="akw" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="13.6" markerHeight="13.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6b78"/></marker><marker id="abw" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="13.6" markerHeight="13.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4a86c5"/></marker><marker id="atw" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="13.6" markerHeight="13.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#37b24d"/></marker><marker id="apw" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="13.6" markerHeight="13.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6a4fc4"/></marker><marker id="arw" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="13.6" markerHeight="13.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d6336c"/></marker><marker id="aqw" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="13.6" markerHeight="13.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6741d9"/></marker><marker id="ao" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e8590c"/></marker><filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#1b4566" flood-opacity=".09"/></filter></defs><rect width="1760" height="1224" rx="18" fill="#fff"/><rect x="14" y="16" width="232" height="50" rx="12" fill="#5f6f7c"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1760 980" role="img" aria-labelledby="t"><title id="t">Physical AI 오케스트레이션 시스템 아키텍처</title><defs><marker id="ak" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6b78"/></marker><marker id="ab" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4a86c5"/></marker><marker id="at" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#37b24d"/></marker><marker id="ap" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6a4fc4"/></marker><marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d6336c"/></marker><marker id="aq" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6741d9"/></marker><marker id="akw" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="13.6" markerHeight="13.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6b78"/></marker><marker id="abw" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="13.6" markerHeight="13.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4a86c5"/></marker><marker id="atw" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="13.6" markerHeight="13.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#37b24d"/></marker><marker id="apw" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="13.6" markerHeight="13.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6a4fc4"/></marker><marker id="arw" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="13.6" markerHeight="13.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d6336c"/></marker><marker id="aqw" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="13.6" markerHeight="13.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6741d9"/></marker><marker id="ao" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e8590c"/></marker><filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#1b4566" flood-opacity=".09"/></filter></defs>
+<rect width="1760" height="980" rx="18" fill="#fff"/>
+<rect x="14" y="16" width="232" height="50" rx="12" fill="#5f6f7c"/>
 <text x="130.0" y="39" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="18" font-weight="700" fill="#fff">① 현장 장치</text>
-<text x="130.0" y="57" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="12.5" letter-spacing="1" fill="#ffffffcc">DEVICE</text>
+<text x="130.0" y="57" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="12.5" fill="#ffffffcc" letter-spacing="1">DEVICE</text>
 <rect x="386" y="16" width="1010" height="50" rx="12" fill="#173b59"/>
 <text x="891.0" y="39" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="18" font-weight="700" fill="#fff">② 백엔드 서버</text>
-<text x="891.0" y="57" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="12.5" letter-spacing="1" fill="#ffffffcc">BACKEND · Python · FastAPI</text>
+<text x="891.0" y="57" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="12.5" fill="#ffffffcc" letter-spacing="1">BACKEND · Python · FastAPI</text>
 <rect x="1534" y="16" width="222" height="50" rx="12" fill="#2b2f33"/>
-<text x="1631.0" y="39" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="18" font-weight="700" fill="#fff">③ 프론트엔드</text>
-<text x="1631.0" y="57" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="12.5" letter-spacing="1" fill="#ffffffcc">FRONTEND · React</text>
+<text x="1645.0" y="39" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="18" font-weight="700" fill="#fff">③ 프론트엔드</text>
+<text x="1645.0" y="57" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="12.5" fill="#ffffffcc" letter-spacing="1">FRONTEND · React</text>
 <path d="M250 50H382" stroke="#5b6b78" stroke-width="2.5" marker-start="url(#ak)" marker-end="url(#ak)"/>
-<text x="316.0" y="40" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14" font-weight="700" fill="#4f5f6c">USB-C · MQTT</text><text x="316.0" y="70" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13" fill="#4f5f6c">(실제 적용 시)</text>
+<text x="316" y="40" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14" font-weight="700" fill="#4f5f6c">USB-C · MQTT</text>
+<text x="316" y="70" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13" fill="#4f5f6c">(실제 적용 시)</text>
 <path d="M1400 50H1530" stroke="#5b6b78" stroke-width="2.5" marker-start="url(#ak)" marker-end="url(#ak)"/>
-<text x="1465.0" y="40" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14" font-weight="700" fill="#4f5f6c">HTTP · WebSocket</text><text x="1465.0" y="70" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13" fill="#4f5f6c">(현재: localhost)</text>
-<g transform="translate(1356 29) scale(1.0)"><title>fastapi</title><path d="M12 .0387C5.3729.0384.0003 5.3931 0 11.9988c-.001 6.6066 5.372 11.9628 12 11.9625 6.628.0003 12.001-5.3559 12-11.9625-.0003-6.6057-5.3729-11.9604-12-11.96m-.829 5.4153h7.55l-7.5805 5.3284h5.1828L5.279 18.5436q2.9466-6.5444 5.892-13.0896" fill="#ffffff"/></g>
+<text x="1465" y="40" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14" font-weight="700" fill="#4f5f6c">HTTP · WebSocket</text>
+<text x="1465" y="70" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13" fill="#4f5f6c">(현재: localhost)</text>
 <g transform="translate(1324 29) scale(1.0)"><title>python</title><path d="M11.858 0c-.978.005-1.913.088-2.736.234C6.7.662 6.26 1.558 6.26 3.21v2.182h5.725v.727H4.111c-1.664 0-3.121 1-3.577 2.903-.526 2.181-.549 3.542 0 5.82.407 1.694 1.379 2.902 3.043 2.902h1.969v-2.616c0-1.89 1.635-3.557 3.576-3.557h5.72c1.591 0 2.862-1.31 2.862-2.91v-5.45c0-1.553-1.309-2.718-2.863-2.977A18 18 0 0 0 11.858 0M8.762 1.755c.591 0 1.074.491 1.074 1.095 0 .601-.483 1.087-1.074 1.087A1.08 1.08 0 0 1 7.688 2.85c0-.604.48-1.095 1.074-1.095m9.656 4.364v2.543c0 1.971-1.671 3.63-3.577 3.63H9.122c-1.566 0-2.862 1.34-2.862 2.91v5.452c0 1.551 1.349 2.464 2.862 2.91 1.813.532 3.55.628 5.72 0 1.44-.418 2.862-1.258 2.862-2.91V18.47h-5.719v-.727h8.582c1.664 0 2.284-1.16 2.862-2.903.598-1.793.573-3.518 0-5.819-.41-1.656-1.196-2.903-2.862-2.903zm-3.216 13.807a1.08 1.08 0 0 1 1.074 1.088c0 .604-.48 1.094-1.074 1.094-.592 0-1.075-.49-1.075-1.094 0-.601.483-1.088 1.075-1.088" fill="#ffffff"/></g>
-<g transform="translate(1716 29) scale(1.0)"><title>react</title><circle cx="12" cy="12" r="2.1" fill="#61dafb"/><g fill="none" stroke="#61dafb" stroke-width="1.2"><ellipse cx="12" cy="12" rx="11" ry="4.3" transform="rotate(0 12 12)"/><ellipse cx="12" cy="12" rx="11" ry="4.3" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="11" ry="4.3" transform="rotate(120 12 12)"/></g></g><g transform="translate(0 66)"><rect x="14" y="20" width="232" height="1118" rx="16" fill="#f7f8f9" stroke="#e1e5e9" stroke-width="1.5"/>
-<text x="30" y="44" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14" font-weight="700" letter-spacing="1.2" fill="#5f6f7c"></text>
-<rect x="386" y="20" width="1010" height="1118" rx="16" fill="#f7f9fb" stroke="#d9e2ea" stroke-width="1.5"/>
-<text x="402" y="44" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14" font-weight="700" letter-spacing="1.2" fill="#173b59"></text>
-<rect x="470" y="40" width="440" height="694" rx="16" fill="#f4f8fc" stroke="#d6e5f1" stroke-width="1.5"/>
-<text x="486" y="64" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14" font-weight="700" letter-spacing="1.2" fill="#2773b8">SUPERVISOR · 작업 판단·제어</text>
-<rect x="30" y="96" width="200" height="84" rx="13" fill="#fff" stroke="#7d8b97" stroke-width="1.5" stroke-dasharray="6 4" filter="url(#shadow)"/>
-<rect x="30" y="96" width="7" height="84" rx="3" fill="#7d8b97"/>
-<text x="51" y="125" font-family="Malgun Gothic, sans-serif" font-size="18" font-weight="700" fill="#173b59">카메라 입력</text>
-<text x="51" y="147" font-family="Malgun Gothic, sans-serif" font-size="15" fill="#5a7890">시뮬레이션 영상 · 깊이</text><text x="51" y="166" font-family="Malgun Gothic, sans-serif" font-size="12.5" fill="#5f6f7c">실제 적용 시 OAK-D Lite</text>
-<rect x="30" y="316" width="200" height="84" rx="13" fill="#fff" stroke="#7d8b97" stroke-width="1.5" stroke-dasharray="6 4" filter="url(#shadow)"/>
-<rect x="30" y="316" width="7" height="84" rx="3" fill="#7d8b97"/>
-<text x="51" y="345" font-family="Malgun Gothic, sans-serif" font-size="18" font-weight="700" fill="#173b59">온/습도 센서</text>
-<text x="51" y="367" font-family="Malgun Gothic, sans-serif" font-size="15" fill="#5a7890">기상청 기반 모의 값</text><text x="51" y="386" font-family="Malgun Gothic, sans-serif" font-size="12.5" fill="#5f6f7c">실제 적용 시 KY-015</text>
-<rect x="30" y="536" width="200" height="66" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
-<rect x="30" y="536" width="7" height="66" rx="3" fill="#7d8b97"/>
-<text x="51" y="565" font-family="Malgun Gothic, sans-serif" font-size="18" font-weight="700" fill="#173b59">LeRobot</text>
-<text x="51" y="587" font-family="Malgun Gothic, sans-serif" font-size="15" fill="#5a7890">SO-ARM101 · STS3215</text>
-<rect x="570" y="87" width="240" height="84" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
-<rect x="570" y="87" width="7" height="84" rx="3" fill="#2773b8"/>
-<text x="591" y="116" font-family="Consolas, monospace" font-size="18" font-weight="700" fill="#173b59">detection.py</text>
-<text x="591" y="138" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5a7890">객체 탐지 · YOLO-World</text><text x="591" y="157" font-family="Malgun Gothic, sans-serif" font-size="12" fill="#5f6f7c">MLOps: 자동 라벨 → 검수 → 재학습</text>
-<rect x="570" y="206" width="240" height="66" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
-<rect x="570" y="206" width="7" height="66" rx="3" fill="#2773b8"/>
-<text x="591" y="235" font-family="Consolas, monospace" font-size="18" font-weight="700" fill="#173b59">decision.py</text>
-<text x="591" y="257" font-family="Malgun Gothic, sans-serif" font-size="15" fill="#5a7890">작업 판단 · Rule-based</text>
-<rect x="570" y="316" width="240" height="66" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
-<rect x="570" y="316" width="7" height="66" rx="3" fill="#2773b8"/>
-<text x="591" y="345" font-family="Consolas, monospace" font-size="18" font-weight="700" fill="#173b59">gate.py</text>
-<text x="591" y="367" font-family="Malgun Gothic, sans-serif" font-size="15" fill="#5a7890">환경 조건 · Rule-based</text>
-<rect x="570" y="426" width="240" height="66" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
-<rect x="570" y="426" width="7" height="66" rx="3" fill="#2773b8"/>
-<text x="591" y="455" font-family="Consolas, monospace" font-size="18" font-weight="700" fill="#173b59">planning.py</text>
-<text x="591" y="477" font-family="Malgun Gothic, sans-serif" font-size="15" fill="#5a7890">작업 경로 설정 · Optimization</text>
-<rect x="570" y="527" width="240" height="84" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
-<rect x="570" y="527" width="7" height="84" rx="3" fill="#2773b8"/>
-<text x="591" y="556" font-family="Consolas, monospace" font-size="18" font-weight="700" fill="#173b59">control.py</text>
-<text x="591" y="578" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5a7890">로봇암 제어 · IK + Residual MLP</text><text x="591" y="597" font-family="Malgun Gothic, sans-serif" font-size="12" fill="#5f6f7c">목표↔실제 오차를 MLP로 학습·보정</text>
-<rect x="570" y="637" width="240" height="84" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
-<rect x="570" y="637" width="7" height="84" rx="3" fill="#2773b8"/>
-<text x="591" y="666" font-family="Consolas, monospace" font-size="18" font-weight="700" fill="#173b59">inspection.py</text>
-<text x="591" y="688" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5a7890">작업 검사 · YOLO-World</text><text x="591" y="707" font-family="Malgun Gothic, sans-serif" font-size="12" fill="#5f6f7c">도장·청정도 등은 모의 계측</text>
-<rect x="402" y="812" width="580" height="122" rx="16" fill="#f4f8fc" stroke="#d6e5f1" stroke-width="1.5"/>
-<text x="692.0" y="836" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14" font-weight="700" letter-spacing="1.2" fill="#173b59">INGEST · 기록 수신 (FastAPI)</text>
-<rect x="422.0" y="854" width="250" height="66" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
-<rect x="422.0" y="854" width="7" height="66" rx="3" fill="#173b59"/>
-<text x="443.0" y="883" font-family="Malgun Gothic, sans-serif" font-size="18" font-weight="700" fill="#173b59">작업 기록</text>
-<text x="443.0" y="905" font-family="Malgun Gothic, sans-serif" font-size="15" fill="#5a7890">검사 결과 · 작업 로그 · 로봇 상태</text>
-<rect x="712.0" y="854" width="250" height="66" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
-<rect x="712.0" y="854" width="7" height="66" rx="3" fill="#173b59"/>
-<text x="733.0" y="883" font-family="Malgun Gothic, sans-serif" font-size="18" font-weight="700" fill="#173b59">검사 이미지</text>
-<text x="733.0" y="905" font-family="Malgun Gothic, sans-serif" font-size="15" fill="#5a7890">작업 전·후 RGB · 깊이</text>
-<rect x="402" y="986" width="580" height="128" rx="16" fill="#f4f8fc" stroke="#d6e5f1" stroke-width="1.5"/>
-<text x="692.0" y="1010" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14" font-weight="700" letter-spacing="1.2" fill="#173b59">STORAGE · 저장소</text>
-<rect x="422.0" y="1028" width="250" height="66" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
-<rect x="422.0" y="1028" width="7" height="66" rx="3" fill="#173b59"/>
-<text x="443.0" y="1057" font-family="Malgun Gothic, sans-serif" font-size="18" font-weight="700" fill="#173b59">DB 저장</text>
-<text x="443.0" y="1079" font-family="Malgun Gothic, sans-serif" font-size="15" fill="#5a7890">SQLite · 기록 · 이미지 경로</text>
-<rect x="712.0" y="1028" width="250" height="66" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
-<rect x="712.0" y="1028" width="7" height="66" rx="3" fill="#173b59"/>
-<text x="733.0" y="1057" font-family="Malgun Gothic, sans-serif" font-size="18" font-weight="700" fill="#173b59">이미지 폴더</text>
-<text x="733.0" y="1079" font-family="Malgun Gothic, sans-serif" font-size="15" fill="#5a7890">원본 · 깊이 이미지 파일</text>
-<rect x="1110" y="1028" width="250" height="66" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
-<rect x="1110" y="1028" width="7" height="66" rx="3" fill="#6a4fc4"/>
-<text x="1131" y="1057" font-family="Malgun Gothic, sans-serif" font-size="18" font-weight="700" fill="#173b59">리포트 LLM</text>
-<text x="1131" y="1079" font-family="Malgun Gothic, sans-serif" font-size="15" fill="#5a7890">Ollama qwen3 · 자연어 답변</text>
-<rect x="1022" y="96" width="338" height="616" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
-<rect x="1022" y="96" width="7" height="616" rx="3" fill="#173b59"/>
-<text x="1043" y="130" font-family="Malgun Gothic, sans-serif" font-size="19" font-weight="700" fill="#173b59">API 엔드포인트</text>
-<text x="1043" y="154" font-family="Malgun Gothic, sans-serif" font-size="15" fill="#5a7890">FastAPI 라우터 · 요청 창구</text>
-<path d="M1043 174H1342" stroke="#e1eaf1" stroke-width="1.5"/>
-<text x="1043" y="206" font-family="Malgun Gothic, sans-serif" font-size="15.5" fill="#2b3a46">· 대시보드 화면별 요청을 받는다</text>
-<text x="1043" y="236" font-family="Malgun Gothic, sans-serif" font-size="15.5" fill="#2b3a46">· DB 조회 · LLM 질의를 호출한다</text>
-<text x="1043" y="266" font-family="Malgun Gothic, sans-serif" font-size="15.5" fill="#2b3a46">· 진행률 · 기록은 JSON으로 응답</text>
-<text x="1043" y="296" font-family="Malgun Gothic, sans-serif" font-size="15.5" fill="#2b3a46">· 검사 이미지는 파일 URL로 전달</text>
-<path d="M1043 324H1342" stroke="#e1eaf1" stroke-width="1.5"/>
-<text x="1043" y="354" font-family="Malgun Gothic, sans-serif" font-size="16" font-weight="700" fill="#173b59">화면별 요청</text>
-<circle cx="1050" cy="387" r="5" fill="#37b24d"/><text x="1064" y="392" font-family="Malgun Gothic, sans-serif" font-size="15" font-weight="700" fill="#173b59">관제</text>
-<text x="1064" y="414" font-family="Malgun Gothic, sans-serif" font-size="14" fill="#5a7890">진행률 · 결과 · 판단 기록 · 환경</text>
-<circle cx="1050" cy="449" r="5" fill="#d6336c"/><text x="1064" y="454" font-family="Malgun Gothic, sans-serif" font-size="15" font-weight="700" fill="#173b59">시뮬레이션</text>
-<text x="1064" y="476" font-family="Malgun Gothic, sans-serif" font-size="14" fill="#5a7890">로봇 실시간 · 과거 재생</text>
-<circle cx="1050" cy="511" r="5" fill="#6741d9"/><text x="1064" y="516" font-family="Malgun Gothic, sans-serif" font-size="15" font-weight="700" fill="#173b59">Q&amp;A</text>
-<text x="1064" y="538" font-family="Malgun Gothic, sans-serif" font-size="14" fill="#5a7890">자연어 질문 · 보고서</text>
-<circle cx="1050" cy="573" r="5" fill="#e8590c"/><text x="1064" y="578" font-family="Malgun Gothic, sans-serif" font-size="15" font-weight="700" fill="#173b59">관리자 확인</text>
-<text x="1064" y="600" font-family="Malgun Gothic, sans-serif" font-size="14" fill="#5a7890">확인 요청 목록 · 답</text>
-<path d="M1043 626H1342" stroke="#e1eaf1" stroke-width="1.5"/>
-<text x="1043" y="652" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#7d8b97">전체 API 명세 → FastAPI <tspan font-family="Consolas, monospace">/docs</tspan> (자동 생성)</text>
-<rect x="1534" y="20" width="222" height="1118" rx="16" fill="#f5f6f7" stroke="#dcdfe3" stroke-width="1.5"/>
-<text x="1550" y="44" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14" font-weight="700" letter-spacing="1.2" fill="#343a40"></text>
-<rect x="1550" y="250" width="190" height="66" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
-<rect x="1550" y="250" width="7" height="66" rx="3" fill="#37b24d"/>
-<text x="1571" y="279" font-family="Malgun Gothic, sans-serif" font-size="17.5" font-weight="700" fill="#173b59">관제 그래프 및 로그</text>
-<text x="1571" y="301" font-family="Malgun Gothic, sans-serif" font-size="15" fill="#5a7890">진행률 · 검사 결과</text>
-<rect x="1550" y="380" width="190" height="66" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
-<rect x="1550" y="380" width="7" height="66" rx="3" fill="#d6336c"/>
-<text x="1571" y="409" font-family="Malgun Gothic, sans-serif" font-size="18" font-weight="700" fill="#173b59">시뮬레이션</text>
-<text x="1571" y="431" font-family="Malgun Gothic, sans-serif" font-size="15" fill="#5a7890">로봇 실시간 동작</text>
-<rect x="1550" y="510" width="190" height="66" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
-<rect x="1550" y="510" width="7" height="66" rx="3" fill="#6741d9"/>
-<text x="1571" y="539" font-family="Malgun Gothic, sans-serif" font-size="18" font-weight="700" fill="#173b59">Q&amp;A</text>
-<text x="1571" y="561" font-family="Malgun Gothic, sans-serif" font-size="15" fill="#5a7890">작업 결과 질의응답</text>
-<path d="M230 129.0 L567 129.0" fill="none" stroke="#5b6b78" stroke-width="2" stroke-linejoin="round" marker-end="url(#ak)"/>
-<path d="M233 147.0 L310 147.0 L310 679.0 L567 679.0" fill="none" stroke="#5b6b78" stroke-width="2" stroke-linejoin="round" marker-start="url(#ak)" marker-end="url(#ak)"/>
-<path d="M303 349.0H317" stroke="#fff" stroke-width="9"/>
-<path d="M567 349.0 L233 349.0" fill="none" stroke="#5b6b78" stroke-width="2" stroke-linejoin="round" marker-start="url(#ak)" marker-end="url(#ak)"/>
-<path d="M303 558.0H317" stroke="#fff" stroke-width="9"/>
-<path d="M567 558.0 L233 558.0" fill="none" stroke="#5b6b78" stroke-width="2" stroke-linejoin="round" marker-end="url(#ak)"/>
-<path d="M303 580.0H317" stroke="#fff" stroke-width="9"/>
-<path d="M233 580.0 L567 580.0" fill="none" stroke="#d6336c" stroke-width="2" stroke-linejoin="round" marker-end="url(#ar)"/>
-<path d="M690.0 171 L690.0 203" fill="none" stroke="#4a86c5" stroke-width="2" stroke-linejoin="round" marker-end="url(#ab)"/>
-<path d="M690.0 272 L690.0 313" fill="none" stroke="#4a86c5" stroke-width="2" stroke-linejoin="round" marker-end="url(#ab)"/>
-<path d="M690.0 382 L690.0 423" fill="none" stroke="#4a86c5" stroke-width="2" stroke-linejoin="round" marker-end="url(#ab)"/>
-<path d="M690.0 492 L690.0 524" fill="none" stroke="#4a86c5" stroke-width="2" stroke-linejoin="round" marker-end="url(#ab)"/>
-<path d="M690.0 611 L690.0 634" fill="none" stroke="#4a86c5" stroke-width="2" stroke-linejoin="round" marker-end="url(#ab)"/>
-<path d="M810 679.0 L850 679.0 L850 239.0 L813 239.0" fill="none" stroke="#4a86c5" stroke-width="2" stroke-linejoin="round" marker-end="url(#ab)"/>
-<text x="700.0" y="777.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#4f5f6c">노드마다 기록</text>
-<path d="M690.0 734 L690.0 809" fill="none" stroke="#5b6b78" stroke-width="2" stroke-linejoin="round" marker-end="url(#ak)"/>
-<path d="M690.0 934 L690.0 983" fill="none" stroke="#5b6b78" stroke-width="2" stroke-linejoin="round" marker-end="url(#ak)"/>
-<path d="M1044 715 L1044 1049.0 L985 1049.0" fill="none" stroke="#37b24d" stroke-width="2" stroke-linejoin="round" marker-start="url(#at)" marker-end="url(#at)"/>
-<path d="M1084 715 L1084 1073.0 L985 1073.0" fill="none" stroke="#6741d9" stroke-width="2" stroke-linejoin="round" marker-start="url(#aq)" marker-end="url(#aq)"/>
-<path d="M843 569.0H857" stroke="#fff" stroke-width="9"/>
-<path d="M813 569.0 L1019 569.0" fill="none" stroke="#d6336c" stroke-width="2" stroke-linejoin="round" marker-end="url(#ar)"/>
-<path d="M1255.0 715 L1255.0 1025" fill="none" stroke="#6741d9" stroke-width="2" stroke-linejoin="round" marker-start="url(#aq)" marker-end="url(#aq)"/>
-<path d="M1363 413.0 L1547 413.0" fill="none" stroke="#d6336c" stroke-width="2" stroke-linejoin="round" marker-end="url(#ar)"/>
-<path d="M1363 543.0 L1547 543.0" fill="none" stroke="#6741d9" stroke-width="2" stroke-linejoin="round" marker-start="url(#aq)" marker-end="url(#aq)"/>
-<path d="M1363 283.0 L1547 283.0" fill="none" stroke="#37b24d" stroke-width="2" stroke-linejoin="round" marker-start="url(#at)" marker-end="url(#at)"/>
-<rect x="1550" y="120" width="190" height="66" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
-<rect x="1550" y="120" width="7" height="66" rx="3" fill="#e8590c"/>
-<text x="1571" y="149" font-family="Malgun Gothic, sans-serif" font-size="18" font-weight="700" fill="#173b59">관리자 확인</text>
-<text x="1571" y="171" font-family="Malgun Gothic, sans-serif" font-size="15" fill="#5a7890">기준 미달 작업 판정</text>
-<path d="M1363 153.0 L1547 153.0" fill="none" stroke="#e8590c" stroke-width="2" stroke-linejoin="round" marker-start="url(#ao)" marker-end="url(#ao)"/>
-<text x="1455.0" y="145.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14" fill="#d9480f">← 확인 요청 목록</text>
-<text x="1455.0" y="172.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14" fill="#d9480f">→ retry · accept · abort</text>
-<path d="M813 694.0 L1019 694.0" fill="none" stroke="#e8590c" stroke-width="2" stroke-linejoin="round" marker-start="url(#ao)" marker-end="url(#ao)"/>
-<text x="916.0" y="686.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#d9480f">→ 5회 미달 시 확인 요청</text>
-<text x="916.0" y="711.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#d9480f">← 관리자 답 (1초마다 조회)</text>
-<rect x="1546" y="638" width="198" height="342" rx="12" fill="#fff" stroke="#d6dde3" stroke-width="1.2"/>
-<text x="350.0" y="121.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#4f5f6c">영상 · 깊이 정보</text>
-<text x="390.0" y="671.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#4f5f6c">← 촬영 요청</text>
-<text x="390.0" y="698.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#4f5f6c">→ 작업 후 영상</text>
-<text x="390.0" y="341.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#4f5f6c">← 측정 요청</text>
-<text x="390.0" y="368.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#4f5f6c">→ 온습도 값 (MQTT)</text>
-<text x="390.0" y="550.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#4f5f6c">← 관절 목표 각도</text>
-<text x="390.0" y="599.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#c2255c">▶ 위치 · 상태 피드백</text>
-<text x="700.0" y="189.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#2f6fae">탐지 대상 · 위치</text>
-<text x="700.0" y="299.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#2f6fae">선정된 작업</text>
-<text x="700.0" y="409.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#2f6fae">허가된 작업만 전달</text>
-<text x="700.0" y="519.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#2f6fae">경로 좌표 목록</text>
-<text x="700.0" y="629.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#2f6fae">작업 완료 신호</text>
-<text x="865" y="311.5" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#2f6fae">불</text>
-<text x="865" y="328.5" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#2f6fae">합</text>
-<text x="865" y="345.5" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#2f6fae">격</text>
-<text x="865" y="370.5" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#2f6fae">영</text>
-<text x="865" y="387.5" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#2f6fae">역</text>
-<text x="865" y="412.5" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#2f6fae">재</text>
-<text x="865" y="429.5" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#2f6fae">작</text>
-<text x="865" y="446.5" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#2f6fae">업</text>
-<text x="1098" y="774" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#2b8a3e">⟳ 진행률 · 기록</text>
-<text x="936.0" y="561.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#c2255c">▶ 로봇 상태 · 진행</text>
-<text x="1265.0" y="928.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5f3dc4">↓ ② 질문</text>
-<text x="1265.0" y="946.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5f3dc4">↑ ③ 조회 요청</text>
-<text x="1265.0" y="964.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5f3dc4">↓ ⑥ 결과 JSON</text>
-<text x="1265.0" y="982.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5f3dc4">↑ ⑦ 답변</text>
-<text x="1098" y="812" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5f3dc4">↓ ④ 조회 요청</text>
-<text x="1098" y="830" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5f3dc4">↑ ⑤ 결과 JSON</text>
-<text x="1455.0" y="403.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14" font-weight="700" fill="#c2255c">▶ 로봇 위치 · 상태</text>
-<text x="1455.0" y="535.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5f3dc4">← ① 질문</text>
-<text x="1455.0" y="562.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5f3dc4">→ ⑧ 답변 · 보고서</text>
-<text x="1455.0" y="275.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#2b8a3e">⟳ 진행률 · 결과 JSON</text>
-<text x="1562" y="665" font-family="Malgun Gothic, sans-serif" font-size="15" font-weight="700" fill="#173b59">범례</text>
-<path d="M1564 691.5H1602" fill="none" stroke="#5b6b78" stroke-width="2" marker-end="url(#ak)"/>
-<text x="1614" y="696" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#33434f">장치 입출력 · 저장</text>
-<path d="M1564 723.5H1602" fill="none" stroke="#4a86c5" stroke-width="2" marker-end="url(#ab)"/>
-<text x="1614" y="728" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#33434f">Supervisor 작업 흐름</text>
-<path d="M1564 755.5H1602" fill="none" stroke="#37b24d" stroke-width="2" marker-end="url(#at)"/>
-<text x="1614" y="760" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#33434f">⟳ 2초 주기 갱신</text>
-<path d="M1564 787.5H1602" fill="none" stroke="#d6336c" stroke-width="2" marker-end="url(#ar)"/>
-<text x="1614" y="792" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#33434f">▶ 실시간 전달</text>
-<path d="M1564 819.5H1602" fill="none" stroke="#6741d9" stroke-width="2" marker-end="url(#aq)"/>
-<text x="1614" y="824" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#33434f">요청 시 조회 · Q&amp;A</text>
-<path d="M1568 861.5H1602" fill="none" stroke="#5b6b78" stroke-width="2" marker-start="url(#ak)" marker-end="url(#ak)"/>
-<text x="1614" y="866" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#33434f">요청 ↔ 응답</text>
-<path d="M1562 840H1728" stroke="#e6ebef" stroke-width="1"/>
-<text x="1564" y="900" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#33434f">①~⑧ Q&amp;A 처리 순서</text><rect x="1566" y="918" width="36" height="16" rx="4" fill="#fff" stroke="#7d8b97" stroke-width="1.5" stroke-dasharray="6 4"/><text x="1614" y="931" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#33434f">모의 입력</text>
-<path d="M1564 959.5H1602" fill="none" stroke="#e8590c" stroke-width="2" marker-end="url(#ao)"/><text x="1614" y="964" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#33434f">관리자 확인</text>
-<g transform="translate(774 107) scale(0.9166666666666666)"><title>ultralytics</title><path d="m12.736 7.341-.002 2.897c.012 3.953-3.188 7.177-7.098 7.171-1.553-.003-2.967-.48-4.112-1.313 2.056 3.725 5.999 6.24 10.48 6.245 6.511-.003 11.891-5.343 11.992-11.91l-.002-.027c.006-.151 0-2.951.006-3.075-.01-3.116-2.538-5.677-5.63-5.67-3.105-.006-5.645 2.54-5.634 5.683zM5.629 4.573C2.525 4.573 0 7.118 0 10.246s2.525 5.673 5.63 5.673c3.103 0 5.629-2.545 5.629-5.673s-2.526-5.673-5.63-5.673" fill="#111F68"/></g>
-<g transform="translate(194 547) scale(0.9166666666666666)"><title>huggingface</title><path d="M12.025 1.13c-5.77 0-10.449 4.647-10.449 10.378 0 1.112.178 2.181.503 3.185.064-.222.203-.444.416-.577a.96.96 0 0 1 .524-.15c.293 0 .584.124.84.284.278.173.48.408.71.694.226.282.458.611.684.951v-.014c.017-.324.106-.622.264-.874s.403-.487.762-.543c.3-.047.596.06.787.203s.31.313.4.467c.15.257.212.468.233.542.01.026.653 1.552 1.657 2.54.616.605 1.01 1.223 1.082 1.912.055.537-.096 1.059-.38 1.572.637.121 1.294.187 1.967.187.657 0 1.298-.063 1.921-.178-.287-.517-.44-1.041-.384-1.581.07-.69.465-1.307 1.081-1.913 1.004-.987 1.647-2.513 1.657-2.539.021-.074.083-.285.233-.542.09-.154.208-.323.4-.467a1.08 1.08 0 0 1 .787-.203c.359.056.604.29.762.543s.247.55.265.874v.015c.225-.34.457-.67.683-.952.23-.286.432-.52.71-.694.257-.16.547-.284.84-.285a.97.97 0 0 1 .524.151c.228.143.373.388.43.625l.006.04a10.3 10.3 0 0 0 .534-3.273c0-5.731-4.678-10.378-10.449-10.378M8.327 6.583a1.5 1.5 0 0 1 .713.174 1.487 1.487 0 0 1 .617 2.013c-.183.343-.762-.214-1.102-.094-.38.134-.532.914-.917.71a1.487 1.487 0 0 1 .69-2.803m7.486 0a1.487 1.487 0 0 1 .689 2.803c-.385.204-.536-.576-.916-.71-.34-.12-.92.437-1.103.094a1.487 1.487 0 0 1 .617-2.013 1.5 1.5 0 0 1 .713-.174m-10.68 1.55a.96.96 0 1 1 0 1.921.96.96 0 0 1 0-1.92m13.838 0a.96.96 0 1 1 0 1.92.96.96 0 0 1 0-1.92M8.489 11.458c.588.01 1.965 1.157 3.572 1.164 1.607-.007 2.984-1.155 3.572-1.164.196-.003.305.12.305.454 0 .886-.424 2.328-1.563 3.202-.22-.756-1.396-1.366-1.63-1.32q-.011.001-.02.006l-.044.026-.01.008-.03.024q-.018.017-.035.036l-.032.04a1 1 0 0 0-.058.09l-.014.025q-.049.088-.11.19a1 1 0 0 1-.083.116 1.2 1.2 0 0 1-.173.18q-.035.029-.075.058a1.3 1.3 0 0 1-.251-.243 1 1 0 0 1-.076-.107c-.124-.193-.177-.363-.337-.444-.034-.016-.104-.008-.2.022q-.094.03-.216.087-.06.028-.125.063l-.13.074q-.067.04-.136.086a3 3 0 0 0-.135.096 3 3 0 0 0-.26.219 2 2 0 0 0-.12.121 2 2 0 0 0-.106.128l-.002.002a2 2 0 0 0-.09.132l-.001.001a1.2 1.2 0 0 0-.105.212q-.013.036-.024.073c-1.139-.875-1.563-2.317-1.563-3.203 0-.334.109-.457.305-.454m.836 10.354c.824-1.19.766-2.082-.365-3.194-1.13-1.112-1.789-2.738-1.789-2.738s-.246-.945-.806-.858-.97 1.499.202 2.362c1.173.864-.233 1.45-.685.64-.45-.812-1.683-2.896-2.322-3.295s-1.089-.175-.938.647 2.822 2.813 2.562 3.244-1.176-.506-1.176-.506-2.866-2.567-3.49-1.898.473 1.23 2.037 2.16c1.564.932 1.686 1.178 1.464 1.53s-3.675-2.511-4-1.297c-.323 1.214 3.524 1.567 3.287 2.405-.238.839-2.71-1.587-3.216-.642-.506.946 3.49 2.056 3.522 2.064 1.29.33 4.568 1.028 5.713-.624m5.349 0c-.824-1.19-.766-2.082.365-3.194 1.13-1.112 1.789-2.738 1.789-2.738s.246-.945.806-.858.97 1.499-.202 2.362c-1.173.864.233 1.45.685.64.451-.812 1.683-2.896 2.322-3.295s1.089-.175.938.647-2.822 2.813-2.562 3.244 1.176-.506 1.176-.506 2.866-2.567 3.49-1.898-.473 1.23-2.037 2.16c-1.564.932-1.686 1.178-1.464 1.53s3.675-2.511 4-1.297c.323 1.214-3.524 1.567-3.287 2.405.238.839 2.71-1.587 3.216-.642.506.946-3.49 2.056-3.522 2.064-1.29.33-4.568 1.028-5.713-.624" fill="#FFD21E"/></g>
-<g transform="translate(1320 107) scale(1.0833333333333333)"><title>fastapi</title><path d="M12 .0387C5.3729.0384.0003 5.3931 0 11.9988c-.001 6.6066 5.372 11.9628 12 11.9625 6.628.0003 12.001-5.3559 12-11.9625-.0003-6.6057-5.3729-11.9604-12-11.96m-.829 5.4153h7.55l-7.5805 5.3284h5.1828L5.279 18.5436q2.9466-6.5444 5.892-13.0896" fill="#009688"/></g>
-
-<g transform="translate(636.0 1039) scale(0.9166666666666666)"><title>sqlite</title><path d="M21.678.521c-1.032-.92-2.28-.55-3.513.544a8.71 8.71 0 0 0-.547.535c-2.109 2.237-4.066 6.38-4.674 9.544.237.48.422 1.093.544 1.561a13.044 13.044 0 0 1 .164.703s-.019-.071-.096-.296l-.05-.146a1.689 1.689 0 0 0-.033-.08c-.138-.32-.518-.995-.686-1.289-.143.423-.27.818-.376 1.176.484.884.778 2.4.778 2.4s-.025-.099-.147-.442c-.107-.303-.644-1.244-.772-1.464-.217.804-.304 1.346-.226 1.478.152.256.296.698.422 1.186.286 1.1.485 2.44.485 2.44l.017.224a22.41 22.41 0 0 0 .056 2.748c.095 1.146.273 2.13.5 2.657l.155-.084c-.334-1.038-.47-2.399-.41-3.967.09-2.398.642-5.29 1.661-8.304 1.723-4.55 4.113-8.201 6.3-9.945-1.993 1.8-4.692 7.63-5.5 9.788-.904 2.416-1.545 4.684-1.931 6.857.666-2.037 2.821-2.912 2.821-2.912s1.057-1.304 2.292-3.166c-.74.169-1.955.458-2.362.629-.6.251-.762.337-.762.337s1.945-1.184 3.613-1.72C21.695 7.9 24.195 2.767 21.678.521m-18.573.543A1.842 1.842 0 0 0 1.27 2.9v16.608a1.84 1.84 0 0 0 1.835 1.834h9.418a22.953 22.953 0 0 1-.052-2.707c-.006-.062-.011-.141-.016-.2a27.01 27.01 0 0 0-.473-2.378c-.121-.47-.275-.898-.369-1.057-.116-.197-.098-.31-.097-.432 0-.12.015-.245.037-.386a9.98 9.98 0 0 1 .234-1.045l.217-.028c-.017-.035-.014-.065-.031-.097l-.041-.381a32.8 32.8 0 0 1 .382-1.194l.2-.019c-.008-.016-.01-.038-.018-.053l-.043-.316c.63-3.28 2.587-7.443 4.8-9.791.066-.069.133-.128.198-.194Z" fill="#003B57"/></g>
-
-<g class="flow" pointer-events="none">
-<rect x="567" y="84" width="246" height="90" rx="15" fill="none" stroke="#2773b8" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.0326;0.0362;0.0718;1"/></rect>
-<circle r="5.25" fill="#2773b8" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M230 129.0 L570 129.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0;0.0326;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0;0.0055;0.0271;0.0326;1"/></circle>
-<rect x="567" y="203" width="246" height="72" rx="15" fill="none" stroke="#2773b8" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.0761;0.0797;0.1152;1"/></rect>
-<circle r="5.25" fill="#2773b8" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M690.0 171 L690.0 206" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.0435;0.0761;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.0435;0.0489;0.0706;0.0761;1"/></circle>
-<rect x="567" y="313" width="246" height="72" rx="15" fill="none" stroke="#2773b8" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.1196;0.1233;0.1587;1"/></rect>
-<circle r="5.25" fill="#2773b8" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M690.0 272 L690.0 316" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.0869;0.1196;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.0869;0.0924;0.1141;0.1196;1"/></circle>
-<rect x="27" y="313" width="206" height="90" rx="15" fill="none" stroke="#2773b8" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.1631;0.1667;0.2021;1"/></rect>
-<circle r="5.25" fill="#2773b8" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M570 349.0 L230 349.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.1305;0.1631;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.1305;0.1360;0.1576;0.1631;1"/></circle>
-<rect x="567" y="313" width="246" height="72" rx="15" fill="none" stroke="#2773b8" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.2065;0.2102;0.2456;1"/></rect>
-<circle r="5.25" fill="#2773b8" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M230 349.0 L570 349.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.1739;0.2065;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.1739;0.1794;0.2011;0.2065;1"/></circle>
-<rect x="567" y="423" width="246" height="72" rx="15" fill="none" stroke="#2773b8" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.2500;0.2536;0.2892;1"/></rect>
-<circle r="5.25" fill="#2773b8" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M690.0 382 L690.0 426" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.2174;0.2500;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.2174;0.2229;0.2445;0.2500;1"/></circle>
-<rect x="567" y="524" width="246" height="90" rx="15" fill="none" stroke="#2773b8" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.2935;0.2971;0.3326;1"/></rect>
-<circle r="5.25" fill="#2773b8" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M690.0 492 L690.0 527" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.2609;0.2935;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.2609;0.2663;0.2880;0.2935;1"/></circle>
-<rect x="27" y="533" width="206" height="72" rx="15" fill="none" stroke="#2773b8" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.3369;0.3406;0.3761;1"/></rect>
-<circle r="5.25" fill="#2773b8" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M570 558.0 L230 558.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.3043;0.3369;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.3043;0.3098;0.3314;0.3369;1"/></circle>
-<rect x="567" y="634" width="246" height="90" rx="15" fill="none" stroke="#2773b8" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.3805;0.3841;0.4195;1"/></rect>
-<circle r="5.25" fill="#2773b8" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M690.0 611 L690.0 637" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.3479;0.3805;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.3479;0.3533;0.3750;0.3805;1"/></circle>
-<rect x="27" y="93" width="206" height="90" rx="15" fill="none" stroke="#2773b8" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.4239;0.4276;0.4630;1"/></rect>
-<circle r="5.25" fill="#2773b8" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M570 679.0 L310 679.0 L310 147.0 L230 147.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.3913;0.4239;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.3913;0.3968;0.4184;0.4239;1"/></circle>
-<rect x="567" y="634" width="246" height="90" rx="15" fill="none" stroke="#2773b8" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.4674;0.4710;0.5066;1"/></rect>
-<circle r="5.25" fill="#2773b8" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M230 147.0 L310 147.0 L310 679.0 L570 679.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.4348;0.4674;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.4348;0.4403;0.4619;0.4674;1"/></circle>
-<rect x="567" y="634" width="246" height="90" rx="15" fill="none" stroke="#2773b8" stroke-width="4" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.4783;0.4819;0.5174;1"/></rect>
-<rect x="567" y="203" width="246" height="72" rx="15" fill="none" stroke="#2773b8" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.5108;0.5145;0.5500;1"/></rect>
-<circle r="5.25" fill="#2773b8" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M810 679.0 L850 679.0 L850 239.0 L810 239.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.4783;0.5108;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.4783;0.4837;0.5054;0.5108;1"/></circle>
-<circle r="5.25" fill="#2773b8" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M690.0 272 L690.0 316" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.5217;0.5544;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.5217;0.5272;0.5489;0.5544;1"/></circle>
-<rect x="567" y="313" width="246" height="72" rx="15" fill="none" stroke="#2773b8" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.5544;0.5580;0.5935;1"/></rect>
-<circle r="5.25" fill="#2773b8" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M690.0 382 L690.0 426" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.5652;0.5978;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.5652;0.5707;0.5923;0.5978;1"/></circle>
-<rect x="567" y="423" width="246" height="72" rx="15" fill="none" stroke="#2773b8" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.5978;0.6015;0.6370;1"/></rect>
-<rect x="567" y="524" width="246" height="90" rx="15" fill="none" stroke="#2773b8" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.6413;0.6449;0.6804;1"/></rect>
-<circle r="5.25" fill="#2773b8" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M690.0 492 L690.0 527" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.6087;0.6413;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.6087;0.6141;0.6358;0.6413;1"/></circle>
-<rect x="27" y="533" width="206" height="72" rx="15" fill="none" stroke="#2773b8" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.6848;0.6885;0.7239;1"/></rect>
-<circle r="5.25" fill="#2773b8" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M570 558.0 L230 558.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.6521;0.6848;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.6521;0.6576;0.6793;0.6848;1"/></circle>
-<rect x="567" y="634" width="246" height="90" rx="15" fill="none" stroke="#2773b8" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.7283;0.7319;0.7674;1"/></rect>
-<circle r="5.25" fill="#2773b8" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M690.0 611 L690.0 637" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.6957;0.7283;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.6957;0.7012;0.7228;0.7283;1"/></circle>
-<rect x="27" y="93" width="206" height="90" rx="15" fill="none" stroke="#2773b8" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.7717;0.7754;0.8109;1"/></rect>
-<circle r="5.25" fill="#2773b8" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M570 679.0 L310 679.0 L310 147.0 L230 147.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.7391;0.7717;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.7391;0.7446;0.7663;0.7717;1"/></circle>
-<rect x="567" y="634" width="246" height="90" rx="15" fill="none" stroke="#2773b8" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.8152;0.8189;0.8544;1"/></rect>
-<circle r="5.25" fill="#2773b8" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M230 147.0 L310 147.0 L310 679.0 L570 679.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.7826;0.8152;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.7826;0.7881;0.8097;0.8152;1"/></circle>
-<rect x="419.0" y="851" width="256" height="72" rx="15" fill="none" stroke="#2773b8" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.8587;0.8623;0.8978;1"/></rect>
-<circle r="5.25" fill="#2773b8" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M690.0 734 L690.0 812" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.8261;0.8587;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.8261;0.8315;0.8532;0.8587;1"/></circle>
-<rect x="709.0" y="851" width="256" height="72" rx="15" fill="none" stroke="#2773b8" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.8587;0.8623;0.8978;1"/></rect>
-<circle r="5.25" fill="#2773b8" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M690.0 734 L690.0 812" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.8261;0.8587;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.8261;0.8315;0.8532;0.8587;1"/></circle>
-<rect x="419.0" y="1025" width="256" height="72" rx="15" fill="none" stroke="#2773b8" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.9022;0.9059;0.9413;1"/></rect>
-<circle r="5.25" fill="#2773b8" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M690.0 934 L690.0 986" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.8695;0.9022;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.8695;0.8750;0.8967;0.9022;1"/></circle>
-<rect x="709.0" y="1025" width="256" height="72" rx="15" fill="none" stroke="#2773b8" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.9022;0.9059;0.9413;1"/></rect>
-<circle r="5.25" fill="#2773b8" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M690.0 934 L690.0 986" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.8695;0.9022;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.8695;0.8750;0.8967;0.9022;1"/></circle>
-<circle r="4" fill="#5b6b78" stroke="#fff" stroke-width="1.5" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M690.0 734 L690.0 986" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.0326;0.0776;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.0326;0.0366;0.0736;0.0776;1"/></circle>
-<rect x="419.0" y="851" width="256" height="72" rx="15" fill="none" stroke="#5b6b78" stroke-width="2" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.7;0;0" keyTimes="0;0.0474;0.0514;0.0774;1"/></rect>
-<circle r="4" fill="#5b6b78" stroke="#fff" stroke-width="1.5" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M690.0 734 L690.0 986" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.0761;0.1211;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.0761;0.0801;0.1171;0.1211;1"/></circle>
-<rect x="419.0" y="851" width="256" height="72" rx="15" fill="none" stroke="#5b6b78" stroke-width="2" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.7;0;0" keyTimes="0;0.0910;0.0950;0.1210;1"/></rect>
-<circle r="4" fill="#5b6b78" stroke="#fff" stroke-width="1.5" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M690.0 734 L690.0 986" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.2065;0.2515;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.2065;0.2105;0.2475;0.2515;1"/></circle>
-<rect x="419.0" y="851" width="256" height="72" rx="15" fill="none" stroke="#5b6b78" stroke-width="2" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.7;0;0" keyTimes="0;0.2213;0.2253;0.2513;1"/></rect>
-<circle r="4" fill="#5b6b78" stroke="#fff" stroke-width="1.5" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M690.0 734 L690.0 986" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.2500;0.2950;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.2500;0.2540;0.2910;0.2950;1"/></circle>
-<rect x="419.0" y="851" width="256" height="72" rx="15" fill="none" stroke="#5b6b78" stroke-width="2" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.7;0;0" keyTimes="0;0.2648;0.2688;0.2948;1"/></rect>
-<circle r="4" fill="#5b6b78" stroke="#fff" stroke-width="1.5" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M690.0 734 L690.0 986" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.2935;0.3385;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.2935;0.2975;0.3345;0.3385;1"/></circle>
-<rect x="419.0" y="851" width="256" height="72" rx="15" fill="none" stroke="#5b6b78" stroke-width="2" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.7;0;0" keyTimes="0;0.3083;0.3123;0.3383;1"/></rect>
-<circle r="4" fill="#5b6b78" stroke="#fff" stroke-width="1.5" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M690.0 734 L690.0 986" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.4674;0.5124;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.4674;0.4714;0.5084;0.5124;1"/></circle>
-<rect x="419.0" y="851" width="256" height="72" rx="15" fill="none" stroke="#5b6b78" stroke-width="2" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.7;0;0" keyTimes="0;0.4822;0.4862;0.5122;1"/></rect>
-<circle r="4" fill="#5b6b78" stroke="#fff" stroke-width="1.5" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M690.0 734 L690.0 986" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.5108;0.5558;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.5108;0.5148;0.5518;0.5558;1"/></circle>
-<rect x="419.0" y="851" width="256" height="72" rx="15" fill="none" stroke="#5b6b78" stroke-width="2" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.7;0;0" keyTimes="0;0.5257;0.5297;0.5557;1"/></rect>
-<circle r="4" fill="#5b6b78" stroke="#fff" stroke-width="1.5" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M690.0 734 L690.0 986" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.5544;0.5994;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.5544;0.5584;0.5954;0.5994;1"/></circle>
-<rect x="419.0" y="851" width="256" height="72" rx="15" fill="none" stroke="#5b6b78" stroke-width="2" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.7;0;0" keyTimes="0;0.5693;0.5733;0.5993;1"/></rect>
-<circle r="4" fill="#5b6b78" stroke="#fff" stroke-width="1.5" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M690.0 734 L690.0 986" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.5978;0.6428;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.5978;0.6018;0.6388;0.6428;1"/></circle>
-<rect x="419.0" y="851" width="256" height="72" rx="15" fill="none" stroke="#5b6b78" stroke-width="2" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.7;0;0" keyTimes="0;0.6127;0.6167;0.6427;1"/></rect>
-<circle r="4" fill="#5b6b78" stroke="#fff" stroke-width="1.5" opacity="0"><animateMotion dur="23.00s" repeatCount="indefinite" path="M690.0 734 L690.0 986" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.6413;0.6863;1"/><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.6413;0.6453;0.6823;0.6863;1"/></circle>
-<rect x="419.0" y="851" width="256" height="72" rx="15" fill="none" stroke="#5b6b78" stroke-width="2" opacity="0"><animate attributeName="opacity" dur="23.00s" repeatCount="indefinite" values="0;0;0.7;0;0" keyTimes="0;0.6562;0.6602;0.6862;1"/></rect>
-</g>
-<g class="flow-dash" pointer-events="none">
-<circle r="5.25" fill="#37b24d" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="2s" repeatCount="indefinite" path="M1550 283.0 L1360 283.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.0000;0.2250;1"/><animate attributeName="opacity" dur="2s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.0000;0.0200;0.2050;0.2250;1"/></circle>
-<circle r="5.25" fill="#37b24d" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="2s" repeatCount="indefinite" path="M1044 712 L1044 1049.0 L982 1049.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.2500;0.4750;1"/><animate attributeName="opacity" dur="2s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.2500;0.2700;0.4550;0.4750;1"/></circle>
-<circle r="5.25" fill="#37b24d" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="2s" repeatCount="indefinite" path="M982 1049.0 L1044 1049.0 L1044 712" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.5000;0.7250;1"/><animate attributeName="opacity" dur="2s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.5000;0.5200;0.7050;0.7250;1"/></circle>
-<circle r="5.25" fill="#37b24d" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="2s" repeatCount="indefinite" path="M1360 283.0 L1550 283.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.7500;0.9750;1"/><animate attributeName="opacity" dur="2s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.7500;0.7700;0.9550;0.9750;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1550 543.0 L1360 543.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.0167;0.0367;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.0167;0.0180;0.0353;0.0367;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1550 543.0 L1360 543.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.2333;0.2533;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.2333;0.2347;0.2520;0.2533;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1550 543.0 L1360 543.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.5333;0.5533;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.5333;0.5347;0.5520;0.5533;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1550 543.0 L1360 543.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.7500;0.7700;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.7500;0.7513;0.7687;0.7700;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1255.0 712 L1255.0 1028" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.0400;0.0600;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.0400;0.0413;0.0587;0.0600;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1255.0 712 L1255.0 1028" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.2567;0.2767;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.2567;0.2580;0.2753;0.2767;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1255.0 712 L1255.0 1028" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.5567;0.5767;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.5567;0.5580;0.5753;0.5767;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1255.0 712 L1255.0 1028" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.7733;0.7933;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.7733;0.7747;0.7920;0.7933;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1255.0 1028 L1255.0 712" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.0633;0.0833;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.0633;0.0647;0.0820;0.0833;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1255.0 1028 L1255.0 712" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.2800;0.3000;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.2800;0.2813;0.2987;0.3000;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1255.0 1028 L1255.0 712" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.5800;0.6000;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.5800;0.5813;0.5987;0.6000;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1255.0 1028 L1255.0 712" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.7967;0.8167;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.7967;0.7980;0.8153;0.8167;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1084 712 L1084 1073.0 L982 1073.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.0867;0.1067;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.0867;0.0880;0.1053;0.1067;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1084 712 L1084 1073.0 L982 1073.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.3033;0.3233;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.3033;0.3047;0.3220;0.3233;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1084 712 L1084 1073.0 L982 1073.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.6033;0.6233;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.6033;0.6047;0.6220;0.6233;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1084 712 L1084 1073.0 L982 1073.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.8200;0.8400;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.8200;0.8213;0.8387;0.8400;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M982 1073.0 L1084 1073.0 L1084 712" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.1100;0.1300;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.1100;0.1113;0.1287;0.1300;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M982 1073.0 L1084 1073.0 L1084 712" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.3267;0.3467;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.3267;0.3280;0.3453;0.3467;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M982 1073.0 L1084 1073.0 L1084 712" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.6267;0.6467;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.6267;0.6280;0.6453;0.6467;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M982 1073.0 L1084 1073.0 L1084 712" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.8433;0.8633;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.8433;0.8447;0.8620;0.8633;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1255.0 712 L1255.0 1028" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.1333;0.1533;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.1333;0.1347;0.1520;0.1533;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1255.0 712 L1255.0 1028" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.3500;0.3700;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.3500;0.3513;0.3687;0.3700;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1255.0 712 L1255.0 1028" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.6500;0.6700;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.6500;0.6513;0.6687;0.6700;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1255.0 712 L1255.0 1028" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.8667;0.8867;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.8667;0.8680;0.8853;0.8867;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1255.0 1028 L1255.0 712" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.1567;0.1767;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.1567;0.1580;0.1753;0.1767;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1255.0 1028 L1255.0 712" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.3733;0.3933;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.3733;0.3747;0.3920;0.3933;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1255.0 1028 L1255.0 712" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.6733;0.6933;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.6733;0.6747;0.6920;0.6933;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1255.0 1028 L1255.0 712" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.8900;0.9100;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.8900;0.8913;0.9087;0.9100;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1360 543.0 L1550 543.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.1800;0.2000;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.1800;0.1813;0.1987;0.2000;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1360 543.0 L1550 543.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.3967;0.4167;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.3967;0.3980;0.4153;0.4167;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1360 543.0 L1550 543.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.6967;0.7167;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.6967;0.6980;0.7153;0.7167;1"/></circle>
-<circle r="5.25" fill="#6741d9" stroke="#fff" stroke-width="1.9" opacity="0"><animateMotion dur="30s" repeatCount="indefinite" path="M1360 543.0 L1550 543.0" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.9133;0.9333;1"/><animate attributeName="opacity" dur="30s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.9133;0.9147;0.9320;0.9333;1"/></circle>
-<circle r="5.25" fill="#d6336c" stroke="#fff" stroke-width="1.9"><animateMotion dur="4.54s" begin="-0.00s" repeatCount="indefinite" path="M240 580.0 L558 580.0"/></circle>
-<circle r="5.25" fill="#d6336c" stroke="#fff" stroke-width="1.9"><animateMotion dur="4.54s" begin="-0.65s" repeatCount="indefinite" path="M240 580.0 L558 580.0"/></circle>
-<circle r="5.25" fill="#d6336c" stroke="#fff" stroke-width="1.9"><animateMotion dur="4.54s" begin="-1.30s" repeatCount="indefinite" path="M240 580.0 L558 580.0"/></circle>
-<circle r="5.25" fill="#d6336c" stroke="#fff" stroke-width="1.9"><animateMotion dur="4.54s" begin="-1.95s" repeatCount="indefinite" path="M240 580.0 L558 580.0"/></circle>
-<circle r="5.25" fill="#d6336c" stroke="#fff" stroke-width="1.9"><animateMotion dur="4.54s" begin="-2.60s" repeatCount="indefinite" path="M240 580.0 L558 580.0"/></circle>
-<circle r="5.25" fill="#d6336c" stroke="#fff" stroke-width="1.9"><animateMotion dur="4.54s" begin="-3.24s" repeatCount="indefinite" path="M240 580.0 L558 580.0"/></circle>
-<circle r="5.25" fill="#d6336c" stroke="#fff" stroke-width="1.9"><animateMotion dur="4.54s" begin="-3.89s" repeatCount="indefinite" path="M240 580.0 L558 580.0"/></circle>
-<circle r="5.25" fill="#d6336c" stroke="#fff" stroke-width="1.9"><animateMotion dur="2.71s" begin="-0.00s" repeatCount="indefinite" path="M820 569.0 L1010 569.0"/></circle>
-<circle r="5.25" fill="#d6336c" stroke="#fff" stroke-width="1.9"><animateMotion dur="2.71s" begin="-0.68s" repeatCount="indefinite" path="M820 569.0 L1010 569.0"/></circle>
-<circle r="5.25" fill="#d6336c" stroke="#fff" stroke-width="1.9"><animateMotion dur="2.71s" begin="-1.36s" repeatCount="indefinite" path="M820 569.0 L1010 569.0"/></circle>
-<circle r="5.25" fill="#d6336c" stroke="#fff" stroke-width="1.9"><animateMotion dur="2.71s" begin="-2.04s" repeatCount="indefinite" path="M820 569.0 L1010 569.0"/></circle>
-<circle r="5.25" fill="#d6336c" stroke="#fff" stroke-width="1.9"><animateMotion dur="2.40s" begin="-0.00s" repeatCount="indefinite" path="M1370 413.0 L1538 413.0"/></circle>
-<circle r="5.25" fill="#d6336c" stroke="#fff" stroke-width="1.9"><animateMotion dur="2.40s" begin="-0.60s" repeatCount="indefinite" path="M1370 413.0 L1538 413.0"/></circle>
-<circle r="5.25" fill="#d6336c" stroke="#fff" stroke-width="1.9"><animateMotion dur="2.40s" begin="-1.20s" repeatCount="indefinite" path="M1370 413.0 L1538 413.0"/></circle>
-<circle r="5.25" fill="#d6336c" stroke="#fff" stroke-width="1.9"><animateMotion dur="2.40s" begin="-1.80s" repeatCount="indefinite" path="M1370 413.0 L1538 413.0"/></circle>
-</g></g></svg>
+<g transform="translate(1356 29) scale(1.0)"><title>fastapi</title><path d="M12 .0387C5.3729.0384.0003 5.3931 0 11.9988c-.001 6.6066 5.372 11.9628 12 11.9625 6.628.0003 12.001-5.3559 12-11.9625-.0003-6.6057-5.3729-11.9604-12-11.96m-.829 5.4153h7.55l-7.5805 5.3284h5.1828L5.279 18.5436q2.9466-6.5444 5.892-13.0896" fill="#ffffff"/></g>
+<g transform="translate(1716 29) scale(1.0)"><title>react</title><circle cx="12" cy="12" r="2.1" fill="#61dafb"/><g fill="none" stroke="#61dafb" stroke-width="1.2"><ellipse cx="12" cy="12" rx="11" ry="4.3" transform="rotate(0 12 12)"/><ellipse cx="12" cy="12" rx="11" ry="4.3" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="11" ry="4.3" transform="rotate(120 12 12)"/></g></g>
+<rect x="14" y="86" width="232" height="880" rx="16" fill="#f7f8f9" stroke="#e1e5e9" stroke-width="1.5"/>
+<rect x="386" y="86" width="1010" height="880" rx="16" fill="#f7f9fb" stroke="#d9e2ea" stroke-width="1.5"/>
+<rect x="1534" y="86" width="222" height="880" rx="16" fill="#f5f6f7" stroke="#dcdfe3" stroke-width="1.5"/>
+<rect x="402" y="96" width="440" height="682" rx="16" fill="#f4f8fc" stroke="#d6e5f1" stroke-width="1.5"/>
+<text x="418" y="120" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14" font-weight="700" fill="#2773b8" letter-spacing="1.2">SUPERVISOR · 작업 판단·제어</text>
+<rect x="470" y="140" width="290" height="84" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="470" y="140" width="7" height="84" rx="3" fill="#2773b8"/>
+<text x="491" y="169" text-anchor="start" font-family="Consolas, monospace" font-size="18" font-weight="700" fill="#173b59">detection/</text>
+<text x="491" y="191" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5a7890">객체 탐지 · YOLO-World</text>
+<text x="491" y="210" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="12" fill="#5f6f7c">training/ 자동 라벨 → 학습 (MLOps)</text>
+<rect x="470" y="245" width="290" height="84" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="470" y="245" width="7" height="84" rx="3" fill="#2773b8"/>
+<text x="491" y="283.0" text-anchor="start" font-family="Consolas, monospace" font-size="18" font-weight="700" fill="#173b59">decision/</text>
+<text x="491" y="305.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5a7890">작업 판단 · Rule-based</text>
+<rect x="470" y="350" width="290" height="84" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="470" y="350" width="7" height="84" rx="3" fill="#2773b8"/>
+<text x="491" y="388.0" text-anchor="start" font-family="Consolas, monospace" font-size="18" font-weight="700" fill="#173b59">gate/</text>
+<text x="491" y="410.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5a7890">환경 조건 · Rule-based</text>
+<rect x="470" y="455" width="290" height="84" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="470" y="455" width="7" height="84" rx="3" fill="#2773b8"/>
+<text x="491" y="493.0" text-anchor="start" font-family="Consolas, monospace" font-size="18" font-weight="700" fill="#173b59">planning/</text>
+<text x="491" y="515.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5a7890">작업 경로 설정 · Optimization</text>
+<rect x="470" y="560" width="290" height="84" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="470" y="560" width="7" height="84" rx="3" fill="#2773b8"/>
+<text x="491" y="589" text-anchor="start" font-family="Consolas, monospace" font-size="18" font-weight="700" fill="#173b59">control/</text>
+<text x="491" y="611" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5a7890">로봇암 제어 · IK + Residual MLP</text>
+<text x="491" y="630" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="12" fill="#5f6f7c">robot/ · RobotLink :8770 상시 서버</text>
+<rect x="470" y="665" width="290" height="84" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="470" y="665" width="7" height="84" rx="3" fill="#2773b8"/>
+<text x="491" y="694" text-anchor="start" font-family="Consolas, monospace" font-size="18" font-weight="700" fill="#173b59">inspection/</text>
+<text x="491" y="716" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5a7890">작업 검사 · YOLO-World</text>
+<text x="491" y="735" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="12" fill="#5f6f7c">카메라 재촬영 · 도장 등은 모의 계측</text>
+<g transform="translate(726 150) scale(0.92)"><title>ultralytics</title><path d="m12.736 7.341-.002 2.897c.012 3.953-3.188 7.177-7.098 7.171-1.553-.003-2.967-.48-4.112-1.313 2.056 3.725 5.999 6.24 10.48 6.245 6.511-.003 11.891-5.343 11.992-11.91l-.002-.027c.006-.151 0-2.951.006-3.075-.01-3.116-2.538-5.677-5.63-5.67-3.105-.006-5.645 2.54-5.634 5.683zM5.629 4.573C2.525 4.573 0 7.118 0 10.246s2.525 5.673 5.63 5.673c3.103 0 5.629-2.545 5.629-5.673s-2.526-5.673-5.63-5.673" fill="#111F68"/></g>
+<path d="M615.0 224 L615.0 242" fill="none" stroke="#4a86c5" stroke-width="2" stroke-linejoin="round" marker-end="url(#ab)"/>
+<path d="M615.0 329 L615.0 347" fill="none" stroke="#4a86c5" stroke-width="2" stroke-linejoin="round" marker-end="url(#ab)"/>
+<path d="M615.0 434 L615.0 452" fill="none" stroke="#4a86c5" stroke-width="2" stroke-linejoin="round" marker-end="url(#ab)"/>
+<path d="M615.0 539 L615.0 557" fill="none" stroke="#4a86c5" stroke-width="2" stroke-linejoin="round" marker-end="url(#ab)"/>
+<path d="M615.0 644 L615.0 662" fill="none" stroke="#4a86c5" stroke-width="2" stroke-linejoin="round" marker-end="url(#ab)"/>
+<path d="M760 707.0 L800 707.0 L800 287.0 L763 287.0" fill="none" stroke="#4a86c5" stroke-width="2" stroke-linejoin="round" marker-end="url(#ab)"/>
+<text x="815" y="497.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#2f6fae" transform="rotate(90 815 497.0)">불합격 → 재작업</text>
+<rect x="30" y="96" width="200" height="548" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="30" y="96" width="7" height="548" rx="3" fill="#7d8b97"/>
+<text x="51" y="124" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="18" font-weight="700" fill="#173b59">IoT 센서</text>
+<text x="216" y="124" text-anchor="end" font-family="Malgun Gothic, sans-serif" font-size="11.5" fill="#7d8b97">실제 → 대체</text>
+<circle cx="54" cy="150" r="4.5" fill="#7d8b97"/>
+<text x="64" y="155" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14" font-weight="700" fill="#173b59">카메라 · 영상 · 깊이</text>
+<text x="64" y="174" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="12" fill="#5f6f7c">실제: OAK-D Lite</text>
+<text x="64" y="192" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="12.5" font-weight="700" fill="#2f6fae">대체: 현장 관제 시뮬레이션</text>
+<text x="94" y="211" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="12.5" fill="#2f6fae">화면 캡쳐</text>
+<path d="M48 338H216" stroke="#e1eaf1" stroke-width="1.2"/>
+<circle cx="54" cy="360" r="4.5" fill="#7d8b97"/>
+<text x="64" y="365" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14" font-weight="700" fill="#173b59">온 · 습도</text>
+<text x="64" y="384" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="12" fill="#5f6f7c">실제: KY-015 (MQTT)</text>
+<text x="64" y="402" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="12.5" font-weight="700" fill="#2f6fae">대체: 기상청 거제 기록</text>
+<path d="M48 548H216" stroke="#e1eaf1" stroke-width="1.2"/>
+<circle cx="54" cy="570" r="4.5" fill="#7d8b97"/>
+<text x="64" y="575" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14" font-weight="700" fill="#173b59">접촉 · 위치 · 작업 면</text>
+<text x="64" y="594" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="12" fill="#5f6f7c">실제: 힘 센서 · 위치 트래커</text>
+<text x="94" y="612" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="12" fill="#5f6f7c">선체 강판</text>
+<text x="64" y="630" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="12.5" font-weight="700" fill="#2f6fae">대체: Kamvas 22 (펜 · 필압)</text>
+<path d="M233 170.0 L467 170.0" fill="none" stroke="#5b6b78" stroke-width="2" stroke-linejoin="round" marker-end="url(#ak)"/>
+<text x="365" y="162.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#4f5f6c">영상 · 깊이</text>
+<path d="M467 384.0 L233 384.0" fill="none" stroke="#5b6b78" stroke-width="2" stroke-linejoin="round" marker-start="url(#ak)" marker-end="url(#ak)"/>
+<text x="385" y="376.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#4f5f6c">요청 ↔ 온습도 (MQTT)</text>
+<path d="M233 588.0 L467 588.0" fill="none" stroke="#d6336c" stroke-width="2" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text x="380" y="580.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#c2255c">▶ 접촉 · 위치 (펜·필압)</text>
+<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.20s" begin="-0.00s" repeatCount="indefinite" path="M236 588.0 L462 588.0"/></circle>
+<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.20s" begin="-0.64s" repeatCount="indefinite" path="M236 588.0 L462 588.0"/></circle>
+<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.20s" begin="-1.28s" repeatCount="indefinite" path="M236 588.0 L462 588.0"/></circle>
+<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.20s" begin="-1.92s" repeatCount="indefinite" path="M236 588.0 L462 588.0"/></circle>
+<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.20s" begin="-2.56s" repeatCount="indefinite" path="M236 588.0 L462 588.0"/></circle>
+<rect x="30" y="674" width="200" height="66" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="30" y="674" width="7" height="66" rx="3" fill="#7d8b97"/>
+<text x="51" y="703.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="18" font-weight="700" fill="#173b59">LeRobot</text>
+<text x="51" y="725.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5a7890">SO-ARM101 · STS3215</text>
+<g transform="translate(194 685) scale(0.92)"><title>huggingface</title><path d="M12.025 1.13c-5.77 0-10.449 4.647-10.449 10.378 0 1.112.178 2.181.503 3.185.064-.222.203-.444.416-.577a.96.96 0 0 1 .524-.15c.293 0 .584.124.84.284.278.173.48.408.71.694.226.282.458.611.684.951v-.014c.017-.324.106-.622.264-.874s.403-.487.762-.543c.3-.047.596.06.787.203s.31.313.4.467c.15.257.212.468.233.542.01.026.653 1.552 1.657 2.54.616.605 1.01 1.223 1.082 1.912.055.537-.096 1.059-.38 1.572.637.121 1.294.187 1.967.187.657 0 1.298-.063 1.921-.178-.287-.517-.44-1.041-.384-1.581.07-.69.465-1.307 1.081-1.913 1.004-.987 1.647-2.513 1.657-2.539.021-.074.083-.285.233-.542.09-.154.208-.323.4-.467a1.08 1.08 0 0 1 .787-.203c.359.056.604.29.762.543s.247.55.265.874v.015c.225-.34.457-.67.683-.952.23-.286.432-.52.71-.694.257-.16.547-.284.84-.285a.97.97 0 0 1 .524.151c.228.143.373.388.43.625l.006.04a10.3 10.3 0 0 0 .534-3.273c0-5.731-4.678-10.378-10.449-10.378M8.327 6.583a1.5 1.5 0 0 1 .713.174 1.487 1.487 0 0 1 .617 2.013c-.183.343-.762-.214-1.102-.094-.38.134-.532.914-.917.71a1.487 1.487 0 0 1 .69-2.803m7.486 0a1.487 1.487 0 0 1 .689 2.803c-.385.204-.536-.576-.916-.71-.34-.12-.92.437-1.103.094a1.487 1.487 0 0 1 .617-2.013 1.5 1.5 0 0 1 .713-.174m-10.68 1.55a.96.96 0 1 1 0 1.921.96.96 0 0 1 0-1.92m13.838 0a.96.96 0 1 1 0 1.92.96.96 0 0 1 0-1.92M8.489 11.458c.588.01 1.965 1.157 3.572 1.164 1.607-.007 2.984-1.155 3.572-1.164.196-.003.305.12.305.454 0 .886-.424 2.328-1.563 3.202-.22-.756-1.396-1.366-1.63-1.32q-.011.001-.02.006l-.044.026-.01.008-.03.024q-.018.017-.035.036l-.032.04a1 1 0 0 0-.058.09l-.014.025q-.049.088-.11.19a1 1 0 0 1-.083.116 1.2 1.2 0 0 1-.173.18q-.035.029-.075.058a1.3 1.3 0 0 1-.251-.243 1 1 0 0 1-.076-.107c-.124-.193-.177-.363-.337-.444-.034-.016-.104-.008-.2.022q-.094.03-.216.087-.06.028-.125.063l-.13.074q-.067.04-.136.086a3 3 0 0 0-.135.096 3 3 0 0 0-.26.219 2 2 0 0 0-.12.121 2 2 0 0 0-.106.128l-.002.002a2 2 0 0 0-.09.132l-.001.001a1.2 1.2 0 0 0-.105.212q-.013.036-.024.073c-1.139-.875-1.563-2.317-1.563-3.203 0-.334.109-.457.305-.454m.836 10.354c.824-1.19.766-2.082-.365-3.194-1.13-1.112-1.789-2.738-1.789-2.738s-.246-.945-.806-.858-.97 1.499.202 2.362c1.173.864-.233 1.45-.685.64-.45-.812-1.683-2.896-2.322-3.295s-1.089-.175-.938.647 2.822 2.813 2.562 3.244-1.176-.506-1.176-.506-2.866-2.567-3.49-1.898.473 1.23 2.037 2.16c1.564.932 1.686 1.178 1.464 1.53s-3.675-2.511-4-1.297c-.323 1.214 3.524 1.567 3.287 2.405-.238.839-2.71-1.587-3.216-.642-.506.946 3.49 2.056 3.522 2.064 1.29.33 4.568 1.028 5.713-.624m5.349 0c-.824-1.19-.766-2.082.365-3.194 1.13-1.112 1.789-2.738 1.789-2.738s.246-.945.806-.858.97 1.499-.202 2.362c-1.173.864.233 1.45.685.64.451-.812 1.683-2.896 2.322-3.295s1.089-.175.938.647-2.822 2.813-2.562 3.244 1.176-.506 1.176-.506 2.866-2.567 3.49-1.898-.473 1.23-2.037 2.16c-1.564.932-1.686 1.178-1.464 1.53s3.675-2.511 4-1.297c.323 1.214-3.524 1.567-3.287 2.405.238.839 2.71-1.587 3.216-.642.506.946-3.49 2.056-3.522 2.064-1.29.33-4.568 1.028-5.713-.624" fill="#FFD21E"/></g>
+<path d="M233 707.0 L340 707.0 L340 624.0 L467 624.0" fill="none" stroke="#d6336c" stroke-width="2" stroke-linejoin="round" marker-start="url(#ar)" marker-end="url(#ar)"/>
+<text x="350" y="712.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#c2255c">관절 명령 ↔ 상태</text>
+<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.20s" begin="-0.00s" repeatCount="indefinite" path="M236 707.0 L340 707.0 L340 624.0 L462 624.0"/></circle>
+<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.20s" begin="-0.80s" repeatCount="indefinite" path="M236 707.0 L340 707.0 L340 624.0 L462 624.0"/></circle>
+<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.20s" begin="-1.60s" repeatCount="indefinite" path="M236 707.0 L340 707.0 L340 624.0 L462 624.0"/></circle>
+<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.20s" begin="-2.40s" repeatCount="indefinite" path="M236 707.0 L340 707.0 L340 624.0 L462 624.0"/></circle>
+<rect x="880" y="300" width="200" height="222" rx="16" fill="#f4f8fc" stroke="#d6e5f1" stroke-width="1.5"/>
+<text x="980.0" y="324" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14" font-weight="700" fill="#173b59" letter-spacing="1.2">STORAGE · 저장소</text>
+<rect x="892" y="334" width="176" height="106" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="892" y="334" width="7" height="106" rx="3" fill="#173b59"/>
+<g transform="translate(1036 344) scale(0.85)"><title>sqlite</title><path d="M21.678.521c-1.032-.92-2.28-.55-3.513.544a8.71 8.71 0 0 0-.547.535c-2.109 2.237-4.066 6.38-4.674 9.544.237.48.422 1.093.544 1.561a13.044 13.044 0 0 1 .164.703s-.019-.071-.096-.296l-.05-.146a1.689 1.689 0 0 0-.033-.08c-.138-.32-.518-.995-.686-1.289-.143.423-.27.818-.376 1.176.484.884.778 2.4.778 2.4s-.025-.099-.147-.442c-.107-.303-.644-1.244-.772-1.464-.217.804-.304 1.346-.226 1.478.152.256.296.698.422 1.186.286 1.1.485 2.44.485 2.44l.017.224a22.41 22.41 0 0 0 .056 2.748c.095 1.146.273 2.13.5 2.657l.155-.084c-.334-1.038-.47-2.399-.41-3.967.09-2.398.642-5.29 1.661-8.304 1.723-4.55 4.113-8.201 6.3-9.945-1.993 1.8-4.692 7.63-5.5 9.788-.904 2.416-1.545 4.684-1.931 6.857.666-2.037 2.821-2.912 2.821-2.912s1.057-1.304 2.292-3.166c-.74.169-1.955.458-2.362.629-.6.251-.762.337-.762.337s1.945-1.184 3.613-1.72C21.695 7.9 24.195 2.767 21.678.521m-18.573.543A1.842 1.842 0 0 0 1.27 2.9v16.608a1.84 1.84 0 0 0 1.835 1.834h9.418a22.953 22.953 0 0 1-.052-2.707c-.006-.062-.011-.141-.016-.2a27.01 27.01 0 0 0-.473-2.378c-.121-.47-.275-.898-.369-1.057-.116-.197-.098-.31-.097-.432 0-.12.015-.245.037-.386a9.98 9.98 0 0 1 .234-1.045l.217-.028c-.017-.035-.014-.065-.031-.097l-.041-.381a32.8 32.8 0 0 1 .382-1.194l.2-.019c-.008-.016-.01-.038-.018-.053l-.043-.316c.63-3.28 2.587-7.443 4.8-9.791.066-.069.133-.128.198-.194Z" fill="#003B57"/></g>
+<text x="913" y="360" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="17" font-weight="700" fill="#173b59">DB 저장</text>
+<text x="913" y="379" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="12.5" fill="#5a7890">SQLite · 표 7개</text>
+<text x="913" y="398" text-anchor="start" font-family="Consolas, monospace" font-size="11" fill="#2b3a46">runs · steps</text>
+<text x="913" y="411" text-anchor="start" font-family="Consolas, monospace" font-size="11" fill="#2b3a46">inspections · reviews</text>
+<text x="913" y="424" text-anchor="start" font-family="Consolas, monospace" font-size="11" fill="#2b3a46">env_readings · images</text>
+<text x="913" y="437" text-anchor="start" font-family="Consolas, monospace" font-size="11" fill="#2b3a46">robot_states</text>
+<rect x="892" y="450" width="176" height="66" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="892" y="450" width="7" height="66" rx="3" fill="#173b59"/>
+<text x="913" y="479.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="17" font-weight="700" fill="#173b59">이미지 폴더</text>
+<text x="913" y="501.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5a7890">작업 전·후 · 깊이 · 검출</text>
+<path d="M842 411.0 L877 411.0" fill="none" stroke="#5b6b78" stroke-width="2" stroke-linejoin="round" marker-end="url(#ak)"/>
+<text x="861.0" y="403.0" text-anchor="middle" font-family="Consolas, monospace" font-size="11" fill="#4f5f6c">ingest</text>
+<rect x="1130" y="96" width="250" height="682" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="1130" y="96" width="7" height="682" rx="3" fill="#173b59"/>
+<g transform="translate(1344 107) scale(1.05)"><title>fastapi</title><path d="M12 .0387C5.3729.0384.0003 5.3931 0 11.9988c-.001 6.6066 5.372 11.9628 12 11.9625 6.628.0003 12.001-5.3559 12-11.9625-.0003-6.6057-5.3729-11.9604-12-11.96m-.829 5.4153h7.55l-7.5805 5.3284h5.1828L5.279 18.5436q2.9466-6.5444 5.892-13.0896" fill="#009688"/></g>
+<text x="1151" y="129" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="19" font-weight="700" fill="#173b59">API 엔드포인트</text>
+<text x="1151" y="152" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5a7890">FastAPI · backend/routers/</text>
+<circle cx="1157" cy="192" r="5" fill="#e8590c"/>
+<text x="1170" y="197" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" font-weight="700" fill="#173b59">관리자 확인</text>
+<text x="1366" y="197" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" fill="#7d8b97">monitor.py</text>
+<text x="1170" y="218" text-anchor="start" font-family="Consolas, monospace" font-size="12.5" fill="#2b3a46">GET&#160;&#160;/reviews</text>
+<text x="1170" y="237" text-anchor="start" font-family="Consolas, monospace" font-size="12.5" fill="#2b3a46">POST&#160;/reviews/{id}</text>
+<circle cx="1157" cy="312" r="5" fill="#37b24d"/>
+<text x="1170" y="317" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" font-weight="700" fill="#173b59">관제</text>
+<text x="1366" y="317" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" fill="#7d8b97">monitor · env · images</text>
+<text x="1170" y="338" text-anchor="start" font-family="Consolas, monospace" font-size="12.5" fill="#2b3a46">GET&#160;&#160;/progress&#160;/results</text>
+<text x="1170" y="357" text-anchor="start" font-family="Consolas, monospace" font-size="12.5" fill="#2b3a46">GET&#160;&#160;/status&#160;/env/*&#160;/images</text>
+<circle cx="1157" cy="432" r="5" fill="#d6336c"/>
+<text x="1170" y="437" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" font-weight="700" fill="#173b59">시뮬레이션</text>
+<text x="1366" y="437" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" fill="#7d8b97">sim.py</text>
+<text x="1170" y="458" text-anchor="start" font-family="Consolas, monospace" font-size="12.5" fill="#2b3a46">WS&#160;&#160;&#160;/ws/live</text>
+<text x="1170" y="477" text-anchor="start" font-family="Consolas, monospace" font-size="12.5" fill="#2b3a46">GET&#160;&#160;/robot/history&#160;/steps</text>
+<circle cx="1157" cy="552" r="5" fill="#6741d9"/>
+<text x="1170" y="557" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" font-weight="700" fill="#173b59">Q&amp;A</text>
+<text x="1366" y="557" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" fill="#7d8b97">qa.py</text>
+<text x="1170" y="578" text-anchor="start" font-family="Consolas, monospace" font-size="12.5" fill="#2b3a46">POST&#160;/qa</text>
+<text x="1170" y="597" text-anchor="start" font-family="Consolas, monospace" font-size="12.5" fill="#2b3a46">POST&#160;/report</text>
+<circle cx="1157" cy="672" r="5" fill="#5b6b78"/>
+<text x="1170" y="677" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" font-weight="700" fill="#173b59">기록 받기</text>
+<text x="1366" y="677" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" fill="#7d8b97">ingest.py</text>
+<text x="1170" y="698" text-anchor="start" font-family="Consolas, monospace" font-size="12.5" fill="#2b3a46">POST&#160;/ingest/{kind}</text>
+<text x="1170" y="717" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="12.5" fill="#5a7890">Supervisor → DB · 사진</text>
+<path d="M1151 734H1362" stroke="#e1eaf1" stroke-width="1.5"/>
+<text x="1151" y="760" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="13" fill="#7d8b97">전체 명세 → FastAPI <tspan font-family="Consolas, monospace">/docs</tspan></text>
+<path d="M1083 387.0 L1127 387.0" fill="none" stroke="#37b24d" stroke-width="2" stroke-linejoin="round" marker-start="url(#at)" marker-end="url(#at)"/>
+<rect x="880" y="536" width="200" height="66" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="880" y="536" width="7" height="66" rx="3" fill="#6a4fc4"/>
+<text x="901" y="565.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="17" font-weight="700" fill="#173b59">리포트 LLM</text>
+<text x="901" y="587.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5a7890">Ollama qwen3</text>
+<path d="M1083 569 L1127 569" fill="none" stroke="#6741d9" stroke-width="2" stroke-linejoin="round" marker-start="url(#aq)" marker-end="url(#aq)"/>
+<path d="M793 632.0H807" stroke="#fff" stroke-width="9"/>
+<path d="M763 632.0 L1127 632.0" fill="none" stroke="#d6336c" stroke-width="2" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text x="986.0" y="624.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13.5" font-weight="700" fill="#c2255c">▶ 로봇 상태 30 Hz</text>
+<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.00s" begin="-0.00s" repeatCount="indefinite" path="M766 632.0 L1122 632.0"/></circle>
+<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.00s" begin="-0.60s" repeatCount="indefinite" path="M766 632.0 L1122 632.0"/></circle>
+<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.00s" begin="-1.20s" repeatCount="indefinite" path="M766 632.0 L1122 632.0"/></circle>
+<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.00s" begin="-1.80s" repeatCount="indefinite" path="M766 632.0 L1122 632.0"/></circle>
+<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.00s" begin="-2.40s" repeatCount="indefinite" path="M766 632.0 L1122 632.0"/></circle>
+<path d="M845 200 L1127 200" fill="none" stroke="#e8590c" stroke-width="2" stroke-linejoin="round" marker-start="url(#ao)" marker-end="url(#ao)"/>
+<text x="987.5" y="190" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#d9480f">확인 요청 ↔ 관리자 답</text>
+<rect x="1550" y="180" width="190" height="66" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="1550" y="180" width="7" height="66" rx="3" fill="#e8590c"/>
+<text x="1571" y="209.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="17.5" font-weight="700" fill="#173b59">관리자 확인</text>
+<text x="1571" y="231.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5a7890">기준 미달 작업 판정</text>
+<path d="M1383 213 L1547 213" fill="none" stroke="#e8590c" stroke-width="2" stroke-linejoin="round" marker-start="url(#ao)" marker-end="url(#ao)"/>
+<text x="1465" y="205" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#d9480f">확인 요청 · 답</text>
+<rect x="1550" y="300" width="190" height="66" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="1550" y="300" width="7" height="66" rx="3" fill="#37b24d"/>
+<text x="1571" y="329.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="17.5" font-weight="700" fill="#173b59">관제 그래프 및 로그</text>
+<text x="1571" y="351.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5a7890">진행률 · 검사 결과</text>
+<path d="M1383 333 L1547 333" fill="none" stroke="#37b24d" stroke-width="2" stroke-linejoin="round" marker-start="url(#at)" marker-end="url(#at)"/>
+<text x="1465" y="325" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#2b8a3e">⟳ 진행률</text>
+<rect x="1550" y="420" width="190" height="66" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="1550" y="420" width="7" height="66" rx="3" fill="#d6336c"/>
+<text x="1571" y="449.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="17.5" font-weight="700" fill="#173b59">시뮬레이션</text>
+<text x="1571" y="471.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5a7890">로봇 실시간 동작</text>
+<path d="M1383 453 L1547 453" fill="none" stroke="#d6336c" stroke-width="2" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text x="1465" y="445" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#c2255c">▶ 로봇 상태</text>
+<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="2.40s" begin="-0.00s" repeatCount="indefinite" path="M1388 453 L1540 453"/></circle>
+<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="2.40s" begin="-0.60s" repeatCount="indefinite" path="M1388 453 L1540 453"/></circle>
+<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="2.40s" begin="-1.20s" repeatCount="indefinite" path="M1388 453 L1540 453"/></circle>
+<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="2.40s" begin="-1.80s" repeatCount="indefinite" path="M1388 453 L1540 453"/></circle>
+<rect x="1550" y="540" width="190" height="66" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="1550" y="540" width="7" height="66" rx="3" fill="#6741d9"/>
+<text x="1571" y="569.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="17.5" font-weight="700" fill="#173b59">Q&amp;A</text>
+<text x="1571" y="591.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5a7890">작업 결과 질의응답</text>
+<path d="M1383 573 L1547 573" fill="none" stroke="#6741d9" stroke-width="2" stroke-linejoin="round" marker-start="url(#aq)" marker-end="url(#aq)"/>
+<text x="1465" y="565" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#5f3dc4">질문 · 답변</text>
+<rect x="1546" y="670" width="198" height="268" rx="12" fill="#fff" stroke="#d6dde3" stroke-width="1.2"/>
+<text x="1562" y="697" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="15" font-weight="700" fill="#173b59">범례</text>
+<path d="M1564 719.5H1602" fill="none" stroke="#5b6b78" stroke-width="2" marker-end="url(#ak)"/>
+<text x="1614" y="724" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#33434f">장치 입출력 · 저장</text>
+<path d="M1564 751.5H1602" fill="none" stroke="#4a86c5" stroke-width="2" marker-end="url(#ab)"/>
+<text x="1614" y="756" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#33434f">Supervisor 작업 흐름</text>
+<path d="M1564 783.5H1602" fill="none" stroke="#37b24d" stroke-width="2" marker-end="url(#at)"/>
+<text x="1614" y="788" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#33434f">⟳ 2초 주기 갱신</text>
+<path d="M1564 815.5H1602" fill="none" stroke="#d6336c" stroke-width="2" marker-end="url(#ar)"/>
+<text x="1614" y="820" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#33434f">▶ 실시간 전달</text>
+<path d="M1564 847.5H1602" fill="none" stroke="#6741d9" stroke-width="2" marker-end="url(#aq)"/>
+<text x="1614" y="852" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#33434f">요청 시 조회 · Q&amp;A</text>
+<path d="M1564 879.5H1602" fill="none" stroke="#e8590c" stroke-width="2" marker-end="url(#ao)"/>
+<text x="1614" y="884" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#33434f">관리자 확인</text>
+<path d="M1562 898H1728" stroke="#e6ebef" stroke-width="1"/>
+<rect x="1566" y="912" width="36" height="16" rx="4" fill="#fff" stroke="#7d8b97" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1614" y="925" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#33434f">모의 입력</text>
+</svg>

@@ -1,4 +1,4 @@
-// 작업 판단 규칙 (수퍼바이저 nodes/decision.py 에 해당): 결함 종류 → 맡길 공구, 공구가 닿으면 떨어지는지, 보호·마스킹 영역.
+// 작업 판단 규칙 (수퍼바이저 nodes/decision/node.py 에 해당): 결함 종류 → 맡길 공구, 공구가 닿으면 떨어지는지, 보호·마스킹 영역.
 import { WIPER_TOOL_ID, wipeEfficacy } from "../../../tooling/domain/wiperState";
 import type { ActiveDefect } from "./types";
 

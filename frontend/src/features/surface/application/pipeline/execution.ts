@@ -1,4 +1,4 @@
-// 작업 실행 효과 (수퍼바이저 nodes/control.py + 작업 후 영상에 해당): 공구가 지나간 띠 안의 결함을 실제로 떼어 낸다.
+// 작업 실행 효과 (수퍼바이저 nodes/control/node.py + 작업 후 영상에 해당): 공구가 지나간 띠 안의 결함을 실제로 떼어 낸다.
 import { lowerDefect, defectRemainingRatio, type DefectLayers } from "../../domain/DefectLayer";
 import { WIPER_TOOL_ID, consumeWipe } from "../../../tooling/domain/wiperState";
 import { TOOL_CONTACT_R_PLATE_MM } from "../../../tooling/domain/toolCatalog";

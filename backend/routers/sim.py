@@ -68,7 +68,8 @@ def robot_history(run_id: int | None = None, t_from: str | None = None, t_to: st
     for s in rows:
         f = frame(s, mode)
         if include_motor:
-            f.update(load=s["load"], temp=s["temp"], volt=s["volt"], current_ma=s["current_ma"])
+            f.update(load=s["load"], temp=s["temp"], volt=s["volt"], current_ma=s["current_ma"],
+                     volt_each=s.get("volt_each"), current_each=s.get("current_each"))
         frames.append(f)
     return {"run_id": run_id, "mode": mode, "count": len(frames), "frames": frames}
 

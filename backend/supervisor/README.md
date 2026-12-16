@@ -2,17 +2,17 @@
 
 시스템 구성도의 SUPERVISOR 박스를 코드로 옮긴 것이다.
 판단 기준은 「보호도장 작업 흐름도」의 ① 표면처리 → ② 청소 → ③ 도장 → ④ 검사 전체를 따른다 (근거: IMO MSC.215(82) PSPC, ABS 2017).
-① B1~B5는 탐지 결과로 판단하고, 블라스팅 검사(Q1)와 ②·③·④는 실측 장비가 없어 작업 검사 노드의 **모의 계측값**(`nodes/inspection.py`의 `Gauge`)으로 판단한다.
+① B1~B5는 탐지 결과로 판단하고, 블라스팅 검사(Q1)와 ②·③·④는 실측 장비가 없어 작업 검사 노드의 **모의 계측값**(`nodes/inspection/node.py`의 `Gauge`)으로 판단한다.
 
 현재 구현 범위: **객체 탐지 → 작업 판단 → 환경 조건 → 작업 경로 설정**.
-로봇암 제어는 팀원의 `Sim-to-Real/so101_control`(SO-101 IK·궤적·실행)에 연결했다(`--arm sim`). 작업 검사는 같은 탐지 모델로 재인식한다.
+로봇암 제어는 `backend/supervisor/nodes/control/robot/so101_control`(SO-101 IK·궤적·실행, 원래 팀원의 Sim-to-Real 코드)에 연결했다(`--arm sim`). 작업 검사는 같은 탐지 모델로 재인식한다.
 
 ## 실행
 
 저장소 루트에서:
 
 ```powershell
-python -m backend.supervisor.run cv\pipeline\data\ref_human\images\deck_02.png
+python -m backend.supervisor.run backend\supervisor\nodes\detection\training\data\ref_human\images\deck_02.png
 ```
 
 | 옵션 | 뜻 | 기본값 |
@@ -38,19 +38,19 @@ python -m backend.supervisor.run cv\pipeline\data\ref_human\images\deck_02.png
 
 ### 탐지 방식 (`--detect`)
 
-객체 탐지 노드(`nodes/detection.py` `DetectionNode`)는 탐지 방식 세 가지를 한곳에 갖고 있다. 대시보드 **탐지** 선택도 같은 모드를 부른다 (아래 '대시보드에서 칸 탐지').
+객체 탐지 노드(`nodes/detection/node.py` `DetectionNode`)는 탐지 방식 세 가지를 한곳에 갖고 있다. 대시보드 **탐지** 선택도 같은 모드를 부른다 (아래 '대시보드에서 칸 탐지').
 
 | `--detect` | 대시보드 | 내용 |
 |---|---|---|
 | `labels` | 탐지: 정답 | 칸 정답 라벨(`<칸>_labels.json`)을 그대로 탐지 결과로. 사진은 안 본다. 작업한 대상은 다음 재인식에서 빠진다. 칸 ID가 필요 |
-| `base` | 탐지: YOLO (기본) | 다운받은 YOLO-World(`cv/weights/yolov8s-worldv2.pt`)에 결함 7종 이름만 글자로 알려 주고 탐지 |
-| `finetune` (기본값) | 탐지: YOLO (파인튜닝) | 같은 YOLO-World를 셀 라벨로 학습한 가중치 중 최신 (`cv/pipeline/runs/tiles_*/best.pt` 중 시작 가중치가 world인 것) |
+| `base` | 탐지: YOLO (기본) | 다운받은 YOLO-World(`backend/supervisor/nodes/detection/weights/yolov8s-worldv2.pt`)에 결함 7종 이름만 글자로 알려 주고 탐지 |
+| `finetune` (기본값) | 탐지: YOLO (파인튜닝) | 같은 YOLO-World를 셀 라벨로 학습한 가중치 중 최신 (`backend/supervisor/nodes/detection/training/runs/tiles_*/best.pt` 중 시작 가중치가 world인 것) |
 
 ```powershell
 .venv_yolo\Scripts\python.exe -m backend.supervisor.run frontend\public\assets\rendered_tiles\P\P-c25-r03_tab.jpg --tile P-c25-r03 --detect labels
 ```
 
-다른 가중치는 `--weights`로 경로를 직접 준다 (주면 `--detect` 무시). 예: 예전 검토 모델 `cv/weights/roboflow_v3.pt`(생성 이미지 117장, 5종 순서).
+다른 가중치는 `--weights`로 경로를 직접 준다 (주면 `--detect` 무시). 예: 예전 검토 모델 `backend/supervisor/nodes/detection/weights/roboflow_v3.pt`(생성 이미지 117장, 5종 순서).
 실행 기록 첫 줄 `detector`에 어떤 방식·가중치로 탐지했는지 남는다.
 
 **클래스 순서 주의:** 탐지 노드는 모델의 클래스 번호를 `excess_weld, slag, spatter, damaged_primer, rust` 순서로 읽는다(이름 확인 없음). Roboflow YOLO export는 보통 알파벳순이라 그대로 쓰면 에러 없이 클래스가 뒤바뀐다. 쓰기 전에 순서를 확인한다:
@@ -59,7 +59,7 @@ python -m backend.supervisor.run cv\pipeline\data\ref_human\images\deck_02.png
 python -c "from ultralytics import YOLO; print(YOLO(r'D:\경로\best.pt').names)"
 ```
 
-테스트 이미지 `cv/pipeline/data/ref_human/images/`는 git에 없다. 팀원이 공유한 `ref_human.zip`의 `images/`를 그 자리에 푼다.
+테스트 이미지 `backend/supervisor/nodes/detection/training/data/ref_human/images/`는 git에 없다. 팀원이 공유한 `ref_human.zip`의 `images/`를 그 자리에 푼다.
 
 ### 작업 칸(구역) ID
 
@@ -172,7 +172,7 @@ output/
 
 | 파일 | 다이어그램 박스 | 역할 | 상태 |
 |---|---|---|---|
-| `detection.py` (`DetectionNode`) | 객체 탐지 | 탐지 방식 3가지(`labels` 정답 / `base` YOLO-World 그대로 / `finetune` 셀 라벨로 학습)를 한곳에. YOLO는 `cv/pipeline/core/autolabel.label_image()`로 돌려 `Detection` 목록으로 표준화 | 동작 |
+| `detection.py` (`DetectionNode`) | 객체 탐지 | 탐지 방식 3가지(`labels` 정답 / `base` YOLO-World 그대로 / `finetune` 셀 라벨로 학습)를 한곳에. YOLO는 `backend/supervisor/nodes/detection/training/core/autolabel.label_image()`로 돌려 `Detection` 목록으로 표준화 | 동작 |
 | `decision.py` (`DecisionNode`) | 작업 판단 노드 | 흐름도 판단 노드 규칙. 결함·측정값 → 공구·경로 종류 결정 | 동작 |
 | `gate.py` (`GateNode`) | 환경 조건 노드 (Gate) | 습도·이슬점으로 블라스팅·도장 허가/대기 | 동작 (센서 값은 `device/env_sensor` 가짜 센서: 기상청 거제 작년 같은 날·시각 날씨) |
 | `planning.py` (`PlanningNode`) | 작업 경로 설정 | 작업별 경로 생성(웹 시연과 같은 규칙), 작업 순서 결정 | 동작 |
@@ -374,13 +374,13 @@ python -m backend.supervisor.run <이미지> --render
 | 웹 파일 | 수퍼바이저 | 내용 |
 |---|---|---|
 | `types.ts` | `schema.py` | 결함·경로 묶음·단계 형식 (판 mm) |
-| `detection.ts` | `nodes/detection.py` | 판 라벨 → 작업 대상 결함 (공구·신뢰도·바탕색) |
-| `decision.ts` | `nodes/decision.py` | 결함 → 공구, 공구가 닿으면 떨어지는지(제거 표), 보호·마스킹 영역 |
-| `planning.ts` | `nodes/planning.py` | 점·선·면 경로 만들기 |
-| `execution.ts` | `nodes/control.py` + 작업 후 영상 | 공구가 지나간 띠 안의 결함을 떼어 냄 |
+| `detection.ts` | `nodes/detection/node.py` | 판 라벨 → 작업 대상 결함 (공구·신뢰도·바탕색) |
+| `decision.ts` | `nodes/decision/node.py` | 결함 → 공구, 공구가 닿으면 떨어지는지(제거 표), 보호·마스킹 영역 |
+| `planning.ts` | `nodes/planning/node.py` | 점·선·면 경로 만들기 |
+| `execution.ts` | `nodes/control/node.py` + 작업 후 영상 | 공구가 지나간 띠 안의 결함을 떼어 냄 |
 | `stages.ts` | `supervisor.py` 단계 루프 | 흐름도 B0~E5 단계 조립 |
 
-검사(`nodes/inspection.py`)에 해당하는 웹 코드는 아직 3D 장면(`So101Scene.ts`) 안에 있다.
+검사(`nodes/inspection/node.py`)에 해당하는 웹 코드는 아직 3D 장면(`So101Scene.ts`) 안에 있다.
 두 쪽 경로 규칙은 하나로 정했다 (2026-12-14): **작업 단위·순서는 수퍼바이저**(대상마다 작업, 공중 이동이 짧은 순), **경로 모양·작업 범위는 웹**(위 '작업 경로').
 웹 단계는 대상별 작업 구간(`PipelineStage.tasks`)을 갖고, 내보낼 때 작업마다 `PlannedTask` 하나가 된다.
 기준 시험: `python -m backend.supervisor.tests.test_web_paths` — 웹이 P-c25-r03 판으로 만든 경로(`tests/fixtures/web_paths_P-c25-r03.json`)와 수퍼바이저 경로가 같은지 본다.
@@ -407,13 +407,13 @@ python -m backend.supervisor.run <이미지> --render
 | 선택 | 내용 |
 |---|---|
 | 탐지: 정답 | 칸을 렌더할 때 적은 라벨(`<칸>_labels.json`) 그대로 |
-| 탐지: YOLO (기본) | 다운받은 YOLO-World(`cv/weights/yolov8s-worldv2.pt`)에 결함 7종 이름만 글자로 알려 주고 탐지. "받은 모델로 우리 결함을 찾을 수 있나?" 확인용 (지금은 거의 못 찾음) |
-| 탐지: YOLO (파인튜닝) | 같은 YOLO-World를 셀 라벨로 학습한 가중치 중 최신 (`cv/pipeline/runs/tiles_*/best.pt` 중 시작 가중치가 world인 것) |
+| 탐지: YOLO (기본) | 다운받은 YOLO-World(`backend/supervisor/nodes/detection/weights/yolov8s-worldv2.pt`)에 결함 7종 이름만 글자로 알려 주고 탐지. "받은 모델로 우리 결함을 찾을 수 있나?" 확인용 (지금은 거의 못 찾음) |
+| 탐지: YOLO (파인튜닝) | 같은 YOLO-World를 셀 라벨로 학습한 가중치 중 최신 (`backend/supervisor/nodes/detection/training/runs/tiles_*/best.pt` 중 시작 가중치가 world인 것) |
 
 대시보드 **탐지** 버튼(라벨 버튼 왼쪽, 작업 시작 전에만)을 켜면 고른 탐지 방식이 찾은 라벨이 공구와 상관없이 전부 보이고, YOLO는 이름표에 신뢰도(%)가 붙는다. 켜 둔 채 선택을 바꾸며 세 가지를 비교한다.
 대시보드 **작업 시작**은 고른 탐지 방식으로 수퍼바이저 전체(`run.py --detect`)를 그 칸 사진에 돌리고, 판단(`decision.py`)·경로(`planning.py`) 결과를 재생한다. 칸 사진이 아닌 시연 판만 웹 규칙으로 짠다.
 세 가지 모두 이 객체 탐지 노드(`DetectionNode`)의 같은 이름 모드로 돈다. 개발 서버(`/detection-node/<칸>?mode=labels|base|finetune`)가 `python -m backend.supervisor.tile_detect <칸> --detect <모드>`를 불러 결과를 받는다 (YOLO는 처음 칸이 몇 초). 정답 모드 결과는 라벨 파일과 같다(출처·남은 자국 표시 포함). 작업 금지 영역(`no_work`)은 탐지 대상이 아니라 칸에 주어진 정보라 어느 모드든 그대로 붙인다.
-결과는 `cv/pipeline/runs/_tile_detect/<labels|가중치 이름>/<칸>.json`에 남아 다음부터는 바로 읽는다 (가중치·정답 라벨이 더 새로우면 다시 탐지). 형식은 칸 정답 라벨과 같다(`box_mm` 칸 mm). 학습 환경 `.venv_yolo`(CUDA)가 있으면 그것으로 돌린다.
+결과는 `backend/supervisor/nodes/detection/training/runs/_tile_detect/<labels|가중치 이름>/<칸>.json`에 남아 다음부터는 바로 읽는다 (가중치·정답 라벨이 더 새로우면 다시 탐지). 형식은 칸 정답 라벨과 같다(`box_mm` 칸 mm). 학습 환경 `.venv_yolo`(CUDA)가 있으면 그것으로 돌린다.
 라벨 파일 종류는 8가지지만 `no_work`(작업 금지 영역)는 결함이 아니라 학습·탐지 종류는 7종이다.
 
 ## 알려진 한계 / 다음 할 일
@@ -440,7 +440,7 @@ python -m backend.supervisor.run <이미지> --render
 | 2026-12-14 | README '웹과의 계약'에 웹 파이프라인 파일과 수퍼바이저 노드 대응표 추가 (웹 `DefectPipeline.ts`를 노드 이름대로 나눔, 수퍼바이저 코드는 그대로) |
 | 2026-12-14 | 웹과의 계약 `contract.json`·`contract.py` 추가 (공구·단계·작업·결함 이름 대응표, 형식은 `schema.py` 기준). `render_bridge.py`의 공구 대응표를 계약에서 읽도록 바꿈 (대응은 그대로, 와이퍼는 계속 그리지 않음) |
 | 2026-12-14 | 폴더를 `supervisor/` → `backend/supervisor/`로 옮김 (아키텍처 그림대로 백엔드 아래). 실행은 저장소 루트에서 `python -m backend.supervisor.run`. 백엔드 API 서버와는 여전히 따로 실행 |
-| 2026-12-14 | `pipeline/` → `cv/pipeline/`, 기본 가중치 → `cv/weights/roboflow_v3.pt` (detection.py import 경로 변경) |
+| 2026-12-14 | `pipeline/` → `backend/supervisor/nodes/detection/training/`, 기본 가중치 → `backend/supervisor/nodes/detection/weights/roboflow_v3.pt` (detection.py import 경로 변경) |
 | 2026-12-14 | `--render` 렌더 페이지를 `dashboard_mingyu`(개발 서버 5174)로 옮김. `dashboard_web`은 `archive/`로 이동 |
 | 2026-12-15 | 작업 순서 최적화(`planning.py` `_best_order`, 웹 `planning.ts` `orderTargets`): 최근접 순서에서 시작해 2-opt·or-opt로 개선. 정답 라벨 799칸에서 공중 이동 평균 1387 → 1230 mm (11.3% 감소, 62칸은 늘어남. 거리를 대상 가운데로 재고 단계마다 따로 최적화하기 때문). 웹 `buildRustBrushSegments`의 녹 덩어리 순서는 아직 최근접 |
 | 2026-12-15 | 대시보드에서 시작한 실물 작업이 백엔드로 기록을 보냄(`--backend`, 가상 작업은 안 보냄). 정지·비상 정지·오류로 끝난 작업은 `중단`, 실물 팔이 아니면 출처 `fake` |
