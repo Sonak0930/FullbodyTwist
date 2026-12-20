@@ -3,6 +3,7 @@
     backend\\.venv\\Scripts\\python.exe backend\\tests\\test_api.py
 새 패키지 없음 (uvicorn + 표준 라이브러리 urllib). 실패하면 assert 로 멈추고 서버 로그 끝을 보여 준다.
 """
+import contextlib
 import json
 import os
 import socket
@@ -81,13 +82,17 @@ def run(base):
     assert post("step", {"run_id": rid, "node": "검출", "t": "어제"})[0] == 422   # 시각 형식
 
 
-def main():
+@contextlib.contextmanager
+def server():
+    """빈 임시 DB 로 진짜 backend 를 띄우고 주소를 준다. 실패하면 서버 로그 끝을 보여 준다.
+    backend 의 파이썬(.venv)으로 띄우므로 이 파일을 다른 파이썬(cv2 있는 것)에서 불러 써도 된다."""
+    py = BACKEND / ".venv" / "Scripts" / "python.exe"
     port = free_port()
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         env = {**os.environ, "DB_PATH": str(Path(tmp) / "test.db"), "IMAGE_DIR": str(Path(tmp) / "images"),
                "ROBOT_SOURCE": "ingest", "PROCESS_SOURCE": "ingest", "PYTHONIOENCODING": "utf-8"}
         log = open(Path(tmp) / "server.log", "w+", encoding="utf-8")
-        srv = subprocess.Popen([sys.executable, "-m", "uvicorn", "main:app", "--port", str(port)],
+        srv = subprocess.Popen([str(py if py.exists() else sys.executable), "-m", "uvicorn", "main:app", "--port", str(port)],
                                cwd=BACKEND, env=env, stdout=log, stderr=subprocess.STDOUT)
         base = f"http://127.0.0.1:{port}"
         try:
@@ -99,16 +104,25 @@ def main():
                     if srv.poll() is not None:
                         break
                     time.sleep(0.1)
-            run(base)
-            print("backend API 통과")
+            yield base
         except BaseException:
             log.seek(0)
             print("--- 서버 로그 끝 ---\n" + log.read()[-3000:], file=sys.stderr)
             raise
         finally:
-            srv.terminate()
+            # 윈도우 .venv 의 python.exe 는 진짜 파이썬을 자식으로 띄우는 런처라 terminate 로는 자식(서버)이 남는다 → 트리째 끔
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/pid", str(srv.pid), "/T", "/F"], capture_output=True)
+            else:
+                srv.terminate()
             srv.wait(10)
             log.close()
+
+
+def main():
+    with server() as base:
+        run(base)
+    print("backend API 통과")
 
 
 if __name__ == "__main__":
