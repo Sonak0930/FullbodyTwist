@@ -452,7 +452,6 @@ export function RobotSimView({
     sceneRef.current?.setActiveTool(toolId);
     sceneRef.current?.setView("closeup");
     setCamPreset("closeup");
-    setFollowTip(false);
     syncBusRef.current?.post({ type: "tool_change", source: "dashboard", toolId });
     if (autoClear) {
       sceneRef.current?.clearTrail();
