@@ -43,3 +43,10 @@ def test_box_mm_matches_strokes():
         (sx, sy), = work_strokes([(0.9, 0.5, True)], mirror)[0]
         assert x0 <= sx <= x1 and y0 <= sy <= y1, (mirror, (x0, y0, x1, y1), (sx, sy))
     assert work_box(box, True) == [0.0 + 15.0, 80.0, 45.0, 120.0]  # 좌현: 300 - 285 .. 300 - 255
+
+
+if __name__ == "__main__":       # python -m 으로 돌리면 아무것도 안 하고 통과하던 것: test_ 함수를 모두 부른다
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
+    print("획 mm 통과")
