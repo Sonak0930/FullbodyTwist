@@ -37,6 +37,9 @@ def classify(img_bgr):
     return cell
 
 
+BEAD_GAP = 3   # 한 이음부 띠 안의 비드 줄 틈 (칸 수). 웹 JointBands.ts BEAD_GAP 과 같아야 한다
+
+
 def _runs(on, n, gap):
     out, start = [], -1
     for i in range(n + 1):
@@ -74,7 +77,8 @@ def detect_joints(img_bgr, lug_boxes=()):
 
     # 1) 가로 띠: 판 너비 대부분이 이음부인 줄
     row_frac = joint.mean(axis=1)
-    for r0, r1 in _runs(lambda gy: row_frac[gy] > 0.6, rows, 1):
+    # 틈 BEAD_GAP 칸(6 mm)까지 잇는다: 띠 가운데 용접 비드 줄이 띠를 둘로 가르지 않게 (웹 JointBands.ts 와 같음)
+    for r0, r1 in _runs(lambda gy: row_frac[gy] > 0.6, rows, BEAD_GAP):
         if (r1 - r0) * CELL_MM < 8:
             continue
         if (cell[r0:r1] == 2).sum() < (r1 - r0) * cols * 0.12:    # 맨 강판이 있어야 이음부
@@ -92,7 +96,7 @@ def detect_joints(img_bgr, lug_boxes=()):
     free = np.where(~in_h)[0]
     if len(free) > 4:
         col_frac = joint[free].mean(axis=0)
-        for c0, c1 in _runs(lambda gx: col_frac[gx] > 0.6, cols, 1):
+        for c0, c1 in _runs(lambda gx: col_frac[gx] > 0.6, cols, BEAD_GAP):
             if (c1 - c0) * CELL_MM < 8:
                 continue
             if (cell[free][:, c0:c1] == 2).sum() < (c1 - c0) * len(free) * 0.12:
