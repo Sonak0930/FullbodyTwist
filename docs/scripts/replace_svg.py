@@ -1,11 +1,11 @@
 """Replace the horizontal pre-rendered SVG in index.html with the vertical one."""
 import re
 
-with open('docs/onbi_walkthrough/index.html', 'r') as f:
+with open('docs/onbi_walkthrough.html', 'r') as f:
     html = f.read()
 
 # Read the new vertical SVG
-with open('docs/onbi_walkthrough/media/flowchart_vertical.svg', 'r') as f:
+with open('docs/img/flowchart_vertical.svg', 'r') as f:
     new_svg = f.read()
 
 # The old SVG starts with <svg id="s4fsvg" and ends with </svg>
@@ -23,7 +23,7 @@ print(f"New SVG: {len(new_svg)} chars")
 # Replace
 html = html[:match.start()] + new_svg + html[match.end():]
 
-with open('docs/onbi_walkthrough/index.html', 'w') as f:
+with open('docs/onbi_walkthrough.html', 'w') as f:
     f.write(html)
 
 print("SVG replaced successfully!")

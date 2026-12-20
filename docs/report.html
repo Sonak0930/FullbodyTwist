@@ -8,17 +8,17 @@
     * { box-sizing: border-box; }
     html, body { margin: 0; min-height: 100%; }
     body { background: #e9edef; color: #172d3b; font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
-    .workspace { display: grid; grid-template-columns: 190px minmax(0, 1fr) 390px; grid-template-areas: 'thumbnails canvas dashboard'; min-height: 100vh; }
+    .workspace { display: grid; grid-template-columns: max-content minmax(0, 1fr) 390px; grid-template-areas: 'thumbnails canvas dashboard'; min-height: 100vh; }
     .dashboard { grid-area: dashboard; position: sticky; top: 0; height: 100vh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: 20px 18px 16px; background: #f8faf9; border-left: 1px solid #d9e2e3; }
     .thumbnail-panel { grid-area: thumbnails; position: sticky; top: 0; height: 100vh; min-width: 0; overflow-y: auto; overflow-x: hidden; padding: 22px 12px; background: #f5f8f7; border-right: 1px solid #d9e2e3; }
     .thumbnail-heading { margin: 0 0 18px 4px; color: #526c70; font-size: 12px; font-weight: 700; }
     .page-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 0; min-width: 0; }
-    .thumbnail-button { min-width: 0; max-width: 100%; width: 100%; overflow: hidden; padding: 6px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #526c70; cursor: pointer; font: 12px "Malgun Gothic", sans-serif; }
+    .thumbnail-button { min-width: 0; max-width: none; width: auto; overflow: hidden; padding: 6px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #526c70; cursor: pointer; font: 12px "Malgun Gothic", sans-serif; }
     .thumbnail-button:hover { background: #e8f1ef; }
     .thumbnail-button[aria-current="page"] { background: #e3efed; border-color: #9dbfbb; color: #174f50; }
     .thumbnail-window { position: relative; width: 119px; height: 168px; margin: 0 auto 8px; overflow: hidden; background: white; box-shadow: 0 2px 9px rgba(30, 50, 55, .14); text-align: left; }
     .thumbnail-window .sheet { position: absolute; left: 0; top: 0; width: 210mm; height: 297mm; min-height: 0; margin: 0; transform: scale(.15); transform-origin: top left; box-shadow: none; pointer-events: none; }
-    .thumbnail-label { display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .thumbnail-label { display: block; width: 119px; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .dashboard-head { display: flex; align-items: center; gap: 11px; margin-bottom: 16px; flex: none; }
     .dashboard-mark { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: #1f5362; color: white; font-family: Georgia, serif; font-size: 21px; }
     .dashboard h2 { margin: 0; font-size: 16px; letter-spacing: -.04em; }
@@ -223,7 +223,11 @@
     .dashboard .print-button:hover { background: #174551; }
     .canvas { grid-area: canvas; min-width: 0; height: 100vh; overflow: auto; }
     .page-navigation-hint { margin: 8px 0 0; color: #83999c; font-size: 11px; line-height: 1.5; }
-    .sheet { position: relative; width: 210mm; min-height: 297mm; margin: 24px auto; padding: 30mm 26mm 25mm; background: white; box-shadow: 0 8px 35px rgba(25, 42, 52, .14); display: flex; flex-direction: column; overflow: hidden; }
+    .sheet { position: relative; width: 210mm; height: 297mm; min-height: 0; max-height: 297mm; /* A4 고정: 내용이 넘쳐도 늘어나지 않는다 */ margin: 24px auto; padding: 30mm 26mm 25mm; background: white; box-shadow: 0 8px 35px rgba(25, 42, 52, .14); display: flex; flex-direction: column; overflow: hidden; }
+    /* A4에 맞추기 (12-21): 16쪽 아키텍처 그림, 17쪽 Roboflow 예시, 42쪽 밸러스트 검사 사진 */
+    .sheet img[src^="img/시스템_아키텍처_흐름.svg"] { max-height: 285px !important; width: auto !important; margin: 0 auto; }
+    .sheet img[src$="roboflow_label.png"] { max-height: 235px !important; width: auto !important; margin: 0 auto; }
+    .sheet img[src$="ballast_inspect.jpg"] { max-height: 205px !important; width: auto !important; margin: 0 auto; }
     .cover-art { position: absolute; inset: auto 0 0; width: 100%; height: 105mm; pointer-events: none; }
     .cover-sheet .cover-background { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; pointer-events: none; }
     .cover-sheet .cover-art { display: none; }
@@ -431,7 +435,7 @@
 
     @page { size: A4; margin: 0; }
     @media print { html, body { width: 210mm; background: white; } .workspace { display: block; min-height: 0; } .dashboard, .thumbnail-panel, .page-placeholder { display: none !important; } .canvas { height: auto; overflow: visible; } .sheet { width: 210mm; height: 297mm; min-height: 0; margin: 0; box-shadow: none; break-after: page; } #cover[hidden], #abstract[hidden], #team[hidden], #contents[hidden], #contents2[hidden], #intro1[hidden], :is(#intro2, [data-thumbnail-page="intro2"] )[hidden], .main-body-sheet[hidden], .divider-sheet[hidden] { display: flex !important; } .main-body-sheet:last-child { break-after: auto; } }
-    @media screen and (max-width: 1100px) { .workspace { grid-template-columns: 150px minmax(0, 1fr); grid-template-areas: 'thumbnails canvas' 'dashboard dashboard'; } .dashboard { position: static; height: 75vh; min-height: 520px; border-left: 0; border-top: 1px solid #d9e2e3; } .thumbnail-panel { position: static; } }
+    @media screen and (max-width: 1100px) { .workspace { grid-template-columns: max-content minmax(0, 1fr); grid-template-areas: 'thumbnails canvas' 'dashboard dashboard'; } .dashboard { position: static; height: 75vh; min-height: 520px; border-left: 0; border-top: 1px solid #d9e2e3; } .thumbnail-panel { position: static; } }
     @media screen and (max-width: 600px) { .workspace { display: flex; flex-direction: column; } .thumbnail-panel { height: auto; padding: 12px; } .page-list { display: flex; overflow-x: auto; } .thumbnail-button { flex: 0 0 145px; } .canvas { height: 80vh; } .sheet { margin: 16px; } }
     /* 댓글: 글자 선택 또는 이미지 위에 커서를 올려 댓글을 달고, 페이지 오른쪽에 스레드를 표시한다. */
     .canvas { position: relative; }
@@ -517,7 +521,7 @@
 <body>
   <div class="workspace">
   <aside class="thumbnail-panel" aria-label="페이지 미리보기"><p class="thumbnail-heading">페이지</p><nav id="pageList" class="page-list" aria-label="페이지 선택"></nav></aside>
-  <style>.dash-toggle{position:fixed;top:10px;right:10px;z-index:50;padding:5px 10px;border:1px solid #c9d5d8;border-radius:7px;background:#fff;color:#172d3b;font:600 12px 'Malgun Gothic',sans-serif;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}.dash-toggle:hover{background:#eef3f4}.workspace.dash-off{grid-template-columns:190px minmax(0,1fr)!important;grid-template-areas:'thumbnails canvas'!important}.workspace.dash-off .dashboard{display:none!important}@media screen and (max-width:1100px){.workspace.dash-off{grid-template-columns:150px minmax(0,1fr)!important}}@media print{.dash-toggle{display:none!important}}</style><button type="button" class="dash-toggle" id="dashToggle" aria-controls="dashPanel">대시보드 숨기기</button><script>(function(){var b=document.getElementById('dashToggle');function set(off){var w=document.querySelector('.workspace');if(w)w.classList.toggle('dash-off',off);b.textContent=off?'대시보드 보기':'대시보드 숨기기';b.setAttribute('aria-expanded',String(!off));try{localStorage.setItem('dashOff',off?'1':'0')}catch(e){}}b.addEventListener('click',function(){var w=document.querySelector('.workspace');set(!(w&&w.classList.contains('dash-off')))});var off=true;try{off=localStorage.getItem('dashOff')!=='0'}catch(e){}document.addEventListener('DOMContentLoaded',function(){set(off)});if(document.readyState!=='loading')set(off);})();</script><aside class="dashboard" id="dashPanel" aria-label="작업 대시보드">
+  <style>.dash-toggle{position:fixed;top:10px;right:10px;z-index:50;padding:5px 10px;border:1px solid #c9d5d8;border-radius:7px;background:#fff;color:#172d3b;font:600 12px 'Malgun Gothic',sans-serif;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}.dash-toggle:hover{background:#eef3f4}.workspace.dash-off{grid-template-columns:max-content minmax(0,1fr)!important;grid-template-areas:'thumbnails canvas'!important}.workspace.dash-off .dashboard{display:none!important}@media screen and (max-width:1100px){.workspace.dash-off{grid-template-columns:max-content minmax(0,1fr)!important}}@media print{.dash-toggle{display:none!important}}</style><button type="button" class="dash-toggle" id="dashToggle" aria-controls="dashPanel">대시보드 숨기기</button><script>(function(){var b=document.getElementById('dashToggle');function set(off){var w=document.querySelector('.workspace');if(w)w.classList.toggle('dash-off',off);b.textContent=off?'대시보드 보기':'대시보드 숨기기';b.setAttribute('aria-expanded',String(!off));try{localStorage.setItem('dashOff',off?'1':'0')}catch(e){}}b.addEventListener('click',function(){var w=document.querySelector('.workspace');set(!(w&&w.classList.contains('dash-off')))});var off=true;try{off=localStorage.getItem('dashOff')!=='0'}catch(e){}document.addEventListener('DOMContentLoaded',function(){set(off)});if(document.readyState!=='loading')set(off);})();</script><aside class="dashboard" id="dashPanel" aria-label="작업 대시보드">
     <div class="dashboard-head"><div class="dashboard-mark">P</div><div><h2>논문 작업 대시보드</h2><p>페이지별 원문과 작업 기록</p></div></div>
     <section class="dashboard-section page-name-section"><label class="section-label" for="pageTitle">선택한 페이지</label><input id="pageTitle" maxlength="100" autocomplete="off"></section>
     <div class="dashboard-tabs" role="tablist" aria-label="대시보드 내용">
@@ -1582,8 +1586,10 @@
               const mk = (id, title, hs, ms) => ({ id, title, html: hs.join(''), source: ms.join('\n\n') });
               // 로봇암 제어 (2): 제어 초안 + 위치 보정
               const CT = '로봇암 제어 노드(Control)는 작업 경로 설정 노드가 만든 경로 좌표 목록을 받아 LeRobot SO-ARM101(STS3215 서보)의 관절 목표 각도로 미리 변환한 뒤, 정해진 주기(50 Hz)로 차례대로 전송한다. 목표 각도 추종은 각 서보 내부의 위치 제어기가 담당하며, 제어 노드는 서보에서 읽은 실제 각도를 안전 확인과 정지에 사용한다. 한 번에 움직일 각도가 허용 범위를 넘거나 정지 요청이 들어오면 현재 자세에서 멈춘다. 작업이 끝나면 작업 완료 신호를 작업 검사 노드로 전달한다.';
-              const CR = '추종 오차는 Residual Learning으로 보정한다. 기본 제어 위에 학습한 보정량을 더하는 방식이며, 로봇암 모델 오차와 서보 특성에 따른 위치 차이를 줄이는 데 활용한다. ※ 학습 방법과 성능은 실험 후 기술한다.';
-              const ctrl = mk('ctrl-calib', '2.2.6 로봇암 제어 (계속)', [B('로봇암 제어 및 오차 보정'), P(CT), P(CR), calH], ['**로봇암 제어 및 오차 보정**', CT, CR, calM].filter(Boolean));
+              const CR = '추종 오차는 잔차 학습(Residual Learning)으로 보정한다. 명령한 경로와 실제로 그려진 경로의 차이(잔차)를 위치별로 학습하고, 다음 작업에서 그 크기만큼 경로를 미리 반대 방향으로 보정하여 전송한다. 보정 모델은 교육과정에서 다룬 릿지 회귀(Ridge Regression)로 시작하였고, 학습 데이터가 쌓인 뒤 MLP 신경망(은닉층 32×2, 모델 3개 평균)으로 바꾸었다. 처음 보는 도형에 대한 교차검증 예상 오차는 보정 없이 2.03 mm, 릿지 회귀 0.98 mm, MLP 0.78 mm로, 가장 오차가 작은 MLP를 채택하였다.';
+              const RH = ['보정 방식', '예상 오차 (mm)'], RR = [['보정 없음', '2.03'], ['릿지 회귀', '0.98'], ['MLP', '0.78']], RCAP = '<p><strong>표 §R. 잔차 보정 방식별 예상 오차 (교차검증)</strong> (출처: 김민규, 2026)</p>';
+              const RFIG = '<p style="text-align:center;margin:2mm 0 1mm"><img src="img/09_s2r_residual_r01.png" alt="잔차 학습 결과" style="width:78%;display:block;margin:0 auto"></p>\n<p><strong>그림 §R. 잔차 학습 결과 (12-08 첫 학습 회차: 목표 경로·실제 경로와 위치별 오차 방향)</strong> (출처: 김민규, 2026)</p>';
+              const ctrl = mk('ctrl-calib', '2.2.6 로봇암 제어 (계속)', [B('로봇암 제어 및 오차 보정'), P(CT), P(CR), RCAP, tbl(RH, RR), RFIG, calH], ['**로봇암 제어 및 오차 보정**', CT, CR, RCAP, tmd(RH, RR), RFIG, calM].filter(Boolean));
               // 데이터베이스
               const DT = '작업 기록과 검사 이미지는 SQLite 데이터베이스와 이미지 폴더에 나누어 저장한다. 저장소에 쓰는 것은 기록기(recorder.py) 하나뿐이며, 기록기는 Supervisor가 보낸 작업 로그, 검사 결과, 로봇 상태와 검사 이미지를 저장소에 기록한다. API 서버는 저장소를 읽기만 하며, 조회한 내용을 대시보드에 전달한다.';
               const dh = ['저장 항목', '저장 위치', '주요 내용'], dr = [['작업 기록', 'SQLite', '검사 결과, 작업 로그, 로봇 상태'], ['이미지 경로', 'SQLite', '검사 이미지 파일의 경로'], ['검사 이미지', '이미지 폴더', '작업 전후 RGB 및 깊이 이미지 원본']];
@@ -1705,6 +1711,63 @@
             }
             { const w = ['wf-1', 'wf-2'].map(id => pages.find(p => p.id === id)).filter(Boolean); const b = pages.findIndex(p => p.id === 'bt-coating'); if (w.length === 2 && b >= 0) { for (const x of w) pages.splice(pages.indexOf(x), 1); const j6 = pages.findIndex(p => p.id === 'main-body-6'); if (j6 >= 0) pages.splice(j6, 1); const j5 = pages.findIndex(p => p.id === 'main-body-5'); pages.splice(j5 >= 0 ? j5 + 1 : pages.findIndex(p => p.id === 'bt-coating') + 1, 0, ...w); } }
             for (const k of pages) { const m = mp.find(x => x.id === k.id); if (m) { k.source = m.source; if (['bt-coating', 'sc-prior', 'sc-robots', 'ds-build', 'main-body-5'].includes(k.id)) k.title = m.title; } }
+          };
+        }
+        {
+          // [arm-results] 로봇암 오차 보정(방법+결과)을 2.2.5 한 절에 모은다: 제어 → 위치 보정·고정 → 잔차 학습 → 조건별 A/B → 최종 성능.
+          // 2.3에는 평가 기준과 통합 시스템 성능 평가만 남긴다. 새 표 3개(9~11)·그림 4개(16~19) 때문에 뒤 번호를 민다. (2026-12-21)
+          const cp = mainPages.find(p => p.id === 'ctrl-calib');
+          const ex = mainPages.find(p => p.html.includes('<h3>2.3.3. STEP 2 실험 결과</h3>'));
+          if (cp && ex && !mainPages.some(p => p.id === 'arm-2')) {
+            const L = '(?=[.,)( 의과와은는을에])';
+            const sh = t => t.replace(new RegExp('표 (\\d+)' + L, 'g'), (m, n) => +n >= 9 ? '표 ' + (+n + 3) : m).replace(new RegExp('그림 (\\d+)' + L, 'g'), (m, n) => +n >= 16 ? '그림 ' + (+n + 4) : m);
+            mainPages.forEach(p => { p.html = sh(p.html); p.source = sh(p.source); });
+            const P = t => '<p>' + t + '</p>', B = t => '<p><strong>' + t + '</strong></p>';
+            const tbl = (h, r) => '<table><thead><tr>' + h.map(x => '<th>' + x + '</th>').join('') + '</tr></thead><tbody>' + r.map(w => '<tr>' + w.map(d => '<td>' + d + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+            const tmd = (h, r) => '| ' + h.join(' | ') + ' |\n|' + h.map(() => '---').join('|') + '|\n' + r.map(w => '| ' + w.join(' | ') + ' |').join('\n');
+            const cap = (k, t, src) => '<p><strong>' + k + '. ' + t + '</strong> (출처: ' + src + ')</p>';
+            const img = (f, alt, w) => '<p style="text-align:center;margin:2mm 0 1mm"><img src="img/' + f + '" alt="' + alt + '" style="width:' + w + ';display:block;margin:0 auto"></p>';
+            const side = (texts, f, alt, c) => '<div style="display:flex;gap:5mm;align-items:center"><div style="flex:1">' + texts.map(P).join('') + '</div><div style="width:38%"><p style="text-align:center;margin:0"><img src="img/' + f + '" alt="' + alt + '" style="width:100%;display:block"></p>' + c + '</div></div>';
+            // ① 위치 보정 및 고정
+            const C1 = '로봇암 좌표와 태블릿 좌표를 맞추기 위해 3점 보정과 높이 격자를 사용하였다. 3점 보정은 로봇암이 태블릿의 세 지점을 찍은 위치와 태블릿이 읽은 위치를 비교해 위치 밀림과 회전을 맞추고, 높이 격자는 태블릿 면 20곳의 높이를 측정해 곳마다 최대 3 mm인 높이 차이를 보정한다. 이 보정을 끄면 그려진 경로 전체가 약 6 mm 밀렸다.';
+            const C2 = '그러나 실험 중 로봇암을 분해하거나 태블릿 위치가 바뀔 때마다 보정값이 달라져, 그동안 학습한 잔차 데이터가 노이즈가 되었다. 이에 로봇암과 태블릿을 함께 고정하는 레이저 커팅 고정대를 설계하여 거제메이커센터에서 제작하였다(12-11). 고정 후 3점 보정을 다시 하여도 이전 값과의 차이는 0.1~0.3 mm였다.';
+            const sec1 = [B('위치 보정 및 고정'), side([C1, C2], '09_s2r_fixture_blueprint.png', '로봇암·태블릿 고정대 설계', cap('그림 16', '로봇암·태블릿 고정대 설계', '배성우, 2026'))];
+            // ② 잔차 학습
+            const R1 = '고정 후 남는 추종 오차는 잔차 학습(Residual Learning)으로 보정한다. 명령한 경로와 실제로 그려진 경로의 차이(잔차)를 위치별로 학습하고, 다음 작업에서 그 크기만큼 경로를 미리 반대 방향으로 보정하여 전송한다. 보정 모델은 교육과정에서 다룬 릿지 회귀(Ridge Regression)로 시작하였고, 학습 데이터가 쌓인 뒤 MLP 신경망(은닉층 32×2, 모델 3개 평균)으로 바꾸었다. 처음 보는 도형에 대한 교차검증 예상 오차는 보정 없이 2.03 mm, 릿지 회귀 0.98 mm, MLP 0.78 mm로, 가장 오차가 작은 MLP를 채택하였다.';
+            const RH = ['보정 방식', '예상 오차 (mm)'], RR = [['보정 없음', '2.03'], ['릿지 회귀', '0.98'], ['MLP', '0.78']];
+            const sec2h = [B('잔차 학습 기반 오차 보정'), P(R1), cap('표 9', '잔차 보정 방식별 예상 오차 (교차검증)', '김민규, 2026'), tbl(RH, RR), img('09_s2r_residual_r01.png', '잔차 학습 결과', '78%'), cap('그림 17', '잔차 학습 결과 (12-08 첫 학습 회차: 목표 경로·실제 경로와 위치별 오차 방향)', '김민규, 2026')];
+            const sec2m = [sec2h[0], R1, sec2h[2], tmd(RH, RR), sec2h[4], sec2h[5]];
+            // ③ 조건별 A/B
+            const A1 = '잔차 보정 모델의 학습 오차는 표본 약 1만 개(약 반나절 분량)부터 0.72~0.74 mm에서 더 이상 줄지 않았다(그림 18). 같은 조건으로 학습을 계속하기보다, 제어와 학습 조건을 하나씩 바꾸어 실제 로봇암으로 A/B 비교하였다. 비교는 같은 날 같은 도형을 번갈아 그리는 방식으로 하였고, 평균 오차 차이가 0.05 mm 이내이면 차이가 없는 것으로 판단하였다.';
+            const LI = ['① 관절 추종에 적분 보정을 추가하여, 팔 무게로 처지는 관절 각도 오차를 1.5°에서 0.1°로 줄였다. 펜 끝 위치로 환산하면 4~4.6 mm에서 0.1~0.2 mm로 줄어든 것이다.', '② 펜 누름깊이를 1 mm에서 2 mm로 높였다. 누름깊이 1 mm는 태블릿 높이 격자의 오차(±1 mm)와 같은 크기여서 펜이 표면에서 뜨는 구간이 생겼으며, 누름깊이를 높인 뒤 선이 끊기지 않고 이어진 비율이 83~95%에서 98~100%로 높아졌다.', '③ 오차가 큰 세로선만 가중치를 따로 학습하여 세로선 오차를 0.97 mm에서 0.57 mm로 줄였다.'];
+            const A3 = '이 결과로 최종 학습 조건을 정하였다. 다만 적분 보정을 켠 뒤에는 기존 모델의 오차가 0.66 mm에서 1.48 mm로 커져, 바뀐 제어 조건에서 모델을 다시 학습하였다.';
+            const EH = ['결과', '조건'], ER = [['채택', '적분 보정 추가, 누름깊이 2 mm, 세로선 가중치 별도 학습, 명령 주기 변경, 파지 위치 변경, 학습 모델 변경(MLP)'], ['부분 채택', '방향 분할 학습(4/8 방향 중 세로선만)'], ['미채택', '고정 속도 사용, 펜 기울기 변경, PD 제어값 변경'], ['보류', '모터별 오차 학습']];
+            const sec3h = [B('조건별 A/B 실험'), side([A1], '09_s2r_curve.png', '학습 곡선', cap('그림 18', '학습 표본 수에 따른 예상 오차 변화', '김민규, 2026')), P('효과가 확인된 조건은 세 가지이다.'), ...LI.map(P), P(A3), cap('표 10', '제어·학습 조건별 실물 A/B 비교 결과', '김민규, 2026'), tbl(EH, ER)];
+            const sec3m = [sec3h[0], sec3h[1], '효과가 확인된 조건은 세 가지이다.', ...LI, A3, sec3h[sec3h.length - 2], tmd(EH, ER)];
+            // ④ 최종 성능
+            const F1 = '위치 고정, 잔차 보정, 조건 개선을 모두 적용한 최종 모델을 실제 로봇암으로 평가하였다. 지그재그 작업(W01)에서 정합과 보정 모델을 모두 끈 경우에는 그려진 경로 전체가 약 6 mm 밀리며 평균 오차가 2.93 mm였고, 최종 모델은 0.83 mm였다(그림 19). 위치 정합의 효과를 빼고 신경망 보정만의 효과를 보기 위해 무작위 도형으로 A/B 비교한 결과, 평균 오차는 1.23 mm에서 0.82 mm로 줄었다. 펜을 2 mm 눌러 그린 선은 99~100%가 끊기지 않고 이어졌다. 최종 모델은 22회차에 걸쳐 모은 학습 표본 21,553개로 학습하였다.';
+            const FH = ['평가 항목', '보정 전', '최종'], FR = [['W01 지그재그 평균 오차', '2.93 mm', '0.83 mm'], ['무작위 도형 A/B (신경망만)', '1.23 mm', '0.82 mm'], ['선 이어짐 비율', '83~95%', '99~100%'], ['학습 규모', '–', '22회차 · 표본 21,553개']];
+            const sec4h = [B('최종 성능'), P(F1), cap('표 11', 'Sim-to-Real 최종 성능', '김민규, 2026'), tbl(FH, FR), img('09_s2r_w01_overlay.png', 'W01 보정 전후 비교', '70%'), cap('그림 19', 'W01 지그재그 작업의 보정 전후 비교 (빨강: 12-13 보정 없음, 초록: 12-14 최종 모델)', '김민규, 2026')];
+            const sec4m = [sec4h[0], F1, sec4h[2], tmd(FH, FR), sec4h[4], sec4h[5]];
+            // 22쪽: 제어 방식 + ① ② / 23쪽: ③ / 24쪽: ④
+            const hc = cp.html.indexOf('<p>추종 오차는'), sc = cp.source.indexOf('추종 오차는');
+            cp.html = cp.html.slice(0, hc) + sec1.join('') + sec2h.join('');
+            cp.source = cp.source.slice(0, sc).replace(/\s+$/, '') + '\n\n' + [...sec1, ...sec2m].join('\n\n');
+            const T = '2.2.5 로봇암 제어 (계속)';
+            mainPages.splice(mainPages.indexOf(cp) + 1, 0, { id: 'arm-2', title: T, html: sec3h.join(''), source: sec3m.join('\n\n') }, { id: 'arm-3', title: T, html: sec4h.join(''), source: sec4m.join('\n\n') });
+            // 2.3: 빈 STEP 1·2 결과 제목을 지우고 2.3.4를 2.3.2로 당긴다
+            for (const k of ['html', 'source']) ex[k] = ex[k].replace(/<h3>2\.3\.[23]\. STEP [12] 실험 결과<\/h3>\s*/g, '').replace(/### 2\.3\.[23]\. STEP [12] 실험 결과\s*/g, '').split('2.3.4. 통합 시스템 성능 평가').join('2.3.2. 통합 시스템 성능 평가');
+          }
+          const prevArm = window.__threeScenario;
+          window.__threeScenario = (pages, mp) => {
+            prevArm(pages, mp);
+            const j = pages.findIndex(p => p.id === 'exp-2'); if (j >= 0) pages.splice(j, 1);
+            for (const id of ['arm-3', 'arm-2']) {
+              const m = mp.find(x => x.id === id); if (!m) continue;
+              const o = pages.findIndex(p => p.id === id), keep = o >= 0 ? pages.splice(o, 1)[0] : { requests: '' };
+              const i = pages.findIndex(p => p.id === 'ctrl-calib'); if (i >= 0) pages.splice(i + 1, 0, Object.assign(keep, { id, title: m.title, source: m.source }));
+            }
+            for (const k of pages) { const q = mp.find(x => x.id === k.id); if (q) { k.source = q.source; if (/^(ctrl-calib|arm-[23])$/.test(k.id)) k.title = q.title; } }
           };
         }
         // 처음 여는 사람이 쓰는 페이지 목록
@@ -2910,7 +2973,7 @@
           localStorage.setItem(ballastRestructureKey, 'done');
         }
       } catch { status.textContent = '2.1 재구성 기록을 저장하지 못했습니다.'; }
-      const threeScenarioKey = 'ship-research-three-scenarios-v87';
+      const threeScenarioKey = 'ship-research-three-scenarios-v97';
       try {
         if (localStorage.getItem(threeScenarioKey) !== 'done') {
           window.__threeScenario(pages, mainPages);

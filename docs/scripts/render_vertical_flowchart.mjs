@@ -136,7 +136,7 @@ server.close();
 
 if (!svgContent) { console.error('No SVG found'); process.exit(1); }
 
-writeFileSync('docs/onbi_walkthrough/media/flowchart_vertical.svg', svgContent, 'utf8');
+writeFileSync('docs/img/flowchart_vertical.svg', svgContent, 'utf8');
 console.log('Saved! Size:', (svgContent.length / 1024).toFixed(1), 'KB');
 const vb = svgContent.match(/viewBox="([^"]+)"/);
 if (vb) console.log('viewBox:', vb[1]);

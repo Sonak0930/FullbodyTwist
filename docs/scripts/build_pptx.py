@@ -1,7 +1,7 @@
 """ONBI Walkthrough 백업 PPT 만들기: python build_pptx.py  →  ONBI_walkthrough_backup.pptx
 
-index.html 과 같은 순서, 같은 media/ 폴더의 사진·영상을 쓴다. 영상은 PPT 안에 넣는다
-(media/09_real_so101_arm.mp4 가 아직 없으면 그 자리는 안내 상자로 남는다. 넣은 뒤 다시 실행).
+onbi_walkthrough.html 과 같은 순서, 같은 docs/img·docs/video 의 사진·영상을 쓴다. 영상은 PPT 안에 넣는다
+(video/09_real_so101_arm.mp4 가 아직 없으면 그 자리는 안내 상자로 남는다. 넣은 뒤 다시 실행).
 필요: pip install python-pptx pillow
 """
 from pathlib import Path
@@ -12,9 +12,16 @@ from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.util import Emu, Inches, Pt
 
-HERE = Path(__file__).resolve().parent
-M = HERE / "media"
-OUT = HERE / "ONBI_walkthrough_backup.pptx"
+DOCS = Path(__file__).resolve().parent.parent
+
+
+class _Media:  # 이름만 주면 확장자로 docs/img 또는 docs/video 를 고른다
+    def __truediv__(self, name):
+        return DOCS / ("video" if name.endswith((".mp4", ".webm")) else "img") / name
+
+
+M = _Media()
+OUT = DOCS / "ONBI_walkthrough_backup.pptx"
 FONT = "Malgun Gothic"
 BG, PANEL, LINE = RGBColor(0x0B, 0x12, 0x20), RGBColor(0x11, 0x1A, 0x2C), RGBColor(0x22, 0x31, 0x4D)
 INK, MUT, ACC = RGBColor(0xE6, 0xED, 0xF7), RGBColor(0x8E, 0xA0, 0xBD), RGBColor(0x38, 0xBD, 0xF8)
@@ -239,7 +246,7 @@ s = new("STEP 5 · 태블릿 작업 도구", "공구 8개가 판 표면을 바�
         "공구 크기와 닿는 모양은 실물 크기 그대로이고, 공구마다 판 표면이 다르게 바뀝니다. 같은 판 그림이 실물 팔 앞 태블릿에도 뜹니다.", 8)
 GX, GY, GW = 0.65, 2.3, 12.03
 GH = GW * 600 / 1920
-video(s, "08_tools_grid.mp4", "08_tools_grid.jpg", GX, GY, GW, GH, "T1 와이퍼 · 탈지", "media/08_tools_grid.mp4 없음")
+video(s, "08_tools_grid.mp4", "08_tools_grid.jpg", GX, GY, GW, GH, "T1 와이퍼 · 탈지", "video/08_tools_grid.mp4 없음")
 for i, (t, nm, ef) in enumerate([("T1", "와이퍼", "탈지"), ("T2", "니들", "치핑"), ("T3", "그라인더", "연삭"), ("T4", "와이어", "녹 제거"),
                                  ("T5", "블라스트", "조도"), ("T6", "진공·에어", "흡입"), ("T7", "롤러", "스트라이프"), ("T8", "스프레이", "도장")]):
     if i: tag(s, f"{t} {nm} · {ef}", GX + (i % 4) * GW / 4, GY + (i // 4) * GH / 2)
@@ -306,7 +313,7 @@ for k, (big, small) in enumerate([("2.93 → 0.83 mm", "W01 지그재그 평균 
     text(s, small, 0.75 + k * 3.03, 2.15, 2.7, 0.45, 11, MUT)
 VH = 4.0
 pic(s, "09_s2r_w01_overlay.png", 0.65, 2.9, 12.03 - VH * 720 / 852 - 0.2, VH, fill=PANEL)
-video(s, "09_s2r_real_run.mp4", "09_s2r_real_run.jpg", 12.68 - VH * 720 / 852, 2.9, VH * 720 / 852, VH, "실물 · 최종 모델로 그리는 중", "media/09_s2r_real_run.mp4 없음")
+video(s, "09_s2r_real_run.mp4", "09_s2r_real_run.jpg", 12.68 - VH * 720 / 852, 2.9, VH * 720 / 852, VH, "실물 · 최종 모델로 그리는 중", "video/09_s2r_real_run.mp4 없음")
 
 # STEP 7 DB --------------------------------------------------------
 s = new("STEP 7 · 기록 (DB)", "작업 하나하나가 DB 한 줄로 남습니다",
@@ -314,7 +321,7 @@ s = new("STEP 7 · 기록 (DB)", "작업 하나하나가 DB 한 줄로 남습니
         "표·칸 이름은 backend/schema.sql 그대로입니다. 마지막은 센서가 습도 120 %를 보낸 경우로, DB가 CHECK 제약(ck_env_humidity)으로 직접 거부하고 서버는 422를 돌려줍니다. "
         "표 7개에 이런 제약이 71개 있습니다.", 11)
 VW = 11.4
-video(s, "11_db_record.mp4", "11_db_record.jpg", (13.333 - VW) / 2, 1.6, VW, VW * 656 / 1440, "작업 이벤트 → SQLite 표 7개", "media/11_db_record.mp4 없음")
+video(s, "11_db_record.mp4", "11_db_record.jpg", (13.333 - VW) / 2, 1.6, VW, VW * 656 / 1440, "작업 이벤트 → SQLite 표 7개", "video/11_db_record.mp4 없음")
 
 # STEP 8 -----------------------------------------------------------
 # HTML은 → 마다 한 장면 (관제 화면 → 칸 줌인 → 작업 단계 실제 화면 → 질문 → 답·전후 사진 → 보고서). PPT는 그 장면 녹화 영상.

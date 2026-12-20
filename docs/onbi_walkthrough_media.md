@@ -1,7 +1,7 @@
 # ONBI Walkthrough 발표 미디어
 
-발표(`../index.html`)와 백업 PPT(`../ONBI_walkthrough_backup.pptx`)에 쓰는 사진·영상은 전부 이 폴더에 둔다.
-파일 이름 앞 번호 = 쓰이는 장 번호 (HTML 기준. 4장 STEP 1은 HTML에서 탭 5개, PPT에서는 4~8장 5장으로 펼쳐져 PPT 번호는 그 뒤로 4씩 밀린다). 사진을 바꿀 때는 같은 이름으로 덮어쓰면 HTML은 그대로 반영된다 (PPT는 `../build_pptx.py`로 다시 만든다).
+발표(`onbi_walkthrough.html`)와 백업 PPT(`ONBI_walkthrough_backup.pptx`)에 쓰는 사진은 `img/`, 영상은 `video/`에 둔다.
+파일 이름 앞 번호 = 쓰이는 장 번호 (HTML 기준. 4장 STEP 1은 HTML에서 탭 5개, PPT에서는 4~8장 5장으로 펼쳐져 PPT 번호는 그 뒤로 4씩 밀린다). 사진을 바꿀 때는 같은 이름으로 덮어쓰면 HTML은 그대로 반영된다 (PPT는 `scripts/build_pptx.py`로 다시 만든다).
 
 | 파일 | 장 | 내용 | 출처 |
 |---|---|---|---|

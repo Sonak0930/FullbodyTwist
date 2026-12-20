@@ -6,11 +6,11 @@
 <title>ONBI Walkthrough — 선박 표면처리·도장 AI 오케스트레이션 시스템</title>
 <!--
   발표 방법: ← → / PageUp PageDown / 스페이스 로 넘김, F 전체화면, N 발표자 메모, Home·End 처음·끝.
-  사진·영상은 모두 media/ 한 폴더에 있다 (파일 이름 앞 번호 = 쓰이는 장 번호). 목록은 media/README.md.
+  사진은 img/, 영상은 video/ 에 있다 (파일 이름 앞 번호 = 쓰이는 장 번호). 목록은 onbi_walkthrough_media.md.
   같은 내용의 백업 PPT: ONBI_walkthrough_backup.pptx
 -->
 <style>
-@font-face{font-family:"Noto Sans KR";src:url("../fonts/NotoSansKR.ttf") format("truetype");font-weight:100 900}
+@font-face{font-family:"Noto Sans KR";src:url("fonts/NotoSansKR.ttf") format("truetype");font-weight:100 900}
 :root{--bg:#0b1220;--panel:#111a2c;--line:#22314d;--ink:#e6edf7;--mut:#8ea0bd;--acc:#38bdf8;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#05080f;color:var(--ink);font-family:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;overflow:hidden}
@@ -174,9 +174,9 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 
 <!-- 1 표지 -->
 <section class="slide" data-title="표지">
-  <div class="cover-bg"><video src="media/01_cover_cinematic.mp4" poster="media/01_cover_poster.jpg" muted playsinline autoplay preload="auto"></video></div>
-  <img class="cover-logo" src="media/00_samsung_logo.png" alt="SAMSUNG">
-  <div class="cover-onbi"><img src="media/00_onbi_logo_cover.png" alt="ONBI 로고"></div>
+  <div class="cover-bg"><video src="video/01_cover_cinematic.mp4" poster="img/01_cover_poster.jpg" muted playsinline autoplay preload="auto"></video></div>
+  <img class="cover-logo" src="img/00_samsung_logo.png" alt="SAMSUNG">
+  <div class="cover-onbi"><img src="img/00_onbi_logo_cover.png" alt="ONBI 로고"></div>
   <div class="cover-in">
     <div class="brand">● ONBI</div>
     <h1>선박 표면처리·도장<br><em>AI 오케스트레이션 시스템</em> Walkthrough</h1>
@@ -187,7 +187,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 
 <!-- 2 요약 -->
 <section class="slide ov" data-title="한 장 요약">
-  <div class="ovpho"><img src="media/02_field_photo.jpg" alt="도크에서 작업자가 선체 외판을 블라스팅하는 외업 현장"><span class="cr">U.S. Navy photo · DVIDS (public domain)</span></div>
+  <div class="ovpho"><img src="img/02_field_photo.jpg" alt="도크에서 작업자가 선체 외판을 블라스팅하는 외업 현장"><span class="cr">U.S. Navy photo · DVIDS (public domain)</span></div>
   <div class="kicker">OVERVIEW</div>
   <div class="ovt">
     <h2 class="t1">지금은 <em>사람이</em> 선체 표면을 보고, 판단하고, 움직이고, 검사합니다</h2>
@@ -198,28 +198,28 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
     <!-- 1 보고 -->
     <div class="oc" style="--i:0">
       <div class="ohuman"><div class="wkbox" data-pose="see"></div><span class="otag">눈으로 확인 · 사람마다 다름</span></div>
-      <div class="oscreen"><img src="media/02_flow_1_see.jpg" alt="표면 사진에서 결함 탐지"></div>
+      <div class="oscreen"><img src="img/02_flow_1_see.jpg" alt="표면 사진에서 결함 탐지"></div>
       <b>① 보고</b><span class="ocap">표면 사진에서 결함 22개(슬래그 7·스패터 12·과다 용접 3)를 찾음 · 사진은 일부 확대</span>
     </div>
     <div class="oarrow">→</div>
     <!-- 2 판단 -->
     <div class="oc" style="--i:1">
       <div class="ohuman"><div class="wkbox" data-pose="decide"></div><span class="otag">숙련공 감각에 의존</span></div>
-      <div class="oscreen"><img src="media/02_flow_2_decide.jpg" alt="결함별 공구 경로와 작업 순서"></div>
+      <div class="oscreen"><img src="img/02_flow_2_decide.jpg" alt="결함별 공구 경로와 작업 순서"></div>
       <b>② 판단하고</b><span class="ocap">결함마다 공구 경로(슬래그 면 래스터·스패터 점·과다 용접 선 따라가기)와 작업 순서(1~22)를 정함</span>
     </div>
     <div class="oarrow">→</div>
     <!-- 3 움직이고 -->
     <div class="oc" style="--i:2">
       <div class="ohuman"><div class="wkbox" data-pose="move"></div><span class="otag">분진·소음 · 위험 작업</span></div>
-      <div class="oscreen"><img src="media/02_flow_3_move.jpg" alt="태블릿 위 SO-101 작업"></div>
+      <div class="oscreen"><img src="img/02_flow_3_move.jpg" alt="태블릿 위 SO-101 작업"></div>
       <b>③ 움직이고</b><span class="ocap">작업 단위를 태블릿으로 옮겨 SO-101 팔이 공구로 경로를 따라 작업</span>
     </div>
     <div class="oarrow">→</div>
     <!-- 4 검사 -->
     <div class="oc" style="--i:3">
       <div class="ohuman"><div class="wkbox" data-pose="inspect"></div><span class="otag">손으로 기록 · 누락</span></div>
-      <div class="oscreen"><img src="media/02_flow_4_inspect.jpg" alt="도막 두께 검사"></div>
+      <div class="oscreen"><img src="img/02_flow_4_inspect.jpg" alt="도막 두께 검사"></div>
       <b>④ 검사</b><span class="ocap">도막 두께(DFT) 지도로 미달·규격·초과를 보고 재작업 여부 판정</span>
     </div>
     <i class="oscan"></i>
@@ -274,10 +274,10 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   </div>
   <div class="top"><span class="ln"></span><span class="nm">ONBI</span><span class="wd">보고</span><span class="wd">판단</span><span class="wd">움직이고</span><span class="wd">검사</span></div>
   <div class="chain">
-    <div class="n"><div class="rp"><img src="media/03_robot_envirobot.jpg" alt="선체에 붙은 워터젯 크롤러 로봇"></div><div class="l">표면처리</div></div><div class="lk"></div>
-    <div class="n"><div class="rp"><img src="media/03_robot_ambpr.jpg" alt="고소차에 달린 블라스트·도장 로봇"></div><div class="l">블라스팅</div></div><div class="lk"></div>
-    <div class="n"><div class="rp"><img src="media/03_robot_hhi_spray.jpg" alt="선저 자동 도장 장비"></div><div class="l">도장</div></div><div class="lk"></div>
-    <div class="n"><div class="rp"><img src="media/03_robot_aicip.jpg" alt="AI 도막 검사 업무협약" style="object-position:50% 20%"></div><div class="l">검사</div></div>
+    <div class="n"><div class="rp"><img src="img/03_robot_envirobot.jpg" alt="선체에 붙은 워터젯 크롤러 로봇"></div><div class="l">표면처리</div></div><div class="lk"></div>
+    <div class="n"><div class="rp"><img src="img/03_robot_ambpr.jpg" alt="고소차에 달린 블라스트·도장 로봇"></div><div class="l">블라스팅</div></div><div class="lk"></div>
+    <div class="n"><div class="rp"><img src="img/03_robot_hhi_spray.jpg" alt="선저 자동 도장 장비"></div><div class="l">도장</div></div><div class="lk"></div>
+    <div class="n"><div class="rp"><img src="img/03_robot_aicip.jpg" alt="AI 도막 검사 업무협약" style="object-position:50% 20%"></div><div class="l">검사</div></div>
   </div>
   <svg class="wires"></svg>
   <div class="bt"><div class="bb"><svg viewBox="0 0 55 56" aria-label="ONBI 로봇">
@@ -437,11 +437,11 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 #s1cine .hint{position:absolute;right:80px;bottom:40px;font-size:15px;color:#7f8fa9}
 </style>
   <div class="st" id="s1st">
-    <div class="ly" data-i="0"><img src="media/04_cine_tools.jpg" alt="가상 공구 8종"></div>
-    <div class="ly vd" data-i="1"><video id="s1v1" muted playsinline preload="auto" poster="media/04_cine_atc_end.jpg"><source src="media/04_cine_atc.webm" type="video/webm"><source src="media/04_cine_atc.mp4" type="video/mp4"></video></div>
-    <div class="ly vd" data-i="2"><video id="s1v2" muted playsinline preload="auto" poster="media/04_cine_dock.jpg"><source src="media/04_cine_pull.webm" type="video/webm"><source src="media/04_cine_pull.mp4" type="video/mp4"></video></div>
-    <div class="ly vd" data-i="3"><video id="s1v3" muted playsinline preload="auto" poster="media/04_cine_dock.jpg"><source src="media/04_cine_drift.webm" type="video/webm"><source src="media/04_cine_drift.mp4" type="video/mp4"></video></div>
-    <div class="fly" id="s1fly"><img src="media/04_fly_T1.webp" alt="T1"><img src="media/04_fly_T2.webp" alt="T2"><img src="media/04_fly_T3.webp" alt="T3"><img src="media/04_fly_T4.webp" alt="T4"><img src="media/04_fly_T5.webp" alt="T5"><img src="media/04_fly_T6.webp" alt="T6"><img src="media/04_fly_T7.webp" alt="T7"><img src="media/04_fly_T8.webp" alt="T8"></div>
+    <div class="ly" data-i="0"><img src="img/04_cine_tools.jpg" alt="가상 공구 8종"></div>
+    <div class="ly vd" data-i="1"><video id="s1v1" muted playsinline preload="auto" poster="img/04_cine_atc_end.jpg"><source src="video/04_cine_atc.webm" type="video/webm"><source src="video/04_cine_atc.mp4" type="video/mp4"></video></div>
+    <div class="ly vd" data-i="2"><video id="s1v2" muted playsinline preload="auto" poster="img/04_cine_dock.jpg"><source src="video/04_cine_pull.webm" type="video/webm"><source src="video/04_cine_pull.mp4" type="video/mp4"></video></div>
+    <div class="ly vd" data-i="3"><video id="s1v3" muted playsinline preload="auto" poster="img/04_cine_dock.jpg"><source src="video/04_cine_drift.webm" type="video/webm"><source src="video/04_cine_drift.mp4" type="video/mp4"></video></div>
+    <div class="fly" id="s1fly"><img src="img/04_fly_T1.webp" alt="T1"><img src="img/04_fly_T2.webp" alt="T2"><img src="img/04_fly_T3.webp" alt="T3"><img src="img/04_fly_T4.webp" alt="T4"><img src="img/04_fly_T5.webp" alt="T5"><img src="img/04_fly_T6.webp" alt="T6"><img src="img/04_fly_T7.webp" alt="T7"><img src="img/04_fly_T8.webp" alt="T8"></div>
   </div>
   <div class="dim" id="s1dim"></div>
   <svg class="flow" id="s1flow" viewBox="0 0 1600 900">
@@ -479,9 +479,9 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
     <span class="chip">도크 통째로 3D <b>직접 만듦</b></span>
     <span class="chip">DB · API <b>직접 설계</b></span>
   </div>
-  <div class="real" id="s1real"><img src="media/04_real_so101_cut.webp" alt="실물 SO-101 로봇팔과 태블릿"><span class="rt">실물 · 직접 조립</span><i class="tg" style="left:28.5%;top:40%">서보 모터 · 구매</i><i class="tg" style="left:21%;top:53%">몸체 · 3D 출력</i><i class="tg" style="left:44%;top:30%">펜 홀더 · 직접 설계 · 출력</i></div>
+  <div class="real" id="s1real"><img src="img/04_real_so101_cut.webp" alt="실물 SO-101 로봇팔과 태블릿"><span class="rt">실물 · 직접 조립</span><i class="tg" style="left:28.5%;top:40%">서보 모터 · 구매</i><i class="tg" style="left:21%;top:53%">몸체 · 3D 출력</i><i class="tg" style="left:44%;top:30%">펜 홀더 · 직접 설계 · 출력</i></div>
   <div class="cap" id="s1cap"><span class="n"></span><h3></h3><p></p><span class="big"></span></div>
-  <div class="onbi oC" id="s1onbi"><img src="media/04_onbi_emblem_dark.webp" alt="ONBI 엠블럼"><b>ONBI</b><span>이 모든 것을 하나로 묶은 시스템</span></div>
+  <div class="onbi oC" id="s1onbi"><img src="img/04_onbi_emblem_dark.webp" alt="ONBI 엠블럼"><b>ONBI</b><span>이 모든 것을 하나로 묶은 시스템</span></div>
   <div class="notes">공구 하나부터 시작해 → 를 누를 때마다 장면이 이어집니다. 필요한 공구들(→ 누르면 공구들이 태블릿 거치대 칸으로 날아가 꽂힘) → SO-101 팔이 거치대에서 T7 롤러를 끼움(시뮬레이터 실제 공구 교체) → 부품을 사고 3D 출력해 직접 조립한 실물 SO-101과 태블릿 사진이 옆에 나타남 → 같은 팔을 붐 끝에 단 레일 로봇으로 카메라가 빠짐 → 레일 로봇이 서 있는 도크와 LNG 운반선까지, 전부 우리가 직접 만들었습니다. 마지막으로 현장 장치(IoT 센서 9종·LeRobot 로봇팔) → 백엔드 서버(Supervisor 6단계·기록 받기·work.db 표 7개·FastAPI 13개·리포트 LLM) → 프론트엔드(알림함·관제·로그·3D 관제·QA 리포트)로 이어지는 시스템 전체를 도크 위에 겹쳐 보여 줍니다. 그 전체가 ONBI입니다. ← 는 한 단계 뒤, R 은 처음부터.</div>
 <script>
 (()=>{const sec=document.getElementById('s1cine'),L=[...sec.querySelectorAll('#s1st .ly')],dim=document.getElementById('s1dim'),flow=document.getElementById('s1flow'),
@@ -559,8 +559,8 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 #s2cine svg.ov{position:absolute;inset:0;width:1600px;height:900px;pointer-events:none}
 #s2cine .plate{position:absolute;left:0;top:0;width:1191px;height:840px;transform-origin:0 0;opacity:0;outline:6px solid rgba(245,158,11,.9);will-change:transform}
 #s2cine .plate div{position:absolute;inset:0}
-#s2cine .plate .pa{background:url(media/05_hull_unit_close.jpg) no-repeat;background-size:5992px 3371px;background-position:-1805px -1685px}
-#s2cine .plate .pb{background:url(media/05_tablet_plate_flat.jpg) 0 0/100% 100% no-repeat;opacity:0}
+#s2cine .plate .pa{background:url(img/05_hull_unit_close.jpg) no-repeat;background-size:5992px 3371px;background-position:-1805px -1685px}
+#s2cine .plate .pb{background:url(img/05_tablet_plate_flat.jpg) 0 0/100% 100% no-repeat;opacity:0}
 #s2cine .lb{position:absolute;left:0;right:0;height:0;background:#000;z-index:5}
 #s2cine .lb.t{top:0}#s2cine .lb.b{bottom:0}
 #s2cine .intro{position:absolute;left:80px;top:64px;z-index:6}
@@ -584,8 +584,8 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 #s2cine .replay{position:absolute;right:60px;top:66px;font-size:15px;color:#51627f;z-index:6;opacity:0}
 </style>
 <div class="st">
-  <video class="hull" poster="media/05_lngc_side.jpg" muted playsinline preload="auto"><source src="media/05_lngc_side_zoom.webm" type="video/webm"><source src="media/05_lngc_side_zoom.mp4" type="video/mp4"></video>
-  <img class="exec" src="media/05_exec_cell_tablet.jpg" alt="모사 실험 EXECUTION CELL: SO-101 팔과 태블릿 위 작업 단위">
+  <video class="hull" poster="img/05_lngc_side.jpg" muted playsinline preload="auto"><source src="video/05_lngc_side_zoom.webm" type="video/webm"><source src="video/05_lngc_side_zoom.mp4" type="video/mp4"></video>
+  <img class="exec" src="img/05_exec_cell_tablet.jpg" alt="모사 실험 EXECUTION CELL: SO-101 팔과 태블릿 위 작업 단위">
   <svg class="ov" viewBox="0 0 1600 900">
     <rect class="cell" x="482" y="450" width="318" height="225" fill="none" stroke="#38bdf8" stroke-width="3" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
     <rect class="unit" x="482" y="450" width="318" height="225" fill="#f59e0b" fill-opacity=".22" stroke="#f59e0b" stroke-width="3" opacity="0"/>
@@ -677,7 +677,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   <div class="kicker">STEP 3 · 레일 로봇 (VESSEL LOCATOR)</div>
   <h2>작업 단위를 고르면 <em>레일 로봇이 찾아갑니다</em></h2>
   <div class="row">
-    <div class="fig" style="flex:1"><video src="media/06_rail_unit_travel.mp4" poster="media/06_rail_unit_travel.jpg" muted loop playsinline preload="auto"></video></div>
+    <div class="fig" style="flex:1"><video src="video/06_rail_unit_travel.mp4" poster="img/06_rail_unit_travel.jpg" muted loop playsinline preload="auto"></video></div>
   </div>
   <div class="notes">영상 안 자막(상자 없이 흰 글자 + 가리키는 선, 한 번에 둘까지): 기존 크레인 레일 그대로 → 2.4 m 마스트 · 흔들림 최소 → 레일 따라 선체 옆면 전체 → (헤드 근접) 레일 정지 = 스테이션 → 열마다 세로 지그재그 → 공정마다 공구 교체 1회. 앞으로 갈 예상 경로는 보여 주지 않고, 헤드가 작업 단위를 끝낼 때마다 지나온 경로만 번호와 함께 이어집니다 (5배속).</div>
 </section>
@@ -774,11 +774,11 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   <div class="kicker">STEP 4 · 표면 보기 → 경로</div>
   <h2>YOLO가 찾은 결함으로 <em>작업 경로</em>를 정합니다</h2>
   <div class="wrap">
-    <div class="row"><div class="train"><div class="ar">학습 데이터</div><img src="media/07_train_renders.jpg" alt="3D로 렌더한 강판 사진과 정답 상자"><div class="cap">3D로 직접 렌더한 강판 사진 <b>2,316</b>장<br>정답 상자 <b>55,740</b>개 · 결함 7종<br><span class="ar">→ 이 사진으로 YOLO 학습</span></div></div><div class="stage" id="s4st"><img src="media/07_scan_plate.jpg" alt="선체 판 렌더 사진"><div class="shade"></div><div class="dim"></div><svg class="pth" viewBox="0 0 100 100" preserveAspectRatio="none"></svg><div class="beam"></div><button class="go">▶ 스캔 시작 (→)</button></div><div class="flow" id="s4flow"><div class="ft">작업 우선순위 판단 · 팀 <b>보호도장 작업 흐름도</b></div><div class="fv"><div id="s4fsvg" class="s4-chart"></div></div><div class="lgd"></div></div></div>
+    <div class="row"><div class="train"><div class="ar">학습 데이터</div><img src="img/07_train_renders.jpg" alt="3D로 렌더한 강판 사진과 정답 상자"><div class="cap">3D로 직접 렌더한 강판 사진 <b>2,316</b>장<br>정답 상자 <b>55,740</b>개 · 결함 7종<br><span class="ar">→ 이 사진으로 YOLO 학습</span></div></div><div class="stage" id="s4st"><img src="img/07_scan_plate.jpg" alt="선체 판 렌더 사진"><div class="shade"></div><div class="dim"></div><svg class="pth" viewBox="0 0 100 100" preserveAspectRatio="none"></svg><div class="beam"></div><button class="go">▶ 스캔 시작 (→)</button></div><div class="flow" id="s4flow"><div class="ft">작업 우선순위 판단 · 팀 <b>보호도장 작업 흐름도</b></div><div class="fv"><div id="s4fsvg" class="s4-chart"></div></div><div class="lgd"></div></div></div>
     <div class="steps" id="s4steps"><span>① YOLO 스캔<b>0</b></span><i>→</i><span>② 결함 위치 = 경유점<b>0</b></span><i>→</i><span>③ 작업 우선순위 판단</span><i>→</i><span>④ 우선순위대로 결함 찾아 없애기</span></div>
   </div>
   <div class="notes">왼쪽: YOLO는 우리가 3D(Blender)로 직접 렌더한 선체 강판 사진 2,316장과 렌더할 때 같이 만든 정답 상자 55,740개(결함 7종)로 학습합니다. → ① 스캔선이 판을 훑으며 YOLO가 찾은 오염·결함 상자가 종류별 색으로 뜹니다 (이 판의 정답 라벨 193개). → ② 결함마다 경유점(흰 점)이 찍힙니다. → ③ 작업 우선순위 판단: 팀의 보호도장 작업 흐름도(frontend coatingFlow.ts의 Mermaid, 대시보드 흐름도와 같은 것)가 판단 칸을 차례로 비춥니다. 슬래그 존재? → 스패터 존재? → 비드 정리 필요? → 녹 존재? → 유분 오염? 순서가 곧 작업 우선순위이고, 그 순서대로 경유점이 묶음 색으로 바뀝니다 (1 슬래그, 2 스패터, 3 덧살·러그·마킹, 4 녹, 5 기름). → ④ 우선순위 1번 결함부터 묶음별로 가까운 순서로 찾아가며 없애는 경로가 묶음 색으로 그려집니다. ← 처음, R 다시.</div>
-<script src="s4_flow_chart.js"></script>
+<script src="js/s4_flow_chart.js"></script>
 <script>
 /* STEP 4: → 스캔 → 경유점 → 작업 우선순위 판단(팀 보호도장 작업 흐름도) → 우선순위대로 경로. ← 처음, R 다시. 상자는 이 판의 학습 정답 라벨 193개 */
 (()=>{const sec=document.getElementById('s4yolo'),st=document.getElementById('s4st'),beam=st.querySelector('.beam'),shade=st.querySelector('.shade'),dim=st.querySelector('.dim'),btn=st.querySelector('.go'),psvg=st.querySelector('svg.pth'),steps=[...document.querySelectorAll('#s4steps>span')],cntEl=steps[0].querySelector('b');
@@ -878,14 +878,14 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   <div class="kicker">STEP 5 · 태블릿 작업 도구</div>
   <h2>공구 8개가 <em>판 표면을 바꿉니다</em></h2>
   <div class="grid">
-    <div class="t"><video src="media/08_tool_T1_wiper.mp4" poster="media/08_tool_T1_wiper.jpg" muted loop playsinline></video><b>T1</b><span>와이퍼<i>탈지</i></span></div>
-    <div class="t"><video src="media/08_tool_T2_needle.mp4" poster="media/08_tool_T2_needle.jpg" muted loop playsinline></video><b>T2</b><span>니들<i>치핑</i></span></div>
-    <div class="t"><video src="media/08_tool_T3_grinder.mp4" poster="media/08_tool_T3_grinder.jpg" muted loop playsinline></video><b>T3</b><span>그라인더<i>연삭</i></span></div>
-    <div class="t"><video src="media/08_tool_T4_wire.mp4" poster="media/08_tool_T4_wire.jpg" muted loop playsinline></video><b>T4</b><span>와이어<i>녹 제거</i></span></div>
-    <div class="t"><video src="media/08_tool_T5_blast.mp4" poster="media/08_tool_T5_blast.jpg" muted loop playsinline></video><b>T5</b><span>블라스트<i>조도</i></span></div>
-    <div class="t"><video src="media/08_tool_T6_vacuum.mp4" poster="media/08_tool_T6_vacuum.jpg" muted loop playsinline></video><b>T6</b><span>진공·에어<i>흡입</i></span></div>
-    <div class="t"><video src="media/08_tool_T7_roller.mp4" poster="media/08_tool_T7_roller.jpg" muted loop playsinline></video><b>T7</b><span>롤러<i>스트라이프</i></span></div>
-    <div class="t"><video src="media/08_tool_T8_spray.mp4" poster="media/08_tool_T8_spray.jpg" muted loop playsinline></video><b>T8</b><span>스프레이<i>도장</i></span></div>
+    <div class="t"><video src="video/08_tool_T1_wiper.mp4" poster="img/08_tool_T1_wiper.jpg" muted loop playsinline></video><b>T1</b><span>와이퍼<i>탈지</i></span></div>
+    <div class="t"><video src="video/08_tool_T2_needle.mp4" poster="img/08_tool_T2_needle.jpg" muted loop playsinline></video><b>T2</b><span>니들<i>치핑</i></span></div>
+    <div class="t"><video src="video/08_tool_T3_grinder.mp4" poster="img/08_tool_T3_grinder.jpg" muted loop playsinline></video><b>T3</b><span>그라인더<i>연삭</i></span></div>
+    <div class="t"><video src="video/08_tool_T4_wire.mp4" poster="img/08_tool_T4_wire.jpg" muted loop playsinline></video><b>T4</b><span>와이어<i>녹 제거</i></span></div>
+    <div class="t"><video src="video/08_tool_T5_blast.mp4" poster="img/08_tool_T5_blast.jpg" muted loop playsinline></video><b>T5</b><span>블라스트<i>조도</i></span></div>
+    <div class="t"><video src="video/08_tool_T6_vacuum.mp4" poster="img/08_tool_T6_vacuum.jpg" muted loop playsinline></video><b>T6</b><span>진공·에어<i>흡입</i></span></div>
+    <div class="t"><video src="video/08_tool_T7_roller.mp4" poster="img/08_tool_T7_roller.jpg" muted loop playsinline></video><b>T7</b><span>롤러<i>스트라이프</i></span></div>
+    <div class="t"><video src="video/08_tool_T8_spray.mp4" poster="img/08_tool_T8_spray.jpg" muted loop playsinline></video><b>T8</b><span>스프레이<i>도장</i></span></div>
   </div>
   <div class="notes">모사 실험 탭의 SO-101 팔이 공구 8개를 바꿔 끼우며 태블릿 위 판을 작업하는 장면을 실제 시뮬레이터에서 녹화했습니다. 공구 크기와 닿는 모양은 실물 크기 그대로이고, 그라인더 불꽃·블라스트 분사·스프레이 도막처럼 공구마다 판 표면이 다르게 바뀝니다. 같은 판 그림이 실물 팔 앞 태블릿에도 뜹니다.</div>
 </section>
@@ -905,10 +905,10 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   <div class="kicker">STEP 6 · 실행 — 시뮬레이터와 실물</div>
   <h2>시뮬레이터 팔과 <em>실제 SO-101</em>이 같은 동작을 합니다</h2>
   <div class="pair" style="position:relative">
-    <div class="v" id="s6sim"><video src="media/09_sim_so101_arm.mp4" poster="media/09_sim_so101_arm.jpg" muted playsinline preload="auto"></video><span class="lb"><i>시뮬레이터</i> · ONBI 모사 실험</span></div>
+    <div class="v" id="s6sim"><video src="video/09_sim_so101_arm.mp4" poster="img/09_sim_so101_arm.jpg" muted playsinline preload="auto"></video><span class="lb"><i>시뮬레이터</i> · ONBI 모사 실험</span></div>
     <div class="eq">=</div>
-    <div class="v" id="s6real"><video src="media/09_real_so101_arm.mp4" poster="media/09_real_so101_arm.jpg" muted loop playsinline preload="auto"></video>
-      <div class="ph"><b style="color:var(--ink)">실제 SO-101 영상</b>media/09_real_so101_arm.mp4 를 넣으면 여기서 재생됩니다</div>
+    <div class="v" id="s6real"><video src="video/09_real_so101_arm.mp4" poster="img/09_real_so101_arm.jpg" muted loop playsinline preload="auto"></video>
+      <div class="ph"><b style="color:var(--ink)">실제 SO-101 영상</b>video/09_real_so101_arm.mp4 를 넣으면 여기서 재생됩니다</div>
       <span class="lb"><i>실물</i> · SO-101 + 태블릿</span></div>
   </div>
   <div class="notes">왼쪽은 ONBI 모사 실험 탭의 시뮬레이터 팔(화면 녹화), 오른쪽은 실제 SO-101 팔이 태블릿 위에서 같은 작업을 하는 영상입니다. 두 영상은 따로 찍어서 팔 움직임(공구대 쪽으로 뻗기, 접었다 돌아오기)으로 시간을 맞췄고, 늘 같이 재생됩니다. 시뮬레이터에서 만든 경로를 그대로 실물 팔에 보내고, 펜이 닿은 위치는 태블릿이 읽어 다시 비교합니다.</div>
@@ -956,7 +956,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
     <div class="cap">처음 보는 도형의<br>예상 오차 (교차검증)</div>
   </div>
   <div class="low" style="margin-top:14px">
-    <div class="fg dk"><img src="media/09_s2r_residual_r01.png" alt="1회차: 목표(빨강)와 그려진 자리(파랑), 오른쪽은 위치별로 배운 예상 오차 화살표"></div>
+    <div class="fg dk"><img src="img/09_s2r_residual_r01.png" alt="1회차: 목표(빨강)와 그려진 자리(파랑), 오른쪽은 위치별로 배운 예상 오차 화살표"></div>
   </div>
   <div class="notes">명령한 동작과 실제 동작의 차이(잔차)의 크기와 방향을 학습해, 그릴 경로를 미리 반대로 비틀어 그립니다. 왼쪽 = 12-08 첫 학습 회차(빨강 목표, 파랑 실제로 그려진 자리, 그려진 오차 1.51 mm), 오른쪽 = 지금까지 배운 위치별 예상 오차 방향(화살표 4배). 위 줄: 교육과정에서 배운 릿지 회귀부터 시작했고(처음 보는 도형 0.98 mm), 데이터가 쌓이면서 MLP 신경망(은닉 32×2, 3개 평균)이 0.78 mm 로 더 좋아 채택했습니다. 12-09 첫 비교에서도 보정 없음 2.01 / 릿지 0.94 / 신경망 0.74 mm.</div>
 </section>
@@ -965,7 +965,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   <div class="kicker">STEP 6 · Sim-to-Real ② 가설 실험</div>
   <h2>하나씩 바꿔 보고, <em>효과 있는 것만</em> 남겼습니다</h2>
   <div class="low" style="margin-top:8px">
-    <div class="fg dk" style="flex:1"><img src="media/09_s2r_curve.png" alt="학습 곡선: 표본 약 1만 개(반나절)부터 0.72~0.74 mm 에서 평평"></div>
+    <div class="fg dk" style="flex:1"><img src="img/09_s2r_curve.png" alt="학습 곡선: 표본 약 1만 개(반나절)부터 0.72~0.74 mm 에서 평평"></div>
     <div class="st" style="flex:1.15">
       <div class="s"><h3>실시간 추적(적분 보정) 기능 추가<small>팔 무게로 처지는 오차 보완</small></h3><p>관절 각도 오차 <em>1.5° → 0.1°</em></p></div>
       <div class="s"><h3>누름깊이(필압) 상향<small>바닥 높이 편차(±1mm)로 펜이 뜨는 현상 해결</small></h3><p>선 이어짐 <em>83~95% → 98~100%</em></p></div>
@@ -980,7 +980,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   <div class="kicker">STEP 6 · Sim-to-Real ③ 캘리브레이션</div>
   <h2>팔과 태블릿의 <em>위치를 고정</em>했습니다</h2>
   <div class="low" style="margin-top:8px">
-    <div class="fg dk sw2" style="flex:1.6;position:relative"><img class="a" src="media/09_s2r_reg3.png" alt="3점 보정: 명령한 십자 vs 태블릿이 읽은 십자, 밀림 x +1.8 y +6.6 mm 회전 −0.27°"><img class="b" src="media/09_s2r_fixture_blueprint.png" alt="팔·태블릿 고정 장치 설계도: 아크릴 판 배치, 조립 위에서 본 모습, 옆 단면"><img class="c" src="media/09_s2r_makercenter.jpg" alt="메이커센터에서 고정대를 만든 날 팀 사진"><img class="d" src="media/04_real_so101_cut.webp" alt="고정대 위의 실물 SO-101 로봇팔과 태블릿"></div>
+    <div class="fg dk sw2" style="flex:1.6;position:relative"><img class="a" src="img/09_s2r_reg3.png" alt="3점 보정: 명령한 십자 vs 태블릿이 읽은 십자, 밀림 x +1.8 y +6.6 mm 회전 −0.27°"><img class="b" src="img/09_s2r_fixture_blueprint.png" alt="팔·태블릿 고정 장치 설계도: 아크릴 판 배치, 조립 위에서 본 모습, 옆 단면"><img class="c" src="img/09_s2r_makercenter.jpg" alt="메이커센터에서 고정대를 만든 날 팀 사진"><img class="d" src="img/04_real_so101_cut.webp" alt="고정대 위의 실물 SO-101 로봇팔과 태블릿"></div>
     <div class="st">
       <div class="s no"><h3>문제</h3><p>팔을 분해하거나 태블릿이 움직이면 학습한 내용이 노이즈가 됨 · 정합을 끄면 그림 전체가 <em style="color:var(--bad)">약 6 mm</em> 밀림</p></div>
       <div class="s"><h3>3점 보정 + 높이 격자<small>12-08 ~ 12-12</small></h3><p>위치·회전 정합, 높이는 20곳 격자 (곳마다 최대 3 mm 차이)</p></div>
@@ -1014,8 +1014,8 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
     <div class="n"><b>22회차</b><span>학습 표본 21,553개</span></div>
   </div>
   <div class="low">
-    <div class="fg dk"><img src="media/09_s2r_w01_overlay.png" alt="W01 지그재그를 실제 팔로 그린 점: 보정 없음(빨강, 2.93 mm)과 최종 모델(초록, 0.83 mm)을 한 그래프에 겹침"></div>
-    <div class="vid"><video src="media/09_s2r_real_run.mp4" poster="media/09_s2r_real_run.jpg" muted loop playsinline></video><span>실물 · 최종 모델로 그리는 중</span></div>
+    <div class="fg dk"><img src="img/09_s2r_w01_overlay.png" alt="W01 지그재그를 실제 팔로 그린 점: 보정 없음(빨강, 2.93 mm)과 최종 모델(초록, 0.83 mm)을 한 그래프에 겹침"></div>
+    <div class="vid"><video src="video/09_s2r_real_run.mp4" poster="img/09_s2r_real_run.jpg" muted loop playsinline></video><span>실물 · 최종 모델로 그리는 중</span></div>
   </div>
   <div class="notes">오른쪽 영상: 실제 SO-101 팔이 최종 모델로 태블릿에 지그재그를 그리는 모습(14초, 반복). 왼쪽 그래프: 같은 지그재그 작업(W01)을 실제 팔로 그린 결과입니다. 검은 선이 목표, 점이 태블릿이 읽은 펜 위치. 빨강은 정합·모델을 모두 끈 12-13 실행(2.93 mm, 전체가 약 6 mm 밀림), 초록은 12-14 최종 모델(0.83 mm). 신경망만의 효과는 무작위 도형 A/B 1.23 → 0.82 mm. 펜을 2 mm 눌러 선이 99~100% 이어집니다. 다음은 DB 전문가 박재홍 님.</div>
 </section>
@@ -1063,7 +1063,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   <h2>작업 하나하나가 <em>DB 한 줄</em>로 남습니다</h2>
   <div class="wrap">
     <div class="left">
-      <div class="vid"><video muted loop playsinline poster="media/08_tool_T5_blast.jpg"><source src="media/08_tool_T5_blast.mp4" type="video/mp4"><source src="media/11_db_blast.webm" type="video/webm"></video><span class="tag">P-U050-07</span></div>
+      <div class="vid"><video muted loop playsinline poster="img/08_tool_T5_blast.jpg"><source src="video/08_tool_T5_blast.mp4" type="video/mp4"><source src="video/11_db_blast.webm" type="video/webm"></video><span class="tag">P-U050-07</span></div>
       <div class="log"></div>
     </div>
     <div class="grid"></div>
@@ -1234,8 +1234,8 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   <h2>한 칸을 <em>따라가 봅니다</em></h2>
   <div class="wrap8">
     <div class="st8" id="s8st">
-      <svg class="mon" viewBox="-4522 -1604 8148 4585" preserveAspectRatio="none" role="img" aria-label="관제·로그 화면"><image href="media/12_monitoring_hull.jpg" x="-4522" y="-1604" width="8148" height="4585" preserveAspectRatio="none"/><g class="vec" opacity="0"><rect x="-1692" y="-24" width="3960" height="555" fill="#0b1626"/><path d="M-1692 -24V390Q-1692 470 -1692 531M-1604 -24V390Q-1604 470 -1604 531M-1516 -24V390Q-1516 470 -1516 531M-1428 -24V390Q-1428 470 -1428 531M-1340 -24V390Q-1340 470 -1340 531M-1252 -24V390Q-1252 470 -1252 531M-1164 -24V390Q-1164 470 -1164 531M-1076 -24V390Q-1076 470 -1076 531M-988 -24V390Q-988 470 -988 531M-900 -24V390Q-900 470 -900 531M-812 -24V390Q-812 470 -812 531M-724 -24V390Q-724 470 -724 531M-636 -24V390Q-636 470 -636 531M-548 -24V390Q-548 470 -548 531M-460 -24V390Q-460 470 -460 531M-372 -24V390Q-372 470 -372 531M-284 -24V390Q-284 470 -284 531M-196 -24V390Q-196 470 -196 531M-108 -24V390Q-108 470 -108 531M-20 -24V390Q-20 470 -20 531M68 -24V390Q68 470 68 531M156 -24V390Q156 470 154 531M244 -24V390Q244 470 241 531M332 -24V390Q332 470 328 531M420 -24V390Q420 470 414 531M508 -24V390Q508 470 501 531M596 -24V390Q596 470 588 531M684 -24V390Q684 470 673 531M772 -24V390Q772 470 760 531M860 -24V390Q860 470 846 531M948 -24V390Q948 470 931 531M1036 -24V390Q1036 470 1014 531M1124 -24V390Q1124 470 1096 531M1212 -24V390Q1212 470 1178 531M1300 -24V390Q1300 470 1260 531M1388 -24V390Q1388 470 1342 531M1476 -24V390Q1476 470 1424 531M1564 -24V390Q1564 470 1506 531M1652 -24V390Q1652 470 1588 531M1740 -24V390Q1740 470 1670 531M1828 -24V390Q1828 470 1752 531M1916 -24V390Q1916 470 1834 531M2004 -24V390Q2004 470 1916 531M2092 -24V390Q2092 470 1998 531M2180 -24V390Q2180 470 2080 531M2268 -24V390Q2268 470 2162 531M-1692 -24H2268M-1692 32H2268M-1692 95H2268M-1692 157H2268M-1692 220H2268M-1692 283H2268M-1692 345H2268M-1692 408H700L2268 384M-1692 468H600L2268 438M-1692 515H0Q650 514 1100 484L2268 440M-1692 527H0Q750 528 1100 512L2268 488" fill="none" stroke="#38d6f5" stroke-width="1.6"/><path d="M-1692 531H2268" stroke="#38d6f5" stroke-width="2"/></g><g class="donec"><image class="dc" x="333" y="-24" width="88" height="56" preserveAspectRatio="none"/><image class="dc" x="333" y="32" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="333" y="95" width="88" height="62" preserveAspectRatio="none"/><image class="dc" x="333" y="157" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="333" y="220" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="333" y="283" width="88" height="62" preserveAspectRatio="none"/><image class="dc" x="333" y="345" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="333" y="408" width="88" height="60" preserveAspectRatio="none"/><image class="dc" x="333" y="468" width="88" height="47" preserveAspectRatio="none"/><image class="dc" x="421" y="-24" width="88" height="56" preserveAspectRatio="none"/><image class="dc" x="421" y="32" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="421" y="95" width="88" height="62" preserveAspectRatio="none"/><image class="dc" x="421" y="157" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="421" y="220" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="421" y="283" width="88" height="62" preserveAspectRatio="none"/><image class="dc" x="421" y="345" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="421" y="408" width="88" height="60" preserveAspectRatio="none"/><image class="dc" x="421" y="468" width="88" height="47" preserveAspectRatio="none"/><image class="dc" x="509" y="-24" width="88" height="56" preserveAspectRatio="none"/><image class="dc" x="509" y="32" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="509" y="95" width="88" height="62" preserveAspectRatio="none"/><image class="dc" x="509" y="157" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="509" y="220" width="88" height="63" preserveAspectRatio="none"/></g><g class="work"><foreignObject x="0" y="0" width="512" height="360" transform="translate(509 283) scale(.171875 .1722222)"><canvas xmlns="http://www.w3.org/1999/xhtml" class="cellcv" width="512" height="360" style="display:block;width:512px;height:360px"></canvas></foreignObject><rect class="outl" x="509" y="283" width="88" height="62" fill="none" stroke="#e0f2fe" stroke-width="1.4"/></g></svg>
-      <div class="wk"><svg viewBox="0 0 1920 1080" role="img" aria-label="칸 작업 화면 (실제 대시보드 캡처)"><image class="st" data-s="closed" href="media/s8_closed.jpg" width="1920" height="1080"/><image class="st" data-s="slag" href="media/s8_slag.jpg" width="1920" height="1080"/><image class="st" data-s="temp" href="media/s8_temp.jpg" width="1920" height="1080"/><image class="st" data-s="load" href="media/s8_load.jpg" width="1920" height="1080"/><image class="st" data-s="volt" href="media/s8_volt.jpg" width="1920" height="1080"/><image class="st" data-s="resid" href="media/s8_resid.jpg" width="1920" height="1080"/><image class="st" data-s="spatter" href="media/s8_spatter.jpg" width="1920" height="1080"/><image class="st" data-s="sum" href="media/s8_sum.jpg" width="1920" height="1080"/><image class="st" data-s="att" href="media/s8_att.jpg" width="1920" height="1080"/><svg class="sc" x="1240" y="282" width="660" height="750" viewBox="0 0 660 750"><image width="660"/></svg><circle class="rip" r="0" fill="none" stroke="#e0f2fe" stroke-width="3"/><path class="pt" d="M2 2V23L7.5 18.2L11.2 27L15 25.4L11.4 17H19Z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+      <svg class="mon" viewBox="-4522 -1604 8148 4585" preserveAspectRatio="none" role="img" aria-label="관제·로그 화면"><image href="img/12_monitoring_hull.jpg" x="-4522" y="-1604" width="8148" height="4585" preserveAspectRatio="none"/><g class="vec" opacity="0"><rect x="-1692" y="-24" width="3960" height="555" fill="#0b1626"/><path d="M-1692 -24V390Q-1692 470 -1692 531M-1604 -24V390Q-1604 470 -1604 531M-1516 -24V390Q-1516 470 -1516 531M-1428 -24V390Q-1428 470 -1428 531M-1340 -24V390Q-1340 470 -1340 531M-1252 -24V390Q-1252 470 -1252 531M-1164 -24V390Q-1164 470 -1164 531M-1076 -24V390Q-1076 470 -1076 531M-988 -24V390Q-988 470 -988 531M-900 -24V390Q-900 470 -900 531M-812 -24V390Q-812 470 -812 531M-724 -24V390Q-724 470 -724 531M-636 -24V390Q-636 470 -636 531M-548 -24V390Q-548 470 -548 531M-460 -24V390Q-460 470 -460 531M-372 -24V390Q-372 470 -372 531M-284 -24V390Q-284 470 -284 531M-196 -24V390Q-196 470 -196 531M-108 -24V390Q-108 470 -108 531M-20 -24V390Q-20 470 -20 531M68 -24V390Q68 470 68 531M156 -24V390Q156 470 154 531M244 -24V390Q244 470 241 531M332 -24V390Q332 470 328 531M420 -24V390Q420 470 414 531M508 -24V390Q508 470 501 531M596 -24V390Q596 470 588 531M684 -24V390Q684 470 673 531M772 -24V390Q772 470 760 531M860 -24V390Q860 470 846 531M948 -24V390Q948 470 931 531M1036 -24V390Q1036 470 1014 531M1124 -24V390Q1124 470 1096 531M1212 -24V390Q1212 470 1178 531M1300 -24V390Q1300 470 1260 531M1388 -24V390Q1388 470 1342 531M1476 -24V390Q1476 470 1424 531M1564 -24V390Q1564 470 1506 531M1652 -24V390Q1652 470 1588 531M1740 -24V390Q1740 470 1670 531M1828 -24V390Q1828 470 1752 531M1916 -24V390Q1916 470 1834 531M2004 -24V390Q2004 470 1916 531M2092 -24V390Q2092 470 1998 531M2180 -24V390Q2180 470 2080 531M2268 -24V390Q2268 470 2162 531M-1692 -24H2268M-1692 32H2268M-1692 95H2268M-1692 157H2268M-1692 220H2268M-1692 283H2268M-1692 345H2268M-1692 408H700L2268 384M-1692 468H600L2268 438M-1692 515H0Q650 514 1100 484L2268 440M-1692 527H0Q750 528 1100 512L2268 488" fill="none" stroke="#38d6f5" stroke-width="1.6"/><path d="M-1692 531H2268" stroke="#38d6f5" stroke-width="2"/></g><g class="donec"><image class="dc" x="333" y="-24" width="88" height="56" preserveAspectRatio="none"/><image class="dc" x="333" y="32" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="333" y="95" width="88" height="62" preserveAspectRatio="none"/><image class="dc" x="333" y="157" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="333" y="220" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="333" y="283" width="88" height="62" preserveAspectRatio="none"/><image class="dc" x="333" y="345" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="333" y="408" width="88" height="60" preserveAspectRatio="none"/><image class="dc" x="333" y="468" width="88" height="47" preserveAspectRatio="none"/><image class="dc" x="421" y="-24" width="88" height="56" preserveAspectRatio="none"/><image class="dc" x="421" y="32" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="421" y="95" width="88" height="62" preserveAspectRatio="none"/><image class="dc" x="421" y="157" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="421" y="220" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="421" y="283" width="88" height="62" preserveAspectRatio="none"/><image class="dc" x="421" y="345" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="421" y="408" width="88" height="60" preserveAspectRatio="none"/><image class="dc" x="421" y="468" width="88" height="47" preserveAspectRatio="none"/><image class="dc" x="509" y="-24" width="88" height="56" preserveAspectRatio="none"/><image class="dc" x="509" y="32" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="509" y="95" width="88" height="62" preserveAspectRatio="none"/><image class="dc" x="509" y="157" width="88" height="63" preserveAspectRatio="none"/><image class="dc" x="509" y="220" width="88" height="63" preserveAspectRatio="none"/></g><g class="work"><foreignObject x="0" y="0" width="512" height="360" transform="translate(509 283) scale(.171875 .1722222)"><canvas xmlns="http://www.w3.org/1999/xhtml" class="cellcv" width="512" height="360" style="display:block;width:512px;height:360px"></canvas></foreignObject><rect class="outl" x="509" y="283" width="88" height="62" fill="none" stroke="#e0f2fe" stroke-width="1.4"/></g></svg>
+      <div class="wk"><svg viewBox="0 0 1920 1080" role="img" aria-label="칸 작업 화면 (실제 대시보드 캡처)"><image class="st" data-s="closed" href="img/s8_closed.jpg" width="1920" height="1080"/><image class="st" data-s="slag" href="img/s8_slag.jpg" width="1920" height="1080"/><image class="st" data-s="temp" href="img/s8_temp.jpg" width="1920" height="1080"/><image class="st" data-s="load" href="img/s8_load.jpg" width="1920" height="1080"/><image class="st" data-s="volt" href="img/s8_volt.jpg" width="1920" height="1080"/><image class="st" data-s="resid" href="img/s8_resid.jpg" width="1920" height="1080"/><image class="st" data-s="spatter" href="img/s8_spatter.jpg" width="1920" height="1080"/><image class="st" data-s="sum" href="img/s8_sum.jpg" width="1920" height="1080"/><image class="st" data-s="att" href="img/s8_att.jpg" width="1920" height="1080"/><svg class="sc" x="1240" y="282" width="660" height="750" viewBox="0 0 660 750"><image width="660"/></svg><circle class="rip" r="0" fill="none" stroke="#e0f2fe" stroke-width="3"/><path class="pt" d="M2 2V23L7.5 18.2L11.2 27L15 25.4L11.4 17H19Z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
       <div class="ring" style="left:50%;top:50%"></div><div class="uid" style="left:50%;top:71%">P-U050-07</div>
       <div class="vs">
         <div class="shade"></div>
@@ -1264,7 +1264,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
         </div>
       </div>
       <div class="nav8">
-        <div class="side"><img class="m" src="media/12_monitoring.jpg" alt="시스템 왼쪽 메뉴"><img class="q" src="media/12_side_qa.jpg" alt=""></div>
+        <div class="side"><img class="m" src="img/12_monitoring.jpg" alt="시스템 왼쪽 메뉴"><img class="q" src="img/12_side_qa.jpg" alt=""></div>
         <div class="hov"></div><div class="bdg"></div><div class="shade ns"></div>
       </div>
     </div>
@@ -1278,7 +1278,7 @@ window.s8work=(()=>{const w=document.querySelector('#s8follow .wk'),st=[...w.que
  /* 새 화면은 맨 위에서 나타나고, 직전 화면은 밑에 그대로 둔다 (겹쳐 비치지 않게) */
  const show=n=>{const e=st.find(x=>x.dataset.s===n),p=st.find(x=>x.classList.contains('on'));st.forEach(x=>x.classList.remove('on','prev'));if(p&&p!==e&&n!=='closed')p.classList.add('prev');sc.before(e);e.classList.add('on')};
  const place=(x,y)=>{cx=x;cy=y;pt.setAttribute('transform',`translate(${x-2},${y-2}) scale(1.25)`)};
- const scroll=(name,y)=>{sc.style.display=name?'block':'none';if(!name)return;tall.setAttribute('href',`media/s8_${name}.jpg`);tall.setAttribute('height',H[name]);tall.setAttribute('y',-y)};
+ const scroll=(name,y)=>{sc.style.display=name?'block':'none';if(!name)return;tall.setAttribute('href',`img/s8_${name}.jpg`);tall.setAttribute('height',H[name]);tall.setAttribute('y',-y)};
  const reset=()=>{gen++;show('closed');scroll();place(1080,624);rip.setAttribute('r',0)};
  async function play(delay){reset();const g=gen;
   const tween=(ms,f)=>new Promise((ok,no)=>{let t0;const step=t=>{if(g!==gen)return no('stop');t0??=t;const k=Math.min(1,(t-t0)/ms);f(k<.5?2*k*k:1-(-2*k+2)**2/2,k);k<1?requestAnimationFrame(step):ok()};requestAnimationFrame(step)});
@@ -1306,9 +1306,9 @@ window.s8work=(()=>{const w=document.querySelector('#s8follow .wk'),st=[...w.que
  const WORK=['closed','slag','temp','load','volt','resid','spatter','sum','att'];
  const CAP=['관제·로그 · 끝난 칸이 <b>3D 선체</b>에 표시','작업 중인 칸을 선택하면 <b>진행 중인 단계</b>를 보여준다','선택한 칸의 작업 화면','슬래그 작업 기록','온도 기록','부하 그래프','전압 그래프','잔차 그래프','진행 중인 스패터','작업 요약','회차 상세','로봇의 확인 요청 · <b>알림함 3건</b>','70번 확인 요청을 선택','<b>재작업</b> 버튼을 누름','재작업 횟수를 <b>2회</b>로 변경','<b>재작업 보내기</b> 버튼을 누름','70번 요청 처리 완료','71번의 <b>질문하기</b>를 누름','질문을 입력하는 장면','<b>질문 전송</b>','DB 기록을 바탕으로 답변 표시'];
 
- /* ── 효과음: media/snd/{alert,key,send,receive}.mp3 가 있으면 그 파일, 없으면 WebAudio 합성 ── */
+ /* ── 효과음: img/snd/{alert,key,send,receive}.mp3 가 있으면 그 파일, 없으면 WebAudio 합성 ── */
  let ac=null,mute=false;const files={};
- ['alert','key','send','receive'].forEach(n=>{const a=new Audio();a.preload='auto';a.addEventListener('canplaythrough',()=>files[n]=a,{once:true});a.src='media/snd/'+n+'.mp3'});
+ ['alert','key','send','receive'].forEach(n=>{const a=new Audio();a.preload='auto';a.addEventListener('canplaythrough',()=>files[n]=a,{once:true});a.src='audio/'+n+'.mp3'});
  const unlock=()=>{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=ac||new C();if(ac.state==='suspended')ac.resume()};
  function tone(f,at,len,vol,f2){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+len);
   g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(0.0001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.02)}
@@ -1488,9 +1488,9 @@ window.s8work=(()=>{const w=document.querySelector('#s8follow .wk'),st=[...w.que
   <div class="kicker">TO-BE</div>
   <h2>ONBI가 <em>가는 길</em></h2>
   <div class="rail"><i></i></div><div class="ties"></div>
-  <div class="st g" style="left:330px"><div class="c"><img src="media/09_exec_cell.jpg" alt="SO-101 팔 한 대와 작업 판"></div><div class="w">지금</div><div class="s">전체 아키텍처 구현 완료</div></div>
-  <div class="st b" style="left:800px"><div class="c"><img src="media/10_dft_map.jpg" alt="도막 두께 검사 지도"></div><div class="w">남은 기간</div><div class="s">오류 수정 · 보고서 · 최종 발표</div></div>
-  <div class="st v" style="left:1270px"><div class="c"><img src="media/04_cine_dock.jpg" alt="도크 전체와 레일 로봇"></div><div class="w">To-Be</div><div class="s">슈퍼바이저 강화학습 · 월드 액션 모델</div></div>
+  <div class="st g" style="left:330px"><div class="c"><img src="img/09_exec_cell.jpg" alt="SO-101 팔 한 대와 작업 판"></div><div class="w">지금</div><div class="s">전체 아키텍처 구현 완료</div></div>
+  <div class="st b" style="left:800px"><div class="c"><img src="img/10_dft_map.jpg" alt="도막 두께 검사 지도"></div><div class="w">남은 기간</div><div class="s">오류 수정 · 보고서 · 최종 발표</div></div>
+  <div class="st v" style="left:1270px"><div class="c"><img src="img/04_cine_dock.jpg" alt="도크 전체와 레일 로봇"></div><div class="w">To-Be</div><div class="s">슈퍼바이저 강화학습 · 월드 액션 모델</div></div>
   <div class="pin g" style="left:330px"></div><div class="pin b" style="left:800px"></div><div class="pin v" style="left:1270px"></div>
   <div class="dim"></div><div class="thx">감사합니다<small>ONBI · 팀 온몸비틀기</small></div>
   <div class="bt"><div class="bb"><svg viewBox="0 0 55 56" aria-label="ONBI 로봇">
