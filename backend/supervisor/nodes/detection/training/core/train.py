@@ -34,7 +34,10 @@ def start(version, epochs=50, imgsz=640, batch=4, weights=None, device=None, val
     run = next_run_name(version); rd = RUNS / run; rd.mkdir()
     yaml = dataset.build_yolo(version, rd / 'dataset', val_ratio, seed)
     task = dataset.get_task(version)
-    weights = str(weights or latest_best(task) or ('yolo11n-seg.pt' if task == 'segment' else 'yolo11n.pt'))
+    # detect 기본 시작점은 대시보드 '탐지: YOLO (기본)'과 같은 YOLO-World (전후 비교가 같은 모델이 되도록). seg는 대응 모델이 없어 yolo11n-seg.
+    world = Path(__file__).resolve().parents[2] / 'weights' / 'yolov8s-worldv2.pt'
+    default = 'yolo11n-seg.pt' if task == 'segment' else (str(world) if world.exists() else 'yolov8s-worldv2.pt')
+    weights = str(weights or latest_best(task) or default)
     device = device if device is not None else (0 if torch.cuda.is_available() else 'cpu')
     cfg = dict(weights=weights, data=str(yaml), epochs=epochs, imgsz=imgsz, batch=batch, device=device,
                project=str(rd), amp=bool(torch.cuda.is_available()))
