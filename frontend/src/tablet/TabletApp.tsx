@@ -826,6 +826,23 @@ export function TabletApp() {
         setActiveToolId(msg.toolId);
         if (msg.insp) setActiveInsp(msg.insp);
         lastRemotePtRef.current = null;
+      } else if (msg.type === "work_request") {
+        // 대시보드가 따라잡으려 함 (R35). 나를 아는 대시보드면 못 칠한 내 획만 다시 보내고, 모르면(새로 열림) 작업층 전체를 보낸다
+        if (msg.tileId !== tileIdRef.current || !strokeSeqRef.current) return;
+        const me = tabletIdRef.current;
+        const done = msg.applied[me];
+        if (done !== undefined) {
+          for (const k of myStrokesRef.current) {
+            if (k.seq <= done) continue;
+            syncBusRef.current?.post({ type: "work_stroke", source: "tablet", toolId: k.toolId, x0: k.x0, y0: k.y0, x1: k.x1, y1: k.y1, contact: true, quadrant: k.quadrant, pressure: k.pressure, tabletId: me, seq: k.seq });
+          }
+        } else {
+          try {
+            syncBusRef.current?.post({ type: "tablet_work", source: "tablet", tileId: tileIdRef.current, tabletId: me, seq: strokeSeqRef.current, dataUrl: getFullCanvas().toDataURL("image/png") });
+          } catch {
+            // 그림을 못 꺼냄 (다른 출처 그림이 섞임 등): 다음 요청 때 다시
+          }
+        }
       } else if (msg.type === "clear_work") {
         clearWorkCanvas(false);
       } else if (msg.type === "defect_chips") {

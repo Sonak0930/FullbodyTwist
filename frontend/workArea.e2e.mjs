@@ -230,6 +230,32 @@ try {
   if (inkDrawn > inkBefore && inkAfter >= inkDrawn * 0.8) console.log(`  ✓ 늦은 빈 작업층이 와도 Kamvas 에서 그은 획 남음 (${inkBefore} → ${inkDrawn} → ${inkAfter})`);
   else fails.push(`늦은 빈 작업층이 Kamvas 획을 지움: 칠한 점 ${inkBefore} → 그은 뒤 ${inkDrawn} → 덮은 뒤 ${inkAfter}`);
 
+  // 9) 새로 연(또는 멈췄다 깨어난) 대시보드는 태블릿 작업층을 받아 3D 판이 태블릿 작업을 따라잡아야 한다
+  //    (12-21 실물 5차: 실행 중 가려졌던 대시보드 3D 판이 끝난 뒤에도 작업 전 판, R35)
+  const dash2 = await ctx.newPage();
+  dash2.on("pageerror", (e) => errors.push(`새 대시보드 → ${e.message}`));
+  await dash2.addInitScript(() => {
+    window.__plates = [];
+    const ch = new BroadcastChannel("hull-ai-tablet-sync");
+    ch.onmessage = (e) => { if (e.data?.type === "plate_frame") window.__plates.push(e.data.dataUrl); };
+  });
+  await dash2.goto(`http://localhost:${webPort}/index.html`);
+  // 따라잡기 직전 판 그림과 3초 뒤 판 그림을 비교한다: Kamvas 에서 그은 띠만큼 바뀌어야 한다
+  let n0 = -1;
+  for (let i = 0; i < 300 && n0 < 0; i++) {
+    await sleep(100);
+    const [c, n] = await dash2.evaluate(() => [document.querySelector(".mc-work-area")?.getAttribute("data-tablet-catchup"), window.__plates.length]);
+    if (Number(c) > 0) n0 = n;
+  }
+  let caught = -1;
+  if (n0 > 0) {
+    await sleep(3000);
+    const [f0, f1] = await dash2.evaluate((k) => [window.__plates[k - 1], window.__plates.at(-1)], n0);
+    caught = await pixDiff(f0, f1);
+  }
+  if (caught > 0.01) console.log(`  ✓ 새로 연 대시보드 3D 판이 태블릿 작업을 따라잡음 (바뀐 픽셀 ${(caught * 100).toFixed(1)}%)`);
+  else fails.push(n0 < 0 ? "새로 연 대시보드가 30초 안에 태블릿 작업층을 안 받음" : `새로 연 대시보드 3D 판이 태블릿 작업을 못 따라잡음 (따라잡기 전과 바뀐 픽셀 ${(caught * 100).toFixed(2)}%)`);
+
   if (errors.length) fails.push("잡히지 않은 JS 오류\n    " + errors.slice(0, 5).join("\n    "));
   if (fails.length) { failed = true; console.error("\n실패: 작업 영역이 어긋남\n  " + fails.join("\n  ")); }
   else console.log("\n작업 영역 일치 시험 통과");

@@ -109,6 +109,10 @@ export type TabletSyncMessage =
   /** EXECUTION CELL 3D 판에 보이는 그림 그대로 (보이는 구역 한 장, JPEG). 태블릿은 받으면 자기 그림 대신 이걸 띄운다 */
   | { type: "plate_frame"; source: SyncPeerSource; tileId: string; quadrant: WorkQuadrant; dataUrl: string }
   | { type: "clear_work"; source: SyncPeerSource }
+  /** 대시보드가 다시 보이거나 새로 열리거나 실물 실행이 끝났을 때: 태블릿 작업을 따라잡으려고 묻는다 (applied: 태블릿별 칠한 마지막 획 번호, R35) */
+  | { type: "work_request"; source: SyncPeerSource; tileId: string; applied: Record<string, number> }
+  /** 태블릿 작업층 전체 (대시보드가 이 태블릿을 모를 때 = 새로 열린 대시보드). seq: 이 그림에 들어간 마지막 획 번호 */
+  | { type: "tablet_work"; source: SyncPeerSource; tileId: string; tabletId: string; seq: number; dataUrl: string }
   /** 니들에 맞아 떨어져 나가는 슬래그·스패터 조각 (판 mm) */
   | { type: "defect_chips"; source: SyncPeerSource; chips: DefectChip[] }
   | { type: "estop"; source: SyncPeerSource; active: boolean }

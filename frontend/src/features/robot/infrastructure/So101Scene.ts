@@ -3382,6 +3382,23 @@ export class So101Scene {
     this.redrawMarksOverlay();
   }
 
+  /** 태블릿 작업층 전체를 받아 3D 판 작업층으로 쓴다 (이 대시보드가 멈췄거나 새로 열려 태블릿 작업을 못 받았을 때, R35).
+   *  태블릿 작업층은 이 판이 보낸 작업층(work_snapshot) + 그 뒤 태블릿 획이라 같은 크기·좌표다 */
+  adoptWorkLayer(dataUrl: string, tileId: string): void {
+    const img = new Image();
+    img.onload = () => {
+      if (this.disposed || tileId !== this.activeTileId) return;
+      const fctx = this.fullWorkCanvas.getContext("2d");
+      if (!fctx) return;
+      fctx.clearRect(0, 0, this.fullWorkCanvas.width, this.fullWorkCanvas.height);
+      fctx.drawImage(img, 0, 0, this.fullWorkCanvas.width, this.fullWorkCanvas.height);
+      this.refreshVisibleWorkCanvas();
+      this.workDirty = true;
+      this.plateFrameDirty = true;
+    };
+    img.src = dataUrl;
+  }
+
   /** 태블릿이 다시 받아 가야 할 때 (새로 연결된 태블릿 등) */
   requestPlateFrame(): void {
     this.plateFrameDirty = true;
