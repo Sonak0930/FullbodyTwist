@@ -92,8 +92,10 @@ except (urllib.error.URLError, OSError, ValueError) as e:
 print(f"서버: {s0.get('status')} · {s0.get('port')} · estop={s0.get('estop')} · follow={s0.get('follow')} · 포트 쥔 프로그램={s0.get('external')}")
 if not check("서버 연결", s0.get("status") == "connected" and not s0.get("external"), f"status={s0.get('status')} external={s0.get('external')}"):
     sys.exit(1)
-check("서버 F4 감시", log0.get("f4_watch") or s0.get("port") == "FAKE",
-      "f4_watch=%s (윈도우에서 로봇 연결 서버를 켜야 True)" % log0.get("f4_watch"))
+if "f4_watch" in log0:
+    check("서버 F4 감시", log0["f4_watch"] or s0.get("port") == "FAKE", "f4_watch=%s (윈도우에서 로봇 연결 서버를 켜야 True)" % log0["f4_watch"])
+else:
+    print("  (서버가 f4_watch 를 안 알려 줌: PR 52 이전 코드. 아래 F4 단계로 직접 확인)")
 if not a.yes:
     input(f"\n어깨를 {deg:.0f}° 돌리다가 F4 로 세우고{'' if a.no_dashboard else ', 마지막에 토크를 끕니다(팔을 받쳐 주세요)'}. F4 를 손에 두고 Enter… ")
 
