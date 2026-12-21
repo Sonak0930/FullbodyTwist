@@ -13,7 +13,7 @@ import { buildGridSvg } from "../flow/gridLayout";
 import { labelOf, loadMermaid, nodeMap } from "./FlowControlPreview";
 import "../cellFlowView.css";
 
-type Tone = "done" | "repeat" | "problem" | "active" | "handoff" | "pending";
+type Tone = "done" | "repeat" | "problem" | "active" | "handoff" | "pending" | "skip";
 
 const TONE_COLOR: Record<Tone, string> = {
   done: CELL_STYLE.done.color,
@@ -22,10 +22,12 @@ const TONE_COLOR: Record<Tone, string> = {
   handoff: CELL_STYLE.problem.color,
   active: CELL_STYLE.active.color,
   pending: "#64748b",
+  skip: "#334155", // 건너뜀: 완료(파랑)와 구분되는 어두운 회색
 };
 // 한 칸이 여러 단계에 걸칠 때 (예: B6 = 블라스팅 작업 + 블라스팅 검사) 더 급한 상태를 보인다
-const TONE_RANK: Record<Tone, number> = { pending: 0, done: 1, repeat: 2, problem: 3, handoff: 4, active: 5 };
-const ALL_TONES: Tone[] = ["done", "repeat", "problem", "active", "handoff", "pending"];
+// skip 은 완료가 아니므로 done 보다 낮고 pending 보다 높게 둔다
+const TONE_RANK: Record<Tone, number> = { pending: 0, skip: 0.5, done: 1, repeat: 2, problem: 3, handoff: 4, active: 5 };
+const ALL_TONES: Tone[] = ["done", "repeat", "problem", "active", "handoff", "skip", "pending"];
 
 const STAGE_IDS = Object.keys(STAGE_FLOW);
 
