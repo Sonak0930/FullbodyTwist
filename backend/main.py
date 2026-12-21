@@ -1,8 +1,9 @@
 """FastAPI 앱 (조회 창구 + 기록 받는 창구). 실행: uvicorn main:app --reload --port 8000
 
 화면에는 DB 를 읽어서 주기만 한다. 로봇에 명령하지 않는다.
-DB 에 쓰는 곳은 두 군데뿐: 공정 프로그램이 보내는 /ingest/{kind}, 관리자 답 POST /reviews/{id} (저장만).
-비상정지·따라가기 같은 명령은 화면이 로봇 쪽으로 직접 보낸다.
+DB 에 쓰는 곳: 공정 프로그램이 보내는 /ingest/{kind}, 관리자 답 POST /reviews/{id} (저장만), 비상 정지 기록 POST /estop.
+따라가기 같은 명령은 화면이 로봇 쪽으로 직접 보낸다. 비상 정지만은 예외로 POST /estop 이 로봇 서버(8770)에도 넘긴다
+(화면도 직접 보내므로 둘 중 하나만 닿아도 멈춤).
 Q&A(/qa, /report)는 DB 를 읽어 Gemini 로 답·보고서를 만든다 (조회만).
 """
 import asyncio
@@ -13,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 import config
 import db
-from routers import env, images, ingest, monitor, qa, sim
+from routers import env, estop, images, ingest, monitor, qa, sim
 
 
 @asynccontextmanager
@@ -41,4 +42,5 @@ app.include_router(env.router)       # 관제: GET /env/calendar /env/day (작�
 app.include_router(sim.router)       # 시뮬: GET /robot/history /steps, WS /ws/live
 app.include_router(ingest.router)    # 공정 기록 받기: POST /ingest/{kind}
 app.include_router(images.router)   # 사진: GET /images?run_id=&stage= , GET /images/{id}
+app.include_router(estop.router)     # 비상 정지: POST /estop (로봇 서버로 넘김 + 기록), GET /estop/events
 app.include_router(qa.router)        # Q&A: POST /qa (자연어 질문), POST /report (보고서). Gemini 사용, 조회만

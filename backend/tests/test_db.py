@@ -98,6 +98,20 @@ def test_ingest_normalize():
             assert e.status_code == 422
 
 
+def test_f4_event_from_robot_server_recorded_once():
+    """R15: 로봇 서버 상태(/ws/robot)의 estop_last(F4)를 sim_ws 구독이 한 번만 DB 에 남긴다"""
+    import asyncio
+    from sources.sim_ws import SimWsSubscriber
+    db.init_db()
+    sub = SimWsSubscriber(url="ws://unused", publish=None)
+    ev = {"seq": 1, "id": "f4-1", "t": "2026-12-21T09:00:01.234", "active": True, "source": "F4", "who": "supervisor", "msg": "F4 긴급 중단"}
+    frame = '{"status": "external", "estop": false, "estop_last": %s, "last": null}' % __import__("json").dumps(ev)
+    for _ in range(3):
+        asyncio.run(sub.handle(frame))
+    rows = [e for e in db.list_estop_events() if e["event_id"] == "f4-1"]
+    assert len(rows) == 1 and rows[0]["source"] == "F4" and rows[0]["who"] == "supervisor" and rows[0]["t"] == ev["t"], rows
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

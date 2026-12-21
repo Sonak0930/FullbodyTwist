@@ -68,7 +68,7 @@ flowchart LR
 ## 아직 이어지지 않은 곳 (2026-12-15)
 
 1. **관리자 확인에 답해도 작업이 이어지지 않는다.** 답은 DB에 저장되지만 수퍼바이저가 읽지 않는다.
-2. **대시보드 비상정지 버튼은 대시보드에서 시작한 실물 작업에만 팔까지 전달된다.** 다른 스크립트로 움직이는 팔은 F4로 멈춘다. 화면이 부르는 `POST /estop`은 백엔드에 없다.
+2. (2026-12-21 해결) 대시보드 비상정지는 이제 팔이 무엇을 하든 로봇 연결 서버(8770)까지 간다. 화면이 직접 보내고, LIVE면 백엔드 `POST /estop`도 넘긴다. F4는 로봇 연결 서버도 감시해서 대시보드 관절 따라 움직이기 중에도 그 자리에 선다. 모든 비상정지(대시보드·F4)는 대시보드 빨간 띠, `GET /estop/events`(DB `estop_events`), `control/calib_data/estop_log.jsonl`에 남는다. 확인: `python backend/supervisor/nodes/control/tests/test_estop.py`.
 3. **LIVE 모드의 기본 로봇 주소가 맞지 않는다.** 화면은 8000번의 `/ws/robot`에 붙지만, 이 주소는 8770번 서버에 있다.
 4. **개발 서버가 작업 실행까지 맡고 있다.** 수퍼바이저 실행과 태블릿 중계가 `vite.config.ts` 안에 있어, 빌드한 화면만으로는 동작하지 않는다.
 5. **웹과 수퍼바이저의 경로가 3개 작업에서 다르다** (`blast`, `vacuum_blow`, `spray_coat`). `python -m backend.supervisor.tests.test_web_paths`로 확인한다.

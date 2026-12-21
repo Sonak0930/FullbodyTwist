@@ -45,6 +45,7 @@ class SimWsSubscriber:
         self.run_checked = 0.0
         self.received = 0                 # 받은 프레임 수 (상태 확인용)
         self.saved = 0                    # 저장한 줄 수
+        self.estop_seen = None            # 마지막으로 기록한 비상 정지 (로봇 서버 estop_last.id)
 
     # 지금 진행중인 작업 번호. 매 프레임 DB 를 보지 않도록 1초에 한 번만 확인한다
     async def _current_run(self, now: float):
@@ -61,6 +62,12 @@ class SimWsSubscriber:
             return
         if not isinstance(msg, dict) or msg.get("status") == "off":
             return
+        ev = msg.get("estop_last")
+        if isinstance(ev, dict) and ev.get("id") and ev["id"] != self.estop_seen:
+            self.estop_seen = ev["id"]      # F4·대시보드 비상 정지를 기록 (대시보드 것은 POST /estop 이 이미 남겼으면 무시됨)
+            await run_in_threadpool(db.add_estop_event, {
+                "event_id": ev["id"], "t": ev.get("t"), "active": ev.get("active", True), "source": ev.get("source"),
+                "who": ev.get("who"), "msg": ev.get("msg"), "run_id": await self._current_run(time.monotonic())})
         s = SimServerSource._normalize(msg)
         now = time.monotonic()
         s["run_id"] = await self._current_run(now)
