@@ -80,6 +80,20 @@ def _clip_seg(p, q, x0, y0, x1, y1):
     return (p[0] + t0 * dx, p[1] + t0 * dy), (p[0] + t1 * dx, p[1] + t1 * dy)
 
 
+def work_cell_id(tile_id, quadrant='full'):
+    """작업 단위 이름 (frontend shared/domain/workCell.ts workCellId 와 같은 규칙, twins.check.ts 가 비교).
+    P-c25-r03 + q3 → P-U051-07: 단위 열 = 칸 열 × 2 + (선체 기준 오른쪽 반 1), 단위 줄 = 칸 줄 × 2 + (아래 반 1).
+    구역 q1~q4 는 판 그림 기준(밖에서 본 모습)이라 좌현(P)은 좌우를 바꿔 선체 기준으로 센다. 칸 전체(full)면 칸 id 그대로"""
+    import re
+    m = re.match(r'^([PS])-c(\d+)-r(\d+)$', str(tile_id or ''))
+    if not m or (quadrant or 'full') == 'full':
+        return tile_id
+    q = {'q1': 'q2', 'q2': 'q1', 'q3': 'q4', 'q4': 'q3'}[quadrant] if m[1] == 'P' else quadrant
+    ucol = int(m[2]) * 2 + (1 if q in ('q2', 'q4') else 0)
+    urow = int(m[3]) * 2 + (1 if q in ('q3', 'q4') else 0)
+    return f'{m[1]}-U{ucol:03d}-{urow:02d}'
+
+
 def zoom_strokes(strokes, quadrant='full', work_mm=WORK_MM):
     """그림 좌표 획(칸 전체 300×200) → 구역을 화면 전체로 늘린 그림 좌표 획. 구역 밖은 버리고 그 자리에서 획을 끊는다
     (태블릿 화면 밖이라 팔이 갈 수 없음). 구역 경계를 지나는 선분은 경계에서 잘라 선으로 남긴다

@@ -2,7 +2,7 @@
 
     python -m backend.supervisor.tests.test_quadrant
 """
-from ..nodes.control.node import AREA, QUADRANTS, arm_strokes, quadrant_region, work_strokes, zoom_strokes
+from ..nodes.control.node import AREA, QUADRANTS, arm_strokes, quadrant_region, work_cell_id, work_strokes, zoom_strokes
 from ..schema import Detection
 
 
@@ -31,7 +31,10 @@ def main():
     det._detect = lambda *a, **k: [Detection(0, 'slag', 1, (0.9, 0.8, .01, .01)), Detection(1, 'slag', 1, (0.2, 0.8, .01, .01))]
     det.region = r
     assert [d.id for d in det(None)] == [0]
-    print('작업 구역 통과: 팔 좌표 = 태블릿 경로 자리 · 구역 밖 점 제외 · 좌현 반전 · 탐지 구역 필터')
+    # 기록에 남는 작업 단위 이름 = 대시보드 VESSEL LOCATOR 이름 (R2. 웹 workCellId 와 같은지는 frontend/twins.check.ts 가 더 넓게 비교)
+    assert work_cell_id('P-c25-r03', 'q3') == 'P-U051-07' and work_cell_id('S-c25-r03', 'q4') == 'S-U051-07'
+    assert work_cell_id('P-c25-r03', 'q1') == 'P-U051-06' and work_cell_id('P-c25-r03', 'full') == 'P-c25-r03'
+    print('작업 구역 통과: 팔 좌표 = 태블릿 경로 자리 · 구역 밖 점 제외 · 좌현 반전 · 탐지 구역 필터 · 작업 단위 이름')
 
 
 if __name__ == '__main__':

@@ -33,7 +33,11 @@ for (const side of ["P", "S"]) {                         // 단위 이름: 화�
 // ---- 웹 = 수퍼바이저 ----
 const RECTS: RectMm[] = [[0, 132, 300, 192], [0, 0, 34, 200], [264, 0, 300, 24], [10, 10, 12, 50], [100, 50, 103, 52]];
 const CASES = [[6, 0, 0], [12, 0, 0], [10, 0.5, 30], [10, 0, 30]] as const;   // [간격 mm, 엇갈림, 최소 길이]
+// 작업 단위 이름: 대시보드(VESSEL LOCATOR·시뮬레이터·태블릿)가 보여 주는 이름 = 수퍼바이저가 기록(DB runs.unit_id·result.json)에 남기는 이름 (R2)
+const CELLS = ["P-c25-r03", "S-c25-r03", "P-c00-r00", "S-c76-r07", "P-c81-r15", "S-c03-r11", "bad-id"];
+const CELL_QS: WorkQuadrant[] = ["full", "q1", "q2", "q3", "q4"];
 const ts = {
+  unitIds: CELLS.flatMap((c) => CELL_QS.map((q) => workCellId(c, q))),
   raster: RECTS.flatMap((r) => CASES.map(([p, off, min]) => rectRaster(r, p, { offsetFrac: off, minLenMm: min }))),
   inset: RECTS.map((r) => insetRect(r, RECTS)),
   area: [SCREEN_AREA_MM.x, SCREEN_AREA_MM.y, SCREEN_AREA_MM.w, SCREEN_AREA_MM.h],
@@ -42,19 +46,21 @@ const ts = {
 const PY = `
 import json, sys
 from backend.supervisor.nodes import joints as J
-from backend.supervisor.nodes.control import AREA
+from backend.supervisor.nodes.control import AREA, work_cell_id
 R, C = json.loads(sys.argv[1]), json.loads(sys.argv[2])
+CELLS, QS = json.loads(sys.argv[3]), json.loads(sys.argv[4])
 others = [tuple(o) for o in R]
 print(json.dumps({
+  "unitIds": [work_cell_id(c, q) for c in CELLS for q in QS],
   "raster": [[[list(p), list(q)] for p, q in J.rect_raster(tuple(r), p, off, mn)] for r in R for p, off, mn in C],
   "inset": [list(J.inset_rect(o, others)) for o in others],
   "area": list(AREA), "beadGap": J.BEAD_GAP}))`;
-const py = JSON.parse(execFileSync(process.env.SUP_PY || "python", ["-c", PY, JSON.stringify(RECTS), JSON.stringify(CASES)],
+const py = JSON.parse(execFileSync(process.env.SUP_PY || "python", ["-c", PY, JSON.stringify(RECTS), JSON.stringify(CASES), JSON.stringify(CELLS), JSON.stringify(CELL_QS)],
   { cwd: "..", encoding: "utf-8", env: { ...process.env, PYTHONIOENCODING: "utf-8" } }));
 const near = (a: unknown, b: unknown): boolean => Array.isArray(a) && Array.isArray(b)
   ? a.length === b.length && a.every((x, i) => near(x, b[i]))
-  : Math.abs(Number(a) - Number(b)) < 1e-9;
+  : typeof a === "string" || typeof b === "string" ? a === b : Math.abs(Number(a) - Number(b)) < 1e-9;
 for (const k of Object.keys(ts) as (keyof typeof ts)[]) {
   assert.ok(near(ts[k], py[k]), `웹 ≠ 수퍼바이저: ${k}\n  웹 ${JSON.stringify(ts[k]).slice(0, 300)}\n  수퍼바이저 ${JSON.stringify(py[k]).slice(0, 300)}`);
 }
-console.log("frontend 단위·쌍둥이 규칙 통과 (래스터·안쪽 사각형·화면 자리·비드 틈)");
+console.log("frontend 단위·쌍둥이 규칙 통과 (작업 단위 이름·래스터·안쪽 사각형·화면 자리·비드 틈)");

@@ -541,6 +541,8 @@ export interface SceneCallbacks {
   onDefectChips?: (chips: DefectChip[]) => void;
   onPipelineStatus?: (status: PipelineStatus) => void;
   onToolAutoChange?: (toolId: string) => void;
+  /** 3D 판이 보여 주는 작업 영역(칸·구역)이 바뀜. 대시보드는 이 값으로 VESSEL LOCATOR·태블릿과 같은지 본다 (shared/domain/workArea.ts) */
+  onWorkAreaChange?: (tileId: string, quadrant: WorkQuadrant) => void;
 }
 
 export class So101Scene {
@@ -3046,7 +3048,7 @@ export class So101Scene {
             ...next,
             key: "c2_rewipe",
             shortLabel: "C2·재탈지",
-            label: `C2 유분 재탈지 (UV ${uv.left.length}건) · T1 롤식 용제 와이퍼`,
+            label: `C2 유분 재탈지 (UV ${uv.left.length}건) · T1 탈지 와이퍼`,
             motionLabel: "한 방향 밀어 닦기",
             toolId: WIPER_TOOL_ID,
             dwellSec: undefined,
@@ -3352,9 +3354,19 @@ export class So101Scene {
     this.dftHeatBtn = btn;
   }
 
+  /** 3D 판이 지금 보여 주는 작업 영역 */
+  getWorkArea(): { tileId: string; quadrant: WorkQuadrant } {
+    return { tileId: this.activeTileId, quadrant: this.quadrant };
+  }
+
+  private emitWorkArea(): void {
+    this.callbacks.onWorkAreaChange?.(this.activeTileId, this.quadrant);
+  }
+
   setQuadrant(q: WorkQuadrant): void {
     if (this.quadrant === q) return;
     this.quadrant = q;
+    this.emitWorkArea();
     this.syncSprayFan();
     this.syncTipHeads();
     if ((this.mountedToolId === SPRAY || TIP_HEADS[this.mountedToolId]) && !this.atcExchange) {
@@ -3565,6 +3577,7 @@ export class So101Scene {
           dust: dctx.getImageData(0, 0, this.fullDustCanvas.width, this.fullDustCanvas.height),
         });
         this.activeTileId = tileId;
+        this.emitWorkArea();
         const cached = this.workCache.get(tileId);
         if (cached) {
           fctx.putImageData(cached.work, 0, 0);
@@ -3575,7 +3588,10 @@ export class So101Scene {
           this.clearWorkLayer();
         }
       } else {
-        if (tileId) this.activeTileId = tileId;
+        if (tileId && tileId !== this.activeTileId) {
+          this.activeTileId = tileId;
+          this.emitWorkArea();
+        }
         this.clearWorkLayer();
       }
       this.lastTrailPt = null;

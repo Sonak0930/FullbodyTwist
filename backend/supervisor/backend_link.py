@@ -5,8 +5,8 @@
   python -m backend.supervisor.run 사진.jpg --backend http://localhost:8010
 
 이름 바꾸기는 전부 이 파일에만 둔다:
-  단계  슈퍼바이저 1_slag …   → 백엔드 흐름도 단계 ID B1_slag … (db.STAGES)
-  공구  chipping_hammer …     → 백엔드 공구 이름 (db.TOOLS)
+  단계  수퍼바이저도 흐름도 코드(B1_slag …, db.STAGES)를 그대로 씀. 검사·환경 단계만 따로 (Q1·BE·D0·E1~E3)
+  공구  chipping_hammer …     → 'T2 니들 스케일러' (칸 번호 + 이름, contract.json tool_names = db.TOOLS)
   경로  point/line/area       → 점/선/면
 """
 import base64
@@ -21,19 +21,19 @@ import functools
 import cv2
 
 # 작업 단계: 슈퍼바이저 단계 → 백엔드 단계 ID
-STAGE = {'1_slag': 'B1_slag', '2_spatter': 'B2_spatter', '3_bead': 'B3_bead', '4_edge': 'B4_edge',
-         '5_primer_rust': 'B5_primer_rust', '6_blast': 'B6_blast', '7_dust': 'C1_dust',
-         '8_contam': 'C2_oil_salt', '9_coat': 'D1_coat', '10_qc': 'E4_judge'}
+# 단계 이름은 수퍼바이저·DB·흐름도가 같은 흐름도 코드(B1_slag …)를 쓴다 (R4, 2026-12-21. 예전 수퍼바이저 1_slag …)
 # 검사 단계가 작업 단계와 따로 있는 경우 (블라스팅 → Q1 청정도·조도 검사)
-INSPECT_STAGE = {**STAGE, '6_blast': 'Q1_blast_check'}
+INSPECT_STAGE = {'B6_blast': 'Q1_blast_check'}
 # 환경 게이트: 블라스팅 전 BE, 도장 전 D0
-GATE_STAGE = {'6_blast': 'BE_blast_env', '9_coat': 'D0_paint_env'}
+GATE_STAGE = {'B6_blast': 'BE_blast_env', 'D1_coat': 'D0_paint_env'}
+# 최종 검사(E4)의 판정 이유 머리말 → 흐름도 검사 노드 E1~E3 (inspection.Gauge.check 가 'E1 표면: …' 처럼 적음)
+QC_PARTS = {'E1': 'E1_surface', 'E2': 'E2_dft', 'E3': 'E3_defect'}
 SCAN_STAGE = 'A_scan'
-DEFECT = {'1_slag': '슬래그', '2_spatter': '스패터', '3_bead': '비드 돌출', '5_primer_rust': '녹·도막 손상'}
-TOOL = {'chipping_hammer': '치핑 해머(니들 스케일러)', 'scraper_grinder': '스크레이퍼', 'disc_grinder': '디스크 그라인더',
-        'power_brush': '파워 브러시', 'disc_sander': '디스크 샌더', 'blast_nozzle': '블라스트 노즐',
-        'vacuum_nozzle': '진공 흡입 노즐', 'solvent_wiper': '용제 와이핑', 'stripe_brush': '붓·롤러',
-        'airless_spray': '에어리스 스프레이', 'touch_up_brush': '붓·롤러'}   # water_jet 은 백엔드 목록에 없음 → 빈칸
+DEFECT = {'B1_slag': '슬래그', 'B2_spatter': '스패터', 'B3_bead': '비드 돌출', 'B5_primer_rust': '녹·도막 손상'}
+# 공구: 'T2 니들 스케일러' (태블릿 칸 번호 + contract.json tool_names). 칸이 없는 공구(water_jet)는 빈칸
+from .contract import load as _load_contract, tool_label as _tool_label
+_C = _load_contract()
+TOOL = {t: _tool_label(_C, t) for t in _C['tools'] if not t.startswith('_')}
 PATH = {'point': '점', 'line': '선', 'area': '면'}
 
 
@@ -98,20 +98,23 @@ class BackendLink:
 
     def step(self, node, stage=None, **kw):
         return self._run('step', node=node, t=now_iso(), cell_id=self.cell_id,
-                         stage=STAGE.get(stage, stage) if stage else None, **kw)
+                         stage=stage if stage else None, **kw)
 
     # ---- 노드별 기록 -----------------------------------------------------
     @_safe
-    def start(self, tile, detector=None):
-        """작업 시작 (칸 하나 = 작업 하나). 백엔드가 꺼져 있으면 이번 작업은 보내지 않는다."""
+    def start(self, tile, detector=None, unit_id=None):
+        """작업 시작 (칸 하나 = 작업 하나). 백엔드가 꺼져 있으면 이번 작업은 보내지 않는다.
+        unit_id: 대시보드에서 고른 작업 단위(구역) 이름 (예: P-U051-07). 칸 전체면 칸 id"""
         self.cell_id = tile['id'] if tile else None
-        r = self.post('run_start', dict(source=self.source, cell_id=self.cell_id, detector=detector, started_at=now_iso()))
+        self.unit_id = unit_id or self.cell_id
+        r = self.post('run_start', dict(source=self.source, cell_id=self.cell_id, unit_id=self.unit_id, detector=detector,
+                                        started_at=now_iso()))
         self.run_id = (r or {}).get('run_id')
         if self.run_id is None:
             self.log(f'[backend] 작업 시작을 못 보냄 → 이번 실행은 백엔드 기록 없이 진행 ({self.url})')
             return
         self.log(f'[backend] 작업 번호 {self.run_id} ({self.url})')
-        self.step('칸확인', reason=(f"칸 {self.cell_id} (출처 {tile.get('source')})" if tile else '칸 ID 없음'))
+        self.step('칸확인', reason=(f"칸 {self.cell_id} · 작업 단위 {self.unit_id} (출처 {tile.get('source')})" if tile else '칸 ID 없음'))
 
     @_safe
     def detected(self, dets, found_counts, img=None):
@@ -119,7 +122,7 @@ class BackendLink:
         by_cls = {}
         for d in dets:
             by_cls[d.cls] = by_cls.get(d.cls, 0) + 1
-        self.step('검출', found_counts={STAGE[k]: v for k, v in found_counts.items()},
+        self.step('검출', found_counts=dict(found_counts),
                   confidence=round(sum(confs) / len(confs), 3) if confs else None,
                   reason=f'탐지 {len(dets)}개 ' + json.dumps(by_cls, ensure_ascii=False))
         self.image(SCAN_STAGE, 'before', img)
@@ -136,7 +139,7 @@ class BackendLink:
 
     @_safe
     def env(self, stage, attempt, info):
-        g = GATE_STAGE.get(stage, STAGE.get(stage))
+        g = GATE_STAGE.get(stage, stage)
         self._run('env', t=now_iso(), stage=g, attempt=attempt, temp_c=info['temp_c'], humidity=info['humidity'],
                   surface_temp_c=info.get('surface_temp_c'), dew_point=info['dew_point'], ok=info['paint_ok'], reasons=info['reasons'] or None,
                   source='sensor' if info.get('source') == 'sensor' else 'stub')
@@ -157,12 +160,19 @@ class BackendLink:
 
     @_safe
     def inspect(self, stage, attempt, passed, initial, left, pct, pass_pct, measure=None):
-        self._run('inspection', t=now_iso(), stage=INSPECT_STAGE.get(stage, stage), attempt=attempt, passed=bool(passed),
+        st = INSPECT_STAGE.get(stage, stage)
+        self._run('inspection', t=now_iso(), stage=st, attempt=attempt, passed=bool(passed),
                   defect_type=DEFECT.get(stage), found_count=None if measure else initial,
                   left_count=None if measure else left, left_pct=pct, pass_percentage=pass_pct, detail=measure)
-        self.step('검사', INSPECT_STAGE.get(stage, stage), attempt=attempt, decision='예' if passed else '아니오',
+        self.step('검사', st, attempt=attempt, decision='예' if passed else '아니오',
                   reason=('; '.join(measure['reasons']) or '기준 충족') if measure else f'남은 결함 {left}/{initial}'
                          + (f' ({pct}%)' if pct is not None else ''))
+        if stage == 'E4_judge' and measure is not None:
+            # 최종 검사는 흐름도에서 E1 표면 → E2 도막 두께 → E3 도장 결함 → E4 판정. E1~E3 도 각각 남긴다 (예전엔 늘 빈칸, R4)
+            for code, sub in QC_PARTS.items():
+                why = [r for r in measure['reasons'] if r.startswith(code + ' ')]
+                self._run('inspection', t=now_iso(), stage=sub, attempt=attempt, passed=not why, detail=dict(reasons=why))
+                self.step('검사', sub, attempt=attempt, decision='아니오' if why else '예', reason='; '.join(why) or '기준 충족')
 
     @_safe
     def image(self, stage, kind, img, attempt=None):
@@ -170,13 +180,13 @@ class BackendLink:
             return
         ok, buf = cv2.imencode('.jpg', img, [cv2.IMWRITE_JPEG_QUALITY, 85])
         if ok:
-            self._run('image', stage=STAGE.get(stage, stage), kind=kind, attempt=attempt, mime='image/jpeg',
+            self._run('image', stage=stage, kind=kind, attempt=attempt, mime='image/jpeg',
                       taken_at=now_iso(), data_base64=base64.b64encode(buf.tobytes()).decode('ascii'))
 
     @_safe
     def review(self, req):
         """관리자 확인 요청 (최대 회차를 해도 기준 미달). 작업은 '확인대기'로 둔다."""
-        r = self._run('review', stage=STAGE.get(req['stage'], req['stage']), attempt=req['rounds'],
+        r = self._run('review', stage=req['stage'], attempt=req['rounds'],
                       reason=req['reason'], cell_id=self.cell_id, found_count=req.get('initial') or None,
                       left_count=req.get('remaining_count'), left_pct=req.get('remaining_pct'),
                       pass_percentage=req.get('pass_pct'), requested_at=now_iso())
@@ -206,7 +216,7 @@ class BackendLink:
     def finish(self, status, stages):
         """끝: done 은 '통과', stopped(정지·비상 정지·오류)는 '중단'으로 닫는다. paused(확인대기)·blocked(환경대기)는 기다리는 중이라 열어 둔다."""
         worked = [s for s in stages if s.get('rounds')]
-        self.step('종료', reason=f'{status}: ' + ', '.join(f"{STAGE.get(s['stage'], s['stage'])}={s['result']}"
+        self.step('종료', reason=f'{status}: ' + ', '.join(f"{s['stage']}={s['result']}"
                                                           for s in stages))
         if status in ('done', 'stopped'):
             self._run('run_end', result='통과' if status == 'done' else '중단', ended_at=now_iso(), conditions_total=len(worked),

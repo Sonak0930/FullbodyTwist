@@ -38,19 +38,31 @@
     "8": "07_airless_spray_gun"
   },
 
+  "tool_names": {
+    "_about": "공구 이름은 어디서나 '칸 번호 + 이 이름' 하나로 쓴다 (예: T2 니들 스케일러). 흐름도·대시보드·태블릿·DB 기록(steps.tool)이 같은 이름 (R4, 2026-12-21 민규 결정: 흐름도 코드 기준)",
+    "1": "탈지 와이퍼",
+    "2": "니들 스케일러",
+    "3": "그라인더",
+    "4": "와이어 브러시",
+    "5": "블라스트 노즐",
+    "6": "진공·에어 노즐",
+    "7": "스트라이프 롤러",
+    "8": "에어리스 스프레이"
+  },
+
   "stages": {
     "_about": "수퍼바이저 단계 id → 흐름도 노드와 웹 단계 key (웹은 검사·환경 단계를 따로 둠). supervisor=false 는 웹에만 있는 단계",
-    "0_degrease":    { "flow": "B0", "web": ["b0_degrease"], "supervisor": false },
-    "1_slag":        { "flow": "B1", "web": ["b1_slag"] },
-    "2_spatter":     { "flow": "B2", "web": ["b2_spatter"] },
-    "3_bead":        { "flow": "B3", "web": ["b3_bead"] },
-    "4_edge":        { "flow": "B4", "web": ["b4_edge"] },
-    "5_primer_rust": { "flow": "B5", "web": ["b5_rust"] },
-    "6_blast":       { "flow": "B6", "web": ["be_env", "b6_q1_blast"] },
-    "7_dust":        { "flow": "C1", "web": ["c1_vacuum"] },
-    "8_contam":      { "flow": "C2", "web": ["c2_oil_salt"] },
-    "9_coat":        { "flow": "D1", "web": ["d0_env", "d1_stripe", "d1_spray"] },
-    "10_qc":         { "flow": "E4", "web": ["e1_surface", "e2_dft", "e3_defect", "e4_e5_qa"] }
+    "B0_degrease":    { "flow": "B0", "web": ["b0_degrease"], "supervisor": false },
+    "B1_slag":        { "flow": "B1", "web": ["b1_slag"] },
+    "B2_spatter":     { "flow": "B2", "web": ["b2_spatter"] },
+    "B3_bead":        { "flow": "B3", "web": ["b3_bead"] },
+    "B4_edge":        { "flow": "B4", "web": ["b4_edge"] },
+    "B5_primer_rust": { "flow": "B5", "web": ["b5_rust"] },
+    "B6_blast":       { "flow": "B6", "web": ["be_env", "b6_q1_blast"] },
+    "C1_dust":        { "flow": "C1", "web": ["c1_vacuum"] },
+    "C2_oil_salt":      { "flow": "C2", "web": ["c2_oil_salt"] },
+    "D1_coat":        { "flow": "D1", "web": ["d0_env", "d1_stripe", "d1_spray"] },
+    "E4_judge":         { "flow": "E4", "web": ["e1_surface", "e2_dft", "e3_defect", "e4_e5_qa"] }
   },
 
   "actions": {
@@ -72,15 +84,15 @@
 
   "classes": {
     "_about": "결함 종류. supervisor = 수퍼바이저 탐지 모델 클래스(schema.CLASSES)에 있음, stage = 처리 단계, web_tool = 웹에서 떼는 공구(mapDefectToTool). 웹에만 있는 종류는 supervisor=false, \"tile_model\" = 셀 라벨 모델(schema.TILE_CLASSES, cv/pipeline tiles)로만 찾는 종류",
-    "slag":           { "ko": "슬래그",     "supervisor": true,  "stage": "1_slag",        "web_tool": "01_needle_scaler" },
-    "spatter":        { "ko": "스패터",     "supervisor": true,  "stage": "2_spatter",     "web_tool": "02_disc_grinder" },
-    "excess_weld":    { "ko": "덧살",       "supervisor": true,  "stage": "3_bead",        "web_tool": "02_disc_grinder" },
-    "damaged_primer": { "ko": "손상 프라이머", "supervisor": true,  "stage": "5_primer_rust", "web_tool": null },
-    "rust":           { "ko": "녹",         "supervisor": true,  "stage": "5_primer_rust", "web_tool": null },
-    "lug_mark":       { "ko": "러그 자국",   "supervisor": "tile_model", "stage": "3_bead",        "web_tool": "02_disc_grinder" },
-    "marking":        { "ko": "마킹",       "supervisor": "tile_model", "stage": "3_bead",        "web_tool": "02_disc_grinder" },
-    "white_rust":     { "ko": "백청",       "supervisor": "tile_model", "stage": "5_primer_rust", "web_tool": "03_power_wire_brush" },
-    "oil":            { "ko": "기름",       "supervisor": "measure", "stage": "8_contam", "web_tool": "09_solvent_wiper" },
+    "slag":           { "ko": "슬래그",     "supervisor": true,  "stage": "B1_slag",        "web_tool": "01_needle_scaler" },
+    "spatter":        { "ko": "스패터",     "supervisor": true,  "stage": "B2_spatter",     "web_tool": "02_disc_grinder" },
+    "excess_weld":    { "ko": "덧살",       "supervisor": true,  "stage": "B3_bead",        "web_tool": "02_disc_grinder" },
+    "damaged_primer": { "ko": "손상 프라이머", "supervisor": true,  "stage": "B5_primer_rust", "web_tool": null },
+    "rust":           { "ko": "녹",         "supervisor": true,  "stage": "B5_primer_rust", "web_tool": null },
+    "lug_mark":       { "ko": "러그 자국",   "supervisor": "tile_model", "stage": "B3_bead",        "web_tool": "02_disc_grinder" },
+    "marking":        { "ko": "마킹",       "supervisor": "tile_model", "stage": "B3_bead",        "web_tool": "02_disc_grinder" },
+    "white_rust":     { "ko": "백청",       "supervisor": "tile_model", "stage": "B5_primer_rust", "web_tool": "03_power_wire_brush" },
+    "oil":            { "ko": "기름",       "supervisor": "measure", "stage": "C2_oil_salt", "web_tool": "09_solvent_wiper" },
     "no_work":        { "ko": "작업 금지",   "supervisor": false, "stage": null,            "web_tool": "mask" }
   }
 }

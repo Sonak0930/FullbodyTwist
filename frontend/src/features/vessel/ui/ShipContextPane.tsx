@@ -714,7 +714,8 @@ export function ShipContextPane({
   );
 
   return (
-    <div className="mc-pane">
+    // data-work-area: 작업 영역의 기준 (칸/구역). 시뮬레이터(EXECUTION CELL)·태블릿이 같은 값을 보여야 한다 (workArea.e2e.mjs)
+    <div className="mc-pane" data-work-area={`${tile.id}/${quadrant}`}>
       {controlsHost && createPortal(controls, controlsHost)}
       <div className="mc-pane-head">
         <div className="mc-head-left">

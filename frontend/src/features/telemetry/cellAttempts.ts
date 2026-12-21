@@ -101,22 +101,22 @@ const itemsOf = (stage: string): CheckItemDef[] => STAGE_ITEMS[stage] ?? [LEFT];
 // ------------------------------------------------------------ 공구 · 경로 · 시간 (DEMO)
 type Kind = "defect" | "gate" | "process" | "measure" | "judge";
 const META: Record<string, { kind: Kind; tool?: string; tool2?: string; path?: string; min: number; what: string }> = {
-  B1_slag: { kind: "defect", tool: "치핑 해머(니들 스케일러)", path: "면 · 결함 위치 반복", min: 6, what: "슬래그" },
-  B2_spatter: { kind: "defect", tool: "스크레이퍼", tool2: "디스크 그라인더", path: "점 · 로봇에서 가까운 순", min: 4, what: "스패터" },
-  B3_bead: { kind: "defect", tool: "디스크 그라인더", path: "선 · 용접선 추종", min: 5, what: "비드 돌출" },
-  B4_edge: { kind: "defect", tool: "에지 툴", tool2: "디스크 그라인더", path: "선 · 모서리 추종", min: 4, what: "날카로운 모서리" },
-  B5_primer_rust: { kind: "defect", tool: "파워 브러시", tool2: "디스크 샌더", path: "선 · 열영향부 추종", min: 5, what: "프라이머 손상·녹" },
+  B1_slag: { kind: "defect", tool: "T2 니들 스케일러", path: "면 · 결함 위치 반복", min: 6, what: "슬래그" },
+  B2_spatter: { kind: "defect", tool: "T3 그라인더", path: "점 · 로봇에서 가까운 순", min: 4, what: "스패터" },
+  B3_bead: { kind: "defect", tool: "T3 그라인더", path: "선 · 용접선 추종", min: 5, what: "비드 돌출" },
+  B4_edge: { kind: "defect", tool: "T3 그라인더", path: "선 · 모서리 추종", min: 4, what: "날카로운 모서리" },
+  B5_primer_rust: { kind: "defect", tool: "T4 와이어 브러시", tool2: "T3 그라인더", path: "선 · 열영향부 추종", min: 5, what: "프라이머 손상·녹" },
   BE_blast_env: { kind: "gate", min: 1, what: "블라스팅 환경" },
-  B6_blast: { kind: "process", tool: "블라스트 노즐", path: "면 · 래스터 (좌→우)", min: 14, what: "블라스팅" },
+  B6_blast: { kind: "process", tool: "T5 블라스트 노즐", path: "면 · 래스터 (좌→우)", min: 14, what: "블라스팅" },
   Q1_blast_check: { kind: "measure", tool: "조도 측정기", path: "점 · 10점 측정", min: 3, what: "청정도·조도" },
-  C1_dust: { kind: "process", tool: "진공 흡입 노즐", tool2: "에어 블로", path: "면 · 상부→하부 지그재그", min: 6, what: "연마재·분진" },
-  C2_oil_salt: { kind: "process", tool: "용제 와이핑", path: "점 · 오염 영역 국소", min: 5, what: "유분·염분" },
+  C1_dust: { kind: "process", tool: "T6 진공·에어 노즐", path: "면 · 상부→하부 지그재그", min: 6, what: "연마재·분진" },
+  C2_oil_salt: { kind: "process", tool: "T1 탈지 와이퍼", path: "점 · 오염 영역 국소", min: 5, what: "유분·염분" },
   D0_paint_env: { kind: "gate", min: 1, what: "도장 환경" },
-  D1_coat: { kind: "process", tool: "붓·롤러 → 에어리스 스프레이", path: "선 → 면 · 스트라이프 후 래스터", min: 22, what: "층별 도장" },
+  D1_coat: { kind: "process", tool: "T7 스트라이프 롤러 → T8 에어리스 스프레이", path: "선 → 면 · 스트라이프 후 래스터", min: 22, what: "층별 도장" },
   E1_surface: { kind: "measure", tool: "검사 카메라", path: "면 · 전면 촬영", min: 3, what: "표면 상태" },
   E2_dft: { kind: "measure", tool: "도막 두께계", path: "점 · 10점 측정", min: 4, what: "도막 두께" },
   E3_defect: { kind: "measure", tool: "검사 카메라", path: "면 · 전면 촬영", min: 3, what: "도장 결함" },
-  E4_judge: { kind: "judge", tool: "검사 카메라", tool2: "디스크 샌더", path: "점 · 미달 영역 국소", min: 4, what: "품질 판정" },
+  E4_judge: { kind: "judge", tool: "검사 카메라", tool2: "T3 그라인더", path: "점 · 미달 영역 국소", min: 4, what: "품질 판정" },
 };
 
 /** 불합격일 때 주로 걸리는 항목 (단계별 후보) */

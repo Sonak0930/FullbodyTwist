@@ -28,7 +28,7 @@ def test_line_progress_per_stroke():
     seen = []
     arm.progress = seen.append
     wps = [(0.4, 0.4, True), (0.5, 0.4, True), (0.5, 0.4, False), (0.4, 0.5, True), (0.5, 0.5, True)]
-    t = Task(id=0, stage='5_primer_rust', action='brush_prep', tool='power_brush', path_type='line', targets=[])
+    t = Task(id=0, stage='B5_primer_rust', action='brush_prep', tool='power_brush', path_type='line', targets=[])
     r = arm.execute(PlannedTask(t, wps))
     assert r.ok, r
     assert seen == [1, 2], seen

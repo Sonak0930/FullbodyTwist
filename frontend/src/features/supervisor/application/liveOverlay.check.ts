@@ -14,8 +14,8 @@ assert.deepEqual(liveOverlay([], dets), { boxes: [], path: null });
 
 // B1: 작업 2개. 첫 작업 3획 중 1획 끝남
 const b1: LiveEntry[] = [
-  { stage: "1_slag", round: 1, targets: [1], done_points: 1, strokes_mm: [[[0, 1], [10, 1]], [[0, 5], [10, 5]], [[0, 9], [10, 9]]] },
-  { stage: "1_slag", round: 1, targets: [2], strokes_mm: [[[20, 5], [30, 5]]] },
+  { stage: "B1_slag", round: 1, targets: [1], done_points: 1, strokes_mm: [[[0, 1], [10, 1]], [[0, 5], [10, 5]], [[0, 9], [10, 9]]] },
+  { stage: "B1_slag", round: 1, targets: [2], strokes_mm: [[[20, 5], [30, 5]]] },
 ];
 let o = liveOverlay(b1, dets);
 assert.deepEqual(o.boxes.map((b) => b.cls + b.box[0]), ["slag0", "slag20"]);   // 대상만, 좌표는 그대로
@@ -29,10 +29,10 @@ assert.deepEqual(o.boxes.map((b) => b.box[0]), [20]);
 assert.equal(o.path!.segs.length, 1);
 
 // 다음 단계로 넘어가면 앞 단계 것은 하나도 안 남음. 점 작업은 찍은 점이 든 상자부터 지움
-const b2: LiveEntry[] = [...b1, { stage: "2_spatter", round: 1, targets: [4, 2], done_points: 1, strokes_mm: [[[71, 1]], [[25, 5]]] }];
+const b2: LiveEntry[] = [...b1, { stage: "B2_spatter", round: 1, targets: [4, 2], done_points: 1, strokes_mm: [[[71, 1]], [[25, 5]]] }];
 o = liveOverlay(b2, dets);
 assert.deepEqual(o.boxes.map((b) => b.box[0]), [20]);   // 4번(찍음) 빠지고 2번만
 assert.deepEqual(o.path!.segs.map((s) => s.pts), [[[25, 5]]]);
-assert.equal(o.path!.label, "2_spatter 1회차");
+assert.equal(o.path!.label, "B2_spatter 1회차");
 
 console.log("liveOverlay OK");
