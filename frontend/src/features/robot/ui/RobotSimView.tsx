@@ -160,7 +160,7 @@ export function RobotSimView({
   const lastStrokeToolRef = useRef("");     // 마지막으로 받은 획의 공구 id
   const [toolTrace, setToolTrace] = useState("");
   const liveRunRef = useRef(false); // 실물 실행 중: 태블릿 라벨·경로를 수퍼바이저 실행 폴더에서 읽어 보냄
-  // 실물 팔 관절을 마지막으로 받은 때 (ms). 실물 팔이 붙어 있으면 3D 팔 자세는 실물 관절 하나만 따른다 (R23)
+  // 실물 팔 관절을 마지막으로 받은 때 (ms). 실물 팔이 붙어 있으면 3D 팔 자세는 실물 관절 하나만 따른다 (R33)
   const realArmSeenAtRef = useRef(0);
   /** 3D 팔이 실물 팔을 따라가는 중인가: 실물 실행 중이거나 1.5초 안에 실물 관절을 받음 */
   const followingRealArm = () => liveRunRef.current || Date.now() - realArmSeenAtRef.current < 1500;
@@ -328,7 +328,7 @@ export function RobotSimView({
         }
         if (!msg.contact) {
           // 펜을 뗌: 깎지 않고 공구만 판에서 든다
-          // 실물 팔이 붙어 있으면 3D 팔은 실물 관절만 따른다. 펜 획으로도 움직이면 두 자세가 번갈아 들어가 움찔거린다 (R23)
+          // 실물 팔이 붙어 있으면 3D 팔은 실물 관절만 따른다. 펜 획으로도 움직이면 두 자세가 번갈아 들어가 움찔거린다 (R33)
           if (!followingRealArm()) s?.moveToTabletPoint(msg.x1, msg.y1, false);
           return;
         }
