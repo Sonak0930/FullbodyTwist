@@ -57,8 +57,8 @@ DEFAULTS = dict(
     spatter_cluster=5.0,   # 스패터 묶는 거리 mm (2026-12-14: 11.5 → 5. 그라인더 띠 반지름 6 mm보다 멀면 안 떨어짐)
     bead_point=7.5,        # 비드 긴 변이 이 이하면 점 mm
     rust_pitch=6.0,        # 녹 브러시 줄 간격 mm
-    blast_pitch=6.0,       # 블라스트 래스터 간격 mm
-    vacuum_pitch=12.0,     # 진공·세척 래스터 간격 mm
+    blast_pitch=10.0,      # 블라스트 래스터 간격 mm (분사 자국 지름 12 mm, 2026-12-21: 6 → 10 속도)
+    vacuum_pitch=10.0,     # 진공·세척 래스터 간격 mm (흡입구 지름 15 mm, 2026-12-21: 12 → 10 빈틈 없이)
     spray_pitch=20.0,      # 스프레이 줄 간격 mm (2층). 띠를 가로질러 긋고 분무 반폭(20 mm, 웹 SPRAY_FAN)만큼 옮김 = 50 % 겹침
                            # (2026-12-21: 띠를 따라 10 mm 간격으로 그으면 40 mm 분무 폭이 흰 띠·도막까지 넘쳤음)
     spray_min_len=24.0,    # 스프레이 줄 최소 길이 mm (움직여야 뿌려짐)
@@ -157,8 +157,23 @@ def rust_zigzag(b, pitch, pad=2.0):
     return out
 
 
-def raster(rects, pitch, offset_frac=0.0, min_len=0.0, across=False):
-    return [('line', [p, q]) for r in rects for p, q in rect_raster(r, pitch, offset_frac, min_len, across)]
+def raster(rects, pitch, offset_frac=0.0, min_len=0.0, across=False, serp=False):
+    """serp=True: 사각형마다 줄을 끝에서 이어 한 획(지그재그)으로. 줄마다 들었다 내려가는 시간(실물 약 9초)을 없앤다"""
+    if not serp:
+        return [('line', [p, q]) for r in rects for p, q in rect_raster(r, pitch, offset_frac, min_len, across)]
+    out = []
+    for r in rects:
+        pts = [pt for p, q in rect_raster(r, pitch, offset_frac, min_len, across) for pt in (p, q)]
+        if pts:
+            out.append(('line', pts))
+    return out
+
+
+DUST_SPREAD_MM = 7.0   # 블라스트 먼지가 경로 밖으로 퍼지는 폭 (웹 applyDustLayerStroke: 블라스트 반지름 6 mm × 1.1)
+
+
+def grow(rects, d):
+    return [(max(0.0, r[0] - d), max(0.0, r[1] - d), min(WORK_MM[0], r[2] + d), min(WORK_MM[1], r[3] + d)) for r in rects]
 
 
 def _to_wps(segs):
@@ -273,11 +288,23 @@ class PlanningNode:
         if a in ('brush_prep', 'sand_rust'):
             return [s for b in boxes for s in rust_zigzag(b, c['rust_pitch'])]
         if a == 'blast':
-            return raster(self._zone(), c['blast_pitch'])
-        if a in ('vacuum_blow', 'water_wash'):
+            return raster(self._zone(), c['blast_pitch'], serp=True)
+        if a == 'vacuum_blow':                        # 블라스트 먼지는 블라스트 범위보다 넓게 쌓인다 (2026-12-21 실물)
+            return raster(grow(self._zone(), DUST_SPREAD_MM), c['vacuum_pitch'], serp=True)
+        if a == 'water_wash':
             return raster(self._zone(), c['vacuum_pitch'])
         if a == 'solvent_wipe':
             return [s for b in boxes for s in degrease(b)]
+        if a == 'stripe_coat' and not boxes:
+            out = []                                  # 이음부마다 긴 축 가운데 선(용접선)을 갔다가 돌아옴
+            for r in self.grey_zone():
+                x0, y0, x1, y1 = r
+                if x1 - x0 >= y1 - y0:
+                    a_, z = (x0, (y0 + y1) / 2), (x1, (y0 + y1) / 2)
+                else:
+                    a_, z = ((x0 + x1) / 2, y0), ((x0 + x1) / 2, y1)
+                out += [('line', [a_, z]), ('line', [z, a_])]
+            return out
         if a == 'stripe_coat':
             out = []
             for b in boxes:

@@ -124,9 +124,10 @@ class DecisionNode:
                 out.append(Task(0, stage, 'water_wash', 'water_jet', 'area', []))
             return out
         if stage == '9_coat':         # D1 한 층 = 스트라이프(용접부) → 스프레이(전체). D0 환경 게이트
-            welds = _merge([d for d in detections if d.cls in ('excess_weld', 'slag') and self.accept(d)])
-            return ([Task(0, stage, 'stripe_coat', 'stripe_brush', 'line', [d], needs_env=True) for d in welds] +
-                    [Task(0, stage, 'spray_coat', 'airless_spray', 'area', [], needs_env=True)])
+            # 스트라이프는 용접선(이음부 띠 가운데)을 따라 한 줄. 예전처럼 슬래그·덧살 상자마다 그으면 상자가 작아
+            # 선 길이가 0에 가까워 점만 찍혔음 (2026-12-21 실물). 경로는 planning 이 이음부에서 만든다
+            return [Task(0, stage, 'stripe_coat', 'stripe_brush', 'line', [], needs_env=True),
+                    Task(0, stage, 'spray_coat', 'airless_spray', 'area', [], needs_env=True)]
         if stage == '10_qc':          # E5 미달 영역: 두께 미달 칸은 면, 핀홀은 점 (국소 연마 → 터치업)
             low, pins = m.low_dft(), list(s['defects'])
             return ([Task(0, stage, 'touch_up', 'touch_up_brush', 'area', [d]) for d in low] +

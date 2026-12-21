@@ -41,6 +41,7 @@ TAP_EXTRA_MM = 2.5     # 닿은 뒤 더 누르는 깊이 (12-15 실물 16칸 시
 TAP_CENTER_TOL_MM = 1.5   # 떠 있는 펜이 칸 가운데에서 이 안이면 그대로 누름
 TAP_CENTER_TRIES = 3      # 가운데 맞추기 반복
 TAP_CENTER_MAX_MM = 15.0  # 한 번에 읽은 차이가 이보다 크면 잘못 읽은 것으로 보고 안 옮김
+DAB_PROBE_FROM_MM = 2.0  # 점 작업(dab): 뜬 높이 5 mm 에서 1 mm 씩 찾지 않고 이 높이까지 한 번에 내려와서 찾기 시작 (12-21 실물 1차: 점 하나 약 11 s)
 TAP_CLEARANCE_MM = 30.0   # 누를 때만 손목 여유를 40 → 30 (패널 쪽 실제 면이 지도보다 낮음)
 
 
@@ -285,7 +286,7 @@ class ArmController:
         return plan
 
     # ---------------- 공구 칸 누르기 ----------------
-    def tap(self, bx, by, name='tool', target=None, home=True):
+    def tap(self, bx, by, name='tool', target=None, home=True, probe_from=None):
         """공구 칸·점 (bx, by) 를 펜으로 눌렀다 뗌 (home=True 면 끝에 HOME). 결과의 contact_mm = 처음 닿은 높이 (실물)"""
         c, total = self.cfg, [0.0]
         old_clear = c.min_clearance_mm
@@ -315,6 +316,9 @@ class ArmController:
                 if r['ok']:
                     r = hold()
             elif r['ok']:                                 # 실물: 펜이 닿을 때까지 1 mm 씩
+                if probe_from is not None and probe_from < h and not self.contact():
+                    r = line('tool_tap', False, h, probe_from, c.approach_speed * 2)   # 닿기 전 높이까지는 한 번에
+                    h = probe_from
                 for _ in range(TAP_CENTER_TRIES if target and self.hover_pos else 0):
                     time.sleep(0.35)                      # 팔이 멎고 새 펜 값이 올 때까지
                     seen_at = self.hover_pos()

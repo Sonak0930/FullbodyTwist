@@ -61,25 +61,62 @@ QUADRANTS = {'full': (0, 0, 300, 200), 'q1': (0, 0, 150, 100), 'q2': (150, 0, 15
              'q3': (0, 100, 150, 100), 'q4': (150, 100, 150, 100)}
 
 
+def _clip_seg(p, q, x0, y0, x1, y1):
+    """선분 p→q 를 사각형 안으로 자른 (p', q'). 안에 없으면 None (Liang–Barsky)."""
+    dx, dy = q[0] - p[0], q[1] - p[1]
+    t0, t1 = 0.0, 1.0
+    for d, a in ((-dx, p[0] - x0), (dx, x1 - p[0]), (-dy, p[1] - y0), (dy, y1 - p[1])):
+        if d == 0:
+            if a < 0:
+                return None
+            continue
+        t = a / d
+        if d < 0:
+            t0 = max(t0, t)
+        else:
+            t1 = min(t1, t)
+        if t0 > t1:
+            return None
+    return (p[0] + t0 * dx, p[1] + t0 * dy), (p[0] + t1 * dx, p[1] + t1 * dy)
+
+
 def zoom_strokes(strokes, quadrant='full', work_mm=WORK_MM):
-    """그림 좌표 획(칸 전체 300×200) → 구역을 화면 전체로 늘린 그림 좌표 획. 구역 밖 점은 버리고 그 자리에서 획을 끊는다
-    (태블릿 화면 밖이라 팔이 갈 수 없음). ponytail: 구역 경계를 지나는 선분은 경계에서 자르지 않고 끝점만 본다"""
+    """그림 좌표 획(칸 전체 300×200) → 구역을 화면 전체로 늘린 그림 좌표 획. 구역 밖은 버리고 그 자리에서 획을 끊는다
+    (태블릿 화면 밖이라 팔이 갈 수 없음). 구역 경계를 지나는 선분은 경계에서 잘라 선으로 남긴다
+    (2026-12-21: 끝점만 보던 때는 칸을 가로지르는 블라스트·진공 줄이 구역 안 끝점 하나로 줄어 점만 찍혔음)"""
     ox, oy, w, h = QUADRANTS[quadrant or 'full']
     if (ox, oy, w, h) == (0, 0, *work_mm):
         return strokes
     W, H = work_mm
+    z = lambda pt: ((pt[0] - ox) * W / w, (pt[1] - oy) * H / h)
+    inside = lambda pt: ox <= pt[0] <= ox + w and oy <= pt[1] <= oy + h
     out = []
     for s in strokes:
+        if len(s) == 1:
+            if inside(s[0]):
+                out.append([z(s[0])])
+            continue
         cur = []
-        for x, y in s:
-            if ox <= x <= ox + w and oy <= y <= oy + h:
-                cur.append(((x - ox) * W / w, (y - oy) * H / h))
-            elif cur:
+        for p, q in zip(s, s[1:]):
+            c = _clip_seg(p, q, ox, oy, ox + w, oy + h)
+            if c is None:
+                if cur:
+                    out.append(cur)
+                    cur = []
+                continue
+            a, b = c
+            if cur and (abs(cur[-1][0] - z(a)[0]) > 1e-6 or abs(cur[-1][1] - z(a)[1]) > 1e-6):
+                out.append(cur)
+                cur = []
+            if not cur:
+                cur = [z(a)]
+            cur.append(z(b))
+            if b != q:                                   # 구역 밖으로 나감: 여기서 끊는다
                 out.append(cur)
                 cur = []
         if cur:
             out.append(cur)
-    return out
+    return [[pt for i, pt in enumerate(st) if i == 0 or pt != st[i - 1]] for st in out]
 
 
 def quadrant_region(quadrant='full', mirror=False, work_mm=WORK_MM):
@@ -314,7 +351,7 @@ class SO101Arm:
                 return v
             c.contact = seen
             try:
-                r = c.tap(float(cmd[0]), float(cmd[1]), 'dab', target=pt, home=False)
+                r = c.tap(float(cmd[0]), float(cmd[1]), 'dab', target=pt, home=False, probe_from=sys.modules[type(c).__module__].DAB_PROBE_FROM_MM)
             finally:
                 c.contact = read
             sec += float(r.get('duration_s') or 0)
