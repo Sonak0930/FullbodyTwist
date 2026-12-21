@@ -767,7 +767,8 @@ export function RobotSimView({
       void fetch("/api/robot/state")
         .then((r) => (r.ok ? r.json() : null))
         .then((st: { status?: string; last?: { q?: number[] } } | null) => {
-          const q = st?.status === "connected" ? st.last?.q : undefined;
+          // 점검 스크립트·수퍼바이저가 포트를 쓰는 동안은 status 가 "external" 이고 각도는 그 프로그램이 push 한 값이다
+          const q = st?.status === "connected" || st?.status === "external" ? st.last?.q : undefined;
           if (!alive || !q || q.length < 5 || liveRunRef.current) return;
           const moved = !last || q.some((v, i) => Math.abs(v - last![i]) > 0.002);
           last = q;
