@@ -63,6 +63,7 @@ class RobotLink(RobotLinkTools):
         self.estop_msg = ""
         self.estop_log, self.estop_seq = [], 0      # 비상 정지 기록 (대시보드·F4·프로그램이 알린 F4). 화면·백엔드가 읽음
         self._f4_down = False         # F4 가 눌려 있던 상태 (누르는 순간만 잡음)
+        self.f4_watch = False         # 이 서버의 F4 감시 스레드가 도는지 (estop_check.py 가 확인)
         self.stop_req = None          # 부드러운 정지 (움직이던 동작을 그 자리에서 멈추고 토크는 유지)
         self.tablet_mode = None       # real_run 이 태블릿에 알리는 '실제 접촉 반영' 모드 {run, scenario, t}
         # 시뮬레이터 관절 슬라이더 → 실물 (따라 움직이기). 버스 쓰기는 전부 _loop 스레드에서만 함
@@ -475,6 +476,7 @@ class RobotLink(RobotLinkTools):
         import ctypes
         key = ctypes.windll.user32.GetAsyncKeyState
         print("[긴급 중단] 로봇 연결 서버도 F4 를 감시해요 (대시보드에서 관절을 움직이는 중에도 F4 로 멈춤)")
+        self.f4_watch = True
         while True:
             try:
                 self._f4_poll(bool(key(0x73) & 0x8000))       # 0x73 = VK_F4
@@ -490,7 +492,14 @@ class RobotLink(RobotLinkTools):
 
     def estop_log_get(self, body=None):
         with self.lock:
-            return {"ok": True, "estop": self.estop, "estop_msg": self.estop_msg, "seq": self.estop_seq, "events": list(self.estop_log)}
+            return {"ok": True, "estop": self.estop, "estop_msg": self.estop_msg, "seq": self.estop_seq, "f4_watch": self.f4_watch,
+                    "events": list(self.estop_log)}
+
+    def f4_sim(self, body=None):
+        """F4 를 누른 것과 같은 처리 (키보드가 없는 가짜 팔 시험용. 실물에서는 estop_check.py 가 진짜 키 입력을 씀)"""
+        e = self._f4_poll(True)
+        self._f4_poll(False)
+        return {"ok": True, "event": e}
 
     def do_estop(self, body=None):
         body = body or {}
@@ -548,7 +557,7 @@ class RobotLink(RobotLinkTools):
             return None
         return {"/api/robot/pen": self.pen_post, "/api/robot/release": lambda b: self.release(b.get("who")),
                 "/api/robot/resume": lambda b: self.resume(), "/api/robot/push": self.push,
-                "/api/robot/estop": self.do_estop, "/api/robot/estop_clear": self.clear_estop, "/api/robot/estop_note": self.estop_note,
+                "/api/robot/estop": self.do_estop, "/api/robot/estop_clear": self.clear_estop, "/api/robot/estop_note": self.estop_note, "/api/robot/f4_sim": self.f4_sim,
                 "/api/robot/stop": self.do_stop, "/api/robot/stop_clear": self.clear_stop, "/api/robot/tablet_mode": self.set_tablet_mode,
                 "/api/robot/follow": self.follow_set, "/api/robot/goal": self.goal_set, "/api/robot/zero_here": self.zero_here, "/api/robot/calibrate": self.calib_start, "/api/robot/register3": self.reg3, "/api/robot/learn": self.learn, "/api/robot/teach": self.teach_op,
                 "/api/robot/tab_set": self.tab_settings, "/api/robot/tablet_alive": self.tablet_alive, "/api/robot/tablet_open": self.tablet_open,

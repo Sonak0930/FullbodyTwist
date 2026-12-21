@@ -111,6 +111,14 @@ def test_simlink_reports_f4_over_http():
         link.push(q=None)
         assert wait(lambda: link.estop), "대시보드 정지가 프로그램에 안 닿음"
         link.close()
+        assert wait(lambda: robot_server.ROBOT.released_by is None)
+        call = lambda path: json.loads(urllib.request.urlopen(urllib.request.Request(
+            url + path, b"{}", {"Content-Type": "application/json"}), timeout=2).read())
+        call("/api/robot/estop_clear")
+        r = call("/api/robot/f4_sim")                     # estop_check.py 가 키보드 없는 가짜 팔에서 쓰는 F4
+        assert r["event"]["source"] == "F4" and robot_server.ROBOT.estop, r
+        with urllib.request.urlopen(url + "/api/robot/estop_log", timeout=2) as resp:
+            assert json.loads(resp.read())["f4_watch"] is False      # 키 감시 스레드는 윈도우에서만
     finally:
         srv.shutdown()
 
