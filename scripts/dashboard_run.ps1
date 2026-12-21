@@ -18,7 +18,7 @@ $chrome = @(
 if (-not $chrome) { throw 'chrome.exe 를 찾지 못함' }
 Add-Type -AssemblyName System.Windows.Forms
 $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-$args = @(
+$chromeArgs = @(
     "--user-data-dir=$Profile", '--no-first-run',
     '--disable-features=CalculateNativeWinOcclusion',
     '--disable-backgrounding-occluded-windows',
@@ -27,6 +27,6 @@ $args = @(
     "--window-position=$($wa.X),$($wa.Y)", "--window-size=$($wa.Width),$($wa.Height)",
     '--new-window', $Url
 )
-if ($DebugPort -gt 0) { $args += "--remote-debugging-port=$DebugPort" }
-$p = Start-Process -FilePath $chrome -ArgumentList $args -PassThru
+if ($DebugPort -gt 0) { $chromeArgs += "--remote-debugging-port=$DebugPort" }
+$p = Start-Process -FilePath $chrome -ArgumentList $chromeArgs -PassThru
 Write-Host "실행용 대시보드: $Url (PID $($p.Id), 프로필 $Profile)"
