@@ -151,7 +151,7 @@ try {
     const last = await dash.evaluate(() => window.__lastPlate && { url: window.__lastPlate.dataUrl, area: `${window.__lastPlate.tileId}/${window.__lastPlate.quadrant}` });
     const kamvas = await attr(tab, "img.tablet-mirror-img", "src");
     const inDash = embed() ? await attr(embed(), "img.tablet-mirror-img", "src") : null;
-    const area = (await snapshot())["시뮬레이터"];
+    const area = await attr(tab, ".tablet-viewport", "data-work-area"); // 첫 대시보드는 8) 에서 닫았으므로 Kamvas 기준
     why = !last ? "시뮬레이터가 판 그림을 안 보냄" : last.area !== area ? `판 그림 영역 ${last.area} ≠ 시뮬레이터 ${area}`
       : kamvas !== last.url ? "Kamvas 태블릿 그림 ≠ 시뮬레이터 마지막 그림" : inDash !== last.url ? "대시보드 안 태블릿 그림 ≠ 시뮬레이터 마지막 그림" : "";
     paintOk = !why;
@@ -257,20 +257,27 @@ try {
   else fails.push(n0 < 0 ? "새로 연 대시보드가 30초 안에 태블릿 작업층을 안 받음" : `새로 연 대시보드 3D 판이 태블릿 작업을 못 따라잡음 (따라잡기 전과 바뀐 픽셀 ${(caught * 100).toFixed(2)}%)`);
 
   // 10) 대시보드 창이 둘이어도(실행용 + 평소 창) Kamvas 는 한 창의 판 그림만 띄워야 한다 (번갈아 띄우면 깜빡임, R39)
-  const dash3 = await ctx.newPage();
-  dash3.on("pageerror", (e) => errors.push(`셋째 대시보드 → ${e.message}`));
-  await dash3.goto(`http://localhost:${webPort}/index.html`);
-  for (let i = 0; i < 120; i++) { await sleep(250); if (await dash3.locator(".mc-work-area").count()) break; }
-  await sleep(8000);
+  //     두 창이 판 그림을 번갈아 보내는 상황을 중계로 직접 만든다 (창 번호 _src 가 다른 두 대시보드)
+  const area = await attr(tab, ".tablet-viewport", "data-work-area"); // 첫 대시보드는 8) 에서 닫았으므로 Kamvas 기준
+  const [aTile, aQ] = area.split("/");
+  const img = (color) => tab.evaluate((c) => { const k = document.createElement("canvas"); k.width = 60; k.height = 40; const g = k.getContext("2d"); g.fillStyle = c; g.fillRect(0, 0, 60, 40); return k.toDataURL("image/jpeg"); }, color);
+  const frames = { winA: await img("#c33"), winB: await img("#33c") };
+  const sendFrame = (src) => tab.evaluate(async ([m, sid]) => {
+    const id = Math.random().toString(36).slice(2);
+    await fetch("/tablet-relay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...m, _from: id, _id: `${id}-1`, _src: sid }) });
+  }, [{ type: "plate_frame", source: "dashboard", tileId: aTile, quadrant: aQ, dataUrl: frames[src] }, src]);
   const froms = [];
-  for (let i = 0; i < 30; i++) {
-    await bus({ type: "work_stroke", source: "tablet", toolId: "06_pressure_fed_stripe_brush", x0: 20 + i * 8, y0: 150, x1: 28 + i * 8, y1: 150, contact: true, pressure: 0.8 });
-    await sleep(200);
-    froms.push(await attr(tab, "img.tablet-mirror-img", "data-plate-from"));
+  for (let i = 0; i < 24; i++) {
+    await sendFrame(i % 2 ? "winB" : "winA");
+    await sleep(150);
+    const f = await attr(tab, "img.tablet-mirror-img", "data-plate-from");
+    if (f === "winA" || f === "winB") froms.push(f);
   }
-  const switches = froms.filter((f, i) => i > 0 && f !== froms[i - 1]).length;
-  if (switches === 0) console.log(`  ✓ 대시보드 창 둘: Kamvas 는 한 창 그림만 띄움 (${froms[0]})`);
-  else fails.push(`대시보드 창 둘일 때 Kamvas 판 그림이 창 사이를 ${switches}번 오감: ${[...new Set(froms)].join(", ")}`);
+  // 한 번 넘어가는 것(앞 창이 2초 넘게 안 보냄)은 괜찮고, 앞 창으로 되돌아오면(A→B→A) 깜빡임이다
+  const runs = froms.filter((f, i) => i === 0 || f !== froms[i - 1]);
+  const backs = runs.filter((f, i) => runs.indexOf(f) < i).length;
+  if (froms.length && backs === 0) console.log(`  ✓ 두 대시보드 창이 판 그림을 번갈아 보내도 Kamvas 는 한 창 것만 (${runs.join(" → ")})`);
+  else fails.push(`두 대시보드 창이 번갈아 보낼 때 Kamvas 판 그림이 창 사이를 오감 (${backs}번 되돌아옴): ${runs.join(" → ") || "그림 없음"}`);
 
   if (errors.length) fails.push("잡히지 않은 JS 오류\n    " + errors.slice(0, 5).join("\n    "));
   if (fails.length) { failed = true; console.error("\n실패: 작업 영역이 어긋남\n  " + fails.join("\n  ")); }
