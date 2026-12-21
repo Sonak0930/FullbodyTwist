@@ -585,7 +585,7 @@ export class ToolEffectsManager {
         toolId === "02_disc_grinder" && params.grindRate !== undefined
           ? Math.min(400, 10 + params.grindRate * 5)
           : toolId === "05_vacuum_air_nozzle"
-            ? 320 // 흡입은 입자가 작고 빨리 사라져 더 많이 뿌려야 흐름이 보인다
+            ? 240 // 흡입은 입자가 빨리 사라져 더 많이 뿌려야 흐름이 보인다 (입자 풀 420개 안)
             : 120;
       this.accumSpawn += dt * spawnPerSec * s;
       const emitN = Math.floor(this.accumSpawn);
@@ -722,7 +722,8 @@ export class ToolEffectsManager {
           // 소용돌이가 아니라 입구를 향해 점점 빨라지는 직선에 가까운 흐름이다.
           if (!hasDustUnderTip) continue;
           const ang = Math.random() * Math.PI * 2;
-          const r = 0.007 + Math.random() * 0.016;
+          // 노즐 치마(반지름 약 24 mm) 바깥 둘레에서 들려 안으로 빨려 든다. 예전엔 치마 안쪽(7~23 mm)에서만 생겨 노즐에 가려 안 보였다 (외판 실물 9차, R42)
+          const r = 0.027 + Math.random() * 0.02;
           const fine = Math.random() < 0.45;
           const shade = fine ? 0.62 + Math.random() * 0.1 : 0.42 + Math.random() * 0.12;
           this.spawnParticle(
