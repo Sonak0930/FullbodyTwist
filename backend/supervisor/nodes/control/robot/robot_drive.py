@@ -355,7 +355,9 @@ def make_real_backend(port, robot_id="so101_pen", joint_map=None, driver="sts"):
     if driver == "lerobot":
         from so101_control.backends import LeRobotBackend
         return LeRobotBackend(port, robot_id, joint_map)
-    return StsBackend(port, robot_id, joint_map)
+    b = StsBackend(port, robot_id, joint_map)
+    b.keep_torque = os.environ.get("KEEP_TORQUE", "1") != "0"   # 스크립트가 끝나도 그 자세로 힘을 줌 (팔이 툭 떨어져 태블릿을 치지 않게). KEEP_TORQUE=0 이면 예전처럼 토크 끔
+    return b
 
 
 # ---------------------------------------------------------------- dot_center.py 에서 옮겨 옴 (내용 그대로)
