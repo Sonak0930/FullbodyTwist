@@ -1102,13 +1102,16 @@ export function TabletApp() {
     penUp();
   }
 
+  /** 펜이 칸 가운데 쪽(가장자리에서 SLOT_INSET 안쪽)에 새로 닿았을 때만 그 칸을 누른 것으로 본다.
+   *  팔은 저장된 자세(버튼 지도)로 칸 가운데를 누르므로 들어오고, 작업판 가장자리 작업이 밀려 칸 모서리를 스친 것은 걸러진다. */
+  const SLOT_INSET = 6; // 그림 좌표 (≈5 mm). 칸 36×34 → 판정 24×22
   function tapSlot(x: number, y: number) {
     for (const slot of TOOL_RACK_SLOTS) {
       if (slot.toolId === INSPECTOR_TOOL_ID) continue;
       const [x0, y0, x1, y1] = slot.range;
-      if (y < y0 || y > y1) continue;
-      if (x >= x0 && x <= x1) return handleSelectTool(slot.toolId, "pen");
-      if (x >= KV_WORK_W - x1 && x <= KV_WORK_W - x0) {
+      if (y < y0 + SLOT_INSET || y > y1 - SLOT_INSET) continue;
+      if (x >= x0 + SLOT_INSET && x <= x1 - SLOT_INSET) return handleSelectTool(slot.toolId, "pen");
+      if (x >= KV_WORK_W - x1 + SLOT_INSET && x <= KV_WORK_W - x0 - SLOT_INSET) {
         const insp = REVOLVER_SLOTS[slot.slotNo - 1];
         if (insp) return handleSelectInsp(insp.id);
         if (slot.slotNo === 7) return handleSelectTool("pen_v41", "pen");

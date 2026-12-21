@@ -35,6 +35,7 @@ ap.add_argument("--clearance", type=float, default=C.TAP_CLEARANCE_MM, help="재
 ap.add_argument("--no-reg", action="store_true", help="3점 맞추기(reg.json) 적용 안 함")
 ap.add_argument("--no-verify", action="store_true", help="재고 난 뒤 저장 자세로 다시 눌러 보기 안 함")
 ap.add_argument("--verify-only", action="store_true", help="재지 않고 저장된 지도로 눌러 보기만")
+ap.add_argument("--screen", default="http://127.0.0.1:5174", help="태블릿 화면 서버 (선택된 도구를 읽는 곳)")
 a = ap.parse_args()
 
 real = a.backend == "real"
@@ -51,12 +52,29 @@ backend.connect()
 reg = None if a.no_reg else register3.load("reg.json" if real else "reg_fake.json")
 
 
+def _slot_of_tool():
+    """태블릿 화면 공구 id → 칸 번호 (frontend toolCatalog.ts 의 TOOL_RACK_SLOTS)"""
+    import re
+    from robot_paths import REPO
+    src = open(os.path.join(REPO, "frontend", "src", "features", "tooling", "domain", "toolCatalog.ts"), encoding="utf-8").read()
+    return {t: int(n) for n, t in re.findall(r'slotNo: (\d+), toolId: "([^"]+)"', src) if "inspector" not in t}
+
+
+SLOT_OF_TOOL = _slot_of_tool()
+KEY_OF_SLOT = {s["id"]: s["key"] for s in TOOL_SLOTS}
+
+
 def screen_tool():
-    """태블릿 화면에서 지금 선택된 도구 key (실물만)"""
+    """태블릿 화면에서 지금 선택된 도구의 칸 key (실물만). 태블릿이 칸을 눌렀다고 보면 화면 서버(tablet-relay)에 tool_change 를 남김"""
     if not real:
         return None
-    time.sleep(0.25)
-    return (json.loads(urllib.request.urlopen(SIM + "/api/robot/state", timeout=1).read().decode()).get("pen") or {}).get("tool")
+    time.sleep(0.4)
+    try:
+        msgs = json.loads(urllib.request.urlopen(a.screen + "/tablet-relay?since=-1", timeout=1).read().decode()).get("msgs", [])
+    except OSError:
+        return None
+    t = next((m.get("toolId") for m in reversed(msgs) if m.get("type") == "tool_change"), None)
+    return KEY_OF_SLOT.get(SLOT_OF_TOOL.get(t), t)
 
 
 saved, rows = {}, []
