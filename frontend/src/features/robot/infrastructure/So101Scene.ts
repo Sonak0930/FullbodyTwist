@@ -3982,6 +3982,45 @@ export class So101Scene {
     this.trailSuppressed = true;
   }
 
+  /**
+   * 실물 팔 관절 따라가기 + 공구 길이 보정. 실물 팔은 늘 펜(PW517)을 쥐고 있고, 3D 팔에만 공구(90~110 mm)가 달린다.
+   * 관절 각을 그대로 쓰면 공구 끝이 펜 끝보다 멀리 나가 판에 파묻히거나 엉뚱한 자리를 가리킨다.
+   * 실물 관절로 펜 끝 자리·방향을 구하고, 지금 단 공구의 끝(TCP)이 같은 자리·방향에 오도록 관절을 다시 푼다.
+   * 펜을 단 상태·공구 교환 중·IK가 안 풀리면(5 mm 넘게 어긋남) 실물 관절을 그대로 쓴다.
+   * @returns 공구 끝과 실물 펜 끝 사이 남은 차이 (mm, 그대로 쓴 경우 0)
+   */
+  followRealJoints(realQ: number[]): number {
+    if (this.emergencyStopped) return 0;
+    const q = this.targetQ.map((v, i) => clampQ(realQ[i] ?? v, i));
+    if (this.mountedToolId === "pen_v41" || this.atcExchange) {
+      this.setTargetJoints(q);
+      return 0;
+    }
+    const keep = this.currentQ.slice();
+    this.setQ(q);
+    const nib = this.root.worldToLocal(this.gC.localToWorld(new V3(PEN.x, PEN.y, PEN.nib)));
+    const back = this.root.worldToLocal(this.gC.localToWorld(new V3(PEN.x, PEN.y, PEN.nib + 0.01)));
+    this.setQ(keep);
+    const res = this.solveIK(q, nib, nib.clone().sub(back).normalize());
+    if (res.errMm > 5) {
+      this.setTargetJoints(q);
+      return 0;
+    }
+    res.q[5] = q[5];
+    this.setTargetJoints(res.q);
+    return res.errMm;
+  }
+
+  /** 지금 단 공구 끝(TCP)과 실물 펜 끝 사이 거리 (mm). 확인용: 실물 관절 realQ 로 펜 끝, 화면 팔 지금 자세로 공구 끝 */
+  tipGapToRealPenMm(realQ: number[]): number {
+    const keep = this.currentQ.slice();
+    this.setQ(this.targetQ.map((v, i) => clampQ(realQ[i] ?? v, i)));
+    const nib = this.root.worldToLocal(this.gC.localToWorld(new V3(PEN.x, PEN.y, PEN.nib)));
+    this.setQ(keep);
+    const tool = this.root.worldToLocal(this.effTip.getWorldPosition(new V3()));
+    return nib.distanceTo(tool) * 1000;
+  }
+
   moveToTabletPoint(bxMm: number, byMm: number, contact = true, liftMm = 18): number {
     if (contact) this.trailSuppressed = false;
     if (this.emergencyStopped) return this.ikErrMm;

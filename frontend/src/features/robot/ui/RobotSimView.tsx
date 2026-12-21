@@ -607,7 +607,8 @@ export function RobotSimView({
 
         const hasJoints = frame.joints.some((v, idx) => Math.abs(v - HOME_JOINTS[idx]) > 1e-4);
         if (hasJoints) {
-          s.setTargetJoints(frame.joints, false);
+          // 실물은 펜, 3D는 지금 고른 공구 → 공구 끝을 펜 끝 자리에 맞춘다 (공구마다 길이가 다름)
+          s.followRealJoints(frame.joints);
         } else {
           s.moveToTabletPoint(frame.x, frame.y, isFrameContact);
         }
@@ -773,7 +774,7 @@ export function RobotSimView({
           const { q, tip } = st.last ?? {};
           if (!liveRunRef.current || !q) return;
           setRealJoints(q);
-          if (!tip) return sceneRef.current?.setTargetJoints(q);
+          if (!tip) return sceneRef.current?.followRealJoints(q);
           const [x, y] = screenToContentMm(tip.bx, tip.by);
           sceneRef.current?.followRealTip(x, y, tip.dz, st.pen?.state === "down" && tip.dz < 5, q);
         })
