@@ -96,13 +96,13 @@
     .intro-sheet td:first-child { text-align: center; }
     :is(#intro2, [data-thumbnail-page="intro2"] ) table td:not(:first-child) { text-align: justify; }
     .intro-sheet .page-end { margin-top: auto; padding-top: 3mm; color: #8b9da1; text-align: center; font: 8pt "Malgun Gothic", sans-serif; }
-    .main-body-sheet h3 { margin: 5mm 0 2.5mm; font: 700 10.5pt "Malgun Gothic", sans-serif; color: #25414b; }
-    .main-body-sheet h4 { margin: 3.5mm 0 1.5mm; font: 700 9.5pt "Malgun Gothic", sans-serif; color: #25414b; }
-    :is(#sc-scenarios, [data-thumbnail-page="sc-scenarios"]) table { table-layout: fixed; width: 100%; }
-    :is(#sc-scenarios, [data-thumbnail-page="sc-scenarios"]) table :is(th, td) { text-align: center; }
-    :is(#sc-scenarios, [data-thumbnail-page="sc-scenarios"]) table th:first-child { width: 16%; }
-    :is(#bt-process, [data-thumbnail-page="bt-process"]) table:not(.comparison-table) { table-layout: fixed; width: 100%; }
-    :is(#bt-process, [data-thumbnail-page="bt-process"]) table:not(.comparison-table) th:first-child { width: 18%; }
+    :is(.main-body-sheet, .w-src) h3 { margin: 5mm 0 2.5mm; font: 700 10.5pt "Malgun Gothic", sans-serif; color: #25414b; }
+    :is(.main-body-sheet, .w-src) h4 { margin: 3.5mm 0 1.5mm; font: 700 9.5pt "Malgun Gothic", sans-serif; color: #25414b; }
+    :is(:is(#sc-scenarios, .w-src-sc-scenarios), [data-thumbnail-page="sc-scenarios"]) table { table-layout: fixed; width: 100%; }
+    :is(:is(#sc-scenarios, .w-src-sc-scenarios), [data-thumbnail-page="sc-scenarios"]) table :is(th, td) { text-align: center; }
+    :is(:is(#sc-scenarios, .w-src-sc-scenarios), [data-thumbnail-page="sc-scenarios"]) table th:first-child { width: 16%; }
+    :is(:is(#bt-process, .w-src-bt-process), [data-thumbnail-page="bt-process"]) table:not(.comparison-table) { table-layout: fixed; width: 100%; }
+    :is(:is(#bt-process, .w-src-bt-process), [data-thumbnail-page="bt-process"]) table:not(.comparison-table) th:first-child { width: 18%; }
     :is(#sc-robots, [data-thumbnail-page="sc-robots"]) .robot-comparison { margin: 3mm 0; }
     :is(#sc-prior, [data-thumbnail-page="sc-prior"]) .robot-comparison { margin: 5mm 0; }
     :is(#sc-prior, [data-thumbnail-page="sc-prior"]) .robot-comparison-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; align-items: start; }
@@ -111,19 +111,19 @@
     :is(#sc-robots, [data-thumbnail-page="sc-robots"]) .scen-robot-table { table-layout: fixed; }
     :is(#sc-robots, [data-thumbnail-page="sc-robots"]) .scen-robot-table th:first-child { width: 16%; }
     :is(#sc-robots, [data-thumbnail-page="sc-robots"]) .scen-robot-table :is(th, td) { text-align: center; }
-    :is(#sc-scenarios, [data-thumbnail-page="sc-scenarios"]) .scen-examples { margin: 7mm 0 0; }
-    :is(#sc-scenarios, [data-thumbnail-page="sc-scenarios"]) .scen-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5mm; }
-    :is(#sc-scenarios, [data-thumbnail-page="sc-scenarios"]) .scen-grid img { width: 100%; height: 30mm; max-height: none; object-fit: cover; display: block; }
-    :is(#sc-scenarios, [data-thumbnail-page="sc-scenarios"]) .scen-grid span { display: block; font-size: 7.5pt; margin-top: 1mm; text-align: center; }
-    :is(#sc-scenarios, [data-thumbnail-page="sc-scenarios"]) .scen-examples figcaption { text-align: center; font-size: 8.5pt; margin-top: 1.5mm; }
+    :is(:is(#sc-scenarios, .w-src-sc-scenarios), [data-thumbnail-page="sc-scenarios"]) .scen-examples { margin: 7mm 0 0; }
+    :is(:is(#sc-scenarios, .w-src-sc-scenarios), [data-thumbnail-page="sc-scenarios"]) .scen-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5mm; }
+    :is(:is(#sc-scenarios, .w-src-sc-scenarios), [data-thumbnail-page="sc-scenarios"]) .scen-grid img { width: 100%; height: 30mm; max-height: none; object-fit: cover; display: block; }
+    :is(:is(#sc-scenarios, .w-src-sc-scenarios), [data-thumbnail-page="sc-scenarios"]) .scen-grid span { display: block; font-size: 7.5pt; margin-top: 1mm; text-align: center; }
+    :is(:is(#sc-scenarios, .w-src-sc-scenarios), [data-thumbnail-page="sc-scenarios"]) .scen-examples figcaption { text-align: center; font-size: 8.5pt; margin-top: 1.5mm; }
     :is(#sc-robots, [data-thumbnail-page="sc-robots"]) .robot-comparison-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; align-items: start; }
     :is(#sc-robots, [data-thumbnail-page="sc-robots"]) .robot-comparison-grid img { width: 100%; height: 40mm; max-height: none; object-fit: cover; display: block; }
     :is(#sc-robots, [data-thumbnail-page="sc-robots"]) .robot-comparison-grid span { display: block; font-size: 7.5pt; margin-top: 1mm; text-align: center; }
-    .main-body-sheet strong { font-weight: 700; }
-    .main-body-sheet ul { margin: 1mm 0 3mm; padding-left: 6mm; font-size: 9pt; line-height: 1.55; }
-    .sheet a, .main-body-sheet a { color: #6b7780; overflow-wrap: anywhere; }
-    .main-body-sheet table { font-size: 8pt; }
-    .main-body-sheet th, .main-body-sheet td { padding: 1.4mm; }
+    :is(.main-body-sheet, .w-src) strong { font-weight: 700; }
+    :is(.main-body-sheet, .w-src) ul { margin: 1mm 0 3mm; padding-left: 6mm; font-size: 9pt; line-height: 1.55; }
+    .sheet a, :is(.main-body-sheet, .w-src) a { color: #6b7780; overflow-wrap: anywhere; }
+    :is(.main-body-sheet, .w-src) table { font-size: 8pt; }
+    :is(.main-body-sheet, .w-src) th, :is(.main-body-sheet, .w-src) td { padding: 1.4mm; }
     :is(:is(#main-body-1, [data-thumbnail-page="main-body-1"]), [data-thumbnail-page="main-body-1"] ) table { font-size: 7.5pt; line-height: 1.3; }
     :is(:is(#main-body-1, [data-thumbnail-page="main-body-1"]), [data-thumbnail-page="main-body-1"] ) th, :is(:is(#main-body-1, [data-thumbnail-page="main-body-1"]), [data-thumbnail-page="main-body-1"] ) td { padding: 1mm 1.3mm; }
     :is(:is(#main-body-1, [data-thumbnail-page="main-body-1"]), [data-thumbnail-page="main-body-1"] ) p { font-size: 9pt; line-height: 1.55; margin-bottom: 2mm; }
@@ -155,7 +155,7 @@
     .intro-sheet figcaption, .intro-sheet .table-caption, .intro-sheet .figure-caption {
       text-align: center; text-indent: 0; color: #60757b; font: 8pt/1.5 "Noto Sans KR", sans-serif;
     }
-    .main-body-sheet .table-caption { margin: 1mm 0 3mm; color: #60757b; font: 8pt/1.5 "Noto Sans KR", sans-serif; text-align: center; text-indent: 0; }
+    :is(.main-body-sheet, .w-src) .table-caption { margin: 1mm 0 3mm; color: #60757b; font: 8pt/1.5 "Noto Sans KR", sans-serif; text-align: center; text-indent: 0; }
     :is(#main-table-1, [data-thumbnail-page="main-table-1"] ) .table-caption { margin: 0.7mm 0 2.2mm; font-size: 7pt; line-height: 1.25; }
     :is(#main-table-1, [data-thumbnail-page="main-table-1"] ) .page-footnotes { margin-top: auto; border-top: 1px solid #bfcdd0; padding-top: 1.5mm; }
     :is(#main-table-1, [data-thumbnail-page="main-table-1"] ) .page-footnotes .comparison-footnote { margin: 0 0 1mm; font-size: 6.5pt; line-height: 1.3; text-indent: 0; }
@@ -163,22 +163,22 @@
     :is(#main-table-1, [data-thumbnail-page="main-table-1"] ) .robot-comparison-grid img { height: 36mm; }
     :is(#main-table-1, [data-thumbnail-page="main-table-1"] ) .research-summary h3 { margin: 2mm 0 1mm; font-size: 9pt; }
     :is(#main-table-1, [data-thumbnail-page="main-table-1"] ) .research-summary p { margin: 0 0 1.5mm; font-size: 8pt; line-height: 1.4; }
-    .main-body-sheet .page-end { flex-shrink: 0; }
+    :is(.main-body-sheet, .w-src) .page-end { flex-shrink: 0; }
     .toc-sheet { padding: 19mm 24mm 14mm; }
-    #bt-coating figure.process-figure { margin: 7mm 0; }
+    :is(#bt-coating, .w-src-bt-coating) figure.process-figure { margin: 7mm 0; }
     .intro-sheet figure.process-figure > img { width: 100%; max-width: 100%; max-height: none; height: auto; }
     .photo-grid .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .photo-grid .ph:has(img) { border: none; background: none; }
     .team-sheet { padding: 23mm 24mm 20mm; }
     .team-sheet h1 { margin: 0 0 8mm; font-size: 20pt; }
-    .team-list { display: flex; flex-direction: column; gap: 6mm; }
-    .team-card { display: flex; gap: 5mm; align-items: flex-end; padding-bottom: 6mm; border-bottom: 1px solid #dfe7ea; }
-    .team-photo { flex: 0 0 30mm; aspect-ratio: 3 / 4; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1px dashed #9fb3c8; background: #f4f7fa; color: #8a9bb0; font-size: 8pt; font-family: "Malgun Gothic", sans-serif; }
+    .team-list { display: flex; flex-direction: column; gap: 0; }
+    .team-card { display: flex; gap: 7mm; align-items: center; padding: 5mm 0; border-bottom: 1px solid #dfe7ea; }
+    .team-photo { flex: 0 0 21mm; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 2mm; display: flex; align-items: center; justify-content: center; border: 1px dashed #9fb3c8; background: #f4f7fa; color: #8a9bb0; font-size: 8pt; font-family: "Malgun Gothic", sans-serif; }
     .team-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .team-photo:has(img) { border: none; background: none; }
     .team-info h3 { margin: 1mm 0 1.5mm; font-size: 13pt; color: #17477a; }
     .team-info h3 span { font-size: 9pt; color: #3364a6; font-weight: 600; margin-left: 1.5mm; }
-    .team-role { margin: 0 0 2mm; font-size: 9.5pt; font-weight: 700; color: #26373d; }
+    .team-role { margin: 0 0 2mm; font-size: 9pt; font-weight: 500; color: #5b6b73; }
     .team-sheet dl.team-desc { margin: 0; font-size: 8.8pt; line-height: 1.42; }
 .team-sheet .team-info h3 { margin: 0 0 1mm; }
 .team-sheet .team-info p.team-role { margin: 0 0 1.2mm; }
@@ -188,7 +188,7 @@
 .team-sheet .team-common { margin: 5mm 0 0; font-size: 9.5pt; text-indent: 0 !important; text-align: left !important; }
 .team-sheet .team-common strong { color: #17477a; margin-right: 3mm; }
 .team-sheet .team-common + .team-advisor { margin-top: 2mm; }
-.team-sheet .team-info p.team-desc { text-align: justify !important; text-align-last: left; }
+.team-sheet .team-info p.team-desc { text-align: left !important; color: #33444b; }
 .team-sheet .team-desc { margin: 0; font-size: 9pt; line-height: 1.5; word-break: keep-all; }
     .team-sheet .team-info p, .team-sheet .team-advisor { text-indent: 0 !important; text-align: left !important; }
     .team-advisor { margin: 6mm 0 0; font-size: 10pt; } .team-advisor strong { color: #17477a; margin-right: 3mm; }
@@ -247,7 +247,7 @@
     h1 { margin: 0; color: #182e3a; font-size: 27pt; line-height: 1.5; letter-spacing: -.055em; word-break: keep-all; }
     .english { margin: 11mm 0 0; max-width: 145mm; color: #637984; font-family: Georgia, "Times New Roman", serif; font-size: 13pt; line-height: 1.65; }
     .rule { width: 100%; height: 1px; margin-top: 18mm; background: #cbd7db; }
-    .details { margin: 12mm 0 0; display: grid; grid-template-columns: 30mm 1fr; column-gap: 7mm; row-gap: 6mm; font-size: 11pt; line-height: 1.6; }
+    .details { margin: 12mm 0 0; display: grid; grid-template-columns: 34mm 1fr; column-gap: 7mm; row-gap: 6mm; font-size: 11pt; line-height: 1.6; }
     .details dt { color: #71838a; font-size: 9pt; font-weight: 700; letter-spacing: .03em; }
     .details dd { margin: 0; color: #253c46; font-weight: 600; word-break: keep-all; }
     .footer { margin-top: auto; display: flex; align-items: end; justify-content: space-between; color: #9aabb0; font-size: 8pt; letter-spacing: .1em; }
@@ -292,11 +292,11 @@
     :is(#main-table-1, [data-thumbnail-page="main-table-1"] ) .robot-comparison { margin-bottom: 4mm; }
     :is(#main-table-1, [data-thumbnail-page="main-table-1"] ) .table-caption { margin-bottom: 3.8mm; }
     :is(#main-table-1, [data-thumbnail-page="main-table-1"] ) .research-summary h3 { margin-top: 4mm; }
-    :is(#main-body-2, [data-thumbnail-page="main-body-2"]) .architecture-figure { margin: 3mm 0 0; text-align: center; }
-    :is(#main-body-2, [data-thumbnail-page="main-body-2"]) .architecture-figure img { display: block; width: 100%; max-width: 100%; height: auto; max-height: none; object-fit: contain; margin: 0 auto; }
+    :is(:is(#main-body-2, .w-src-main-body-2), [data-thumbnail-page="main-body-2"]) .architecture-figure { margin: 3mm 0 0; text-align: center; }
+    :is(:is(#main-body-2, .w-src-main-body-2), [data-thumbnail-page="main-body-2"]) .architecture-figure img { display: block; width: 100%; max-width: 100%; height: auto; max-height: none; object-fit: contain; margin: 0 auto; }
     /* 일반 본문 서식은 페이지별 예외 없이 통일한다. */
     .intro-sheet > p:not(.footnote),
-    .main-body-sheet > div:first-child p:not(.table-caption):not(.figure-caption):not(.comparison-footnote) {
+    :is(.main-body-sheet, .w-src) > div:first-child p:not(.table-caption):not(.figure-caption):not(.comparison-footnote) {
       font-size: 9pt !important; line-height: 1.65 !important;
     }
 
@@ -394,13 +394,13 @@
     .hflow .hf-br b small { display: none; }
     .hflow .hf-h { justify-self: start; margin: 0 0 1mm -1.5mm; padding: 0.7mm 3mm; border-radius: 1.5mm 1.5mm 0 0; background: #1e3a5f; color: #fff; font-size: 7.6pt; letter-spacing: 0.3px; }
     .hflow .hf-spine { border-top-left-radius: 0; border: 1px solid #c9d5e3; }
-    :is(#bt-process, [data-thumbnail-page="bt-process"]) .page-footnotes { margin-top: auto; border-top: 1px solid #bfcdd0; padding-top: 1.5mm; }
-    :is(#bt-process, [data-thumbnail-page="bt-process"]) .page-footnotes .comparison-footnote { margin: 0 0 0.8mm; font-size: 6.5pt; line-height: 1.35; text-indent: 0; text-align: left; }
-    :is(#bt-process, [data-thumbnail-page="bt-process"]) .hflow { margin: 9mm 0 8mm; }
-    :is(#bt-process, [data-thumbnail-page="bt-process"]) .hflow figcaption { margin-top: 3mm; }
-    :is(#bt-process, [data-thumbnail-page="bt-process"]) table { margin-top: 7mm !important; }
-    :is(#bt-process, [data-thumbnail-page="bt-process"]) .table-caption { margin-top: 3mm !important; margin-bottom: 6mm !important; }
-    :is(#bt-process, [data-thumbnail-page="bt-process"]) h3 { margin-bottom: 3mm !important; }
+    :is(:is(#bt-process, .w-src-bt-process), [data-thumbnail-page="bt-process"]) .page-footnotes { margin-top: auto; border-top: 1px solid #bfcdd0; padding-top: 1.5mm; }
+    :is(:is(#bt-process, .w-src-bt-process), [data-thumbnail-page="bt-process"]) .page-footnotes .comparison-footnote { margin: 0 0 0.8mm; font-size: 6.5pt; line-height: 1.35; text-indent: 0; text-align: left; }
+    :is(:is(#bt-process, .w-src-bt-process), [data-thumbnail-page="bt-process"]) .hflow { margin: 9mm 0 8mm; }
+    :is(:is(#bt-process, .w-src-bt-process), [data-thumbnail-page="bt-process"]) .hflow figcaption { margin-top: 3mm; }
+    :is(:is(#bt-process, .w-src-bt-process), [data-thumbnail-page="bt-process"]) table { margin-top: 7mm !important; }
+    :is(:is(#bt-process, .w-src-bt-process), [data-thumbnail-page="bt-process"]) .table-caption { margin-top: 3mm !important; margin-bottom: 6mm !important; }
+    :is(:is(#bt-process, .w-src-bt-process), [data-thumbnail-page="bt-process"]) h3 { margin-bottom: 3mm !important; }
     :is(#bt-ballast, [data-thumbnail-page="bt-ballast"]) .ballast-flow { margin: 6mm 0 !important; }
     :is(#bt-ballast, [data-thumbnail-page="bt-ballast"]) .bt-photo { margin-top: 6mm !important; margin-bottom: 6mm !important; }
     :is(#bt-ballast, [data-thumbnail-page="bt-ballast"]) figure + p, :is(#bt-ballast, [data-thumbnail-page="bt-ballast"]) h3 + p { margin-top: 0 !important; }
@@ -435,7 +435,7 @@
     .hflow .hf-legend .post::before { background: #edf0f4; border-color: #5a6f86; }
 
     @page { size: A4; margin: 0; }
-    @media print { html, body { width: 210mm; background: white; } .workspace { display: block; min-height: 0; } .dashboard, .thumbnail-panel, .page-placeholder { display: none !important; } .canvas { height: auto; overflow: visible; } .sheet { width: 210mm; height: 297mm; min-height: 0; margin: 0; box-shadow: none; break-after: page; } #cover[hidden], #abstract[hidden], #team[hidden], #contents[hidden], #contents2[hidden], #intro1[hidden], :is(#intro2, [data-thumbnail-page="intro2"] )[hidden], .main-body-sheet[hidden], .divider-sheet[hidden] { display: flex !important; } .main-body-sheet:last-child { break-after: auto; } }
+    @media print { html, body { width: 210mm; background: white; } .workspace { display: block; min-height: 0; } .dashboard, .thumbnail-panel, .page-placeholder { display: none !important; } .canvas { height: auto; overflow: visible; } .sheet { width: 210mm; height: 297mm; min-height: 0; margin: 0; box-shadow: none; break-after: page; } #cover[hidden], #abstract[hidden], #team[hidden], #contents[hidden], #contents2[hidden], #intro1[hidden], :is(#intro2, [data-thumbnail-page="intro2"] )[hidden], :is(.main-body-sheet, .w-src)[hidden], .divider-sheet[hidden] { display: flex !important; } :is(.main-body-sheet, .w-src):last-child { break-after: auto; } }
     @media screen and (max-width: 1100px) { .workspace { grid-template-columns: max-content minmax(0, 1fr); grid-template-areas: 'thumbnails canvas' 'dashboard dashboard'; } .dashboard { position: static; height: 75vh; min-height: 520px; border-left: 0; border-top: 1px solid #d9e2e3; } .thumbnail-panel { position: static; } }
     @media screen and (max-width: 600px) { .workspace { display: flex; flex-direction: column; } .thumbnail-panel { height: auto; padding: 12px; } .page-list { display: flex; overflow-x: auto; } .thumbnail-button { flex: 0 0 145px; } .canvas { height: 80vh; } .sheet { margin: 16px; } }
     /* 댓글: 글자 선택 또는 이미지 위에 커서를 올려 댓글을 달고, 페이지 오른쪽에 스레드를 표시한다. */
@@ -493,6 +493,112 @@
     .deckfig2 table td { font-size: 15px !important; line-height: 1.55 !important; text-align: left !important; }
     .deckfig2 table thead th { font-size: 16px !important; line-height: 1.4 !important; }
     .deckfig2 table tbody th { font-size: 14px !important; line-height: 1.4 !important; }
+    /* 3선 표 (표 1): 색·세로줄 없이 가로줄 세 개만 */
+    .deckfig2 table.tbl3 th, .deckfig2 table.tbl3 td { background: none !important; border: 0 !important; font-size: 18px !important; line-height: 1.5 !important; }
+    .deckfig2 table.tbl3 thead th { color: #1d2b33 !important; border-top: 2.4px solid #1d2b33 !important; border-bottom: 1.4px solid #1d2b33 !important; }
+    .deckfig2 table.tbl3 tbody tr:last-child > * { border-bottom: 2.4px solid #1d2b33 !important; }
+    .deckfig2 .tbl3-row { display: flex; gap: 34px; align-items: flex-start; }
+    .deckfig2 .tbl3-item { flex: 1 1 0; min-width: 0; }
+    .deckfig2 .tbl3-sub { font-size: 19px; font-weight: 700; color: #1d2b33; margin: 0 0 7px; }
+    .deckfig2 table.tbl3 { width: 100%; border-collapse: collapse; table-layout: fixed; color: #26373d; }
+    .deckfig2 table.tbl3 th, .deckfig2 table.tbl3 td { padding: 6px 9px; vertical-align: top; text-align: left !important; }
+    .deckfig2 table.tbl3 tbody th { font-weight: 500; color: #1d2b33; }
+    /* 7쪽(서론 1.1): 그림 1 아래를 2단으로 — 왼쪽 본문, 오른쪽 표 1 (a)(b)(c) */
+    /* 새 원고 쪽: 2단 글쓰기 (그림·표는 자리 표시만) */
+    html body .canvas > section.sheet.w2col-sheet.w2col-sheet:not([hidden]) { display: block !important; column-count: 2; column-gap: 7mm; column-fill: balance; }
+    html body .thumbnail-window > section.sheet.w2col-sheet.w2col-sheet { display: block !important; column-count: 2; column-gap: 7mm; font-size: 16px; }
+    .w2col-sheet > h1 { column-span: all; }
+    .w2col-sheet h2 { break-after: avoid; margin-top: 3mm; }
+    .w2col-sheet p { font-size: 9pt !important; line-height: 1.65 !important; text-align: justify !important; word-break: keep-all; }
+    .w2col-sheet p.w-ph { text-indent: 0 !important; text-align: center !important; color: #7d8fa6; font-size: 8pt !important; border: 1px dashed #b8c6d6; border-radius: 1.5mm; padding: 4mm 2mm; margin: 2mm 0 3mm; break-inside: avoid; }
+    .w2col-sheet figure.w-ph4 { margin: 2mm 0 3mm; break-inside: avoid; }
+    .w2col-sheet .w-ph4-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm; }
+    .w2col-sheet .w-ph4-cell { aspect-ratio: 4 / 3; border: 1px dashed #b8c6d6; border-radius: 1.5mm; background: #f6f9fc; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1mm; }
+    .w2col-sheet .w-ph4-cell span { font-size: 7.5pt; color: #9aaabb; }
+    .w2col-sheet .w-ph4-cell em { font-style: normal; font-size: 7.5pt; color: #5b6b73; font-weight: 600; }
+    .w2col-sheet figure.w-ph4 figcaption { text-align: center; font-size: 8pt; color: #33444b; margin-top: 1.5mm; }
+    .w2col-sheet .w-ph4-grid.w-ph3 { grid-template-columns: 1fr 1fr 1fr; gap: 1.5mm; }
+    .w2col-sheet .w-ph3 .w-ph4-cell { aspect-ratio: 3 / 4; }
+    .w2col-sheet .w-todo { color: #c0392b; background: #fdf0ee; font-size: 8pt; padding: 0 1mm; border-radius: 1mm; }
+    .w2col-sheet h3 { font-size: 10pt; margin: 2.5mm 0 1mm; break-after: avoid; }
+    .w2col-sheet h4 { font-size: 9pt; font-weight: 700; color: #1f3b57; margin: 2mm 0 0.5mm; break-after: avoid; }
+    .w2col-sheet p.w-note { font-size: 7pt !important; line-height: 1.45 !important; text-indent: 0 !important; color: #5b6b73; border-top: 0.5px solid #c9d4e2; padding-top: 1mm; }
+    .w2col-sheet ul, .w2col-sheet ol { font-size: 9pt; line-height: 1.6; padding-left: 5mm; margin: 1mm 0 2mm; }
+    .w2col-sheet .w-tbl, .w2col-sheet figure { break-inside: avoid; margin: 2mm 0 3mm; }
+    .w2col-sheet .w-tbl .deckfig2 { width: 600px; margin: 0; }
+    .w2col-sheet .w-tbl .tbl3-row { flex-direction: column; gap: 14px; }
+    .w2col-sheet p.table-caption { text-align: center !important; text-indent: 0 !important; font-size: 8pt !important; margin: 0 0 1.2mm !important; }
+    .w2col-sheet figcaption { font-size: 7.5pt; line-height: 1.4; text-align: center; color: #33444b; margin-top: 1.2mm; }
+    .w2col-sheet figure.w-fig img { width: 100%; max-height: none; height: auto; display: block; }
+    .w2col-sheet table.tbl-goals { width: 100%; border-collapse: collapse; font-size: 7.3pt; line-height: 1.4; }
+    .w2col-sheet table.tbl-goals th, .w2col-sheet table.tbl-goals td { border: 0 !important; background: none !important; padding: 1mm 1mm !important; text-align: left; vertical-align: top; color: #1f2d3a; }
+    .w2col-sheet table.tbl-goals thead th { border-top: 1.2px solid #1f2d3a !important; border-bottom: 0.7px solid #1f2d3a !important; font-weight: 700; }
+    .w2col-sheet table.tbl-goals tbody tr:last-child > * { border-bottom: 1.2px solid #1f2d3a !important; }
+    .w2col-sheet table.tbl-goals { table-layout: fixed; }
+    .w2col-sheet table.tbl-goals th, .w2col-sheet table.tbl-goals td { word-break: keep-all; }
+    .w2col-sheet table.tbl-goals tbody th { font-weight: 700; white-space: nowrap; }
+    .w2col-sheet .w-ph4-cell.w-photo { aspect-ratio: auto; border: 0; background: none; border-radius: 0; justify-content: flex-start; gap: 0.6mm; }
+    .w2col-sheet .w-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; border-radius: 1mm; }
+    .w2col-sheet .w-photo em { font-size: 7.5pt; font-weight: 700; color: #1f2d3a; }
+    .w2col-sheet .w-photo span { font-size: 6.8pt; color: #5b6b73; margin-top: -0.6mm; }
+    .w2col-sheet figure, .w2col-sheet .w-tbl { margin-top: 10px !important; margin-bottom: 14px !important; }
+    /* 옛 본론에서 옮긴 그림·표 */
+    .w2col-sheet .w-src { margin: 2mm 0 3.5mm; break-inside: avoid; text-indent: 0; }
+    .w2col-sheet .w-src:not(.w-wide) { display: inline-block; width: 100%; vertical-align: top; }
+    /* 연달아 놓인 그림·표(inline-block)는 한 익명 블록의 여러 줄이 된다: 단 끝에서 그 사이를 끊을 수 있게 고아·과부 줄 제한을 푼다 (본문 문단은 그대로 2줄) */
+    .w2col-sheet { orphans: 1; widows: 1; }
+    .w2col-sheet p { orphans: 2; widows: 2; }
+    .w2col-sheet .w-src.w-wide { column-span: all; margin: 0 0 4mm; }
+    .w2col-sheet .w-src img, .w2col-sheet .w-src svg { max-width: 100%; }
+    .w2col-sheet .w-src img[src*='seq_'] { width: 100% !important; height: auto !important; }
+    .w2col-sheet .w-src p { text-indent: 0 !important; }
+    .w2col-sheet .w-src table { width: 100%; font-size: 7.5pt; line-height: 1.35; word-break: keep-all; }
+    .w2col-sheet .w-src figure { margin: 0 !important; }
+    html body .canvas > section.sheet.w2col-sheet.w2col-sheet[data-empty] { display: none !important; }
+    .w2col-sheet table.photo-grid.ds7 .ph{aspect-ratio:1/1;height:auto}
+    table.photo-grid.ds7 .ph img{width:100%;height:100%;object-fit:cover}
+    .w-src-path-plan table{font-size:7.5pt;line-height:1.25}
+    .w-src-path-plan table td,.w-src-path-plan table th{padding:9.3px 3px}
+    /* 그림 11과 나란히 놓이는 표 6: 위·아래 여백을 그림의 사진 칸(위 2mm, 아래 1mm)과 같게 */
+    .w2col-sheet .w-src-path-plan table{margin:2mm 0 1mm !important}
+    .w2col-sheet .w-src-path-plan .table-caption{margin-top:0 !important;padding-top:0 !important}
+    table.tbl-tools { width: 100%; border-collapse: collapse; border-top: 1.2px solid #1b2a3f; border-bottom: 1.2px solid #1b2a3f; font-size: 6.6pt; line-height: 1.3; }
+    .w2col-sheet table.tbl-tools thead th { border-bottom: 0.8px solid #1b2a3f; padding: 1mm; font-weight: 700; }
+    .w2col-sheet table.tbl-tools tbody tr + tr > * { border-top: 0.4px solid #c9d3dc; }
+    .w2col-sheet table.tbl-tools th, .w2col-sheet table.tbl-tools td { padding: 0.8mm 1mm; vertical-align: middle; text-align: left; }
+    .w2col-sheet table.tbl-tools tbody th { width: 7mm; text-align: center; font-weight: 700; }
+    .w2col-sheet table.tbl-tools td.tl-img { width: 13mm; text-align: center; }
+    .w2col-sheet table.tbl-tools td.tl-img img { height: 12mm; width: auto; max-width: 13mm; }
+    .w2col-sheet ul.tl-list { margin: 0; padding-left: 0; list-style: none; }
+    .w2col-sheet ul.tl-list li { margin: 0; text-indent: 0; }
+    .w2col-sheet figure.scn-cards { margin: 0; display: grid; gap: 1.6mm; }
+    .w2col-sheet .scn-card { display: grid; grid-template-columns: 34mm 1fr; gap: 2.2mm; align-items: center; border: 0.4px solid #c9d3dc; border-radius: 1.5mm; padding: 1.4mm; background: #f8fafc; }
+    .w2col-sheet .scn-card img { width: 34mm; height: auto; max-height: 30mm; object-fit: contain; border-radius: 1mm; display: block; }
+    .w2col-sheet .scn-body, .w2col-sheet .scn-body li { font-size: 7.3pt; line-height: 1.4; text-indent: 0; text-align: left; }
+    .w2col-sheet .scn-body b { display: block; font-size: 8pt; color: #173b67; margin-bottom: 0.5mm; }
+    .w2col-sheet .scn-body ul { margin: 0; padding-left: 0; list-style: none; }
+    .w2col-sheet .scn-body li { white-space: nowrap; }
+    .w2col-sheet figure.scn-cards figcaption { margin-top: 1mm; }
+    .w2col-sheet .scn-card.scn-pick { border: 0.8px solid #173b67; background: #eef4fb; }
+    .w2col-sheet .scn-tag { display: inline-block; margin-left: 1mm; padding: 0 1.2mm; border-radius: 0.8mm; background: #173b67; color: #fff; font-size: 6.5pt; font-weight: 700; vertical-align: 1px; }
+    .w2col-sheet p.w-head { text-align-last: justify; }
+    .w2col-sheet p.w-cont { text-indent: 0 !important; }
+    .w2col-sheet p.footnote { column-span: all; font-size: 7pt !important; line-height: 1.45 !important; text-indent: 0 !important; border-top: 0.5px solid #c9d4e2; padding-top: 1.5mm; margin-top: 3mm; }
+    #intro1 .p7-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 0 7mm; align-items: start; margin-top: 1mm; }
+    #intro1 .p7-left p { font-size: 9pt !important; line-height: 1.65 !important; text-indent: 6px !important; margin: 0 0 3mm !important; text-align: justify !important; word-break: keep-all; }
+    #intro1 .p7-right .table-caption { margin: 0 0 1.5mm !important; }
+    #intro1 .p7-right .deckfig2 { width: 555px; margin: 0; }
+    #intro1 .p7-right .tbl3-row { flex-direction: column; gap: 16px; }
+    #intro1 .p7-right > p:not(.table-caption):not(.table-note) { font-size: 9pt !important; line-height: 1.65 !important; text-indent: 6px !important; margin: 0 0 3mm !important; text-align: justify !important; word-break: keep-all; }
+    #intro1 figure.fig1n, .w2col-sheet figure.fig1n { margin: 1mm 0 0; }
+    #intro1 .fig1n-chart, .w2col-sheet .fig1n-chart { display: block; width: 100%; height: auto; }
+    #intro1 .fig1n-stats, .w2col-sheet .fig1n-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2mm; margin-top: 1.5mm; }
+    #intro1 .fig1n-stat, .w2col-sheet .fig1n-stat { background: #f4f8fd; border-radius: 1.2mm; padding: 1.2mm 2mm; text-indent: 0; }
+    #intro1 .fig1n-stat .n, .w2col-sheet .fig1n-stat .n { font-size: 12pt; font-weight: 800; color: #174a9b; line-height: 1.15; letter-spacing: -0.02em; }
+    #intro1 .fig1n-stat .n small, .w2col-sheet .fig1n-stat .n small { font-size: 7pt; font-weight: 700; margin-left: 0.4mm; }
+    #intro1 .fig1n-stat .t, .w2col-sheet .fig1n-stat .t { font-size: 7pt; font-weight: 700; color: #1b2a3f; line-height: 1.3; }
+    #intro1 .fig1n-stat .d, .w2col-sheet .fig1n-stat .d { font-size: 6.3pt; color: #5d7290; line-height: 1.3; }
+    .intro-sheet p.table-note.table-note { font-size: 7.5pt !important; line-height: 1.4 !important; color: #60757b; text-indent: 0 !important; text-align: left !important; margin: 1.2mm 0 0 !important; }
     /* [intro-bg] 1.1 그림 1: 중간발표 WHY·01 슬라이드의 그래프·카드를 그대로 옮기고 zoom으로 줄인다 */
     .deckfig { width: 1180px; height: 340px; zoom: 0.505; margin: 0 auto; text-align: left; text-indent: 0; font-family: "Noto Sans KR", "Malgun Gothic", sans-serif; }
     .deckfig .body { height: 100%; display: flex; gap: 26px; }
@@ -541,6 +647,11 @@
     .co-caret.is-low .co-name { bottom: auto; top: 100%; border-radius: 0 4px 4px 4px; }
     .co-sel { position: absolute; opacity: .22; border-radius: 2px; }
     @media print { .co-bar, .co-carets, .co-page-layer { display: none !important; } }
+  </style>
+  <style id="w-src-inline">
+.photo-grid .ph,.photo-grid .ph img{aspect-ratio:1 !important}
+table.tool-t td{vertical-align:middle}
+.wf{margin:2mm 0 1mm;font-size:6.8pt;line-height:1.3;color:#173b67}.wf small{display:block;font-size:6pt;font-weight:400;color:#4d6683}.wf-st{border:1px dashed #b9cbe0;border-radius:2mm;background:#f7f9fc;padding:1.5mm 2.5mm 2mm}.wf-t{font-weight:700;font-size:7.4pt;margin-bottom:1.2mm}.wf-r{display:grid;grid-template-columns:46mm 10mm 1fr 22mm;align-items:center;column-gap:1.5mm}.wf-d{background:#fff;border:1px solid #7599bd;border-radius:4mm;padding:1.2mm 2mm;text-align:center;font-weight:600}.wf-d.g{background:#f4faf9;border-color:#75a6a0;color:#285f59}.wf-a{background:#eaf2fa;border:1px solid #7599bd;border-radius:1mm;padding:1.1mm 2mm}.wf-a.w{background:#fdf6e9;border-color:#c9a86a;color:#6b4f1d}.wf-a.i{background:#eaf4f3;border-color:#75a6a0;color:#285f59}.wf-y{text-align:center;color:#5a6f86;font-size:6.2pt}.wf-l{color:#5a6f86;font-size:6.2pt}.wf-n{width:46mm;text-align:center;color:#5a6f86;font-size:6.2pt;line-height:1;margin:0.7mm 0}.wf-term{width:46mm;box-sizing:border-box;text-align:center;background:#e8f3e9;border:1px solid #83ac89;color:#315c36;border-radius:4mm;padding:1mm;font-weight:700}.wf-sp{grid-column:1/-1}
   </style>
 </head>
 <body>
@@ -688,27 +799,399 @@
     <h2>Abstract <span>(초록)</span></h2>
     <p class="body-copy">조선업의 개별 공정 자동화를 넘어 여러 작업을 연계하고 관리하는 Physical AI 기술이 요구되고 있다. 본 연구는 선박 보호도장 공정을 대상으로 작업 대상 인식, 규칙 기반 Supervisor의 공정 판단, 로봇암 제어, 품질 검사와 재작업을 하나의 흐름으로 연계하는 작업 오케스트레이션 시스템을 구현하였다. 실제 산업 환경을 구현하기 어려운 여건을 고려하여 액정 태블릿과 SO-101 로봇암으로 보호도장 공정 모사 환경을 구성하였다. 실험 결과, 위치 보정과 잔차 학습 기반 보정으로 로봇암의 평균 경로 오차를 2.93 mm에서 0.83 mm로 줄였고, 정상 작업, 환경 조건 미달, 관리자 확인의 세 통합 시나리오를 모두 통과하였다. 검출 모델의 정량 평가와 실제 계측 장비의 적용은 후속 과제로 남겼다.</p>
     <section class="keywords"><h2>Keywords <span>(핵심어)</span></h2><p><span class="keyword-line">로봇암 제어(Robotic Arm Control), 컴퓨터 비전(Computer Vision),</span><span class="keyword-line">작업 오케스트레이션(Task Orchestration), 규칙 기반 Supervisor,</span><span class="keyword-line">선박 보호도장 공정(Ship Protective Coating Processes), Physical AI,</span><span class="keyword-line">YOLO-World, 합성 데이터셋(Synthetic Data)</span></p></section>
-  </section><section class="sheet intro-sheet team-sheet" id="team" aria-label="팀 구성 및 역할" hidden=""><h1>팀 구성 및 역할 <span style="font-size:11pt;color:#82969b;font-weight:400">Team &amp; Roles</span></h1><div class="team-list"><article class="team-card"><div class="team-photo"><img src="img/team_김민규.jpg" alt="김민규" data-image-title="김민규 프로필 사진" data-image-origin="사용자 제공 이미지"></div><div class="team-info"><h3>김민규 <span>팀장</span></h3><p class="team-role">기획 · 아키텍처 · 로봇암 제어 · 프론트엔드 · 컴퓨터 비전</p><p class="team-desc">프로젝트 총괄(PM)&nbsp;/ 기획&nbsp;/ 기획서·연구 보고서 작성&nbsp;/ 선박 보호도장 조사&nbsp;/ 자동화 사례 연구&nbsp;/ 시스템 아키텍처 설계&nbsp;/ SO-101 로봇암 Sim-to-Real 보정&nbsp;/ SO-101 로봇암 Calibration&nbsp;/ Rule-based Supervisor 설계&nbsp;/ 밸러스트 탱크 Simulation 제작&nbsp;/ 합성 데이터셋(Synthetic Data) 구축&nbsp;/ YOLO 탐지 모듈 개발&nbsp;/ 전이학습(Fine-tuning)</p></div></article><article class="team-card"><div class="team-photo"><img src="img/team_박재홍.jpg" alt="박재홍" data-image-title="박재홍 프로필 사진" data-image-origin="사용자 제공 이미지"></div><div class="team-info"><h3>박재홍</h3><p class="team-role">로봇암 하드웨어 · 백엔드</p><p class="team-desc">도메인 조사&nbsp;/ SO-101 로봇암 BOM 구성 및 부품 조달&nbsp;/ SO-101 로봇암 조립&nbsp;/ 전원부 설계 및 부하 계산&nbsp;/ DB 스키마 설계&nbsp;/ API 설계&nbsp;/ Rule-based Supervisor 설계 검토&nbsp;/ LangGraph 적용 검토&nbsp;/ 합성 데이터셋(Synthetic Data) 구축</p></div></article><article class="team-card"><div class="team-photo"><img src="img/team_배성우.jpg" alt="배성우" data-image-title="배성우 프로필 사진" data-image-origin="사용자 제공 이미지"></div><div class="team-info"><h3>배성우</h3><p class="team-role">기획 · 로봇암 하드웨어 · 프론트엔드 · 협업</p><p class="team-desc">기획&nbsp;/ SO-101 로봇암 BOM 구성 및 부품 조달&nbsp;/ End-effector CAD 설계·제작&nbsp;/ SO-101 로봇암 모션 제어(IK) 구현&nbsp;/ SO-101 로봇암 Simulation 제작&nbsp;/ 후행도장 관제 Simulation 제작&nbsp;/ 합성 데이터셋(Synthetic Data) 구축&nbsp;/ 프로젝트 일정·협업 플랫폼 구축</p></div></article><article class="team-card"><div class="team-photo"><img src="img/team_차재민.jpg" alt="차재민" data-image-title="차재민 프로필 사진" data-image-origin="사용자 제공 이미지"></div><div class="team-info"><h3>차재민</h3><p class="team-role">컴퓨터 비전 · 로봇암 이론 · 협업</p><p class="team-desc">도메인 조사&nbsp;/ End-effector별 브러시 디자인&nbsp;/ 로봇 기구학·동역학 조사&nbsp;/ YOLO 탐지 모듈 개발&nbsp;/ 전이학습(Fine-tuning)&nbsp;/ MLOps 학습 파이프라인 구축&nbsp;/ 합성 데이터셋(Synthetic Data) 구축&nbsp;/ Git 형상관리 및 교육</p></div></article></div><p class="team-common"><strong>공통·기타</strong> 3D&nbsp;프린팅 · 레이저&nbsp;커팅 · 거제 메이커 센터 교육 이수 및 성과보고회&nbsp;참여 및&nbsp;발표</p></section><section class="sheet intro-sheet toc-sheet" id="contents" aria-label="목차" hidden=""><h1>목차 <span style="font-size:11pt;color:#82969b;font-weight:400">Contents</span></h1><ol id="tocList" class="toc-list"></ol></section><section class="sheet intro-sheet toc-sheet" id="contents2" aria-label="목차 (계속)" hidden=""><h1>목차 <span style="font-size:11pt;color:#82969b;font-weight:400">Contents (계속)</span></h1><ol id="tocList2" class="toc-list"></ol></section><section class="sheet intro-sheet" id="intro1" aria-label="서론 1" hidden="">
+  </section><section class="sheet intro-sheet team-sheet" id="team" aria-label="팀 구성 및 역할" hidden=""><h1>팀 구성 및 역할 <span style="font-size:11pt;color:#82969b;font-weight:400">Team &amp; Roles</span></h1><div class="team-list"><article class="team-card"><div class="team-photo"><img src="img/team_김민규.jpg" alt="김민규" data-image-title="김민규 프로필 사진" data-image-origin="사용자 제공 이미지"></div><div class="team-info"><h3>김민규 <span>팀장</span></h3><p class="team-role">기획 · 아키텍처 · 로봇암 제어 · 프론트엔드 · 컴퓨터 비전</p><p class="team-desc">프로젝트 총괄(PM) · 기획 · 기획서·연구 보고서 작성 · 선박 보호도장 조사 · 자동화 사례 연구 · 시스템 아키텍처 설계 · SO-101 로봇암 Sim-to-Real 보정 · SO-101 로봇암 Calibration · Rule-based Supervisor 설계 · 밸러스트 탱크 Simulation 제작 · 합성 데이터셋(Synthetic Data) 구축 · YOLO 탐지 모듈 개발 · 전이학습(Fine-tuning)</p></div></article><article class="team-card"><div class="team-photo"><img src="img/team_박재홍.jpg" alt="박재홍" data-image-title="박재홍 프로필 사진" data-image-origin="사용자 제공 이미지"></div><div class="team-info"><h3>박재홍</h3><p class="team-role">로봇암 하드웨어 · 백엔드</p><p class="team-desc">도메인 조사 · SO-101 로봇암 BOM 구성 및 부품 조달 · SO-101 로봇암 조립 · 전원부 설계 및 부하 계산 · DB 스키마 설계 · API 설계 · Rule-based Supervisor 설계 검토 · LangGraph 적용 검토 · 합성 데이터셋(Synthetic Data) 구축</p></div></article><article class="team-card"><div class="team-photo"><img src="img/team_배성우.jpg" alt="배성우" data-image-title="배성우 프로필 사진" data-image-origin="사용자 제공 이미지"></div><div class="team-info"><h3>배성우</h3><p class="team-role">기획 · 로봇암 하드웨어 · 프론트엔드 · 협업</p><p class="team-desc">기획 · SO-101 로봇암 BOM 구성 및 부품 조달 · End-effector CAD 설계·제작 · SO-101 로봇암 모션 제어(IK) 구현 · SO-101 로봇암 Simulation 제작 · 후행도장 관제 Simulation 제작 · 합성 데이터셋(Synthetic Data) 구축 · 프로젝트 일정·협업 플랫폼 구축</p></div></article><article class="team-card"><div class="team-photo"><img src="img/team_차재민.jpg" alt="차재민" data-image-title="차재민 프로필 사진" data-image-origin="사용자 제공 이미지"></div><div class="team-info"><h3>차재민</h3><p class="team-role">컴퓨터 비전 · 로봇암 이론 · 협업</p><p class="team-desc">도메인 조사 · End-effector별 브러시 디자인 · 로봇 기구학·동역학 조사 · YOLO 탐지 모듈 개발 · 전이학습(Fine-tuning) · MLOps 학습 파이프라인 구축 · 합성 데이터셋(Synthetic Data) 구축 · Git 형상관리 및 교육</p></div></article></div><p class="team-common"><strong>공통·기타</strong> 3D&nbsp;프린팅 · 레이저&nbsp;커팅 · 거제 메이커 센터 교육 이수 및 성과보고회&nbsp;참여 및&nbsp;발표</p></section><section class="sheet intro-sheet toc-sheet" id="contents" aria-label="목차" hidden=""><h1>목차 <span style="font-size:11pt;color:#82969b;font-weight:400">Contents</span></h1><ol id="tocList" class="toc-list"></ol></section><section class="sheet intro-sheet toc-sheet" id="contents2" aria-label="목차 (계속)" hidden=""><h1>목차 <span style="font-size:11pt;color:#82969b;font-weight:400">Contents (계속)</span></h1><ol id="tocList2" class="toc-list"></ol></section><section class="sheet intro-sheet w2col-sheet" id="w-intro-1" data-flow="intro" aria-label="서론 (새 원고) 1" hidden="">
     <h1>Ⅰ. 서론 <span style="font-size:11pt;color:#82969b;font-weight:400">Introduction</span></h1>
     <h2>1.1. 연구 배경</h2>
-    <p>그림 1에서 보듯 국내 조선소의 일감은 다시 늘었지만, 일할 사람은 오히려 줄었다. 2014년을 100으로 볼 때 수주잔량은 2016~2017년의 수주 절벽을 지나 2024년 107(3,718만 CGT)까지 회복되었으나, 선박 및 보트 건조업 종사자는 15만 7천 명에서 11만 명으로 줄어 70 수준에 머물러 있다<sup>1</sup>. 업계는 앞으로도 해마다 1만 2천 명 이상의 생산인력이 부족할 것으로 내다보지만, 조선소가 자리한 지역은 인구가 줄고 인건비는 오르고 있어 사람을 새로 구하거나 키워 내기도 쉽지 않다<sup>2</sup>. 현장의 안전관리 부담도 갈수록 무거워지고 있다. 조선 3사는 2023년 한 해에만 각각 3천억 원 이상을 안전관리에 쏟았고, 2026년에는 산업안전보건법 개정으로 과징금 제도까지 도입되었다<sup>3</sup>. 결국 사람을 더 뽑는 것만으로는 이 빈자리를 채우기 어렵다. 로봇과 인공지능을 결합한 Physical AI가 조선 현장의 새로운 해법으로 주목받는 이유다.</p>
-    <figure style="margin:2.5mm 0 2mm"><div class="deckfig"><div class="body"> <div class="col grow"> <div class="chartcard"> <div class="ct">일감은 돌아왔는데, 사람은 돌아오지 않았습니다</div> <div class="cs">2014년 = 100 기준 지수 (최근 10년) · 일감 = 수주잔량(CGT, 상위 9개사) · 사람 = 선박 및 보트 건조업 종사자(전국사업체조사)</div> <svg viewBox="0 0 830 322" width="100%" height="100%" font-family="Noto Sans KR Local, Malgun Gothic, sans-serif" role="img" aria-label="2014~2024 수주잔량과 조선업 종사자 지수 추이 (2014=100)"><polygon points="475.8,132.1 537.2,63.6 598.6,58.1 660.0,73.7 660.0,182.3 598.6,192.6 537.2,200.3 475.8,205.9" fill="#e6eefb"/><line x1="46" y1="242.3" x2="668" y2="242.3" stroke="#e8edf3" stroke-width="1"/><text x="38" y="246.3" text-anchor="end" font-size="11" fill="#7d8fa6">50</text><line x1="46" y1="167.9" x2="668" y2="167.9" stroke="#e8edf3" stroke-width="1"/><text x="38" y="171.9" text-anchor="end" font-size="11" fill="#7d8fa6">75</text><line x1="46" y1="93.5" x2="668" y2="93.5" stroke="#9fb0c6" stroke-width="1" stroke-dasharray="4 4"/><text x="38" y="97.5" text-anchor="end" font-size="11" fill="#7d8fa6">100</text><line x1="46" y1="32" x2="46" y2="294" stroke="#c9d4e2"/><line x1="46" y1="294" x2="668" y2="294" stroke="#c9d4e2"/><text x="38" y="298" text-anchor="end" font-size="11" fill="#7d8fa6">0</text><rect x="36" y="279" width="20" height="11" fill="#fff"/><path d="M37,286 q4.5,-6 9,0 t9,0" fill="none" stroke="#7d8fa6" stroke-width="1.4"/><path d="M37,286 q4.5,-6 9,0 t9,0" transform="translate(0,5)" fill="none" stroke="#7d8fa6" stroke-width="1.4"/><text x="38" y="22" text-anchor="end" font-size="11" fill="#7d8fa6">지수</text><text x="353.0" y="87.5" text-anchor="middle" font-size="11" fill="#7d8fa6">2014년 수준 = 100</text><text x="46.0" y="314" text-anchor="middle" font-size="11.5" fill="#7d8fa6">2014</text><line x1="46.0" y1="294" x2="46.0" y2="298" stroke="#c9d4e2"/><text x="107.4" y="314" text-anchor="middle" font-size="11.5" fill="#7d8fa6">2015</text><line x1="107.4" y1="294" x2="107.4" y2="298" stroke="#c9d4e2"/><text x="168.8" y="314" text-anchor="middle" font-size="11.5" fill="#7d8fa6">2016</text><line x1="168.8" y1="294" x2="168.8" y2="298" stroke="#c9d4e2"/><text x="230.2" y="314" text-anchor="middle" font-size="11.5" fill="#7d8fa6">2017</text><line x1="230.2" y1="294" x2="230.2" y2="298" stroke="#c9d4e2"/><text x="291.6" y="314" text-anchor="middle" font-size="11.5" fill="#7d8fa6">2018</text><line x1="291.6" y1="294" x2="291.6" y2="298" stroke="#c9d4e2"/><text x="353.0" y="314" text-anchor="middle" font-size="11.5" fill="#7d8fa6">2019</text><line x1="353.0" y1="294" x2="353.0" y2="298" stroke="#c9d4e2"/><text x="414.4" y="314" text-anchor="middle" font-size="11.5" fill="#7d8fa6">2020</text><line x1="414.4" y1="294" x2="414.4" y2="298" stroke="#c9d4e2"/><text x="475.8" y="314" text-anchor="middle" font-size="11.5" fill="#7d8fa6">2021</text><line x1="475.8" y1="294" x2="475.8" y2="298" stroke="#c9d4e2"/><text x="537.2" y="314" text-anchor="middle" font-size="11.5" fill="#7d8fa6">2022</text><line x1="537.2" y1="294" x2="537.2" y2="298" stroke="#c9d4e2"/><text x="598.6" y="314" text-anchor="middle" font-size="11.5" fill="#7d8fa6">2023</text><line x1="598.6" y1="294" x2="598.6" y2="298" stroke="#c9d4e2"/><text x="660.0" y="314" text-anchor="middle" font-size="11.5" fill="#7d8fa6">2024</text><line x1="660.0" y1="294" x2="660.0" y2="298" stroke="#c9d4e2"/><polyline points="46.0,93.5 107.4,116.5 168.8,211.8 230.2,235.8 291.6,193.0 353.0,192.2 414.4,195.3 475.8,132.1 537.2,63.6 598.6,58.1 660.0,73.7" fill="none" stroke="#1f5fbf" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="46.0,93.5 107.4,97.5 168.8,141.5 230.2,162.6 291.6,189.2 353.0,189.8 414.4,202.5 475.8,205.9 537.2,200.3 598.6,192.6 660.0,182.3" fill="none" stroke="#d1495b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><g><title>2014년 수주잔량 3,485만CGT (지수 100)</title><circle cx="46.0" cy="93.5" r="11" fill="transparent"/><circle cx="46.0" cy="93.5" r="4" fill="#1f5fbf" stroke="#fff" stroke-width="2"/></g><g><title>2015년 수주잔량 3,216만CGT (지수 92)</title><circle cx="107.4" cy="116.5" r="11" fill="transparent"/><circle cx="107.4" cy="116.5" r="4" fill="#1f5fbf" stroke="#fff" stroke-width="2"/></g><g><title>2016년 수주잔량 2,099만CGT (지수 60)</title><circle cx="168.8" cy="211.8" r="11" fill="transparent"/><circle cx="168.8" cy="211.8" r="4" fill="#1f5fbf" stroke="#fff" stroke-width="2"/></g><g><title>2017년 수주잔량 1,818만CGT (지수 52)</title><circle cx="230.2" cy="235.8" r="11" fill="transparent"/><circle cx="230.2" cy="235.8" r="4" fill="#1f5fbf" stroke="#fff" stroke-width="2"/></g><g><title>2018년 수주잔량 2,320만CGT (지수 67)</title><circle cx="291.6" cy="193.0" r="11" fill="transparent"/><circle cx="291.6" cy="193.0" r="4" fill="#1f5fbf" stroke="#fff" stroke-width="2"/></g><g><title>2019년 수주잔량 2,329만CGT (지수 67)</title><circle cx="353.0" cy="192.2" r="11" fill="transparent"/><circle cx="353.0" cy="192.2" r="4" fill="#1f5fbf" stroke="#fff" stroke-width="2"/></g><g><title>2020년 수주잔량 2,293만CGT (지수 66)</title><circle cx="414.4" cy="195.3" r="11" fill="transparent"/><circle cx="414.4" cy="195.3" r="4" fill="#1f5fbf" stroke="#fff" stroke-width="2"/></g><g><title>2021년 수주잔량 3,033만CGT (지수 87)</title><circle cx="475.8" cy="132.1" r="11" fill="transparent"/><circle cx="475.8" cy="132.1" r="4" fill="#1f5fbf" stroke="#fff" stroke-width="2"/></g><g><title>2022년 수주잔량 3,836만CGT (지수 110)</title><circle cx="537.2" cy="63.6" r="11" fill="transparent"/><circle cx="537.2" cy="63.6" r="4" fill="#1f5fbf" stroke="#fff" stroke-width="2"/></g><g><title>2023년 수주잔량 3,900만CGT (지수 112)</title><circle cx="598.6" cy="58.1" r="11" fill="transparent"/><circle cx="598.6" cy="58.1" r="4" fill="#1f5fbf" stroke="#fff" stroke-width="2"/></g><g><title>2024년 수주잔량 3,718만CGT (지수 107)</title><circle cx="660.0" cy="73.7" r="11" fill="transparent"/><circle cx="660.0" cy="73.7" r="4" fill="#1f5fbf" stroke="#fff" stroke-width="2"/></g><g><title>2014년 종사자 157,084명 (지수 100)</title><circle cx="46.0" cy="93.5" r="11" fill="transparent"/><circle cx="46.0" cy="93.5" r="4" fill="#d1495b" stroke="#fff" stroke-width="2"/></g><g><title>2015년 종사자 154,999명 (지수 99)</title><circle cx="107.4" cy="97.5" r="11" fill="transparent"/><circle cx="107.4" cy="97.5" r="4" fill="#d1495b" stroke="#fff" stroke-width="2"/></g><g><title>2016년 종사자 131,745명 (지수 84)</title><circle cx="168.8" cy="141.5" r="11" fill="transparent"/><circle cx="168.8" cy="141.5" r="4" fill="#d1495b" stroke="#fff" stroke-width="2"/></g><g><title>2017년 종사자 120,622명 (지수 77)</title><circle cx="230.2" cy="162.6" r="11" fill="transparent"/><circle cx="230.2" cy="162.6" r="4" fill="#d1495b" stroke="#fff" stroke-width="2"/></g><g><title>2018년 종사자 106,544명 (지수 68)</title><circle cx="291.6" cy="189.2" r="11" fill="transparent"/><circle cx="291.6" cy="189.2" r="4" fill="#d1495b" stroke="#fff" stroke-width="2"/></g><g><title>2019년 종사자 106,242명 (지수 68)</title><circle cx="353.0" cy="189.8" r="11" fill="transparent"/><circle cx="353.0" cy="189.8" r="4" fill="#d1495b" stroke="#fff" stroke-width="2"/></g><g><title>2020년 종사자 99,526명 (지수 63)</title><circle cx="414.4" cy="202.5" r="11" fill="transparent"/><circle cx="414.4" cy="202.5" r="4" fill="#d1495b" stroke="#fff" stroke-width="2"/></g><g><title>2021년 종사자 97,769명 (지수 62)</title><circle cx="475.8" cy="205.9" r="11" fill="transparent"/><circle cx="475.8" cy="205.9" r="4" fill="#d1495b" stroke="#fff" stroke-width="2"/></g><g><title>2022년 종사자 100,691명 (지수 64)</title><circle cx="537.2" cy="200.3" r="11" fill="transparent"/><circle cx="537.2" cy="200.3" r="4" fill="#d1495b" stroke="#fff" stroke-width="2"/></g><g><title>2023년 종사자 104,753명 (지수 67)</title><circle cx="598.6" cy="192.6" r="11" fill="transparent"/><circle cx="598.6" cy="192.6" r="4" fill="#d1495b" stroke="#fff" stroke-width="2"/></g><g><title>2024년 종사자 110,209명 (지수 70)</title><circle cx="660.0" cy="182.3" r="11" fill="transparent"/><circle cx="660.0" cy="182.3" r="4" fill="#d1495b" stroke="#fff" stroke-width="2"/></g><text x="672.0" y="71.7" font-size="15" font-weight="800" fill="#0f2f66">일감 107</text><text x="672.0" y="89.7" font-size="11.5" fill="#33475e">수주잔량 3,485 → 3,718만CGT</text><text x="672.0" y="184.3" font-size="15" font-weight="800" fill="#0f2f66">사람 70</text><text x="672.0" y="202.3" font-size="11.5" fill="#33475e">15.7만 → 11.0만 명</text><text x="567.9" y="128.6" dominant-baseline="central" text-anchor="middle" font-size="16" font-weight="800" fill="#174a9b">돌아오지 않은 사람</text><text x="230.2" y="254.2" text-anchor="middle" font-size="12" font-weight="700" fill="#33475e">2016~17 수주 절벽</text><line x1="48" y1="16" x2="70" y2="16" stroke="#1f5fbf" stroke-width="2.5"/><circle cx="59" cy="16" r="4" fill="#1f5fbf" stroke="#fff" stroke-width="2"/><text x="78" y="20" font-size="12" fill="#33475e">일감 (수주잔량)</text><line x1="188" y1="16" x2="210" y2="16" stroke="#d1495b" stroke-width="2.5"/><circle cx="199" cy="16" r="4" fill="#d1495b" stroke="#fff" stroke-width="2"/><text x="218" y="20" font-size="12" fill="#33475e">사람 (선박 건조업 종사자)</text></svg> </div> </div> <div class="col" style="width:290px"> <div class="stat sm" style="flex:1;justify-content:center"><div class="n">1.2<small>만 명+</small></div><div><div class="t">매년 부족한 생산인력</div><div class="d">업계 연평균 부족 전망</div></div></div> <div class="stat sm" style="flex:1.9;justify-content:center;align-items:stretch;min-height:0"><div style="font-size:15.5px;font-weight:800;color:#174a9b;line-height:1.35">더 뽑기도, 키우기도 어렵습니다</div><div style="margin-top:6px;padding-left:12px;border-left:3px solid #1f5fbf"><div class="t">인구 감소</div><div class="d">거제 24.8만(2014) → 22.8만(2026) −8%</div></div><div style="margin-top:6px;padding-left:12px;border-left:3px solid #1f5fbf"><div class="t">인건비 상승</div><div class="d">최저임금 5,210→9,860원 (2014→24) +89%</div></div><div style="margin-top:6px;padding-left:12px;border-left:3px solid #1f5fbf"><div class="t">안전관리 부담 증가</div><div class="d">3사 각 3천억 원+ 투입(2023)<br>중대재해법에 이어 산안법 과징금(2026)</div></div></div> </div> </div></div><figcaption>그림 1. 국내 조선업의 일감과 인력 변화 및 인력 확보 여건 (e-나라지표·KOSIS 자료로 연구진 작성, 2026)</figcaption></figure>
-    <p>이에 따라 국내 조선 3사는 표 1과 같이 절단·가공, 용접, 배관, 도장·블라스팅, 생산계획·관리 등 여러 분야에 로봇과 AI를 이미 적용하였거나 도입을 계획하고 있다.</p>
-    <div class="deckfig2"><table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:15px;color:#33475e"><colgroup><col style="width:150px"><col><col><col></colgroup><thead><tr><th style="border:1px solid #0f2f66;background:#0f2f66;color:#fff;padding:10px 14px;font-size:16px">분야</th><th style="border:1px solid #0f2f66;background:#0f2f66;color:#fff;padding:10px 14px;font-size:16px">삼성중공업</th><th style="border:1px solid #0f2f66;background:#0f2f66;color:#fff;padding:10px 14px;font-size:16px">HD현대</th><th style="border:1px solid #0f2f66;background:#0f2f66;color:#fff;padding:10px 14px;font-size:16px">한화오션</th></tr></thead><tbody><tr><th style="border:1px solid #dbe6f4;background:#f4f8fd;color:#123c80;padding:11px 14px;text-align:left;font-size:14px">절단·가공</th><td style="border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55"><span style="display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#174a9b;color:#fff;font-size:11px;font-weight:800;white-space:nowrap">적용</span>형강절단 로봇 24시간 운영</td><td style="border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55"><span style="display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#fff;color:#174a9b;font-size:11px;font-weight:800;white-space:nowrap">계획</span>머신러닝 기반 가공 실행계획</td><td style="border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55"><span style="display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#fff;color:#174a9b;font-size:11px;font-weight:800;white-space:nowrap">계획</span>가공 로봇 기술 개발</td></tr><tr><th style="border:1px solid #dbe6f4;background:#f4f8fd;color:#123c80;padding:11px 14px;text-align:left;font-size:14px">용접</th><td style="border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55"><span style="display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#174a9b;color:#fff;font-size:11px;font-weight:800;white-space:nowrap">적용</span>블록 내부 자율이동 AI 용접로봇</td><td style="border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55"><span style="display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#174a9b;color:#fff;font-size:11px;font-weight:800;white-space:nowrap">적용</span>협동로봇 용접<br><span style="display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#fff;color:#174a9b;font-size:11px;font-weight:800;white-space:nowrap">계획</span>AI 기반 용접 시스템<br><span style="display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#fff;color:#174a9b;font-size:11px;font-weight:800;white-space:nowrap">계획</span>옥외작업용 협동로봇</td><td style="border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55"><span style="display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#174a9b;color:#fff;font-size:11px;font-weight:800;white-space:nowrap">적용</span>갠트리 용접로봇<br><span style="display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#174a9b;color:#fff;font-size:11px;font-weight:800;white-space:nowrap">적용</span>탑재 용접로봇</td></tr><tr><th style="border:1px solid #dbe6f4;background:#f4f8fd;color:#123c80;padding:11px 14px;text-align:left;font-size:14px">배관</th><td style="border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55"><span style="display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#174a9b;color:#fff;font-size:11px;font-weight:800;white-space:nowrap">적용</span>로봇 기반 PIPE ROBOFAB</td><td style="border:1px solid #dbe6f4;padding:11px 14px;color:#a9b6c6;text-align:center">—</td><td style="border:1px solid #dbe6f4;padding:11px 14px;color:#a9b6c6;text-align:center">—</td></tr><tr><th style="border:1px solid #dbe6f4;background:#fdf0e3;color:#b4560f;padding:11px 14px;text-align:left;font-size:14px">도장·블라스팅</th><td style="border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55"><span style="display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#174a9b;color:#fff;font-size:11px;font-weight:800;white-space:nowrap">적용</span>블록 하부 자동화 시스템<br><span style="display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#fff;color:#174a9b;font-size:11px;font-weight:800;white-space:nowrap">계획</span>내외부 블라스팅 무인화</td><td style="border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55"><span style="display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#fff;color:#174a9b;font-size:11px;font-weight:800;white-space:nowrap">계획</span>선행도장 도장 로봇</td><td style="border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55"><span style="display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#fff;color:#174a9b;font-size:11px;font-weight:800;white-space:nowrap">계획</span>도장 로봇 기술 개발</td></tr><tr><th style="border:1px solid #dbe6f4;background:#f4f8fd;color:#123c80;padding:11px 14px;text-align:left;font-size:14px">생산계획·관리</th><td style="border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55"><span style="display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#fff;color:#174a9b;font-size:11px;font-weight:800;white-space:nowrap">계획</span>AI 기반 생산계획</td><td style="border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55"><span style="display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#fff;color:#174a9b;font-size:11px;font-weight:800;white-space:nowrap">계획</span>AI 기반 자율 제조</td><td style="border:1px solid #dbe6f4;padding:11px 14px;line-height:1.55"><span style="display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;border:1px solid #174a9b;background:#fff;color:#174a9b;font-size:11px;font-weight:800;white-space:nowrap">계획</span>AI·디지털 트윈 생산관리</td></tr></tbody></table></div><p class="table-caption">표 1. 조선 3사의 분야별 로봇·AI 적용 및 계획 현황 (조선 3사 지속가능경영보고서, 2024~2026. '—'는 확인한 자료에서 찾지 못한 항목)</p>
-    <p class="footnote">¹ 수주잔량은 e-나라지표 조선산업 동향(한국조선해양플랜트협회 통계, 상위 9개사), 종사자는 KOSIS 전국사업체조사 '선박 및 보트 건조업' 전국 값이며, 2020년부터 조사 방식이 등록기반으로 바뀌었다.<br>² 인력 부족 전망은 한국조선해양플랜트협회(<a href="https://www.etoday.co.kr/news/view/2354174" target="_blank" rel="noopener noreferrer">이투데이, 2024</a>), 인구는 KOSIS 주민등록인구(거제시), 최저임금은 최저임금위원회 고시를 인용함.<br>³ 삼성중공업 3,300억 원(책정), 한화오션 3,200억 원, HD현대중공업 3,085억 원 (<a href="https://biz.newdaily.co.kr/site/data/html/2024/02/16/2024021600050.amp.html" target="_blank" rel="noopener noreferrer">뉴데일리, 2024</a>). 산업안전보건법 개정은 EBN(2026)을 참고함.</p>
+    <p>선박 보호도장은 대표적인 노동 집약 공정이다<sup>1</sup>. 작업자가 ① 선체 표면을 눈으로 보고 결함을 찾고, ② 숙련도에 기대어 공구와 작업 순서를 정하며, ③ 분진과 소음 속에서 직접 공구를 움직이고, ④ 도막 두께를 재서 결과를 손으로 기록한다. 이 때문에 같은 표면도 작업자마다 판단이 달라지고, 위험한 작업에 사람이 그대로 노출되며, 기록이 빠지는 일이 생긴다. 이처럼 보호도장의 품질과 안전은 결국 숙련공의 경험과 감각에 달려 있다.</p>
+    <p>그러나 정작 이 공정을 맡을 숙련공은 줄고 있다. 그림 1과 같이 국내 조선소의 일감은 2014년 수준을 넘어섰지만 종사자는 70 수준에 머물러 있고, 인건비와 안전관리 부담은 계속 커지고 있다<sup>2–4</sup>. 특히 도장공 가운데 20대는 전체의 4.7%에 불과해(2022년 기준) 숙련공의 빈자리는 앞으로 더 커질 수밖에 없다<sup>5</sup>.</p>
+<figure class="fig1n"><svg class="fig1n-chart" viewBox="0 0 300 200" width="100%" role="img" aria-label="2014~2024 수주잔량과 조선업 종사자 지수 추이 (2014=100)" font-family="Noto Sans KR Local, Malgun Gothic, sans-serif"><polygon points="188.7,88.6 211.8,47.8 234.9,44.2 258.0,53.1 258.0,118.8 234.9,124.1 211.8,129.4 188.7,132.9" fill="#e6eefb"/><line x1="27" y1="154.2" x2="258" y2="154.2" stroke="#e8edf3" stroke-width="0.8"/><text x="23" y="157.2" text-anchor="end" font-size="8" fill="#7d8fa6">50</text><line x1="27" y1="109.9" x2="258" y2="109.9" stroke="#e8edf3" stroke-width="0.8"/><text x="23" y="112.9" text-anchor="end" font-size="8" fill="#7d8fa6">75</text><line x1="27" y1="65.5" x2="258" y2="65.5" stroke="#9fb0c6" stroke-width="0.8" stroke-dasharray="3 3"/><text x="23" y="68.5" text-anchor="end" font-size="8" fill="#7d8fa6">100</text><line x1="27" y1="172" x2="258" y2="172" stroke="#c9d4e2" stroke-width="0.8"/><text x="23" y="22" text-anchor="end" font-size="7.5" fill="#7d8fa6">지수</text><line x1="27.0" y1="172" x2="27.0" y2="174.5" stroke="#c9d4e2" stroke-width="0.8"/><text x="27.0" y="184" text-anchor="middle" font-size="8" fill="#7d8fa6">2014</text><line x1="50.1" y1="172" x2="50.1" y2="174.5" stroke="#c9d4e2" stroke-width="0.8"/><line x1="73.2" y1="172" x2="73.2" y2="174.5" stroke="#c9d4e2" stroke-width="0.8"/><text x="73.2" y="184" text-anchor="middle" font-size="8" fill="#7d8fa6">2016</text><line x1="96.3" y1="172" x2="96.3" y2="174.5" stroke="#c9d4e2" stroke-width="0.8"/><line x1="119.4" y1="172" x2="119.4" y2="174.5" stroke="#c9d4e2" stroke-width="0.8"/><text x="119.4" y="184" text-anchor="middle" font-size="8" fill="#7d8fa6">2018</text><line x1="142.5" y1="172" x2="142.5" y2="174.5" stroke="#c9d4e2" stroke-width="0.8"/><line x1="165.6" y1="172" x2="165.6" y2="174.5" stroke="#c9d4e2" stroke-width="0.8"/><text x="165.6" y="184" text-anchor="middle" font-size="8" fill="#7d8fa6">2020</text><line x1="188.7" y1="172" x2="188.7" y2="174.5" stroke="#c9d4e2" stroke-width="0.8"/><line x1="211.8" y1="172" x2="211.8" y2="174.5" stroke="#c9d4e2" stroke-width="0.8"/><text x="211.8" y="184" text-anchor="middle" font-size="8" fill="#7d8fa6">2022</text><line x1="234.9" y1="172" x2="234.9" y2="174.5" stroke="#c9d4e2" stroke-width="0.8"/><line x1="258.0" y1="172" x2="258.0" y2="174.5" stroke="#c9d4e2" stroke-width="0.8"/><text x="258.0" y="184" text-anchor="middle" font-size="8" fill="#7d8fa6">2024</text><polyline points="27.0,65.5 50.1,79.7 73.2,136.5 96.3,150.7 119.4,124.1 142.5,124.1 165.6,125.8 188.7,88.6 211.8,47.8 234.9,44.2 258.0,53.1" fill="none" stroke="#1f5fbf" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><g><title>2014년 수주잔량 3,485만CGT (지수 100)</title><circle cx="27.0" cy="65.5" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/></g><g><title>2015년 수주잔량 3,216만CGT (지수 92)</title><circle cx="50.1" cy="79.7" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/></g><g><title>2016년 수주잔량 2,099만CGT (지수 60)</title><circle cx="73.2" cy="136.5" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/></g><g><title>2017년 수주잔량 1,818만CGT (지수 52)</title><circle cx="96.3" cy="150.7" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/></g><g><title>2018년 수주잔량 2,320만CGT (지수 67)</title><circle cx="119.4" cy="124.1" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/></g><g><title>2019년 수주잔량 2,329만CGT (지수 67)</title><circle cx="142.5" cy="124.1" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/></g><g><title>2020년 수주잔량 2,293만CGT (지수 66)</title><circle cx="165.6" cy="125.8" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/></g><g><title>2021년 수주잔량 3,033만CGT (지수 87)</title><circle cx="188.7" cy="88.6" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/></g><g><title>2022년 수주잔량 3,836만CGT (지수 110)</title><circle cx="211.8" cy="47.8" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/></g><g><title>2023년 수주잔량 3,900만CGT (지수 112)</title><circle cx="234.9" cy="44.2" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/></g><g><title>2024년 수주잔량 3,718만CGT (지수 107)</title><circle cx="258.0" cy="53.1" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/></g><polyline points="27.0,65.5 50.1,67.3 73.2,93.9 96.3,106.3 119.4,122.3 142.5,122.3 165.6,131.2 188.7,132.9 211.8,129.4 234.9,124.1 258.0,118.8" fill="none" stroke="#d1495b" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><g><title>2014년 종사자 157,084명 (지수 100)</title><circle cx="27.0" cy="65.5" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/></g><g><title>2015년 종사자 154,999명 (지수 99)</title><circle cx="50.1" cy="67.3" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/></g><g><title>2016년 종사자 131,745명 (지수 84)</title><circle cx="73.2" cy="93.9" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/></g><g><title>2017년 종사자 120,622명 (지수 77)</title><circle cx="96.3" cy="106.3" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/></g><g><title>2018년 종사자 106,544명 (지수 68)</title><circle cx="119.4" cy="122.3" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/></g><g><title>2019년 종사자 106,242명 (지수 68)</title><circle cx="142.5" cy="122.3" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/></g><g><title>2020년 종사자 99,526명 (지수 63)</title><circle cx="165.6" cy="131.2" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/></g><g><title>2021년 종사자 97,769명 (지수 62)</title><circle cx="188.7" cy="132.9" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/></g><g><title>2022년 종사자 100,691명 (지수 64)</title><circle cx="211.8" cy="129.4" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/></g><g><title>2023년 종사자 104,753명 (지수 67)</title><circle cx="234.9" cy="124.1" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/></g><g><title>2024년 종사자 110,209명 (지수 70)</title><circle cx="258.0" cy="118.8" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/></g><text x="263" y="56.1" font-size="9" font-weight="800" fill="#0f2f66">일감 107</text><text x="263" y="121.8" font-size="9" font-weight="800" fill="#0f2f66">사람 70</text><text x="230.3" y="81.5" text-anchor="middle" font-size="7.5" font-weight="800" fill="#174a9b">돌아오지</text><text x="230.3" y="90.5" text-anchor="middle" font-size="7.5" font-weight="800" fill="#174a9b">않은 사람</text><text x="96.3" y="162.7" text-anchor="middle" font-size="7.5" font-weight="700" fill="#33475e">2016~17 수주 절벽</text><line x1="27" y1="9" x2="41" y2="9" stroke="#1f5fbf" stroke-width="1.8"/><circle cx="34" cy="9" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/><text x="45" y="12" font-size="8" fill="#33475e">일감 (수주잔량)</text><line x1="127" y1="9" x2="141" y2="9" stroke="#d1495b" stroke-width="1.8"/><circle cx="134" cy="9" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/><text x="145" y="12" font-size="8" fill="#33475e">사람 (선박 건조업 종사자)</text></svg><figcaption>그림 1. 국내 조선업의 일감과 인력 변화 (e-나라지표·KOSIS 자료로 연구진 작성, 2026)</figcaption></figure>
+<p>이에 조선 3사도 표 1과 같이 도장·블라스팅 공정의 자동화에 나서고 있다. 삼성중공업은 블록 하부 자동화 시스템을 적용하고 내외부 블라스팅 무인화를 계획하고 있으며, HD현대는 선행도장 로봇을, 한화오션은 도장 로봇 기술 개발을 계획하고 있다.</p>
+    
+    <div class="w-tbl"><p class="table-caption">표 1. 조선 3사의 도장·블라스팅 자동화 현황</p><table class="tbl-goals"><thead><tr><th>회사</th><th>적용</th><th>계획</th></tr></thead><tbody><tr><th>삼성중공업</th><td>블록 하부 자동화 시스템</td><td>내외부 블라스팅 무인화</td></tr><tr><th>HD현대</th><td>—</td><td>선행도장 도장 로봇</td></tr><tr><th>한화오션</th><td>—</td><td>도장 로봇 기술 개발</td></tr></tbody></table><p class="table-note">출처: 조선 3사 지속가능경영보고서, 2024~2026.</p></div>
+    <h2>1.2. 연구 필요성</h2>
+    <p>보호도장 분야에도 이미 여러 형태의 로봇이 등장하였다. 선체에 붙어 이동하는 선체 부착형, 고소작업대·붐·겐트리에 실린 지상 지지형, 선저 아래에서 작업하는 선저형 로봇이 그림 2와 같이 표면처리, 청소, 도장, 검사의 각 단계에서 개발·활용되고 있다(2.1절).</p>
+    <figure class="w-ph4"><div class="w-ph4-grid"><div class="w-ph4-cell w-photo"><img src="img/03_robot_ambpr.jpg" alt="(a) 표면처리 고소차 탑재 블라스트 로봇"><em>(a) 표면처리</em><span>고소차 탑재 블라스트 로봇</span></div><div class="w-ph4-cell w-photo"><img src="img/03_robot_envirobot.jpg" alt="(b) 청소 초고압 워터젯 크롤러"><em>(b) 청소</em><span>초고압 워터젯 크롤러</span></div><div class="w-ph4-cell w-photo"><img src="img/03_robot_hhi_spray.jpg" alt="(c) 도장 선저 자동 도장 장비"><em>(c) 도장</em><span>선저 자동 도장 장비</span></div><div class="w-ph4-cell w-photo"><img src="img/sparrow_thickness_robot.webp" alt="(d) 검사 자석 등반형 두께 측정 로봇 Sparrow"><em>(d) 검사</em><span>자석 등반형 두께 측정 로봇</span></div></div><figcaption>그림 2. 선박 보호도장 공정 단계별 로봇 적용 사례 (Damen Shiprepair Dunkerque, 2025; CMU NREC; Marine Link, 2014; Enjikalayil Abdulkader 외, 2020, CC BY 4.0)</figcaption></figure>
+    <p>그러나 이 로봇들은 각자 한 단계만 맡을 뿐, 서로의 작업 결과를 주고받지 않는다. 그래서 어느 구역을 먼저 작업할지, 검사 결과에 따라 다시 작업할지 같은 단계 사이의 판단은 여전히 숙련된 현장 관리자의 경험에 맡겨져 있다. 작업 판단을 다룬 연구 역시 블라스팅 경로 최적화(Le 외, 2021)나 블라스팅 결과 평가(Muthugala 외, 2020)처럼 한 단계에 머물러 있어, 네 단계를 함께 다루는 연구는 아직 부족하다. 따라서 각 단계를 하나의 흐름으로 연결하고 판단을 이어받는 오케스트레이션 시스템이 필요하다.</p>
+    <h2>1.3. 연구 목적 및 범위</h2>
+    <p>이에 본 연구는 선박 보호도장 공정의 오케스트레이션 시스템을 구현하는 것을 목적으로 하며, 이를 위해 표 2와 같이 네 가지 세부 목표를 세웠다. 각 목표는 1.1절에서 작업자가 맡던 ① 결함 찾기, ② 작업 판단, ③ 공구 조작, ④ 결과 기록을 차례로 시스템이 대신하도록 대응시킨 것이다. 네 목표가 모두 구현되어 작업 대상 인식부터 작업 판단, 로봇암 작업, 결과 확인까지가 하나의 흐름으로 이어지면 오케스트레이션이 이루어진 것으로 본다.</p>
+    <div class="w-tbl"><p class="table-caption">표 2. 주요 연구 목표</p><table class="tbl-goals"><colgroup><col style="width:34%"><col style="width:16%"><col style="width:50%"></colgroup><thead><tr><th>세부 목표</th><th>대응 작업</th><th>구현 내용</th></tr></thead><tbody><tr><th>① 작업 대상 인식</th><td>결함 찾기</td><td>합성 데이터로 학습한 YOLO-World로 결함 7종 검출</td></tr><tr><th>② 수퍼바이징 시스템</th><td>작업 판단</td><td>PSPC·ABS 기준 규칙으로 작업 순서·재작업 판단</td></tr><tr><th>③ 로봇암 강화학습</th><td>공구 조작</td><td>SO-101 경로 제어와 학습 기반 오차 보정</td></tr><tr><th>④ 관제보드</th><td>결과 기록</td><td>작업 이력 DB 저장, 3D 관제와 질의응답</td></tr></tbody></table></div>
+    <p>적용 대상은 도장 위치에 따라 구상한 세 가지 시나리오(2.1절) 가운데 프로젝트 기간(2026년 12월 1일~24일)과 구현 난이도를 고려하여 선체 외판 도장으로 정하였다. 실제 선체와 산업용 공구는 실험에 쓰기 어려우므로, 그림 3과 같이 액정 태블릿에 선체 또는 블록 이미지를 띄우고 실제 로봇암이 태블릿 펜으로 표면작업을 모사하도록 하였다.</p>
+<p>작업 대상과 공구의 작용은 디지털 환경에서 구현하되, 로봇암의 경로와 자세, 펜 압력과 기울기는 실제 하드웨어로 제어한다. 이를 통해 네 목표가 하나의 흐름으로 이어지는지와 로봇암의 제어 성능을 검증한다. 실제 공구의 작업 성능, 선체 곡면 대응, 표면 조도·청정도·도막 두께 측정은 후속 연구로 남긴다.</p>
+    <p class="footnote">¹ 삼성중공업 스마트조선소 AI 전문가 양성과정 中 부서 설명회 내용.<br>² 수주잔량은 e-나라지표 조선산업 동향(한국조선해양플랜트협회 통계, 상위 9개사), 종사자는 KOSIS 전국사업체조사 '선박 및 보트 건조업' 전국 값이며, 2020년부터 조사 방식이 등록기반으로 바뀌었다.<br>³ 인력 부족 전망은 한국조선해양플랜트협회(<a href="https://www.etoday.co.kr/news/view/2354174" target="_blank" rel="noopener noreferrer">이투데이, 2024</a>), 인구는 KOSIS 주민등록인구(거제시), 최저임금은 최저임금위원회 고시를 인용함.<br>⁴ 삼성중공업 3,300억 원(책정), 한화오션 3,200억 원, HD현대중공업 3,085억 원 (<a href="https://biz.newdaily.co.kr/site/data/html/2024/02/16/2024021600050.amp.html" target="_blank" rel="noopener noreferrer">뉴데일리, 2024</a>). 산업안전보건법 개정은 EBN(2026)을 참고함.<br>⁵ 20대 도장공 비율은 조선협회 자료(<a href="https://www.sedaily.com/article/13554664" target="_blank" rel="noopener noreferrer">서울경제, 2022</a>)를 인용함.</p>
+  </section><section class="sheet intro-sheet w2col-sheet" id="w-intro-2" data-flow="intro" aria-label="서론 (새 원고) 2" hidden="">
+    <figure class="w-fig"><img src="img/초록_시스템개념_모사.png" alt="태블릿 기반 모사 환경과 선박 보호도장 공정의 적용 개념"><figcaption>그림 3. 태블릿 기반 보호도장 공정 모사 개념 (김민규, 2026)</figcaption></figure>
+    <h2>1.4. 연구 기대효과</h2>
+    <p>네 목표가 구현되면 1.1절에서 짚은 문제를 줄일 수 있을 것으로 기대한다. ① 작업 대상 인식은 결함을 같은 기준으로 찾아 판단의 편차를 줄인다. ② 수퍼바이징 시스템은 작업 순서와 재작업 여부를 일관되게 정한다. ③ 로봇암 강화학습은 위험한 표면작업을 로봇이 맡게 하여 작업자를 분진과 소음에서 분리한다. ④ 관제보드는 작업과 검사 결과를 자동으로 남겨 기록 누락을 막는다.</p>
+    <p>나아가 숙련공의 경험에 기대던 공정을 시스템이 이어받아 숙련 인력 부족에 대응할 수 있다. 또한 이 시스템을 바탕으로 강판 시편이나 블록 모형에 실제 공구를 적용하는 실물 모형 시험을 거치면, 실제 선체와 조선소 생산관리 시스템으로 단계적으로 확장하여 스마트 조선소 구축에 활용할 수 있을 것이라 기대한다.</p>
+  </section><template id="w-hold-appendix"><!-- 부록 이동 대기 (그림 번호는 부록에서 다시 매김) -->
+    <h3>구성 요소 간 연결</h3>
+    <p>시스템을 이루는 프로그램의 연결은 다음과 같다(그림 5). 대시보드의 요청은 모두 개발 서버(Vite, 포트 5174)를 거쳐 주소에 따라 API 서버(8000)나 로봇 연결 서버(8770)로 전달되며, 작업 시작 요청이 오면 Vite가 Supervisor를 실행한다. Supervisor는 요청을 받지 않고 보내기만 하는 프로그램으로, 기록은 API 서버로 바로 보내고 실물 모드에서는 USB로 로봇암을 직접 움직인다. 데이터베이스를 읽고 쓰는 프로그램은 API 서버 하나뿐이다.</p>
+    <div class="w-src w-src-seq-1" data-src="그림5"><div class="w-src-in"><p style="text-align:center;margin:2.5mm 0 1mm"><img src="img/seq_d0.svg" alt="구성 요소 간 연결 구조" style="display:block;margin:0 auto;max-width:100%;height:82mm;width:auto"></p>
+<p class="figure-caption" data-cap-split="1"><strong>그림 5. 구성 요소 간 연결 구조</strong><span class="cap-src">출처: 연구진 정리, 2026</span></p></div></div>
+    <h3>칸 작업 1회의 호출 순서 <span class="w-todo">[부록 이동 후보]</span></h3>
+    <p>칸 하나의 작업은 다음 순서로 진행된다(그림 6). 대시보드가 작업 시작을 요청하면 Vite가 Supervisor를 새로 실행하고, 작업 완료를 기다리지 않고 작업 이름을 돌려준다. Supervisor는 작업을 등록하여 받은 작업 번호(run_id)를 이후 모든 기록에 붙여 보내고, 작업이 끝나면 종료된다. 대시보드는 이와 별도로 2초마다 진행 상태를 조회한다.</p>
+    <div class="w-src w-src-seq-2" data-src="그림6"><div class="w-src-in"><p style="text-align:center;margin:2.5mm 0 1mm"><img src="img/seq_d1.svg" alt="칸 작업 1회 시퀀스" style="display:block;margin:0 auto;max-width:100%;height:196mm;width:auto"></p>
+<p class="figure-caption" data-cap-split="1"><strong>그림 6. 칸 작업 1회의 시퀀스 다이어그램</strong><span class="cap-src">출처: 연구진 정리, 2026</span></p></div></div>
+<h3>관리자 확인의 호출 순서 <span class="w-todo">[부록 이동 후보]</span></h3>
+    <p>관리자 확인은 데이터베이스를 거쳐 주고받는다(그림 14). Supervisor가 확인 요청을 등록하고 로봇암을 기본 자세로 둔 채 기다리면, 대시보드 알림함이 3초마다 요청 목록을 조회하여 관리자에게 보여 준다. 관리자의 답은 API 서버가 저장만 하고, Supervisor가 1초마다 이를 확인해 가져가 재작업·통과·중단을 수행한다.</p>
+    <div class="w-src w-src-seq-3" data-src="그림14"><div class="w-src-in"><p style="text-align:center;margin:2.5mm 0 1mm"><img src="img/seq_d2.svg" alt="관리자 확인 시퀀스" style="display:block;margin:0 auto;max-width:100%;height:196mm;width:auto"></p>
+<p class="figure-caption" data-cap-split="1"><strong>그림 14. 관리자 확인의 시퀀스 다이어그램</strong><span class="cap-src">출처: 연구진 정리, 2026</span></p></div></div>
+        <h3>로봇 상태 실시간 전달 (시퀀스)</h3>
+    <div class="w-src w-src-seq-1" data-src="그림22"><div class="w-src-in"><p style="text-align:center;margin:2.5mm 0 1mm"><img src="img/seq_d3.svg" alt="로봇 상태 실시간 전달 시퀀스" style="display:block;margin:0 auto;max-width:100%;height:80mm;width:auto"></p>
+<p class="figure-caption" data-cap-split="1"><strong>그림 22. 로봇 상태 실시간 전달 시퀀스</strong><span class="cap-src">출처: 연구진 정리, 2026</span></p></div></div>
+  </template>
+  <section class="sheet intro-sheet w2col-sheet" id="w-main-1" data-flow="main" aria-label="본론 (새 원고) 1" hidden="">
+    <h1>Ⅱ. 본론 <span style="font-size:11pt;color:#82969b;font-weight:400">Main Body</span></h1>
+    <div class="w-notes" hidden=""><p data-fn="9">⁹ PE 도장(Pre-Erection Painting): 도크 도장을 줄이기 위해 탑재 직전 복합블록 단계에서 하는 도장.</p><p data-fn="10">¹⁰ 탑재(Erection): 완성한 블록을 도크에서 크레인으로 올려 용접해 선체를 만드는 작업.</p></div>
+    <h2>2.1. 적용 시나리오</h2>
+    <p>도장 작업은 선행·후행 여부에 따라 작업 위치와 환경이 크게 달라진다. 이에 본 연구는 작업 위치가 서로 다른 세 가지 시나리오를 설정하였다. 세 시나리오는 작업 대상의 형상, 로봇의 접근 방식 및 작업 환경이 다르지만, 2.5절의 네 작업 영역과 품질 판단 구조는 공통으로 적용된다.</p>
+    <div class="w-src w-src-sc-scenarios" data-src="그림4"><div class="w-src-in"><figure class="scn-cards"><div class="scn-card scn-pick"><img src="./img/scenario1_dock.webp" alt="① 선체 외판 도장 예시"><div class="scn-body"><b>① 선체 외판 도장 <span class="scn-tag">채택</span></b><ul><li>구분: 후행 도장</li><li>장소: 도크(옥외)</li><li>대상: 선체 외판·용접 조인트</li><li>제약: 외기, 넓은 범위, 고소</li></ul></div></div><div class="scn-card"><img src="./img/scenario2_block.png" alt="② 조립 블록 도장 예시"><div class="scn-body"><b>② 조립 블록 도장</b><ul><li>구분: 선행 도장</li><li>장소: 도장 공장(실내)</li><li>대상: 블록 외부 면</li><li>제약: 다양한 블록 형상·크기</li></ul></div></div><div class="scn-card"><img src="./img/scenario3_ballast_level.webp" alt="③ 발라스트 탱크 도장 예시"><div class="scn-body"><b>③ 발라스트 탱크 도장</b><ul><li>구분: 선행 도장</li><li>장소: 블록 내부</li><li>대상: 탱크 내부 면·용접부</li><li>제약: 밀폐·협소, 모서리</li></ul></div></div><figcaption>그림 4. 본 연구의 적용 시나리오<span class="cap-src">출처: (1) <a target="_blank" rel="noopener" href="https://www.workboat.com/the-right-coating-makes-all-the-difference-at-sea">WorkBoat</a>, (2) <a target="_blank" rel="noopener" href="https://www.asiae.co.kr/article/2010112112483096955">아시아경제, 2010</a>, (3) <a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=IIkzOPo7JcY">YouTube 영상 캡처</a></span></figcaption></figure></div></div>
+    <p>① 선체 외판은 수십 m 높이의 옥외 곡면이라 작업 위치 이동과 외기 조건 확인이 필요하다. ② 조립 블록은 실내라 환경 관리는 쉽지만 블록마다 형상이 달라 작업 경로를 매번 새로 파악해야 한다. ③ 발라스트 탱크는 해수가 드나드는 밀폐 공간으로 IMO 보호도장 성능 기준(PSPC)이 가장 엄격하게 적용되며(IMO, 2024), 이 기준을 세 시나리오 공통의 품질 기준으로 삼는다(부록 B).</p>
+    <p>이 중 본 연구는 약 3주의 프로젝트 기간과 구현 난이도를 고려하여 선체 외판 도장 시나리오를 채택하여 시스템을 구현·검증하였으며, 조립 블록과 발라스트 탱크 시나리오는 후속 연구 과제로 남긴다.</p>
+    <h2>2.2. 디지털 트윈</h2>
+    <p>채택한 선체 외판 도장에서 작업 장치와 공구가 실제 선체 위에서 어떻게 움직이는지 보이기 위해, 조선소 드라이도크와 LNG 운반선을 웹 3D(Three.js)로 구현하였다(그림 5). 선체 곡면은 공개 선형인 KCS(수선 길이 232.5 m, 폭 32.2 m)를 사용하였다. 디지털 트윈은 칸마다 오염 상태와 작업 진행을 색으로 표시한다.</p>
+    <div class="w-src w-src-twin" data-src="그림5"><div class="w-src-in"><figure style="margin:2mm 0 0"><img src="img/twin_dock_yard.jpg" alt="드라이도크와 LNG 운반선" style="width:100%;display:block"></figure>
+<p class="figure-caption" data-cap-split="1"><strong>그림 5. 디지털 트윈: 드라이도크와 LNG 운반선</strong><span class="cap-src">출처: 연구진 구현 화면 캡처, 2026</span></p></div></div>
+    <h3>작업 장치 구성</h3>
+    <p>선체 외판은 길이 수백 m, 높이 수십 m에 이르러 로봇암만으로는 닿을 수 없다. 이에 Damen의 사례(그림 2(a); <a target="_blank" rel="noopener" href="https://www.damen.com/services/shiprepair/projects/dsdu-takes-delivery-of-five-ambpr-robots">Damen, 2025</a>)처럼 큰 이동은 이동·지지 장치가, 세밀한 표면작업은 로봇암이 맡는 2단 구성을 적용하였다.</p>
+    <p>레일 위의 대차가 선체 길이 방향으로 이동하고 승강기와 붐이 높이와 거리를 맞추면, 붐 끝의 로봇암이 용접 조인트를 따라 표면작업을 수행한다. 디지털 트윈에서는 이를 레일 로봇으로 구현하였으며(그림 6), 한 현의 21개 정지 위치를 차례로 옮겨 다닌다.</p>
+    <div class="w-src w-src-twin" data-src="그림6"><div class="w-src-in"><figure style="margin:2mm 0 0"><img src="img/rail_2pt.jpg" alt="레일 로봇" style="width:100%;display:block"></figure>
+<p class="figure-caption" data-cap-split="1"><strong>그림 6. 레일 로봇: 레일 대차·승강기·붐·SO-101 로봇암</strong><span class="cap-src">출처: 연구진 구현 화면 캡처, 2026</span></p></div></div>
+    <h3>작업 단위</h3>
+    <p>외판은 2.97 × 2.1 m 크기의 칸 2,316개로 나누었다. 이는 실험에 쓰는 태블릿 작업 영역(297 × 210 mm)의 10배로, 칸 하나를 태블릿 한 화면에 1:10으로 띄울 수 있게 한 것이다(그림 7). 각 칸은 다시 4등분하여 1.49 × 1.05 m 구역을 작업 단위로 삼고, 현·열·줄을 조합한 이름(예: P-U050-07)을 붙여 대시보드, 경로 계획, 저장소에서 같은 이름으로 추적한다. 로봇암은 태블릿에 띄운 칸 위에서 표면작업을 모사한다(그림 8).</p>
+    <div class="w-src w-src-twin" data-src="그림7"><div class="w-src-in"><figure style="margin:2mm 0 0"><img src="img/twin_tablet_plate.jpg" alt="태블릿 위 작업 판" style="width:100%;display:block"></figure>
+<p class="figure-caption" data-cap-split="1"><strong>그림 7. 태블릿에 표시한 작업 단위</strong><span class="cap-src">출처: 연구진 구현 화면 캡처, 2026</span></p></div></div>
+    <div class="w-src w-src-twin" data-src="그림8"><div class="w-src-in"><figure style="margin:2mm 0 0"><img src="img/twin_exec_cell.jpg" alt="SO-101 로봇암과 태블릿" style="width:100%;display:block"></figure>
+<p class="figure-caption" data-cap-split="1"><strong>그림 8. 태블릿 위에서 작업하는 SO-101 로봇암</strong><span class="cap-src">출처: 연구진 구현 화면 캡처, 2026</span></p></div></div>
+    <h3>작업 공구</h3>
+    <p>로봇암 끝에는 공정에 맞는 공구를 달아 작업한다. 공구는 표면처리(T1~T5), 청소(T6), 도장(T7~T8)에 쓰는 8종으로 구성하였고(표 3), 공정이 바뀔 때마다 한 번씩 교체한다. 검사는 공구 대신 작업 후 다시 촬영한 이미지와 모의 계측값으로 판단한다. 공구별 작업 기준은 IMO 보호도장 성능 기준을 따랐으며(IMO, 2024), 어느 칸에 어떤 공구를 쓸지는 Supervisor가 정한다(2.5절).</p>
+    <div class="w-src w-src-unit-tool w-tools" data-src="표3"><div class="w-src-in"><p class="table-caption" data-cap-split="1"><strong>표 3. 공정별 작업 공구 구성</strong><span class="cap-src">출처: 연구진 정리, 2026</span></p><table class="tbl-tools"><thead><tr><th>번호</th><th>형상</th><th>공구 · 공정 · 방식</th></tr></thead><tbody><tr><th>T1</th><td class="tl-img"><img src="img/04_fly_T1.webp" alt="T1 공구"></td><td><ul class="tl-list"><li><b>롤식 용제 와이퍼</b> <span style="font-size:7pt;color:#5b6b78">(Kurcz &amp; Moore, 2001)</span></li><li>공정: 유분·그리스 국부 탈지</li><li>방식: 접촉</li></ul></td></tr><tr><th>T2</th><td class="tl-img"><img src="img/04_fly_T2.webp" alt="T2 공구"></td><td><ul class="tl-list"><li><b>니들 스케일러</b></li><li>공정: 슬래그 치핑 및 박리</li><li>방식: 접촉</li></ul></td></tr><tr><th>T3</th><td class="tl-img"><img src="img/04_fly_T3.webp" alt="T3 공구"></td><td><ul class="tl-list"><li><b>디스크 그라인더</b></li><li>공정: 용접 비드·스패터 제거, 모서리 라운딩(R ≥ 2 mm)</li><li>방식: 접촉</li></ul></td></tr><tr><th>T4</th><td class="tl-img"><img src="img/04_fly_T4.webp" alt="T4 공구"></td><td><ul class="tl-list"><li><b>파워 와이어 브러시</b></li><li>공정: 열영향부 탄화·고착 녹 제거</li><li>방식: 접촉</li></ul></td></tr><tr><th>T5</th><td class="tl-img"><img src="img/04_fly_T5.webp" alt="T5 공구"></td><td><ul class="tl-list"><li><b>블라스팅 노즐</b></li><li>공정: 블라스팅(Sa 2.5, 조도 30~75 μm)</li><li>방식: 비접촉</li></ul></td></tr><tr><th>T6</th><td class="tl-img"><img src="img/04_fly_T6.webp" alt="T6 공구"></td><td><ul class="tl-list"><li><b>진공·에어 복합 노즐</b></li><li>공정: 연마재·분진 제거(분진 등급 1 이하)</li><li>방식: 비접촉</li></ul></td></tr><tr><th>T7</th><td class="tl-img"><img src="img/04_fly_T7.webp" alt="T7 공구"></td><td><ul class="tl-list"><li><b>압력식 스트라이프 롤러</b></li><li>공정: 1·2차 스트라이프 코트</li><li>방식: 접촉</li></ul></td></tr><tr><th>T8</th><td class="tl-img"><img src="img/04_fly_T8.webp" alt="T8 공구"></td><td><ul class="tl-list"><li><b>에어리스 스프레이 건</b></li><li>공정: 프라이머 및 상도 스프레이 도장</li><li>방식: 비접촉</li></ul></td></tr></tbody></table></div></div>
+    <h2>2.3. 시스템 아키텍처</h2>
+    <p>2.2절의 디지털 트윈과 작업 장치는 관제보드와 연결되어 하나의 시스템으로 동작한다. 전체 구조는 그림 9와 같이 현장 장치, 백엔드 서버, 프론트엔드의 세 부분으로 이루어진다. 현장 장치는 카메라와 온습도 센서로 작업 대상을 관측하고 로봇암으로 작업을 수행한다. 실험에서는 이 중 카메라 영상을 디지털 트윈 화면 캡처로, 선체 강판을 액정 태블릿(Kamvas 22)으로, 온습도 센서를 기상청 거제 관측 기록으로 대신하였고, 로봇암(SO-101)만 실제 하드웨어로 동작한다. 백엔드 서버의 Supervisor는 관측 결과를 바탕으로 할 작업과 순서를 판단하여 로봇암을 움직이고, 그 판단과 결과를 저장소에 남긴다. 프론트엔드인 관제보드는 이 기록을 보여 주며, 관리자가 작업을 확인하거나 결과를 질문할 수 있게 한다. 각 구성 요소에 사용한 기술은 표 4와 같다.</p>
+    <div class="w-src w-src-main-body-2 w-wide" data-src="그림9"><div class="w-src-in"><figure class="architecture-figure"><img class="arch-anim" src="img/시스템_아키텍처_흐름_수정안.svg?v=1797876760117" alt="현장 장치(카메라, 온습도 센서, LeRobot), 백엔드 서버(Supervisor, FastAPI, 기록기, 저장소, 리포트 LLM), React 프론트엔드로 구성된 3계층 연결 구조"><img class="arch-static" src="img/시스템_아키텍처_흐름_수정안.svg?v=1797876760117" alt="현장 장치(카메라, 온습도 센서, LeRobot), 백엔드 서버(Supervisor, FastAPI, 기록기, 저장소, 리포트 LLM), React 프론트엔드로 구성된 3계층 연결 구조" data-image-title="Physical AI 오케스트레이션 시스템 아키텍처" data-image-origin="사용자 제공 초안 기반 재구성"><figcaption data-cap-split="1">그림 9. Physical AI 오케스트레이션 시스템 아키텍처<span class="cap-src">출처: 김민규, 2026</span></figcaption></figure></div></div>
+    <div class="w-src w-src-main-body-2 w-wide" data-src="표4"><div class="w-src-in"><table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>활용 기술</th>
+<th>주요 기능</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>데이터셋 구축</td><td>Blender</td><td>선체 외판 강판 합성 이미지와 정답 상자 생성</td></tr>
+<tr>
+<td>환경 및 작업 대상 인식</td>
+<td>OAK-D Lite, YOLO-World, OpenCV, 기상청 관측 기록</td>
+<td>대상 검출, 유형 분류, 공간 정보 추정 및 온습도 확인</td>
+</tr>
+<tr>
+<td>API 서버</td>
+<td>FastAPI</td>
+<td>Supervisor 기록 수집·저장, 대시보드 조회 응답 및 LLM 호출</td>
+</tr>
+<tr>
+<td>기록기</td>
+<td>Python (recorder.py)</td>
+<td>개발·시험용 가짜 작업 기록 생성 (실제 작업 기록은 API 서버가 저장)</td>
+</tr>
+<tr>
+<td>저장소</td>
+<td>SQLite, 이미지 폴더</td>
+<td>작업 기록 · 이미지 경로 저장 및 검사 이미지 파일 보관</td>
+</tr>
+<tr>
+<td>Supervisor</td>
+<td>Rule-based (Python)</td>
+<td>작업 판단, 환경 조건(온습도) 확인 및 작업 상태 관리</td>
+</tr>
+<tr>
+<td>작업 모듈</td>
+<td>작업 함수 레지스트리</td>
+<td>보호 영역 설정, 공정별 작업 및 검사 기능 호출</td>
+</tr>
+<tr>
+<td>로봇암 제어</td>
+<td>Python, LeRobot SO-101</td>
+<td>설정된 경로에 따른 로봇암 위치 및 속도 제어, 실제 각도 확인 및 이상 시 정지</td>
+</tr>
+<tr>
+<td>모사 작업 환경</td>
+<td>액정 태블릿 및 태블릿 펜</td>
+<td>선체 이미지 표시 및 보호도장 공정 모사</td>
+</tr>
+<tr>
+<td>품질 검사</td>
+<td>YOLO, Rule-based</td>
+<td>공정별 완료 기준 검사 및 불합격 영역 재작업 판단</td>
+</tr>
+<tr>
+<td>관제 시스템</td>
+<td>React (TypeScript, Vite)</td>
+<td>3D 관제, 모사 실험, 관제·로그, QA 리포트, 관리자 확인 요청</td>
+</tr>
+<tr>
+<td>리포트 LLM</td>
+<td>Ollama qwen3 (로컬, 읽기 전용)</td>
+<td>질문 분석 및 조회 요청 생성, 조회 결과(JSON) 기반 자연어 답변 및 보고서 생성</td>
+</tr>
+</tbody>
+</table>
+<p class="table-caption" data-cap-split="1"><strong>표 4. 시스템 구성 및 활용 기술</strong><span class="cap-src">출처: 김민규, 2026</span></p></div></div>
+    <p>작업은 선체 외판의 칸 하나를 단위로 같은 순서를 반복한다. ① 카메라 영상에서 결함을 찾고(2.4절), ② Supervisor가 공정 단계와 품질 기준에 따라 할 작업과 경로를 정하며(2.5절), ③ 로봇암이 그 경로를 따라 표면작업을 수행한다(2.6절). 작업 뒤에는 다시 촬영하여 검사하고, 기준에 못 미치면 재작업하거나 관리자에게 확인을 요청한다. ④ 이 과정의 판단 근거와 결과는 모두 저장되어 관제보드에서 실시간으로 확인할 수 있다(2.7절).</p>
+    <h2>2.4. ① 작업 대상 인식</h2>
+    <h3>검출 대상 및 합성 데이터셋</h3>
+    <p>검출 대상은 보호도장 작업 흐름의 단계마다 확인해야 하는 표면 상태 17개 항목에서 골랐다. 항목은 IACS Rec.47, IMO PSPC, ISO 8501-3, ABS 도장 지침과 조선소 작업 영상을 바탕으로 정리하였다. 이 중 외판 영상만으로 판별할 수 있는 과다 용접 비드, 슬래그, 스패터, 백청, 유분 5종에, 외판에서 함께 연삭해 없애는 러그 자국과 마킹을 더한 7종을 검출 클래스로 정하였다(표 5).</p>
+    <p>실제 선체 외판 사진은 결함 위치를 표시한 학습 자료로 구하기 어려워, 학습 이미지는 Blender로 합성하였다. 2.2절의 칸 2,316개를 하나씩 렌더링하고, 현장 이미지와 용접 작업 영상을 참고해 결함을 그려 넣으면서 그 위치의 정답 상자를 함께 만들었다. 이렇게 만든 정답 상자는 모두 55,740개이다.</p>
+    <div class="w-src w-src-ds-build" data-src="표5"><div class="w-src-in"><table class="photo-grid ds7">
+<colgroup><col><col><col><col></colgroup>
+<tbody>
+<tr><td><div class="ph"><img src="img/ds_r_bead_box.jpg" alt="과다 용접 비드"></div><div class="cap">과다 용접 비드</div></td><td><div class="ph"><img src="img/ds_r_slag_box.jpg" alt="슬래그"></div><div class="cap">슬래그</div></td><td><div class="ph"><img src="img/ds_r_spatter_box.jpg" alt="스패터"></div><div class="cap">스패터</div></td><td><div class="ph"><img src="img/ds_r_whiterust_box.jpg" alt="백청"></div><div class="cap">백청</div></td></tr>
+<tr><td><div class="ph"><img src="img/ds_r_oil_box.jpg" alt="유분"></div><div class="cap">유분</div></td><td><div class="ph"><img src="img/ds_r_lug_box.jpg" alt="러그 자국"></div><div class="cap">러그 자국</div></td><td><div class="ph"><img src="img/ds_r_marking_box.jpg" alt="마킹"></div><div class="cap">마킹</div></td><td></td></tr>
+</tbody>
+</table>
+<p class="table-caption" data-cap-split="1"><strong>표 5. 검출 클래스 7종과 정답 상자 예시</strong><span class="cap-src">노란 상자: 정답 상자(bounding box) · 출처: 연구진 합성 데이터셋(디지털 트윈 외판 렌더), 2026</span></p></div></div>
+    <h3>검출 모델</h3>
+    <p>검출 모델은 교육과정에서 익힌 방법을 바탕으로 골랐다. 연구진은 교육과정에서 CNN으로 선박 도장 품질 데이터(한국지능정보사회진흥원, 2022)를 분류해 보았고, 이후 OpenCV와 YOLO를 익혔다. 그중 YOLO-World는 찾을 대상을 텍스트로 지정할 수 있어, 결함 종류를 이름으로 정의하는 본 연구에 적합하다고 판단하여 검출 모델로 채택하였다(yolov8s-worldv2).</p>
+    <p>모델은 합성 데이터셋으로 추가 학습(파인튜닝)하였다. 학습은 교육과정에서 배운 Roboflow 대신, 더 빠르게 반복할 수 있도록 자체 개발한 MLOps 파이프라인으로 수행하였다. 검출 결과는 OpenCV 후처리로 작업 대상의 위치와 크기를 구하고, 깊이 카메라(OAK-D Lite)로 작업 거리와 표면 기울기를 추정한다(실험은 시뮬레이션 깊이 지도).</p>
+    <h2>2.5. ② 수퍼바이징 시스템</h2>
+    <h3>작업 구분</h3>
+    <p>본 연구는 IMO PSPC와 ABS 해양 도장 지침(IMO, 2024; ABS, 2017)을 바탕으로, 로봇에 맡길 작업을 ① 표면처리, ② 청소, ③ 도장, ④ 검사 및 마무리의 네 영역으로 묶었다.</p>
+    <h3>판단 흐름</h3>
+    <p>Supervisor는 네 영역을 10개의 판단 단계로 나누고 그 순서를 판단 규칙으로 정리한 것이다(그림 10). 각 단계는 처리할 대상이 남아 있으면 작업과 재촬영을 되풀이하고, 대상이 없을 때만 다음 단계로 넘어간다. 특히 블라스팅으로 만든 조도가 손상되지 않도록 모든 연삭을 블라스팅 전에 마친다.</p>
+    <p>Python으로 작성한 규칙 기반 프로그램이 칸 하나를 받아 그림 10의 판단을 차례로 수행한다. 사전 보호(마스킹), 사전 탈지, 마스킹 해제는 이번 구현에서 제외하였다. 작업은 진행중·확인대기·환경대기 상태를 거쳐 통과·실패·중단 중 하나로 끝나며, 상태가 바뀔 때마다 판단 근거와 함께 저장된다. 블라스팅과 도장 전에는 상대습도 85% 이하, 강판 표면온도가 이슬점보다 3°C 이상 높은지 확인하고, 맞지 않으면 환경대기 상태로 멈춘다.</p>
+    <p>통과 기준은 공정마다 다르다. 표면처리와 청소는 다시 촬영한 이미지에서 남은 대상이 처음의 10% 이하이면 통과이고, 미달이면 남은 대상만 최대 5회까지 재작업한다. 도장은 칸을 6×4로 나눈 24개 측정점의 도막 두께에 PSPC의 90/10 규칙을 적용하였다. 측정값의 90% 이상이 기준 두께(320 μm) 이상이고 나머지도 기준의 90% 이상이어야 통과하며, 두께는 모의 계측값을 사용하였다.</p>
+    <div class="w-src w-src-wf-1 w-wide" data-src="그림10"><div class="w-src-in"><figure class="wf" style="text-align:center"><div style="display:flex;gap:4mm;align-items:flex-start"><div style="flex:1398;min-width:0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 1296" style="width:100%;height:auto;max-height:none;font-family:sans-serif"><defs><marker id="fa1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5a6f86"></path></marker><marker id="fa2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#7d90a6"></path></marker></defs><rect x="14" y="238" width="612" height="978" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.3" stroke-dasharray="6 3"></rect><text x="26" y="256" font-size="11" font-weight="700" fill="#1e293b">① 표면처리 · Surface Preparation</text><rect x="14" y="80" width="612" height="112" rx="6" fill="#f8f6f2" stroke="#b8ada0" stroke-width="1.3" stroke-dasharray="6 3"></rect><text x="26" y="98" font-size="11" font-weight="700" fill="#4a433b">⓪ 사전 보호 · Pre-Work Masking</text><rect x="90" y="12" width="160" height="30" rx="15" fill="#1e293b" stroke="#0f172a"></rect><text x="170" y="31" text-anchor="middle" font-size="11" font-weight="600" fill="#f8fafc">작업 시작</text><line x1="170" y1="42" x2="170" y2="71" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fa1)"></line><polygon points="170,110 300,144 170,178 40,144" fill="#ffffff" stroke="#475569"></polygon><text x="170" y="148" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">비도장·보호 대상 면인가?</text><line x1="261.7647058823529" y1="154" x2="371" y2="154" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fa1)"></line><text x="316.88235294117646" y="166" text-anchor="middle" font-size="9.5" fill="#5a6f86">Yes</text><line x1="372" y1="134" x2="262.7647058823529" y2="134" stroke="#7d90a6" stroke-width="1.1" stroke-dasharray="3 2" marker-end="url(#fa2)"></line><text x="316.88235294117646" y="130" text-anchor="middle" font-size="9.5" fill="#5a6f86">재검사</text><rect x="372" y="110" width="250" height="68" rx="3" fill="#f1f5f9" stroke="#64748b"></rect><text x="497" y="134" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">[3·수작업/모사] 마스킹·보호 처리</text><text x="497" y="148" text-anchor="middle" font-size="9.5" font-weight="400" fill="#334155">대상: 가공면 · 기능부품 · 개구부 · 기설치물</text><text x="497" y="162" text-anchor="middle" font-size="9.5" font-weight="400" fill="#334155">도구: 마스킹 테이프 · 캡 · 플러그 · 커버</text><line x1="170" y1="200" x2="170" y2="229" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fa1)"></line><text x="177" y="219" text-anchor="start" font-size="9.5" fill="#5a6f86">No</text><polygon points="170,268 300,307 170,346 40,307" fill="#ffffff" stroke="#475569"></polygon><text x="170" y="304" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">유분 · 그리스 오염 존재?</text><text x="170" y="318" text-anchor="middle" font-size="9.5" font-weight="400" fill="#1e293b">판단: 검출 결과</text><line x1="266.6666666666667" y1="317" x2="371" y2="317" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fa1)"></line><text x="319.33333333333337" y="329" text-anchor="middle" font-size="9.5" fill="#5a6f86">Yes</text><line x1="372" y1="297" x2="267.6666666666667" y2="297" stroke="#7d90a6" stroke-width="1.1" stroke-dasharray="3 2" marker-end="url(#fa2)"></line><text x="319.33333333333337" y="293" text-anchor="middle" font-size="9.5" fill="#5a6f86">재검사</text><rect x="372" y="273" width="250" height="68" rx="3" fill="#f1f5f9" stroke="#64748b"></rect><text x="497" y="297" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">[2·접촉 로봇] 사전 탈지 · Solvent Cleaning</text><text x="497" y="311" text-anchor="middle" font-size="9.5" font-weight="400" fill="#334155">도구: 용제 · 깨끗한 헝겊 (붓 금지)</text><text x="497" y="325" text-anchor="middle" font-size="9.5" font-weight="400" fill="#334155">경로: 용제 와이핑 → 마른 헝겊 건조</text><line x1="170" y1="346" x2="170" y2="375" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fa1)"></line><text x="177" y="365" text-anchor="start" font-size="9.5" fill="#5a6f86">No</text><polygon points="170,376 300,415 170,454 40,415" fill="#ffffff" stroke="#475569"></polygon><text x="170" y="412" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">슬래그 존재?</text><text x="170" y="426" text-anchor="middle" font-size="9.5" font-weight="400" fill="#1e293b">검출 결과: 잔존 ≤ 처음의 10%</text><line x1="266.6666666666667" y1="425" x2="371" y2="425" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fa1)"></line><text x="319.33333333333337" y="437" text-anchor="middle" font-size="9.5" fill="#5a6f86">Yes</text><line x1="372" y1="405" x2="267.6666666666667" y2="405" stroke="#7d90a6" stroke-width="1.1" stroke-dasharray="3 2" marker-end="url(#fa2)"></line><text x="319.33333333333337" y="401" text-anchor="middle" font-size="9.5" fill="#5a6f86">재검사</text><rect x="372" y="381" width="250" height="68" rx="3" fill="#fff3e6" stroke="#d95f18"></rect><text x="497" y="405" text-anchor="middle" font-size="11" font-weight="600" fill="#7c2d12">[2·접촉 로봇] 슬래그 치핑 및 박리</text><text x="497" y="419" text-anchor="middle" font-size="9.5" font-weight="400" fill="#7c2d12">도구: 니들 스케일러 (힘제어·ATC)</text><text x="497" y="433" text-anchor="middle" font-size="9.5" font-weight="400" fill="#7c2d12">경로: 면형 반복 작업</text><line x1="170" y1="454" x2="170" y2="483" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fa1)"></line><text x="177" y="473" text-anchor="start" font-size="9.5" fill="#5a6f86">No</text><polygon points="170,484 300,523 170,562 40,523" fill="#ffffff" stroke="#475569"></polygon><text x="170" y="520" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">스패터 존재?</text><text x="170" y="534" text-anchor="middle" font-size="9.5" font-weight="400" fill="#1e293b">검출 결과: 잔존 ≤ 처음의 10%</text><line x1="266.6666666666667" y1="533" x2="371" y2="533" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fa1)"></line><text x="319.33333333333337" y="545" text-anchor="middle" font-size="9.5" fill="#5a6f86">Yes</text><line x1="372" y1="513" x2="267.6666666666667" y2="513" stroke="#7d90a6" stroke-width="1.1" stroke-dasharray="3 2" marker-end="url(#fa2)"></line><text x="319.33333333333337" y="509" text-anchor="middle" font-size="9.5" fill="#5a6f86">재검사</text><rect x="372" y="489" width="250" height="68" rx="3" fill="#fff3e6" stroke="#d95f18"></rect><text x="497" y="513" text-anchor="middle" font-size="11" font-weight="600" fill="#7c2d12">[2·접촉 로봇] 스패터 긁기 및 국소 연삭</text><text x="497" y="527" text-anchor="middle" font-size="9.5" font-weight="400" fill="#7c2d12">도구: 스크레이퍼 · 그라인더 (힘제어·ATC)</text><text x="497" y="541" text-anchor="middle" font-size="9.5" font-weight="400" fill="#7c2d12">경로: 점형 국소 작업</text><line x1="170" y1="562" x2="170" y2="591" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fa1)"></line><text x="177" y="581" text-anchor="start" font-size="9.5" fill="#5a6f86">No</text><polygon points="170,592 300,631 170,670 40,631" fill="#ffffff" stroke="#475569"></polygon><text x="170" y="628" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">비드 정리 필요?</text><text x="170" y="642" text-anchor="middle" font-size="9.5" font-weight="400" fill="#1e293b">검출 결과: 잔존 ≤ 처음의 10%</text><line x1="266.6666666666667" y1="641" x2="371" y2="641" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fa1)"></line><text x="319.33333333333337" y="653" text-anchor="middle" font-size="9.5" fill="#5a6f86">Yes</text><line x1="372" y1="621" x2="267.6666666666667" y2="621" stroke="#7d90a6" stroke-width="1.1" stroke-dasharray="3 2" marker-end="url(#fa2)"></line><text x="319.33333333333337" y="617" text-anchor="middle" font-size="9.5" fill="#5a6f86">재검사</text><rect x="372" y="597" width="250" height="68" rx="3" fill="#fff3e6" stroke="#d95f18"></rect><text x="497" y="621" text-anchor="middle" font-size="11" font-weight="600" fill="#7c2d12">[2·접촉 로봇] 용접 비드 돌출부 연삭</text><text x="497" y="635" text-anchor="middle" font-size="9.5" font-weight="400" fill="#7c2d12">도구: 디스크 그라인더 (힘제어·ATC)</text><text x="497" y="649" text-anchor="middle" font-size="9.5" font-weight="400" fill="#7c2d12">경로: 선형 추종 작업</text><line x1="170" y1="670" x2="170" y2="699" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fa1)"></line><text x="177" y="689" text-anchor="start" font-size="9.5" fill="#5a6f86">No</text><polygon points="170,700 300,739 170,778 40,739" fill="#ffffff" stroke="#475569"></polygon><text x="170" y="736" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">날카로운 모서리 존재?</text><text x="170" y="750" text-anchor="middle" font-size="9.5" font-weight="400" fill="#1e293b">검출 결과: 잔존 ≤ 처음의 10%</text><line x1="266.6666666666667" y1="749" x2="371" y2="749" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fa1)"></line><text x="319.33333333333337" y="761" text-anchor="middle" font-size="9.5" fill="#5a6f86">Yes</text><line x1="372" y1="729" x2="267.6666666666667" y2="729" stroke="#7d90a6" stroke-width="1.1" stroke-dasharray="3 2" marker-end="url(#fa2)"></line><text x="319.33333333333337" y="725" text-anchor="middle" font-size="9.5" fill="#5a6f86">재검사</text><rect x="372" y="705" width="250" height="68" rx="3" fill="#fff3e6" stroke="#d95f18"></rect><text x="497" y="729" text-anchor="middle" font-size="11" font-weight="600" fill="#7c2d12">[2·접촉 로봇] 모서리 라운딩 (R ≥ 2 mm)</text><text x="497" y="743" text-anchor="middle" font-size="9.5" font-weight="400" fill="#7c2d12">도구: 그라인더 · 에지 툴 (힘제어·ATC)</text><text x="497" y="757" text-anchor="middle" font-size="9.5" font-weight="400" fill="#7c2d12">경로: 선형 추종 작업</text><line x1="170" y1="778" x2="170" y2="807" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fa1)"></line><text x="177" y="797" text-anchor="start" font-size="9.5" fill="#5a6f86">No</text><polygon points="170,808 300,847 170,886 40,847" fill="#ffffff" stroke="#475569"></polygon><text x="170" y="844" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">프라이머 손상 · 녹 존재?</text><text x="170" y="858" text-anchor="middle" font-size="9.5" font-weight="400" fill="#1e293b">검출 결과: 잔존 ≤ 처음의 10%</text><line x1="266.6666666666667" y1="857" x2="371" y2="857" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fa1)"></line><text x="319.33333333333337" y="869" text-anchor="middle" font-size="9.5" fill="#5a6f86">Yes</text><line x1="372" y1="837" x2="267.6666666666667" y2="837" stroke="#7d90a6" stroke-width="1.1" stroke-dasharray="3 2" marker-end="url(#fa2)"></line><text x="319.33333333333337" y="833" text-anchor="middle" font-size="9.5" fill="#5a6f86">재검사</text><rect x="372" y="813" width="250" height="68" rx="3" fill="#fff3e6" stroke="#d95f18"></rect><text x="497" y="837" text-anchor="middle" font-size="11" font-weight="600" fill="#7c2d12">[2·접촉 로봇] 손상 프라이머 · 녹 국부 전처리</text><text x="497" y="851" text-anchor="middle" font-size="9.5" font-weight="400" fill="#7c2d12">열영향부: 파워 브러시 / 고착 녹: 디스크 샌더</text><text x="497" y="865" text-anchor="middle" font-size="9.5" font-weight="400" fill="#7c2d12">요건: 접촉 힘 제어 · ATC 공구 교체</text><line x1="170" y1="886" x2="170" y2="915" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fa1)"></line><text x="177" y="905" text-anchor="start" font-size="9.5" fill="#5a6f86">No</text><polygon points="170,916 300,955 170,994 40,955" fill="#f0fdfa" stroke="#0f766e"></polygon><text x="170" y="952" text-anchor="middle" font-size="11" font-weight="600" fill="#134e4a">블라스팅 환경 충족?</text><text x="170" y="966" text-anchor="middle" font-size="9.5" font-weight="400" fill="#134e4a">온습도: RH ≤ 85% · 강판 ≥ 이슬점 + 3℃</text><line x1="266.6666666666667" y1="965" x2="371" y2="965" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fa1)"></line><text x="319.33333333333337" y="977" text-anchor="middle" font-size="9.5" fill="#5a6f86">No</text><line x1="372" y1="945" x2="267.6666666666667" y2="945" stroke="#7d90a6" stroke-width="1.1" stroke-dasharray="3 2" marker-end="url(#fa2)"></line><text x="319.33333333333337" y="941" text-anchor="middle" font-size="9.5" fill="#5a6f86">재확인</text><rect x="372" y="935" width="250" height="40" rx="3" fill="#f1f5f9" stroke="#64748b"></rect><text x="497" y="959" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">[3·설비] 작업 대기 · 제습 / 가열</text><line x1="170" y1="994" x2="170" y2="1023" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fa1)"></line><text x="177" y="1013" text-anchor="start" font-size="9.5" fill="#5a6f86">Yes</text><rect x="30" y="1024" width="280" height="70" rx="3" fill="#e0f2fe" stroke="#0284c7"></rect><text x="170" y="1049" text-anchor="middle" font-size="11" font-weight="600" fill="#0c4a6e">[1·비접촉 로봇] 블라스팅 · 조도 형성</text><text x="170" y="1063" text-anchor="middle" font-size="9.5" font-weight="400" fill="#0c4a6e">도구: 블라스팅 노즐 (면형 래스터)</text><text x="170" y="1077" text-anchor="middle" font-size="9.5" font-weight="400" fill="#0c4a6e">※ 완료 후 1차 프라이머까지 연속 진행</text><line x1="170" y1="1094" x2="170" y2="1123" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fa1)"></line><polygon points="170,1124 300,1163 170,1202 40,1163" fill="#f0fdfa" stroke="#0f766e"></polygon><text x="170" y="1160" text-anchor="middle" font-size="11" font-weight="600" fill="#134e4a">청정도 · 조도 충족?</text><text x="170" y="1174" text-anchor="middle" font-size="9.5" font-weight="400" fill="#134e4a">모의 계측: Sa 2.5 · 조도 30–75 μm</text><line x1="266.6666666666667" y1="1173" x2="371" y2="1173" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fa1)"></line><text x="319.33333333333337" y="1185" text-anchor="middle" font-size="9.5" fill="#5a6f86">No</text><line x1="372" y1="1153" x2="267.6666666666667" y2="1153" stroke="#7d90a6" stroke-width="1.1" stroke-dasharray="3 2" marker-end="url(#fa2)"></line><text x="319.33333333333337" y="1149" text-anchor="middle" font-size="9.5" fill="#5a6f86">재검사</text><rect x="372" y="1136" width="250" height="54" rx="3" fill="#e0f2fe" stroke="#0284c7"></rect><text x="497" y="1160" text-anchor="middle" font-size="11" font-weight="600" fill="#0c4a6e">[1·비접촉 로봇] 미달 구간 재블라스팅</text><text x="497" y="1174" text-anchor="middle" font-size="9.5" font-weight="400" fill="#0c4a6e">도구: 블라스팅 노즐 (국소 보강)</text><line x1="170" y1="1224" x2="170" y2="1253" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fa1)"></line><text x="177" y="1243" text-anchor="start" font-size="9.5" fill="#5a6f86">Yes</text><rect x="90" y="1254" width="160" height="30" rx="15" fill="#1e293b" stroke="#0f172a"></rect><text x="170" y="1273" text-anchor="middle" font-size="11" font-weight="600" fill="#f8fafc">② 청소 단계로</text></svg></div><div style="flex:1296;min-width:0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 1398" style="width:100%;height:auto;max-height:none;font-family:sans-serif"><defs><marker id="fb1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5a6f86"></path></marker><marker id="fb2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#7d90a6"></path></marker></defs><rect x="14" y="842" width="612" height="476" rx="6" fill="#f2f8f4" stroke="#559673" stroke-width="1.3" stroke-dasharray="6 3"></rect><text x="26" y="860" font-size="11" font-weight="700" fill="#1e4d35">④ 검사 및 마무리 · Inspection &amp; Closeout</text><rect x="14" y="366" width="612" height="430" rx="6" fill="#f2f4fa" stroke="#5b6ea8" stroke-width="1.3" stroke-dasharray="6 3"></rect><text x="26" y="384" font-size="11" font-weight="700" fill="#25335e">③ 도장 · Coating Application (1차 프라이머까지 연속 완료)</text><rect x="14" y="80" width="612" height="240" rx="6" fill="#eff8f7" stroke="#4b9b96" stroke-width="1.3" stroke-dasharray="6 3"></rect><text x="26" y="98" font-size="11" font-weight="700" fill="#1d4e4b">② 청소 · Cleaning</text><rect x="90" y="12" width="160" height="30" rx="15" fill="#1e293b" stroke="#0f172a"></rect><text x="170" y="31" text-anchor="middle" font-size="11" font-weight="600" fill="#f8fafc">① 표면처리 완료</text><line x1="170" y1="42" x2="170" y2="71" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fb1)"></line><polygon points="170,110 300,149 170,188 40,149" fill="#ffffff" stroke="#475569"></polygon><text x="170" y="146" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">연마재 · 분진 잔류?</text><text x="170" y="160" text-anchor="middle" font-size="9.5" font-weight="400" fill="#1e293b">모의 계측: 분진 등급 ≤ 1</text><line x1="266.6666666666667" y1="159" x2="371" y2="159" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fb1)"></line><text x="319.33333333333337" y="171" text-anchor="middle" font-size="9.5" fill="#5a6f86">Yes</text><line x1="372" y1="139" x2="267.6666666666667" y2="139" stroke="#7d90a6" stroke-width="1.1" stroke-dasharray="3 2" marker-end="url(#fb2)"></line><text x="319.33333333333337" y="135" text-anchor="middle" font-size="9.5" fill="#5a6f86">재검사</text><rect x="372" y="115" width="250" height="68" rx="3" fill="#e0f2fe" stroke="#0284c7"></rect><text x="497" y="139" text-anchor="middle" font-size="11" font-weight="600" fill="#0c4a6e">[1·비접촉 로봇] 연마재 및 분진 제거</text><text x="497" y="153" text-anchor="middle" font-size="9.5" font-weight="400" fill="#0c4a6e">도구: 진공 흡입 · 건식 에어 블로</text><text x="497" y="167" text-anchor="middle" font-size="9.5" font-weight="400" fill="#0c4a6e">경로: 상부→하부 면형 작업</text><line x1="170" y1="188" x2="170" y2="217" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fb1)"></line><text x="177" y="207" text-anchor="start" font-size="9.5" fill="#5a6f86">No</text><polygon points="170,218 300,262 170,306 40,262" fill="#ffffff" stroke="#475569"></polygon><text x="170" y="252" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">유분 · 염분 · 녹 존재?</text><text x="170" y="266" text-anchor="middle" font-size="9.5" font-weight="400" fill="#1e293b">모의 계측: NaCl ≤ 50 mg/m²</text><text x="170" y="280" text-anchor="middle" font-size="9.5" font-weight="400" fill="#1e293b">유분/녹 없음</text><line x1="270.45454545454544" y1="272" x2="371" y2="272" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fb1)"></line><text x="321.22727272727275" y="284" text-anchor="middle" font-size="9.5" fill="#5a6f86">Yes</text><line x1="372" y1="252" x2="271.45454545454544" y2="252" stroke="#7d90a6" stroke-width="1.1" stroke-dasharray="3 2" marker-end="url(#fb2)"></line><text x="321.22727272727275" y="248" text-anchor="middle" font-size="9.5" fill="#5a6f86">재검사</text><rect x="372" y="228" width="250" height="68" rx="3" fill="#f1f5f9" stroke="#64748b"></rect><text x="497" y="252" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">[3·수작업/국소] 오염 제거 · 건조 · 녹 재처리</text><text x="497" y="266" text-anchor="middle" font-size="9.5" font-weight="400" fill="#334155">유분: 탈지 / 염분: 세척·건조</text><text x="497" y="280" text-anchor="middle" font-size="9.5" font-weight="400" fill="#334155">플래시 러스트 발생 시 국소 재블라스팅</text><line x1="170" y1="328" x2="170" y2="357" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fb1)"></line><text x="177" y="347" text-anchor="start" font-size="9.5" fill="#5a6f86">No</text><polygon points="170,396 300,435 170,474 40,435" fill="#f0fdfa" stroke="#0f766e"></polygon><text x="170" y="432" text-anchor="middle" font-size="11" font-weight="600" fill="#134e4a">도장 환경 · 노출 조건 충족?</text><text x="170" y="446" text-anchor="middle" font-size="9.5" font-weight="400" fill="#134e4a">온습도: RH ≤ 85% · 강판 ≥ 이슬점 + 3℃</text><line x1="266.6666666666667" y1="445" x2="371" y2="445" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fb1)"></line><text x="319.33333333333337" y="457" text-anchor="middle" font-size="9.5" fill="#5a6f86">No</text><line x1="372" y1="425" x2="267.6666666666667" y2="425" stroke="#7d90a6" stroke-width="1.1" stroke-dasharray="3 2" marker-end="url(#fb2)"></line><text x="319.33333333333337" y="421" text-anchor="middle" font-size="9.5" fill="#5a6f86">재확인</text><rect x="372" y="408" width="250" height="54" rx="3" fill="#f1f5f9" stroke="#64748b"></rect><text x="497" y="432" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">[3·설비] 작업 대기 · 제습 / 가열 (Hold)</text><text x="497" y="446" text-anchor="middle" font-size="9.5" font-weight="400" fill="#334155">※ 대기 지연·녹 발생 시 표면 재처리 후 복귀</text><line x1="170" y1="474" x2="170" y2="503" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fb1)"></line><text x="177" y="493" text-anchor="start" font-size="9.5" fill="#5a6f86">Yes</text><rect x="5" y="504" width="330" height="70" rx="3" fill="#fff3e6" stroke="#d95f18"></rect><text x="170" y="529" text-anchor="middle" font-size="11" font-weight="600" fill="#7c2d12">[2·접촉 로봇] 1차 스트라이프 코트 (취약부 보강)</text><text x="170" y="543" text-anchor="middle" font-size="9.5" font-weight="400" fill="#7c2d12">대상: 용접 비드 · 취부 피스 자국 · 모서리</text><text x="170" y="557" text-anchor="middle" font-size="9.5" font-weight="400" fill="#7c2d12">도구: 내부 유로 압력 공급식 붓 (힘제어·ATC) / 경로: 선형 추종</text><line x1="170" y1="574" x2="170" y2="603" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fb1)"></line><rect x="30" y="604" width="280" height="70" rx="3" fill="#e0f2fe" stroke="#0284c7"></rect><text x="170" y="629" text-anchor="middle" font-size="11" font-weight="600" fill="#0c4a6e">[1·비접촉 로봇] 1차 방청 프라이머 도장</text><text x="170" y="643" text-anchor="middle" font-size="9.5" font-weight="400" fill="#0c4a6e">도구: 에어리스 스프레이 (면형 래스터)</text><text x="170" y="657" text-anchor="middle" font-size="9.5" font-weight="400" fill="#0c4a6e">※ 나철 보호 · 연속 크리티컬 구간 완료</text><line x1="170" y1="674" x2="170" y2="703" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fb1)"></line><polygon points="170,704 300,743 170,782 40,743" fill="#ffffff" stroke="#475569"></polygon><text x="170" y="740" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">후속 도장 층 남음?</text><text x="170" y="754" text-anchor="middle" font-size="9.5" font-weight="400" fill="#1e293b">작업 기록: 2차 스트라이프 · 중도 / 상도</text><line x1="266.6666666666667" y1="753" x2="371" y2="753" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fb1)"></line><text x="319.33333333333337" y="765" text-anchor="middle" font-size="9.5" fill="#5a6f86">Yes</text><line x1="372" y1="733" x2="267.6666666666667" y2="733" stroke="#7d90a6" stroke-width="1.1" stroke-dasharray="3 2" marker-end="url(#fb2)"></line><text x="319.33333333333337" y="729" text-anchor="middle" font-size="9.5" fill="#5a6f86">경화 후 다음 층</text><rect x="372" y="716" width="250" height="54" rx="3" fill="#e0f2fe" stroke="#0284c7"></rect><text x="497" y="740" text-anchor="middle" font-size="11" font-weight="600" fill="#0c4a6e">[1·비접촉 로봇] 후속 층별 스프레이 도장</text><text x="497" y="754" text-anchor="middle" font-size="9.5" font-weight="400" fill="#0c4a6e">(경화 후 진행 · 취약부 스트라이프 병행)</text><line x1="170" y1="804" x2="170" y2="833" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fb1)"></line><text x="177" y="823" text-anchor="start" font-size="9.5" fill="#5a6f86">No</text><rect x="50" y="872" width="240" height="56" rx="3" fill="#ecfdf5" stroke="#059669"></rect><text x="170" y="897" text-anchor="middle" font-size="11" font-weight="600" fill="#065f46">[비전 AI] 표면 상태 확인</text><text x="170" y="911" text-anchor="middle" font-size="9.5" font-weight="400" fill="#065f46">외관 · 미도장부 · 오염</text><line x1="170" y1="928" x2="170" y2="957" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fb1)"></line><rect x="50" y="958" width="240" height="56" rx="3" fill="#f1f5f9" stroke="#64748b"></rect><text x="170" y="983" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">[3·수작업/계측] 도막 두께 측정</text><text x="170" y="997" text-anchor="middle" font-size="9.5" font-weight="400" fill="#334155">전용 DFT 게이지 · 90/10 규칙</text><line x1="170" y1="1014" x2="170" y2="1043" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fb1)"></line><rect x="50" y="1044" width="240" height="56" rx="3" fill="#ecfdf5" stroke="#059669"></rect><text x="170" y="1069" text-anchor="middle" font-size="11" font-weight="600" fill="#065f46">[비전 AI] 도장 결함 판별</text><text x="170" y="1083" text-anchor="middle" font-size="9.5" font-weight="400" fill="#065f46">핀홀 · 흘러내림 · 들뜸 · 과도막</text><line x1="170" y1="1100" x2="170" y2="1129" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fb1)"></line><polygon points="170,1130 300,1174 170,1218 40,1174" fill="#f0fdfa" stroke="#0f766e"></polygon><text x="170" y="1164" text-anchor="middle" font-size="11" font-weight="600" fill="#134e4a">품질 판정 합격?</text><text x="170" y="1178" text-anchor="middle" font-size="9.5" font-weight="400" fill="#134e4a">모의 계측: DFT 90/10 (NDFT 320 μm)</text><text x="170" y="1192" text-anchor="middle" font-size="9.5" font-weight="400" fill="#134e4a">핀홀 등 결함 없음</text><line x1="270.45454545454544" y1="1184" x2="371" y2="1184" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fb1)"></line><text x="321.22727272727275" y="1196" text-anchor="middle" font-size="9.5" fill="#5a6f86">No</text><line x1="372" y1="1164" x2="271.45454545454544" y2="1164" stroke="#7d90a6" stroke-width="1.1" stroke-dasharray="3 2" marker-end="url(#fb2)"></line><text x="321.22727272727275" y="1160" text-anchor="middle" font-size="9.5" fill="#5a6f86">재검사</text><rect x="372" y="1140" width="250" height="68" rx="3" fill="#fff3e6" stroke="#d95f18"></rect><text x="497" y="1164" text-anchor="middle" font-size="11" font-weight="600" fill="#7c2d12">[2·접촉 로봇] 미달 영역 재작업</text><text x="497" y="1178" text-anchor="middle" font-size="9.5" font-weight="400" fill="#7c2d12">국소 연마 → 터치업 도장 (힘제어·ATC)</text><text x="497" y="1192" text-anchor="middle" font-size="9.5" font-weight="400" fill="#7c2d12">경로: 점형 · 면형 국소 작업</text><line x1="170" y1="1218" x2="170" y2="1247" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fb1)"></line><text x="177" y="1237" text-anchor="start" font-size="9.5" fill="#5a6f86">Yes</text><rect x="40" y="1248" width="260" height="56" rx="3" fill="#f1f5f9" stroke="#64748b"></rect><text x="170" y="1273" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">[3·수작업/모사] 마스킹 해제 · 보호재 제거</text><text x="170" y="1287" text-anchor="middle" font-size="9.5" font-weight="400" fill="#334155">비도장 보호 대상 최종 확인</text><line x1="170" y1="1326" x2="170" y2="1355" stroke="#5a6f86" stroke-width="1.1" marker-end="url(#fb1)"></line><rect x="90" y="1356" width="160" height="30" rx="15" fill="#1e293b" stroke="#0f172a"></rect><text x="170" y="1375" text-anchor="middle" font-size="11" font-weight="600" fill="#f8fafc">작업 완료</text></svg></div></div><figcaption data-cap-split="1">그림 10. 선박 보호도장 작업 흐름: 사전 보호부터 검사 및 마무리까지<span class="cap-src">출처: IMO, 2024; ABS, 2017 기반 재구성</span></figcaption></figure></div></div>
+    <h3>작업 경로 설정</h3>
+    <p>검출한 작업 대상은 형상이 다양하여 점·선·면으로 구분하고, 유형별로 작업량, 경로 및 완료율을 다르게 산출하였다(표 6, 그림 11).</p>
+    <div class="w-src w-src-path-plan" data-src="표6"><div class="w-src-in"><table>
+<thead>
+<tr><th>유형</th><th>대표 작업</th><th>경로 생성</th><th>완료율 기준</th></tr>
+</thead>
+<tbody>
+<tr><td style="white-space:nowrap">점</td><td style="white-space:nowrap">스패터 제거</td><td style="white-space:nowrap">대상별 국소 작업</td><td style="white-space:nowrap">개수</td></tr>
+<tr><td style="white-space:nowrap">선</td><td style="white-space:nowrap">비드 정리, 스트라이프 코팅</td><td style="white-space:nowrap">형상 따라 이동</td><td style="white-space:nowrap">길이</td></tr>
+<tr><td style="white-space:nowrap">면</td><td style="white-space:nowrap">녹 제거, 블라스팅, 도장</td><td style="white-space:nowrap">영역 반복 주사</td><td style="white-space:nowrap">면적</td></tr>
+</tbody>
+</table>
+<p class="table-caption" data-cap-split="1"><strong>표 6. 점·선·면 작업 유형별 경로와 완료율 기준</strong><span class="cap-src">출처: 김민규, 2026</span></p></div></div>
+    <div class="w-src w-src-path-plan" data-src="그림11"><div class="w-src-in"><p style="text-align:center;margin:2mm 0 1mm"><img src="img/path_from_detection.jpg" alt="검출 결과에 따른 작업 경로 생성 예시" style="width:100%;display:block;margin:0 auto"></p>
+<p class="figure-caption" data-cap-split="1"><strong>그림 11. 검출 결과에 따른 작업 경로 생성 예시</strong><span class="cap-src">출처: 연구진 대시보드 캡처, 2026</span></p></div></div>
+    <h2>2.6. ③ 로봇암 제어</h2>
+    <h3>로봇암 선정 및 구성</h3>
+    <p>로봇암은 약 3주의 프로젝트 기간 안에 구매, 조립, 실험까지 마칠 수 있는지를 기준으로 골랐다. 산업용 로봇암은 비용과 납기 면에서 기간 안에 쓰기 어려워, 설계와 제어 라이브러리가 공개된 LeRobot SO-101(The Robot Studio; Hugging Face)을 선택하였다. 특히 SO-101의 서보(STS3215)는 실제 각도와 부하 값을 되돌려 주므로, 명령과 실제 동작의 차이를 학습해 보정하는 잔차 학습이 가능하다고 판단하였다. 부품은 약 20만 원으로 11월 26일 해외 주문하여 12월 6일 받았으며, 직접 조립하여 사용하였다(그림 12). 끝단에는 태블릿 펜을 고정하고 접촉 시 충격을 줄이는 펜 홀더를 Autodesk Fusion으로 설계하여 3D 프린팅으로 제작하였다(그림 13).</p>
+    <div class="w-src w-src-main-body-7" data-src="그림12"><div class="w-src-in"><p style="text-align:center;margin:2mm 0 1mm"><img src="img/so101_follower.jpg" alt="LeRobot SO-101 로봇암" style="max-width:100%;max-height:70mm;display:block;margin:0 auto"></p>
+<p class="figure-caption" data-cap-split="1"><strong>그림 12. LeRobot SO-101 로봇암</strong><span class="cap-src">출처: The Robot Studio, SO-ARM100 GitHub, Apache 2.0</span></p></div></div>
+    <div class="w-src w-src-main-body-7" data-src="그림13"><div class="w-src-in"><p style="text-align:center;margin:2mm 0 1mm"><img src="img/pen_holder_fusion.jpg" alt="로봇암 끝단의 태블릿 펜 홀더 설계(Autodesk Fusion)" style="max-width:100%;max-height:70mm;display:block;margin:0 auto"></p>
+<p class="figure-caption" data-cap-split="1"><strong>그림 13. 로봇암 끝단의 태블릿 펜 홀더 설계(Autodesk Fusion)</strong><span class="cap-src">출처: 배성우, 2026</span></p></div></div>
+    <h3>위치 보정 및 고정</h3>
+    <p>로봇암이 태블릿의 정해진 위치에 작업하려면 로봇암 좌표와 태블릿 좌표를 맞춰야 한다. 3점 보정은 로봇암이 태블릿의 세 지점을 찍은 위치와 태블릿이 읽은 위치를 비교해 밀림과 회전을 맞추고, 높이 격자는 태블릿 면 20곳의 높이를 재서 최대 3 mm의 높이 차이를 보정한다. 보정하지 않으면 경로 전체가 약 6 mm 밀렸다.</p>
+    <p>그러나 로봇암을 분해하거나 태블릿이 움직일 때마다 보정값이 달라져, 다른 날의 오차 데이터를 모아 비교하거나 학습에 쓸 수 없었다. 이에 로봇암과 태블릿을 함께 고정하는 레이저 커팅 고정대를 설계하여 거제메이커센터에서 제작하였다(그림 14~16). 고정 후에는 다시 보정해도 이전 값과의 차이가 0.1~0.3 mm에 그쳐, 이후 실험을 같은 조건에서 이어 갈 수 있었다.</p>
+    <div class="w-src w-src-main-body-7" data-src="그림14"><div class="w-src-in"><p style="text-align:center;margin:2mm 0 1mm"><img src="img/fixture_nesting_al.png" alt="로봇암·태블릿 고정대: 아크릴 판재 배치" style="width:100%;display:block;margin:0 auto"></p>
+<p class="figure-caption" data-cap-split="1"><strong>그림 14. 로봇암·태블릿 고정대: 아크릴 판재 배치</strong><span class="cap-src">출처: 배성우, 2026</span></p></div></div>
+    <div class="w-src w-src-main-body-7" data-src="그림15"><div class="w-src-in"><p style="text-align:center;margin:2mm 0 1mm"><img src="img/fixture_top_al.png" alt="로봇암·태블릿 고정대: 조립 상면도" style="width:100%;display:block;margin:0 auto"></p>
+<p class="figure-caption" data-cap-split="1"><strong>그림 15. 로봇암·태블릿 고정대: 조립 상면도</strong><span class="cap-src">출처: 배성우, 2026</span></p></div></div>
+    <div class="w-src w-src-main-body-13" data-src="그림16"><div class="w-src-in"><p style="text-align:center;margin:2mm 0 1mm"><img src="img/exp_setup.jpg" alt="액정 태블릿 기반 보호도장 공정 모사 실험 환경" style="width:93%;display:block;margin:0 auto"></p>
+<p class="figure-caption" data-cap-split="1"><strong>그림 16. 액정 태블릿 기반 보호도장 공정 모사 실험 환경</strong><span class="cap-src">출처: 연구진 촬영, 2026</span></p></div></div>
+    <h3>로봇암 제어</h3>
+    <p>제어 모듈은 Supervisor가 만든 경로 좌표를 받아 SO-101(STS3215 서보)의 관절 목표 각도로 미리 변환한 뒤 50 Hz로 차례대로 전송한다. 목표 각도 추종은 각 서보 내부의 위치 제어기가 맡고, 제어 모듈은 서보에서 읽은 실제 각도로 안전을 확인한다. 한 번에 움직일 각도가 허용 범위를 넘거나 정지 요청이 들어오면 현재 자세에서 멈추며, 작업이 끝나면 완료 신호를 Supervisor에 보낸다.</p>
+    <h3>잔차 학습 기반 오차 보정</h3>
+    <p>고정 후에도 남는 추종 오차는 잔차 학습(Residual Learning)으로 보정한다. 명령한 경로와 실제로 그려진 경로의 차이(잔차)를 위치별로 학습하고(그림 17, 17), 다음 작업에서 그만큼 경로를 반대 방향으로 미리 옮겨 전송한다. 보정 모델은 교육과정에서 다룬 릿지 회귀로 시작하였고, 데이터가 쌓인 뒤 MLP 신경망(은닉층 32×2, 모델 3개 평균)으로 바꾸었다. 처음 보는 도형에 대한 교차검증에서 MLP의 예상 오차가 가장 작아 이를 채택하였다(표 7).</p>
+    <div class="w-src w-src-ctrl-calib" data-src="표7"><div class="w-src-in"><table><thead><tr><th>보정 방식</th><th>예상 오차 (mm)</th></tr></thead><tbody><tr><td>보정 없음</td><td>2.03</td></tr><tr><td>릿지 회귀</td><td>0.98</td></tr><tr><td>MLP</td><td>0.78</td></tr></tbody></table>
+<p class="table-caption" data-cap-split="1"><strong>표 7. 잔차 보정 방식별 예상 오차 (교차검증)</strong><span class="cap-src">출처: 김민규, 2026</span></p></div></div>
+    <div class="w-src w-src-ctrl-calib" data-src="그림17"><div class="w-src-in"><p style="text-align:center;margin:2mm 0 1mm"><img src="img/arm_residual_path.png" alt="잔차 학습 결과: 목표 경로와 실제 그려진 경로" style="width:100%;display:block;margin:0 auto"></p>
+<p class="figure-caption" data-cap-split="1"><strong>그림 17. 잔차 학습 결과: 목표 경로와 실제 그려진 경로</strong><span class="cap-src">출처: 김민규, 2026</span></p></div></div>
+    <div class="w-src w-src-ctrl-calib" data-src="그림18"><div class="w-src-in"><p style="text-align:center;margin:2mm 0 1mm"><img src="img/arm_residual_field.png" alt="잔차 학습 결과: 위치별 예상 오차 방향" style="width:100%;display:block;margin:0 auto"></p>
+<p class="figure-caption" data-cap-split="1"><strong>그림 18. 잔차 학습 결과: 위치별 예상 오차 방향</strong><span class="cap-src">출처: 김민규, 2026</span></p></div></div>
+    <h3>제어 조건 개선</h3>
+    <p>잔차 보정 모델의 학습 오차는 표본 약 1만 개(약 반나절 분량)부터 0.72~0.74 mm에서 더 이상 줄지 않았다(그림 19). 같은 조건으로 학습을 계속하기보다, 제어와 학습 조건을 하나씩 바꾸어 실제 로봇암으로 A/B 비교하였다. 비교는 같은 날 같은 도형을 번갈아 그리는 방식으로 하였고, 평균 오차 차이가 0.05 mm 이내이면 차이가 없는 것으로 판단하였다.</p>
+    <div class="w-src w-src-arm-2" data-src="그림19" style="margin-bottom:1mm"><div class="w-src-in"><p style="text-align:center;margin:2mm 0 0"><img src="img/arm_learning_curve.png?v=5" alt="학습 곡선" style="width:96%;display:block;margin:0 auto"></p>
+<p class="figure-caption" data-cap-split="1"><strong>그림 19. 학습 표본 수에 따른 예상 오차 변화</strong><span class="cap-src">출처: 김민규, 2026</span></p></div></div>
+    <p>효과가 확인된 조건은 세 가지이다.</p>
+    <p>① 관절 추종에 적분 보정을 추가하여, 팔 무게로 처지는 관절 각도 오차를 1.5°에서 0.1°로 줄였다. 펜 끝 위치로 환산하면 4~4.6 mm에서 0.1~0.2 mm로 줄어든 것이다.</p>
+    <p>② 펜 누름깊이를 1 mm에서 2 mm로 높였다. 누름깊이 1 mm는 태블릿 높이 격자의 오차(±1 mm)와 같은 크기여서 펜이 표면에서 뜨는 구간이 생겼으며, 누름깊이를 높인 뒤 선이 끊기지 않고 이어진 비율이 83~95%에서 98~100%로 높아졌다.</p>
+    <p>③ 오차가 큰 세로선만 가중치를 따로 학습하여 세로선 오차를 0.97 mm에서 0.57 mm로 줄였다.</p>
+    <p>이 결과로 최종 학습 조건을 정하였다. 다만 적분 보정을 켠 뒤에는 기존 모델의 오차가 0.66 mm에서 1.48 mm로 커져, 바뀐 제어 조건에서 모델을 다시 학습하였다.</p>
+    <div class="w-src w-src-arm-2" data-src="표8"><div class="w-src-in"><table><thead><tr><th>결과</th><th>조건</th></tr></thead><tbody><tr><td>채택</td><td>적분 보정 추가, 누름깊이 2 mm, 세로선 가중치 별도 학습, 명령 주기 변경, 파지 위치 변경, 학습 모델 변경</td></tr><tr><td>부분 채택</td><td>방향 분할 학습(4/8 방향 중 세로선만)</td></tr><tr><td>미채택</td><td>고정 속도 사용, 펜 기울기 변경, PD 제어값 변경</td></tr><tr><td>보류</td><td>모터별 오차 학습</td></tr></tbody></table>
+<p class="table-caption" data-cap-split="1"><strong>표 8. 제어·학습 조건별 실물 A/B 비교 결과</strong><span class="cap-src">출처: 김민규, 2026</span></p></div></div>
+    <h3>보정 결과</h3>
+    <p>위치 고정, 잔차 보정, 조건 개선을 모두 적용한 최종 모델을 실제 로봇암으로 평가하였다. 지그재그 작업(W01)의 평균 오차는 보정하지 않았을 때 2.93 mm에서 최종 모델 0.83 mm로 줄었다(그림 20, 20). 위치 정합의 효과를 빼고 신경망 보정만의 효과를 보기 위해 무작위 도형으로 A/B 비교한 결과, 평균 오차는 1.23 mm에서 0.82 mm로 줄었다. 펜을 2 mm 눌러 그린 선은 99~100%가 끊기지 않고 이어졌다. 최종 모델은 22회차에 걸쳐 모은 학습 표본 21,553개로 학습하였다.</p>
+    <div class="w-src w-src-arm-3" data-src="표9"><div class="w-src-in"><table><thead><tr><th>평가 항목</th><th>보정 전</th><th>최종</th></tr></thead><tbody><tr><td>W01 지그재그 평균 오차</td><td>2.93 mm</td><td>0.83 mm</td></tr><tr><td>무작위 도형 A/B (신경망만)</td><td>1.23 mm</td><td>0.82 mm</td></tr><tr><td>선 이어짐 비율</td><td>83~95%</td><td>99~100%</td></tr></tbody></table>
+<p class="table-caption" data-cap-split="1"><strong>표 9. 로봇암 오차 보정 결과</strong><span class="cap-src">출처: 김민규, 2026</span></p></div></div>
+    <div class="w-src w-src-arm-3" data-src="그림20"><div class="w-src-in"><p style="text-align:center;margin:2mm 0 1mm"><img src="img/arm_w01_before.png" alt="W01 지그재그 작업: 보정 없음" style="width:100%;display:block;margin:0 auto"></p>
+<p class="figure-caption" data-cap-split="1"><strong>그림 20. W01 지그재그 작업: 보정 없음</strong><span class="cap-src">출처: 김민규, 2026</span></p></div></div>
+    <div class="w-src w-src-arm-3" data-src="그림21"><div class="w-src-in"><p style="text-align:center;margin:2mm 0 1mm"><img src="img/arm_w01_after.png" alt="W01 지그재그 작업: 최종 모델" style="width:100%;display:block;margin:0 auto"></p>
+<p class="figure-caption" data-cap-split="1"><strong>그림 21. W01 지그재그 작업: 최종 모델</strong><span class="cap-src">출처: 김민규, 2026</span></p></div></div>
+    <p>오차 보정은 로봇암이 지시받은 경로를 정확히 따르게 하기 위한 선행 단계이다. 보정으로 추종 오차를 줄인 뒤에는 작업 결과를 보상으로 삼아 로봇암의 동작을 스스로 개선하는 강화학습으로 넘어갈 계획이었으나, 프로젝트 기간 안에 시작하지 못하여 후속 과제로 남긴다.</p>
+    <h2>2.7. ④ 관제보드</h2>
+    <h3>구성 방식</h3>
+    <p>관제보드는 교육과정에서 배운 웹 서비스 구조 가운데 분리형으로 구성하였다. 백엔드 하나가 화면까지 만드는 통합형과 달리, 분리형은 화면을 맡는 프론트엔드(React)와 데이터를 맡는 백엔드(API 서버)를 따로 만들고 둘이 JSON으로만 주고받는다. 로봇 상태, 작업 기록, 질의응답처럼 성격이 다른 데이터를 한 화면에 모아야 하고 화면과 서버를 나누어 개발할 수 있어 이 방식을 택하였다. 구성은 대시보드(브라우저), API 서버, 저장소의 세 층이며, 아래에서는 저장소부터 차례로 설명한다.</p>
+    <div class="w-src w-src-db-store w-wide" data-inline="1" data-src="그림22"><div class="w-src-in"><p style="text-align:center;margin:3mm 0 1mm"><img src="img/erd_logical.svg" alt="데이터베이스 논리 ERD" style="width:100%;display:block;margin:0 auto"></p>
+<p class="figure-caption" data-cap-split="1"><strong>그림 22. 데이터베이스 논리 ERD (IE 표기법)</strong><span class="cap-src">출처: 박재홍, 2026</span></p></div></div>
+    <h3>저장소</h3>
+    <p>작업 기록은 SQLite 데이터베이스에, 작업 사진은 서버의 이미지 폴더에 저장한다. Supervisor는 작업 중 생기는 작업, 판단, 검사, 환경, 사진, 확인 요청, 로봇 상태 기록을 API 서버의 수집 주소(POST /ingest/{kind})로 보내고, API 서버가 필수 값과 허용 값을 검사한 뒤 저장한다. 저장소에 쓰는 주소는 이 수집 주소와 관리자 답변 저장(POST /reviews/{id}), 비상 정지 기록(POST /estop) 셋뿐이며, 나머지 주소와 LLM은 조회만 한다.</p>
+    <p>데이터베이스는 8개 표로 구성하며, 모든 기록은 작업 번호(run_id)로 작업(runs)에 연결된다(그림 22). 작업 1회는 작업 칸 하나에 해당하고, 여기에 판단, 검사, 환경 측정, 확인 요청, 사진 기록이 0개 이상 붙는다. 로봇 상태와 비상 정지 기록은 작업이 없을 때도 저장해야 하므로 외래키 없이 작업 번호만 갖는다.</p>
+    
+    <p>허용 값과 범위는 제약 조건 122개(CHECK 73개 포함)로 지정하여 규칙에 맞지 않거나 없는 작업을 가리키는 값은 데이터베이스가 직접 거부하며, 기록을 쓰는 동안에도 대시보드가 읽을 수 있도록 WAL 모드로 운용한다. 표별 전체 칸 구성은 부록 E에 정리하였다.</p>
+    <h3>API 서버</h3>
+    <p>FastAPI 기반 API 서버(포트 8000)는 Supervisor가 보내는 기록을 저장하고, 대시보드의 요청에 조회 결과를 JSON으로 돌려주며, 질의응답과 보고서 생성을 위해 LLM을 호출한다(표 10). 로봇 제어 명령은 API 서버를 거치지 않고, 대시보드가 별도의 로봇 연결 서버(포트 8770)로 직접 보낸다. 전체 엔드포인트는 부록 D에, 기능·비기능 요구사항과 구현 상태는 부록 C에 정리하였다.</p>
+    <div class="w-src w-src-api-1 w-wide" data-src="표10"><div class="w-src-in"><table><thead><tr><th>분류</th><th>엔드포인트</th><th>기능</th><th>호출 주체</th></tr></thead><tbody><tr><td><span style="white-space:nowrap">기록 수집</span></td><td>POST /ingest/{kind}</td><td>작업·판단·검사·환경·사진·확인 요청·로봇 상태 저장 (kind 10종)</td><td>Supervisor</td></tr><tr><td><span style="white-space:nowrap">관제</span></td><td>GET /status, /progress, /results, /steps, /robot/history</td><td>현재 작업·연결 상태, 진행률, 검사 결과, 판단 기록, 지난 로봇 상태</td><td>대시보드</td></tr><tr><td><span style="white-space:nowrap">실시간</span></td><td>WS /ws/live</td><td>로봇 상태 실시간 전송 (최대 10 Hz)</td><td>대시보드</td></tr><tr><td><span style="white-space:nowrap">환경</span></td><td>GET /env/calendar, /env/day, /env/readings</td><td>날짜별 작업 가능 여부, 하루 측정값, 작업별 환경 검사</td><td>대시보드</td></tr><tr><td><span style="white-space:nowrap">관리자 확인</span></td><td>GET /reviews, POST /reviews/{id}</td><td>확인 요청 목록, 관리자 답 저장</td><td>대시보드, Supervisor</td></tr><tr><td><span style="white-space:nowrap">사진</span></td><td>GET /images, /images/{id}</td><td>단계·회차별 사진 목록과 파일</td><td>대시보드</td></tr><tr><td><span style="white-space:nowrap">비상 정지</span></td><td>POST /estop, GET /estop/events</td><td>비상 정지·해제 기록, 로봇 연결 서버로 전달</td><td>대시보드</td></tr><tr><td><span style="white-space:nowrap">Q&amp;A</span></td><td>POST /qa, /report</td><td>자연어 질의응답, 작업 보고서 생성</td><td>대시보드</td></tr></tbody></table>
+<p class="table-caption" data-cap-split="1"><strong>표 10. API 엔드포인트 구성</strong><span class="cap-src">출처: 박재홍, 2026</span></p></div></div>
+    <h3>대시보드</h3>
+    <p>대시보드는 React(TypeScript, Vite)로 구성한 웹 화면으로, API 서버를 통해 작업 진행 상황을 보여 주고 관리자의 확인 요청 답변과 질의를 받는다. 화면은 왼쪽 메뉴의 3D 관제, 모사 실험, 관제·로그, QA 리포트 탭과 알림함으로 구성한다(표 11). 대시보드는 저장소를 직접 읽지 않고 API 서버의 조회 결과만 사용하며, 진행률과 검사 결과는 주기적으로 다시 조회하고 로봇의 위치와 상태는 WebSocket으로 실시간 전달받는다.</p>
+    <div class="w-src w-src-api-1" data-src="표11"><div class="w-src-in"><table><thead><tr><th>화면</th><th>주요 기능</th><th>사용 API</th></tr></thead><tbody><tr><td><span style="white-space:nowrap">3D 관제</span></td><td>LNG 운반선과 레일 로봇의 3D 장면에서 작업 칸(작업 단위) 선택</td><td>WS /ws/live</td></tr><tr><td><span style="white-space:nowrap">모사 실험</span></td><td>SO-101 로봇암·태블릿 실행 셀의 3D 시뮬레이션, 사용 중 공구·관절 각도·도막 두께 지도 표시</td><td>WS /ws/live</td></tr><tr><td><span style="white-space:nowrap">관제·로그</span></td><td>선체 전체 진행률·작업 시간·남은 기간, 칸별 공정 단계와 회차별 검사 결과, 환경 기록, 모터 상태 그래프</td><td>/progress, /results, /steps, /status, /env/*, /images, /robot/history</td></tr><tr><td><span style="white-space:nowrap">QA 리포트</span></td><td>작업 결과 질의응답(근거 사진 포함), 작업 보고서 생성 및 Markdown 저장</td><td>/qa, /report, /images/{id}</td></tr><tr><td><span style="white-space:nowrap">알림함</span></td><td>관리자 확인 요청 목록과 답변(재작업·통과 처리·중단), 요청별 질문</td><td>/reviews, /reviews/{id}, /qa</td></tr></tbody></table>
+<p class="table-caption" data-cap-split="1"><strong>표 11. 대시보드 화면 구성</strong><span class="cap-src">출처: 김민규, 2026</span></p></div></div>
+    <p>모든 화면의 왼쪽 메뉴에는 데이터 출처(LIVE: 실제 백엔드, DEMO: 예시 데이터), Supervisor의 작업 상태 및 환경 조건 판정을 상시 표시하고, 비상정지(E-STOP) 버튼과 태블릿 작업 화면 열기 버튼을 둔다. 비상정지를 누르면 모든 로봇 구동, 공구 출력 및 원격 명령을 차단하며, 현장 안전을 확인한 뒤에만 해제할 수 있다.</p>
+    <h3>관제·로그</h3>
+    <p>관제·로그 화면은 선체 전체의 작업 진행을 3D로 보여 준다. 외판 2,316칸 중 작업을 마친 칸을 표시하고, 전체 진행률, 지금까지의 작업 시간과 칸당 평균 작업 시간, 하루 9시간 작업을 기준으로 한 남은 작업 기간을 함께 나타낸다(그림 23 위). 칸을 선택하면 해당 칸의 공정 화면으로 들어가 표면처리, 청소, 도장, 검사의 4대 공정별 진행 막대와 단계별 상태(완료, 진행 중, 대기)를 보여 주며(그림 23 아래), 단계를 선택하면 회차별 검사 결과, 작업 전후 사진 및 로봇 모터 상태 그래프를 확인할 수 있다.</p>
+    <div class="w-src w-src-dash-2" data-src="그림23"><div class="w-src-in"><figure class="process-figure"><img src="img/dash_monitoring.jpg" alt="관제·로그 화면: 선체 작업 진행 3D" style="width:100%;display:block;margin:0 auto 1.5mm"><img src="img/dash_cell_steps.jpg" alt="관제·로그 화면: 칸별 공정 진행" style="width:100%;display:block;margin:0 auto 1.5mm"><figcaption data-cap-split="1">그림 23. 관제·로그 화면 (위: 선체 작업 진행, 아래: 칸별 공정 진행)<span class="cap-src">출처: 연구진 대시보드 캡처, 2026</span></figcaption></figure></div></div>
+    <h3>관리자 확인 요청</h3>
+    <p>Supervisor가 5회 재작업 후에도 기준에 못 미쳐 작업을 멈추면(2.5절) 확인 요청이 대시보드 알림함에 올라온다. 관리자는 알림함에서 작업 전후 이미지와 남은 비율을 보고 ① 재작업(추가 1~20회), ② 통과 처리, ③ 중단 중 하나로 답하며(그림 24), 직접 처리했음을 알리거나 질문을 남길 수도 있다. API 서버는 답을 저장만 하고 Supervisor가 이를 읽어 작업을 이어 가므로, 로봇 제어 권한은 Supervisor에만 있으며 요청과 답, 처리 결과는 모두 작업 이력으로 남는다.</p>
+    <div class="w-src w-src-dash-admin" data-src="그림24"><div class="w-src-in"><p style="text-align:center;margin:2mm 0 1mm"><img src="img/dash_admin_request.png" alt="관리자 확인 요청 화면" style="width:100%;display:block;margin:0 auto"></p>
+<p class="figure-caption" data-cap-split="1"><strong>그림 24. 관리자 확인 요청 화면 (알림함)</strong><span class="cap-src">출처: 연구진 대시보드 캡처, 2026</span></p></div></div>
+    <h3>모사 실험 및 QA 리포트</h3>
+    <p>모사 실험 화면은 SO-101 로봇암과 액정 태블릿으로 구성한 실행 셀(EXECUTION CELL)을 3D로 재현한다. WebSocket으로 받은 로봇 상태에 따라 로봇암의 관절 각도와 펜 끝 위치를 실시간으로 표시하고, 사용 중인 공구와 도막 두께(DFT) 지도를 함께 보여 준다(그림 25).</p>
+    <div class="w-src w-src-dash-3" data-src="그림25"><div class="w-src-in"><figure class="process-figure"><img src="img/dash_exec_cell.jpg" alt="모사 실험 화면: 실행 셀 3D 시뮬레이션" style="width:100%;display:block;margin:0 auto 1.5mm"><figcaption data-cap-split="1">그림 25. 모사 실험 화면 (실행 셀 3D 시뮬레이션)<span class="cap-src">출처: 연구진 대시보드 캡처, 2026</span></figcaption></figure></div></div>
+    <p>QA 리포트 화면은 작업 결과에 대한 질문을 받아 저장소의 기록을 조회한 결과로 답변하고, 답변의 근거가 되는 작업 전후 사진을 함께 보여 준다. 자주 쓰는 질문(전체 진행 상황 요약, 불합격·재작업 이력, 환경 조건 이상 여부)은 버튼으로 제공하며, 오른쪽에서는 공정별 검사 결과와 환경 조건을 정리한 작업 보고서를 생성하여 Markdown 파일로 저장할 수 있다(그림 26).</p>
+    <div class="w-src w-src-dash-3" data-src="그림26"><div class="w-src-in"><figure class="process-figure"><img src="img/dash_qa_report.jpg" alt="QA 리포트 화면" style="width:100%;display:block;margin:0 auto 1.5mm"><figcaption data-cap-split="1">그림 26. QA 리포트 화면 (DEMO 모드 예시 답변)<span class="cap-src">출처: 연구진 대시보드 캡처, 2026</span></figcaption></figure></div></div>
+    <h3>Q&amp;A 및 리포트 처리</h3>
+    <p>질의응답과 보고서 생성에는 로컬에서 실행하는 LLM(Ollama qwen3)을 사용한다. 사용자가 대시보드에서 질문하면 API 서버가 질문과 관련된 진행률, 검사 결과, 재작업 이력을 저장소에서 조회하여 LLM에 전달하고, LLM은 조회 결과(JSON)만을 근거로 답변과 보고서를 작성한다.</p>
+    <h3>로봇 상태 실시간 전달</h3>
+    <p>로봇 상태는 화면 표시와 저장을 나누어 처리한다. API 서버는 로봇 연결 서버가 초당 30회 보내는 관절 각도·부하·온도를 받는 즉시 WebSocket으로 대시보드에 넘기고(최대 10 Hz), 데이터베이스에는 초당 10회로 줄여 저장한다. 대시보드는 저장된 기록을 다시 조회하여 회차별 모터 그래프를 그린다.</p>
+    <h2>2.8. 실험 및 평가</h2>
+    <h3>2.8.1. 실험 환경과 해석 범위</h3>
+    <p>실험은 액정 태블릿(Kamvas 22)에 선체 외판의 작업 칸 이미지를 표시하고, 직접 조립한 SO-101 로봇암이 태블릿 펜으로 그 위에서 작업하는 모사 환경에서 수행하였다(그림 16). 실제 산업 환경의 요소는 모사 환경의 요소로 대응시켰다(표 12).</p>
+    <div class="w-src w-src-main-body-13" data-src="표12"><div class="w-src-in"><table>
+<thead>
+<tr>
+<th>실제 산업 환경</th>
+<th>모사 실험 환경</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>선체 및 선박 블록</td>
+<td>액정 태블릿에 표시된 이미지</td>
+</tr>
+<tr>
+<td>표면 결함 및 작업 대상</td>
+<td>이미지상의 작업 대상 영역</td>
+</tr>
+<tr>
+<td>보호재 및 마스킹</td>
+<td>디지털 작업 제외 영역</td>
+</tr>
+<tr>
+<td>산업용 공구</td>
+<td>작업별 커스텀 브러시</td>
+</tr>
+<tr>
+<td>공구 교환</td>
+<td>Supervisor의 브러시 호출</td>
+</tr>
+<tr>
+<td>공구 접촉력</td>
+<td>태블릿 펜 압력 입력</td>
+</tr>
+<tr>
+<td>공구 작업 각도</td>
+<td>태블릿 펜 기울기</td>
+</tr>
+<tr>
+<td>공구 이동 경로 및 속도</td>
+<td>로봇암의 펜 이동 경로 및 속도</td>
+</tr>
+<tr>
+<td>실제 표면 상태 변화</td>
+<td>디지털 이미지 변화</td>
+</tr>
+<tr>
+<td>연마재 및 분진</td>
+<td>디지털 잔류물</td>
+</tr>
+<tr>
+<td>도막 및 도포 상태</td>
+<td>디지털 브러시 도포 영역</td>
+</tr>
+<tr>
+<td>공정별 품질 검사</td>
+<td>작업 전후 이미지 및 상태 정보 비교</td>
+</tr>
+</tbody>
+</table>
+<p class="table-caption" data-cap-split="1"><strong>표 12. 실제 산업 환경과 모사 실험 환경의 대응 관계</strong><span class="cap-src">출처: 김민규, 2026</span></p></div></div>
+    <h4>모사 환경 결과의 해석 범위</h4>
+    <p>실제 분진, 표면 조도, 잔류 염분, 청정도 및 도막 두께 등은 일반 영상만으로 정확하게 측정하기 어렵고 별도의 계측 장비가 필요하다. 또한 태블릿 펜의 압력 입력은 실제 산업용 공구의 접촉력을 직접 재현하는 것이 아니며, 디지털 도포 상태 역시 실제 도막 두께를 의미하지 않는다. 따라서 모사 환경과 시뮬레이터에서 산출한 작업량, 완료율 및 검사 결과는 모사 환경의 디지털 상태 정보로서, 실제 산업 공정의 품질 기준 및 실제 하드웨어 실험 결과와 구분한다.</p>
+    <h3>2.8.2. 평가 방법 및 결과</h3>
+    <p>평가 대상은 로봇암 단독의 정확도가 아니라, Supervisor의 판단부터 로봇암 작업, 기록, 관제까지 보호도장 과정 전체가 하나로 이어져 동작하는지이다. 이를 가상 로봇암으로 판단 흐름을 확인하는 통합 작업 흐름 시험과, 실제 로봇암이 Supervisor의 지시대로 공정을 수행하는지 확인하는 실물 연동 시험으로 나누어 평가하였다(표 13). 검출 모델은 합성 데이터셋으로 학습하여 Supervisor와 연계하였으나, 별도의 시험 데이터에 대한 정량 평가(Precision, Recall, mAP)는 수행하지 않았다.</p>
+    <div class="w-src w-src-main-body-11" data-src="표13"><div class="w-src-in"><table><thead><tr><th>평가 영역</th><th>평가 방법</th><th>결과</th></tr></thead><tbody><tr><td>통합 작업 흐름</td><td>가상 로봇암, 정상 작업·환경 조건 미달·관리자 확인 시나리오(표 14)</td><td>3개 시나리오 모두 통과</td></tr><tr><td>실물 연동</td><td>실제 로봇암, 칸 단위 공정 수행과 태블릿·대시보드·DB 동기화</td><td>[데이터 필요]</td></tr><tr><td>작업 대상 인식</td><td>합성 데이터셋 학습, Supervisor 연계</td><td>정량 평가 미실시</td></tr></tbody></table>
+<p class="table-caption" data-cap-split="1"><strong>표 13. 평가 항목 및 결과 요약</strong><span class="cap-src">출처: 연구진 정리, 2026</span></p></div></div>
+    <h4>통합 작업 흐름 시험</h4>
+    <p>통합 시스템은 Supervisor에서 API 서버, 저장소, 대시보드가 조회하는 API까지를 하나의 흐름으로 실행하는 시나리오 시험으로 평가하였다. 실제 로봇암과 태블릿 대신 명령을 바로 완료로 처리하는 가상 로봇암을 사용하고, 검출은 작업 칸의 정답 라벨을 사용하여 판단, 기록 및 관제 연계를 검증하였다. 시험은 정상 작업, 환경 조건 미달, 관리자 확인의 세 시나리오로 구성하였으며, 세 시나리오를 모두 통과하였다(표 14).</p>
+    <div class="w-src w-src-main-body-11" data-src="표14"><div class="w-src-in"><table><thead><tr><th>시나리오</th><th>조건</th><th>확인 내용</th><th>결과</th></tr></thead><tbody><tr><td>정상 작업</td><td>습도 55%, 모든 작업 성공</td><td>칸 확인부터 종료까지의 판단 순서, 진행률, 검사 기록</td><td>9개 단계 모두 합격, 판단 기록 119건, 검사 기록 10건, 결과 ‘통과’</td></tr><tr><td>환경 조건 미달</td><td>습도 95%</td><td>환경 조건 확인에서 작업 중지, 대시보드 상태 표시</td><td>블라스팅 전 환경 확인에서 ‘환경대기’로 중지, 대시보드에 습도 95%와 작업 불가 표시</td></tr><tr><td>관리자 확인</td><td>슬래그 작업 반복 실패 (재작업 한도 2회)</td><td>확인 요청 생성, 대시보드에서 답변, Supervisor 재개</td><td>2회 실패 후 확인 요청, ‘통과 처리’ 답변 후 남은 공정을 끝까지 수행</td></tr></tbody></table>
+<p class="table-caption" data-cap-split="1"><strong>표 14. 통합 시나리오 시험 결과</strong><span class="cap-src">출처: 연구진 정리, 2026</span></p></div></div>
+    <p>이 시험은 판단 흐름을 확인하기 위해 가상 로봇암을 사용하였으므로, 실제 로봇암과의 연동은 다음의 실물 연동 시험으로 확인하였다.</p>
+    <h4>실물 연동 시험</h4>
+    <p>실물 연동 시험은 실제 SO-101 로봇암이 Supervisor의 지시에 따라 한 칸의 공정(표면처리, 청소, 도장, 검사)을 수행하는지 확인한다. 이때 태블릿의 작업 이미지가 작업에 따라 바뀌는지, 대시보드의 3D 로봇암이 실제 로봇암과 같이 움직이는지, 작업 기록이 저장소에 남는지를 함께 확인한다.</p>
+    <p>[실물 연동 결과 — 데이터 필요: 수행 칸 수·공정 단계 수, 소요 시간, 단계별 합격 여부, 재작업 횟수, 화면·로봇암 동기화 지연, 실물 작업 사진]</p>
+    <h2>2.9. 결과 분석 및 논의</h2>
+    <p>실험 결과를 연구 목표별로 분석하면 다음과 같다. <span class="w-todo">[목표 4개(관제보드 추가) 기준으로 다시 정리 필요]</span></p>
+    <p>① 작업 대상 인식: 합성 데이터셋으로 사람의 라벨링 없이 결함 7종의 정답을 확보할 수 있었고, 정답 라벨과 검출 모델을 같은 흐름에서 바꿔 쓸 수 있게 하여 판단·제어 시험과 인식 시험을 분리할 수 있었다. 실제 현장 이미지에서의 성능 등 남은 한계는 3.2절에서 정리한다.</p>
+    <p>② 로봇암 제어: 보정 단계별 결과를 보면, 오차를 가장 크게 줄인 것은 위치 정합과 고정대였고 신경망 잔차 보정은 그 위에서 남은 오차를 1 mm 아래로 낮추었다. 또한 학습 표본을 늘리는 것보다 적분 보정과 펜 누름깊이 같은 제어 조건을 바꾸는 것이 더 큰 개선을 가져왔다. 즉 정확도는 기구 고정과 제어 조건이 먼저 좌우하며, 학습 모델은 보조적인 역할을 한다.</p>
+    <p>[실물 연동 결과 분석 — 데이터 필요]</p>
+    <p>③ 작업 오케스트레이션: 통합 시나리오 시험에서 Supervisor는 환경 조건이 맞지 않으면 작업을 멈추고, 재작업이 반복해서 실패하면 관리자 확인을 요청한 뒤 답변에 따라 작업을 이어 갔다. 판단마다 근거가 저장소에 남아 대시보드와 Q&amp;A에서 같은 기록을 조회할 수 있었다. 이는 여러 공정을 하나의 규칙 흐름으로 묶고 사람이 개입할 지점을 명시적으로 둔 구조가 의도대로 동작함을 보여 준다.</p>
+  </section><section class="sheet intro-sheet w2col-sheet" id="w-main-2" data-flow="main" aria-label="본론 (새 원고) 2" hidden="">
+  </section><section class="sheet intro-sheet w2col-sheet" id="w-main-3" data-flow="main" aria-label="본론 (새 원고) 3" hidden="">
+  </section><section class="sheet intro-sheet w2col-sheet" id="w-main-4" data-flow="main" aria-label="본론 (새 원고) 4" hidden="">
+  </section><section class="sheet intro-sheet w2col-sheet" id="w-main-5" data-flow="main" aria-label="본론 (새 원고) 5" hidden="">
+  </section><section class="sheet intro-sheet w2col-sheet" id="w-main-6" data-flow="main" aria-label="본론 (새 원고) 6" hidden="">
+  </section><section class="sheet intro-sheet w2col-sheet" id="w-main-7" data-flow="main" aria-label="본론 (새 원고) 7" hidden="">
+  </section>
+  <section class="sheet intro-sheet w2col-sheet" id="w-main-8" data-flow="main" aria-label="본론 (새 원고) 8" hidden="">
+  </section>
+  <section class="sheet intro-sheet w2col-sheet" id="w-main-9" data-flow="main" aria-label="본론 (새 원고) 9" hidden="">
+  </section>
+  <section class="sheet intro-sheet w2col-sheet" id="w-main-10" data-flow="main" aria-label="본론 (새 원고) 10" hidden="">
+  </section>
+  <section class="sheet intro-sheet w2col-sheet" id="w-main-11" data-flow="main" aria-label="본론 (새 원고) 11" hidden="">
+  </section>
+  <section class="sheet intro-sheet w2col-sheet" id="w-main-12" data-flow="main" aria-label="본론 (새 원고) 12" hidden="">
+  </section>
+  <section class="sheet intro-sheet w2col-sheet" id="w-main-13" data-flow="main" aria-label="본론 (새 원고) 13" hidden="">
+  </section>
+  <section class="sheet intro-sheet w2col-sheet" id="w-main-14" data-flow="main" aria-label="본론 (새 원고) 14" hidden="">
+  </section>
+  <section class="sheet intro-sheet w2col-sheet" id="w-main-15" data-flow="main" aria-label="본론 (새 원고) 15" hidden="">
+  </section>
+  <section class="sheet intro-sheet w2col-sheet" id="w-main-16" data-flow="main" aria-label="본론 (새 원고) 16" hidden="">
+  </section>
+  <section class="sheet intro-sheet w2col-sheet" id="w-main-17" data-flow="main" aria-label="본론 (새 원고) 17" hidden="">
+  </section>
+  <section class="sheet intro-sheet w2col-sheet" id="w-main-18" data-flow="main" aria-label="본론 (새 원고) 18" hidden="">
+  </section>
+  <section class="sheet intro-sheet w2col-sheet" id="w-main-19" data-flow="main" aria-label="본론 (새 원고) 19" hidden="">
+  </section>
+  <section class="sheet intro-sheet w2col-sheet" id="w-main-20" data-flow="main" aria-label="본론 (새 원고) 20" hidden="">
+  </section>
+  <section class="sheet intro-sheet w2col-sheet" id="w-main-21" data-flow="main" aria-label="본론 (새 원고) 21" hidden="">
+  </section>
+  <section class="sheet intro-sheet w2col-sheet" id="w-main-22" data-flow="main" aria-label="본론 (새 원고) 22" hidden="">
+  </section><section class="sheet intro-sheet" id="intro1" aria-label="서론 1" hidden="">
+    <h1>Ⅰ. 서론 <span style="font-size:11pt;color:#82969b;font-weight:400">Introduction</span></h1>
+    <h2>1.1. 연구 배경</h2>
+    
+    <div class="p7-2col"><div class="p7-left"><p>선박 보호도장은 대표적인 노동 집약 공정이다. 작업자가 선체 표면을 눈으로 보고 결함을 찾고, 숙련도에 기대어 공구와 작업 순서를 정하며, 분진과 소음 속에서 직접 공구를 움직이고, 도막 두께를 재서 결과를 손으로 기록한다. 이 때문에 같은 표면도 작업자마다 판단이 달라지고, 위험한 작업에 사람이 그대로 노출되며, 기록이 빠지는 일이 생긴다.</p><figure class="fig1n"><svg class="fig1n-chart" viewBox="0 0 300 200" width="100%" role="img" aria-label="2014~2024 수주잔량과 조선업 종사자 지수 추이 (2014=100)" font-family="Noto Sans KR Local, Malgun Gothic, sans-serif"><polygon points="188.7,88.6 211.8,47.8 234.9,44.2 258.0,53.1 258.0,118.8 234.9,124.1 211.8,129.4 188.7,132.9" fill="#e6eefb"/><line x1="27" y1="154.2" x2="258" y2="154.2" stroke="#e8edf3" stroke-width="0.8"/><text x="23" y="157.2" text-anchor="end" font-size="8" fill="#7d8fa6">50</text><line x1="27" y1="109.9" x2="258" y2="109.9" stroke="#e8edf3" stroke-width="0.8"/><text x="23" y="112.9" text-anchor="end" font-size="8" fill="#7d8fa6">75</text><line x1="27" y1="65.5" x2="258" y2="65.5" stroke="#9fb0c6" stroke-width="0.8" stroke-dasharray="3 3"/><text x="23" y="68.5" text-anchor="end" font-size="8" fill="#7d8fa6">100</text><line x1="27" y1="172" x2="258" y2="172" stroke="#c9d4e2" stroke-width="0.8"/><text x="23" y="22" text-anchor="end" font-size="7.5" fill="#7d8fa6">지수</text><line x1="27.0" y1="172" x2="27.0" y2="174.5" stroke="#c9d4e2" stroke-width="0.8"/><text x="27.0" y="184" text-anchor="middle" font-size="8" fill="#7d8fa6">2014</text><line x1="50.1" y1="172" x2="50.1" y2="174.5" stroke="#c9d4e2" stroke-width="0.8"/><line x1="73.2" y1="172" x2="73.2" y2="174.5" stroke="#c9d4e2" stroke-width="0.8"/><text x="73.2" y="184" text-anchor="middle" font-size="8" fill="#7d8fa6">2016</text><line x1="96.3" y1="172" x2="96.3" y2="174.5" stroke="#c9d4e2" stroke-width="0.8"/><line x1="119.4" y1="172" x2="119.4" y2="174.5" stroke="#c9d4e2" stroke-width="0.8"/><text x="119.4" y="184" text-anchor="middle" font-size="8" fill="#7d8fa6">2018</text><line x1="142.5" y1="172" x2="142.5" y2="174.5" stroke="#c9d4e2" stroke-width="0.8"/><line x1="165.6" y1="172" x2="165.6" y2="174.5" stroke="#c9d4e2" stroke-width="0.8"/><text x="165.6" y="184" text-anchor="middle" font-size="8" fill="#7d8fa6">2020</text><line x1="188.7" y1="172" x2="188.7" y2="174.5" stroke="#c9d4e2" stroke-width="0.8"/><line x1="211.8" y1="172" x2="211.8" y2="174.5" stroke="#c9d4e2" stroke-width="0.8"/><text x="211.8" y="184" text-anchor="middle" font-size="8" fill="#7d8fa6">2022</text><line x1="234.9" y1="172" x2="234.9" y2="174.5" stroke="#c9d4e2" stroke-width="0.8"/><line x1="258.0" y1="172" x2="258.0" y2="174.5" stroke="#c9d4e2" stroke-width="0.8"/><text x="258.0" y="184" text-anchor="middle" font-size="8" fill="#7d8fa6">2024</text><polyline points="27.0,65.5 50.1,79.7 73.2,136.5 96.3,150.7 119.4,124.1 142.5,124.1 165.6,125.8 188.7,88.6 211.8,47.8 234.9,44.2 258.0,53.1" fill="none" stroke="#1f5fbf" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><g><title>2014년 수주잔량 3,485만CGT (지수 100)</title><circle cx="27.0" cy="65.5" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/></g><g><title>2015년 수주잔량 3,216만CGT (지수 92)</title><circle cx="50.1" cy="79.7" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/></g><g><title>2016년 수주잔량 2,099만CGT (지수 60)</title><circle cx="73.2" cy="136.5" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/></g><g><title>2017년 수주잔량 1,818만CGT (지수 52)</title><circle cx="96.3" cy="150.7" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/></g><g><title>2018년 수주잔량 2,320만CGT (지수 67)</title><circle cx="119.4" cy="124.1" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/></g><g><title>2019년 수주잔량 2,329만CGT (지수 67)</title><circle cx="142.5" cy="124.1" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/></g><g><title>2020년 수주잔량 2,293만CGT (지수 66)</title><circle cx="165.6" cy="125.8" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/></g><g><title>2021년 수주잔량 3,033만CGT (지수 87)</title><circle cx="188.7" cy="88.6" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/></g><g><title>2022년 수주잔량 3,836만CGT (지수 110)</title><circle cx="211.8" cy="47.8" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/></g><g><title>2023년 수주잔량 3,900만CGT (지수 112)</title><circle cx="234.9" cy="44.2" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/></g><g><title>2024년 수주잔량 3,718만CGT (지수 107)</title><circle cx="258.0" cy="53.1" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/></g><polyline points="27.0,65.5 50.1,67.3 73.2,93.9 96.3,106.3 119.4,122.3 142.5,122.3 165.6,131.2 188.7,132.9 211.8,129.4 234.9,124.1 258.0,118.8" fill="none" stroke="#d1495b" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><g><title>2014년 종사자 157,084명 (지수 100)</title><circle cx="27.0" cy="65.5" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/></g><g><title>2015년 종사자 154,999명 (지수 99)</title><circle cx="50.1" cy="67.3" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/></g><g><title>2016년 종사자 131,745명 (지수 84)</title><circle cx="73.2" cy="93.9" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/></g><g><title>2017년 종사자 120,622명 (지수 77)</title><circle cx="96.3" cy="106.3" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/></g><g><title>2018년 종사자 106,544명 (지수 68)</title><circle cx="119.4" cy="122.3" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/></g><g><title>2019년 종사자 106,242명 (지수 68)</title><circle cx="142.5" cy="122.3" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/></g><g><title>2020년 종사자 99,526명 (지수 63)</title><circle cx="165.6" cy="131.2" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/></g><g><title>2021년 종사자 97,769명 (지수 62)</title><circle cx="188.7" cy="132.9" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/></g><g><title>2022년 종사자 100,691명 (지수 64)</title><circle cx="211.8" cy="129.4" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/></g><g><title>2023년 종사자 104,753명 (지수 67)</title><circle cx="234.9" cy="124.1" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/></g><g><title>2024년 종사자 110,209명 (지수 70)</title><circle cx="258.0" cy="118.8" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/></g><text x="263" y="56.1" font-size="9" font-weight="800" fill="#0f2f66">일감 107</text><text x="263" y="121.8" font-size="9" font-weight="800" fill="#0f2f66">사람 70</text><text x="230.3" y="81.5" text-anchor="middle" font-size="7.5" font-weight="800" fill="#174a9b">돌아오지</text><text x="230.3" y="90.5" text-anchor="middle" font-size="7.5" font-weight="800" fill="#174a9b">않은 사람</text><text x="96.3" y="162.7" text-anchor="middle" font-size="7.5" font-weight="700" fill="#33475e">2016~17 수주 절벽</text><line x1="27" y1="9" x2="41" y2="9" stroke="#1f5fbf" stroke-width="1.8"/><circle cx="34" cy="9" r="2.1" fill="#1f5fbf" stroke="#fff" stroke-width="1"/><text x="45" y="12" font-size="8" fill="#33475e">일감 (수주잔량)</text><line x1="127" y1="9" x2="141" y2="9" stroke="#d1495b" stroke-width="1.8"/><circle cx="134" cy="9" r="2.1" fill="#d1495b" stroke="#fff" stroke-width="1"/><text x="145" y="12" font-size="8" fill="#33475e">사람 (선박 건조업 종사자)</text></svg><div class="fig1n-stats"><div class="fig1n-stat"><div class="n">1.2<small>만 명+</small></div><div class="t">매년 부족한 생산인력</div><div class="d">업계 연평균 부족 전망</div></div><div class="fig1n-stat"><div class="n">−8<small>%</small></div><div class="t">거제 인구 감소</div><div class="d">24.8만(2014) → 22.8만(2026)</div></div><div class="fig1n-stat"><div class="n">+89<small>%</small></div><div class="t">최저임금 상승</div><div class="d">5,210 → 9,860원 (2014→24)</div></div><div class="fig1n-stat"><div class="n">3천억<small>원+</small></div><div class="t">3사 각 안전관리 투입</div><div class="d">2023년, 산안법 과징금 2026</div></div></div><figcaption>그림 1. 국내 조선업의 일감과 인력 변화 및 인력 확보 여건 (e-나라지표·KOSIS 자료로 연구진 작성, 2026)</figcaption></figure></div><div class="p7-right"><p>그런데 이 공정을 맡을 사람은 줄고 있다. 그림 1과 같이 국내 조선소의 일감은 2014년 수준을 넘어섰지만 종사자는 70 수준에 머물러 있고, 인건비와 안전관리 부담은 계속 커지고 있다<sup>1-3</sup>. 특히 도장공 가운데 20대는 전체의 4.7%에 불과해(2022년 기준) 숙련 인력의 빈자리는 앞으로 더 커질 수밖에 없다<sup>4</sup>. 이에 조선 3사도 표 1과 같이 여러 공정에 로봇과 AI를 도입하며 자동화로 눈을 돌리고 있다.</p><p class="table-caption" style="margin:4mm 0 1.5mm">표 1. 조선 3사의 분야별 로봇·AI 적용 및 계획 현황</p><div class="deckfig2"><div class="tbl3-row"><div class="tbl3-item"><div class="tbl3-sub">(a) 삼성중공업</div><table class="tbl3"><colgroup><col style="width:128px"><col></colgroup><thead><tr><th>분야</th><th>적용·계획</th></tr></thead><tbody><tr><th>절단·가공</th><td>● 형강절단 로봇 24시간 운영</td></tr><tr><th>용접</th><td>● 블록 내부 자율이동 AI 용접로봇</td></tr><tr><th>배관</th><td>● 로봇 기반 PIPE ROBOFAB</td></tr><tr><th style="font-weight:700">도장·블라스팅</th><td>● 블록 하부 자동화 시스템<br>○ 내외부 블라스팅 무인화</td></tr><tr><th>생산계획·관리</th><td>○ AI 기반 생산계획</td></tr></tbody></table></div><div class="tbl3-item"><div class="tbl3-sub">(b) HD현대</div><table class="tbl3"><colgroup><col style="width:128px"><col></colgroup><thead><tr><th>분야</th><th>적용·계획</th></tr></thead><tbody><tr><th>절단·가공</th><td>○ 머신러닝 기반 가공 실행계획</td></tr><tr><th>용접</th><td>● 협동로봇 용접<br>○ AI 기반 용접 시스템<br>○ 옥외작업용 협동로봇</td></tr><tr><th style="font-weight:700">도장·블라스팅</th><td>○ 선행도장 도장 로봇</td></tr><tr><th>생산계획·관리</th><td>○ AI 기반 자율 제조</td></tr></tbody></table></div><div class="tbl3-item"><div class="tbl3-sub">(c) 한화오션</div><table class="tbl3"><colgroup><col style="width:128px"><col></colgroup><thead><tr><th>분야</th><th>적용·계획</th></tr></thead><tbody><tr><th>절단·가공</th><td>○ 가공 로봇 기술 개발</td></tr><tr><th>용접</th><td>● 갠트리 용접로봇<br>● 탑재 용접로봇</td></tr><tr><th style="font-weight:700">도장·블라스팅</th><td>○ 도장 로봇 기술 개발</td></tr><tr><th>생산계획·관리</th><td>○ AI·디지털 트윈 생산관리</td></tr></tbody></table></div></div></div><p class="table-note">● 적용, ○ 계획. 확인한 자료에서 찾지 못한 분야는 표에서 뺐다. 출처: 조선 3사 지속가능경영보고서, 2024~2026.</p></div></div>
+    <p class="footnote">¹ 수주잔량은 e-나라지표 조선산업 동향(한국조선해양플랜트협회 통계, 상위 9개사), 종사자는 KOSIS 전국사업체조사 '선박 및 보트 건조업' 전국 값이며, 2020년부터 조사 방식이 등록기반으로 바뀌었다.<br>² 인력 부족 전망은 한국조선해양플랜트협회(<a href="https://www.etoday.co.kr/news/view/2354174" target="_blank" rel="noopener noreferrer">이투데이, 2024</a>), 인구는 KOSIS 주민등록인구(거제시), 최저임금은 최저임금위원회 고시를 인용함.<br>³ 삼성중공업 3,300억 원(책정), 한화오션 3,200억 원, HD현대중공업 3,085억 원 (<a href="https://biz.newdaily.co.kr/site/data/html/2024/02/16/2024021600050.amp.html" target="_blank" rel="noopener noreferrer">뉴데일리, 2024</a>). 산업안전보건법 개정은 EBN(2026)을 참고함.<br>⁴ 20대 도장공 비율은 조선협회 자료(<a href="https://www.sedaily.com/article/13554664" target="_blank" rel="noopener noreferrer">서울경제, 2022</a>)를 인용함.</p>
 
   </section><section class="sheet intro-sheet" id="intro2" aria-label="서론 2" hidden="">
     <h2>1.2. 연구 필요성</h2>
-    <p>교육과정 중 열린 현직 실무자 설명회에서 선박 보호도장<sup>4</sup>은 조선 공정 가운데 자동화가 특히 어려운 공정으로 꼽혔으며, 업계 전문가들도 작업 환경이 가장 열악하고 자동화 난이도가 매우 높은 공정으로 평가한다. 선체처럼 크고 형상이 불규칙한 구조물을 다뤄야 해 로봇이 접근하기 어렵고, IMO PSPC에 따라 검사 결과도 기록해야 한다.</p>
-    <p>게다가 보호도장은 여러 공정이 연속적으로 이루어지며, 각 공정은 서로 다른 작업 조건과 설비 및 제어 방식을 사용한다. 이로 인해 개별 공정의 자동화만으로는 작업 대상에 따른 공정 선택, 작업 순서 결정 및 검사 결과에 따른 후속 작업을 유기적으로 관리하는 데 어려움이 있다.</p>
-    <p>그럼에도 자동화를 미룰 수 없는 이유는, 도장이 용접과 함께 화재·폭발·추락 위험이 큰 작업인 데다 일할 사람마저 줄고 있기 때문이다. 20대 도장공은 전체의 4.7%에 불과해(2022년 기준), 숙련 인력의 빈자리는 앞으로 더 커질 수밖에 없다<sup>5</sup>.</p>
-    <p>연구진은 교육과정에서 도장·용접 불량을 판별하는 모델을 직접 다뤄 보았다. 이에 본 연구는 불량을 찾는 데서 나아가, 찾은 대상을 무엇을 어떤 순서로 처리할지까지 잇기 위해 공정 간 연계와 작업 관리를 위한 기술 과제로 ① 작업 대상의 유형·위치·형상 및 작업량 인식, ② 대상에 적합한 로봇 경로 및 동작 제어, ③ 공정 순서·도구 선택과 검사 결과에 따른 후속 작업 관리를 설정하였다.</p>
+    <p>보호도장 분야에도 이미 여러 형태의 로봇이 등장하였다. 선체에 붙어 이동하는 선체 부착형, 고소작업대·붐·겐트리에 실린 지상 지지형, 선저 아래에서 작업하는 선저형, 블록과 탱크 안을 걸어 다니는 보행형 로봇이 표면처리, 블라스팅, 도장, 검사의 각 단계에서 개발·활용되고 있다(1.4절).</p>
+    <p>그러나 이 로봇들은 각자 한 단계만 맡을 뿐, 작업 순서, 작업 환경, 재작업 여부 같은 전체 공정의 판단은 여전히 사람이 내린다. 로봇마다 작업자가 따로 조종하고 서로의 결과를 알지 못해 공정이 하나로 이어지지 않는다. 따라서 각 단계를 연결하고 판단하는 오케스트레이션 시스템이 필요하다.</p>
     <h2>1.3. 연구 목적 및 범위</h2>
     <p>본 연구는 선박 보호도장 공정을 위한 로봇암 제어와 코드 기반 작업 수퍼바이징 시스템을 구현하고 성능을 검증하는 것을 목적으로 한다.</p>
     <p><strong>주요 연구 목표</strong></p>
     <table><colgroup><col style="width:8%"><col style="width:22%"><col style="width:70%"></colgroup><thead><tr><th>번호</th><th>연구 목표</th><th>연구 내용</th></tr></thead><tbody><tr><td>①</td><td>환경 인식</td><td>작업 대상의 유형, 위치, 형상 및 작업량 파악</td></tr><tr><td>②</td><td>로봇암 제어</td><td>대상 형상에 따른 작업 경로 생성 및 속도, 압력, 기울기 제어</td></tr><tr><td>③</td><td>수퍼바이징</td><td>공정 순서 판단, 작업 모듈 및 도구 선택, 품질 검사와 후속 작업·재작업 관리</td></tr></tbody></table>
     <p>본 연구에서는 선박 보호도장 공정 중 표면처리, 청소, 검사 및 도장 관련 작업을 연구 범위로 다룬다. 적용 대상은 선박 건조 공정의 도장 작업 위치에 따라 ① 선체 외판 도장, ② 조립 블록 도장, ③ 발라스트 탱크 도장의 세 가지 시나리오로 설정하고, 하나의 작업 오케스트레이션 구조가 세 시나리오에 공통으로 적용될 수 있는지를 살펴본다. 실제 선체와 산업용 공구를 활용하기 어려운 실험 여건을 고려하여 액정 태블릿에 선체 또는 선박 블록 이미지를 표시하고, 실제 로봇암과 태블릿 펜을 활용해 표면작업을 모사한다.</p>
-    <p class="footnote">⁴ 보호도장 공정의 표면 준비, 도장 및 검사는 <a href="reference/ABS_2017_Marine_Coatings.pdf">ABS (2017)</a>와 <a href="reference/IMO_2006_PSPC.pdf">IMO (2006)</a>를 참고하였다.<br>⁵ 자동화 난이도는 한국조선해양미래기술연구원 윤대규 전문위원 발표(<a href="https://www.hellot.net/mobile/article.html?no=72267" target="_blank" rel="noopener noreferrer">헬로티, 2022</a>), 화재·폭발·추락 위험은 삼성중공업 지속가능경영보고서 2025(131쪽, 용접·도장 공통), 20대 도장공 비율은 조선협회 자료(<a href="https://www.sedaily.com/article/13554664" target="_blank" rel="noopener noreferrer">서울경제, 2022</a>)를 인용함.</p>
+    
     <div class="page-end">8</div>
   </section><section class="sheet intro-sheet" id="intro3" aria-label="서론 3" hidden="">
     <figure class="simulation-figure"><div class="figure-frame"><img src="img/초록_시스템개념.png" alt="태블릿 기반 모사 환경과 선박 보호도장 공정의 적용 개념" data-image-title="보호도장 공정 시스템 개념" data-image-origin="(김민규, 2026)"></div><figcaption>그림 A. 보호도장 공정 모사 및 적용 개념 (김민규, 2026)</figcaption></figure>
@@ -760,7 +1243,7 @@
       const contents = document.getElementById('contents');
       const contents2 = document.getElementById('contents2');
       const team = document.getElementById('team');
-      const renderedPages = { cover, abstract, team, contents, contents2, intro1, intro2, intro3 };
+      const renderedPages = { cover, abstract, team, contents, contents2, ...Object.fromEntries([...document.querySelectorAll('section.w2col-sheet')].map(s => [s.id, s])), intro1, intro2, intro3 };
       const mainPages = JSON.parse(document.getElementById('mainPageData').textContent);
       // 2.1 재구성: 건조 공정(2.1.1)과 발라스트 탱크(2.1.2)를 앞에 두고, 선체 외판 로봇 사례는 부록으로 옮긴다.
       (() => {
@@ -930,7 +1413,10 @@
             ['현대중공업. (2007). <i>선박 발라스트 탱크의 장수명화 방법</i> (대한민국 등록특허 제10-0766702호).'],
             ['American Bureau of Shipping. (2017). <i>Guidance notes on the application and inspection of marine coating systems</i>. ABS. https://ww2.eagle.org/content/dam/eagle/rules-and-guides/current/survey_and_inspection/49_application_inspection_marine_coating_systems_2017/Coatings_GN_e-Jan17.pdf'],
             ['Hugging Face. (n.d.). <i>LeRobot SO-101 guide</i>. https://huggingface.co/docs/lerobot/so101'],
+            ['International Association of Classification Societies. (2021). <i>Shipbuilding and repair quality standard</i> (IACS Recommendation No. 47, Rev. 9). IACS. https://iacs.org.uk/resolutions/recommendations/41-60'],
             ['International Maritime Organization. (2024). <i>Performance standard for protective coatings for dedicated seawater ballast tanks in all types of ships and double-side skin spaces of bulk carriers</i> (Resolution MSC.215(82), as amended by MSC.557(108)). IMO. https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/MSCResolutions/MSC.215(82).pdf'],
+            ['Enjikalayil Abdulkader, R., Veerajagadheswar, P., Htet Lin, N., Kumaran, S., Vishaal, S. R., & Mohan, R. E. (2020). Sparrow: A magnetic climbing robot for autonomous thickness measurement in ship hull maintenance. <i>Journal of Marine Science and Engineering, 8</i>(6), 469. https://doi.org/10.3390/jmse8060469'],
+            ['International Organization for Standardization. (2006). <i>Preparation of steel substrates before application of paints and related products — Visual assessment of surface cleanliness — Part 3: Preparation grades of welds, edges and other areas with surface imperfections</i> (ISO 8501-3:2006). ISO.'],
             ['Kurcz, T. J., & Moore, S. C. (2001). <i>Device for providing surface preparation</i> (U.S. Patent No. 6,292,976). Henkel Loctite Corp. https://patents.google.com/patent/US6292976'],
             ['Le, A. V., Kyaw, P. T., Veerajagadheswar, P., Muthugala, M. A. V. J., Elara, M. R., Kumar, M., & Nhan, N. H. K. (2021). Reinforcement learning-based optimal complete water-blasting for autonomous ship hull corrosion cleaning system. <i>Ocean Engineering, 220</i>, 108477. https://doi.org/10.1016/j.oceaneng.2020.108477'],
             ['Muthugala, M. A. V. J., Le, A. V., Cruz, E. S., Elara, M. R., Veerajagadheswar, P., & Kumar, M. (2020). A self-organizing fuzzy logic classifier for benchmarking robot-aided blasting of ship hulls. <i>Sensors, 20</i>(11), 3215. https://doi.org/10.3390/s20113215'],
@@ -2644,7 +3130,7 @@
         const subtitle = document.createElement('div'); subtitle.className = 'divider-english'; subtitle.textContent = english;
         sheet.append(background, heading, subtitle); renderedPages[id] = sheet; return sheet;
       }
-      canvasElement.insertBefore(makeDivider('divider-intro', 'Ⅰ', '서론', 'Introduction'), intro1);
+      canvasElement.insertBefore(makeDivider('divider-intro', 'Ⅰ', '서론', 'Introduction'), document.getElementById('w-intro-1') || intro1);
       for (const [index, page] of mainPages.entries()) {
         if (index === 0) canvasElement.append(makeDivider('divider-main', 'Ⅱ', '본론', 'Main Body'));
         if (page.id === 'conclusion-start') canvasElement.append(makeDivider('divider-conclusion', 'Ⅲ', '결론', 'Conclusion'));
@@ -2796,6 +3282,14 @@
       // [intro3] 서론 셋째 쪽: 1.3 뒷부분(그림 A, 적용 범위)과 1.4. 편집창 원문은 정적 HTML에서 만든다. (2026-12-21)
       const sheetMd = el => [...el.children].filter(c => !c.classList.contains('page-end')).map(c => c.tagName === 'H2' ? '## ' + c.textContent.trim() : c.tagName === 'TABLE' ? c.outerHTML : c.tagName === 'FIGURE' ? (c.querySelector('img') ? '![](' + c.querySelector('img').getAttribute('src') + ')\n\n' : '') + (c.querySelector('figcaption') || {}).textContent : c.textContent.trim()).join('\n\n');
       if (!pages.some(page => page.id === 'intro3')) pages.splice(pages.findIndex(page => page.id === 'intro2') + 1, 0, { id: 'intro3', title: '서론 · 연구 범위와 기대효과', source: sheetMd(intro3), requests: '' });
+      // 새 원고(2단 글쓰기) 쪽: 서론 간지 바로 뒤
+      // 새 원고(2단) 쪽: 장마다 간지 바로 뒤에 차례로 등록
+      { const anchorOf = { intro: 'divider-intro', main: 'divider-main' }, last = {};
+        document.querySelectorAll('section.w2col-sheet').forEach((s) => {
+          const f = s.dataset.flow || 'intro', after = last[f] || anchorOf[f]; last[f] = s.id;
+          const prevEl = document.getElementById(after); if (prevEl && f !== 'intro') prevEl.after(s);
+          if (!pages.some(page => page.id === s.id)) pages.splice(pages.findIndex(page => page.id === after) + 1, 0, { id: s.id, title: s.getAttribute('aria-label'), source: '', requests: '' });
+        }); }
       { const i2 = pages.find(page => page.id === 'intro2'), i3 = pages.find(page => page.id === 'intro3'); if (i2) { i2.source = sheetMd(intro2); i2.title = '서론 · 연구 필요성과 목적'; } if (i3) i3.source = sheetMd(intro3); }
       const reflowKey = 'ship-research-main-restore-v1';
       try {
@@ -3910,9 +4404,30 @@
         }
         { const toc2 = document.getElementById('tocList2'); toc2.replaceChildren(); const items = [...toc.children]; const cut = items.findIndex(li => li.classList.contains('toc-chapter') && /^Ⅲ/.test(li.textContent.trim())); if (cut > 0) items.slice(cut).forEach(li => toc2.append(li)); }
       }
+      // 파일에서 지운 쪽: 누구 화면에서나 목록·화면·인쇄에서 빠진다
+      window.__reportRemovedPages = ['intro1','intro2','intro3','sc-prior','bt-ballast','pagePlaceholder','bt-process','bt-coating','sc-scenarios','main-body-2','main-body-5','main-body-6','main-body-7','main-body-8','wf-1','main-body-9','main-body-10','main-body-11','main-body-12','main-body-13','twin','path-plan','unit-tool','ctrl-calib','arm-2','arm-3','db-store','api-1','dash-2','dash-admin','dash-3'];
       function renderList() {
         list.replaceChildren();
+        // 삭제한 쪽(쪽 목록 우클릭 → 삭제): 목록·인쇄·쪽 번호에서 뺀다. 2단 새 원고 쪽이면 글은 같은 장의 다른 쪽으로 넘긴다
+        let deleted; try { deleted = new Set(JSON.parse(localStorage.getItem('report.deletedPages') || '[]')); } catch (_) { deleted = new Set(); }
+        window.__reportRemovedPages.forEach((id) => deleted.add(id));
+        deleted.forEach((id) => {
+          const el = renderedPages[id]; if (!el || !el.parentNode) return;
+          if (el.classList.contains('w2col-sheet')) {
+            const mate = [...document.querySelectorAll('section.w2col-sheet')].find((s) => s !== el && (s.dataset.flow || 'intro') === (el.dataset.flow || 'intro') && !deleted.has(s.id));
+            if (mate) [...el.children].forEach((c) => { if (!(c === el.firstElementChild && c.tagName === 'H1') && !c.matches('.page-end, p.footnote.w-fn')) mate.append(c); });
+          }
+          el.remove();
+        });
+        // 파일에서 없앤 새 원고 쪽이 저장된 목록에 이름만 남은 경우 정리
+        for (let i = pages.length - 1; i >= 0; i--) if (/^w-(intro|main)-/.test(pages[i].id) && !renderedPages[pages[i].id]) pages.splice(i, 1);
+        if (deleted.has(selectedId)) { const next = pages.find((pg) => !deleted.has(pg.id)); if (next) selectedId = next.id; }
+        window.__reportRenderList = renderList;
+        let shown = 0;
         pages.forEach((page, index) => {
+          if (deleted.has(page.id)) return;
+          if (renderedPages[page.id] && renderedPages[page.id].dataset.empty) return;
+          shown += 1;
           const button = document.createElement('button');
           button.type = 'button'; button.className = 'thumbnail-button';
           if (page.id === selectedId) button.setAttribute('aria-current', 'page');
@@ -3922,7 +4437,7 @@
           preview.querySelectorAll('[id]').forEach(el => { if (el.id === 'placeholderTitle') el.textContent = page.title.trim() || '제목 없는 페이지'; if (el.id === 'sea') el.id = 'sea-thumbnail-' + index; else el.removeAttribute('id'); });
           preview.querySelectorAll('[fill="url(#sea)"]').forEach(el => el.setAttribute('fill', 'url(#sea-thumbnail-' + index + ')'));
           frame.append(preview);
-          const label = document.createElement('span'); label.className = 'thumbnail-label'; label.textContent = (index + 1) + ' · ' + (page.title.trim() || '제목 없는 페이지');
+          const label = document.createElement('span'); label.className = 'thumbnail-label'; label.textContent = shown + ' · ' + (page.title.trim() || '제목 없는 페이지');
           button.title = label.textContent;
           button.append(frame, label);
           button.addEventListener('click', () => { selectedId = page.id; showPage(); canvas.scrollTop = 0; save(); });
@@ -3949,9 +4464,15 @@
         wheelResetTimer = setTimeout(() => { wheelLocked = false; }, 220);
         if (wheelLocked || Math.abs(event.deltaY) < 2) return;
         const index = pages.findIndex(page => page.id === selectedId);
-        const next = Math.max(0, Math.min(pages.length - 1, index + (event.deltaY > 0 ? 1 : -1)));
+        // 삭제한 쪽·빈 쪽은 쪽 목록처럼 건너뛴다
+        let deletedIds; try { deletedIds = new Set(JSON.parse(localStorage.getItem('report.deletedPages') || '[]')); } catch (_) { deletedIds = new Set(); }
+        window.__reportRemovedPages.forEach((id) => deletedIds.add(id));
+        const visible = (pg) => !deletedIds.has(pg.id) && !(renderedPages[pg.id] && renderedPages[pg.id].dataset.empty);
+        const step = event.deltaY > 0 ? 1 : -1;
+        let next = index + step;
+        while (next >= 0 && next < pages.length && !visible(pages[next])) next += step;
         wheelLocked = true;
-        if (next === index) return;
+        if (next < 0 || next >= pages.length) return;
         selectedId = pages[next].id;
         showPage(); save();
         canvas.scrollTop = event.deltaY > 0 ? 0 : canvas.scrollHeight;
@@ -4663,11 +5184,349 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&box.classLi
     const list = ids.map(id => ({ id }));
     e.preventDefault(); const id = list[nx].id; if (location.hash.slice(1) === id) go(); else location.hash = id;
   });
-  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); const th = b && b.querySelector('[data-thumbnail-page]'); if (th && e.isTrusted) history.replaceState(null, '', '#' + th.dataset.thumbnailPage); });
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); const th = b && b.querySelector('[data-thumbnail-page]'); if (th && e.isTrusted) { try { history.replaceState(null, '', '#' + th.dataset.thumbnailPage); } catch (_) { /* srcdoc iframe(claude.ai 아티팩트 등)에서는 주소 변경 불가 — 무시 */ } } });
 })();
 </script>
 <script>
 (() => { const fix = () => document.querySelectorAll('.table-caption, figcaption').forEach(c => { if (c.textContent.includes('렌더·사진 예시')) { const sp = c.querySelector('.cap-src'); if (sp && !sp.textContent.includes('AI-Hub')) sp.textContent = '출처: 연구진 합성 데이터셋(디지털 트윈 외판 렌더), 2026; AI-Hub 선박 도장 품질 데이터, 2022; 과도막: Vsolymossy, Wikimedia Commons(CC BY 3.0)'; } });
   fix(); setTimeout(fix, 300); setTimeout(fix, 1200); })();
+</script>
+
+<style id="page-fold-style">
+  /* 쪽 목록 접기: 접은 쪽은 썸네일을 숨기고 제목 한 줄만 남긴다 (화면 목록 전용, 인쇄·쪽 번호와 무관) */
+  #pageList .thumbnail-button { position: relative; }
+  #pageList .fold-tg { position: absolute; top: 2px; right: 2px; z-index: 2; width: 18px; height: 18px; border-radius: 4px; display: flex; align-items: center; justify-content: center;
+    font: 700 11px/1 sans-serif; color: #5b6b73; background: rgba(255,255,255,.9); border: 1px solid #c9d4e2; cursor: pointer; opacity: 0; transition: opacity .15s; }
+  #pageList .thumbnail-button:hover .fold-tg, #pageList .thumbnail-button:focus-within .fold-tg, #pageList .thumbnail-button.is-folded .fold-tg { opacity: 1; }
+  #pageList .thumbnail-button.is-folded .thumbnail-window { display: none !important; }
+  #pageList .thumbnail-button.is-folded { min-height: 0 !important; padding-top: 3px !important; padding-bottom: 3px !important; opacity: .55; }
+  #pageList .thumbnail-button.is-folded .thumbnail-label { padding-right: 20px; text-align: left; }
+  #pageList .fold-all { display: block; width: 100%; margin: 0 0 6px; padding: 3px 0; font: 600 11px/1.4 sans-serif; color: #3364a6; background: #f4f8fd; border: 1px solid #dbe6f4; border-radius: 4px; cursor: pointer; }
+  @media print { #pageList .fold-tg, #pageList .fold-all { display: none !important; } }
+</style>
+<script id="page-fold-script">
+(() => {
+  const KEY = 'report.foldedPages';
+  let folded;
+  try { folded = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (_) { folded = new Set(); }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...folded])); } catch (_) {} };
+  const idOf = (btn) => { const el = btn.querySelector('[data-thumbnail-page]'); return el && el.dataset.thumbnailPage; };
+  const paint = (btn, id) => {
+    const on = folded.has(id);
+    btn.classList.toggle('is-folded', on);
+    const tg = btn.querySelector('.fold-tg');
+    if (tg) { tg.textContent = on ? '+' : '−'; tg.title = on ? '펼치기' : '접기'; }
+  };
+  const decorate = () => {
+    const nav = document.getElementById('pageList'); if (!nav) return;
+    nav.querySelectorAll('.thumbnail-button').forEach((btn) => {
+      const id = idOf(btn); if (!id) return;
+      if (!btn.querySelector('.fold-tg')) {
+        const tg = document.createElement('span'); tg.className = 'fold-tg'; tg.setAttribute('role', 'button');
+        btn.append(tg);
+      }
+      paint(btn, id);
+    });
+    let all = nav.querySelector('.fold-all');
+    if (folded.size && !all) { all = document.createElement('button'); all.type = 'button'; all.className = 'fold-all'; nav.prepend(all); }
+    if (all) { if (!folded.size) all.remove(); else all.textContent = '접은 쪽 ' + folded.size + '개 모두 펼치기'; }
+  };
+  document.addEventListener('click', (e) => {
+    const tg = e.target.closest && e.target.closest('#pageList .fold-tg');
+    if (tg) {
+      e.preventDefault(); e.stopPropagation();
+      const id = idOf(tg.closest('.thumbnail-button')); if (!id) return;
+      folded.has(id) ? folded.delete(id) : folded.add(id); save(); decorate(); return;
+    }
+    const all = e.target.closest && e.target.closest('#pageList .fold-all');
+    if (all) { e.preventDefault(); e.stopPropagation(); folded.clear(); save(); decorate(); }
+  }, true);
+  const start = () => {
+    decorate();
+    const nav = document.getElementById('pageList');
+    // 목록이 다시 그려지면(쪽 이동·편집) 접기 단추와 상태를 다시 붙인다
+    if (nav) new MutationObserver(decorate).observe(nav, { childList: true });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+
+<script id="w2col-flow">
+/* 새 원고(2단) 쪽 자동 흘리기: 앞쪽부터 꽉 채우고 넘치는 문단은 다음 쪽으로. 마지막 쪽만 두 단 높이를 맞춘다.
+   쪽마다 고정: 맨 앞 h1(장 제목), 각주(p.footnote). 나머지(h2·p·자리 표시)는 순서대로 흘린다. */
+(() => {
+  const flow = () => {
+    const all = [...document.querySelectorAll('.canvas > section.w2col-sheet')];
+    const groups = {};
+    all.forEach((pg) => { (groups[pg.dataset.flow || 'intro'] ||= []).push(pg); });
+    Object.values(groups).forEach(flowGroup);
+    // 흘리기로 쪽 내용이 바뀌었으니 왼쪽 썸네일도 다시 그린다
+    if (window.__reportRenderList) window.__reportRenderList();
+  };
+  let ordSeq = 0;
+  const flowGroup = (pages) => {
+    if (!pages.length) return;
+    // 각주: 본문 <sup data-fn="n"> 이 놓인 쪽의 맨 아래(p.footnote.w-fn)에 모은다. 원문은 .w-notes 에 보관
+    const noteHtml = {};
+    pages.forEach((pg) => pg.querySelectorAll('.w-notes [data-fn]').forEach((n) => { noteHtml[n.dataset.fn] = n.innerHTML; }));
+    pages.forEach((pg) => pg.querySelectorAll(':scope > p.footnote.w-fn').forEach((n) => n.remove()));
+    const shown = pages.map((pg) => pg.hidden);
+    pages.forEach((pg) => { pg.style.visibility = 'hidden'; pg.style.position = 'absolute'; pg.hidden = false; });
+    const items = [];
+    pages.forEach((pg) => [...pg.children].forEach((c) => {
+      if (c === pg.firstElementChild && c.tagName === 'H1') return;
+      if (c.matches('p.footnote, .page-end, .page-footnotes, .w-notes')) return;
+      c.remove();
+      // 나눴던 문단 조각은 (사이에 그림이 끼어 있어도) 첫 조각에 다시 합친다
+      const id = c.dataset.splitOf, first = id && items.find((x) => x.dataset.splitOf === id);
+      if (first) { first.append(...c.childNodes); return; }
+      items.push(c);
+    }));
+    // 원래 글 순서(처음 흘릴 때 매긴 번호)로 되돌린다: 미뤘던 그림이 뒤로 밀려 굳지 않게
+    items.forEach((c) => { if (!c.dataset.ord) c.dataset.ord = String(++ordSeq); });
+    items.sort((x, y) => Number(x.dataset.ord) - Number(y.dataset.ord));
+    items.forEach((c) => { delete c.dataset.splitOf; c.classList.remove('w-head', 'w-cont'); });
+    const over = (pg) => {
+      // 넓은 그림 아래 단은 내용이 적으면 브라우저가 좌우를 고르게 나눠(balance) 실제보다 넘쳐 보인다. 긴 채움 상자를 뒤에 잠깐 붙여 실제처럼 위에서부터 채우게 한 뒤 잰다
+      const fill = document.createElement('div'); fill.className = 'w-fill'; fill.style.height = '4000px';
+      pg.insertBefore(fill, pg.querySelector(':scope > p.footnote, :scope > .page-end'));
+      try { return overRaw(pg); } finally { fill.remove(); }
+    };
+    const overRaw = (pg) => {
+      const r = pg.getBoundingClientRect(), cs = getComputedStyle(pg);
+      const right = r.right - parseFloat(cs.paddingRight) + 1, bottom = r.bottom - parseFloat(cs.paddingBottom) + 1;
+      return [...pg.children].some((c) => { if (c.matches('p.footnote, .page-end, .w-fill')) return false; const b = c.getBoundingClientRect(); return b.height > 0 && (b.right > right || b.bottom > bottom); });
+    };
+    const fnBox = (pg) => {
+      let box = pg.querySelector(':scope > p.footnote.w-fn');
+      if (!box) { box = document.createElement('p'); box.className = 'footnote w-fn'; pg.insertBefore(box, pg.querySelector(':scope > .page-end')); }
+      return box;
+    };
+    const addNotes = (pg, el) => {
+      const added = [];
+      el.querySelectorAll('sup[data-fn]').forEach((s) => {
+        const n = s.dataset.fn; if (!noteHtml[n] || pg.querySelector(':scope > p.w-fn [data-fn-line="' + n + '"]')) return;
+        const box = fnBox(pg), line = document.createElement('span'); line.dataset.fnLine = n; line.innerHTML = noteHtml[n];
+        if (box.childNodes.length) box.append(document.createElement('br'));
+        box.append(line); added.push(line);
+      });
+      return added;
+    };
+    const dropNotes = (pg, added) => {
+      added.forEach((line) => { const br = line.previousSibling; if (br && br.nodeName === 'BR') br.remove(); line.remove(); });
+      const box = pg.querySelector(':scope > p.footnote.w-fn'); if (box && !box.childNodes.length) box.remove();
+    };
+    // 각주는 쪽 맨 아래에 고정하고, 그 높이만큼 본문 영역의 아래 여백을 늘린다
+    const reserve = (pg) => {
+      if (!pg.dataset.padB) pg.dataset.padB = getComputedStyle(pg).paddingBottom;
+      const base = parseFloat(pg.dataset.padB), fn = pg.querySelector(':scope > p.footnote');
+      if (!fn) { pg.style.paddingBottom = ''; return; }
+      const cs = getComputedStyle(pg);
+      pg.style.position = 'relative';
+      Object.assign(fn.style, { position: 'absolute', left: cs.paddingLeft, right: cs.paddingRight, bottom: base + 'px', margin: '0' });
+      pg.style.paddingBottom = (base + fn.offsetHeight + 10) + 'px';
+    };
+    let k = 0;
+    pages.forEach((pg) => { pg.style.columnFill = 'auto'; reserve(pg); });
+    // 그림·표(떠다니는 요소)가 남은 칸에 안 들어가면 다음 쪽 맨 앞으로 미루고, 뒤의 글은 지금 쪽을 먼저 채운다
+    const isFloat = (el) => el.matches('figure, .w-tbl, p.w-ph, .w-src');
+    const isWide = (el) => el.matches('.w-wide');
+    // 옛 쪽에서 가져온 그림·표가 칸보다 넓으면 칸 너비에 맞게 줄인다
+    const fitWidth = (el) => {
+      if (!el.matches('.w-src')) return;
+      const inn = el.querySelector(':scope > .w-src-in'); if (!inn) return;
+      inn.style.zoom = ''; const avail = el.clientWidth, need = inn.scrollWidth;
+      if (avail > 0 && need > avail + 1) inn.style.zoom = String(Math.max(0.4, avail / need));
+    };
+    const bodyOf = (pg) => [...pg.children].filter((c) => !(c === pg.firstElementChild && c.tagName === 'H1') && !c.matches('p.footnote, .page-end, .w-notes'));
+    const topOf = (pg) => bodyOf(pg).find((c) => !c.matches('.w-wide')) || pg.querySelector(':scope > p.footnote, :scope > .page-end');
+    const putTop = (el) => {  // 넓은 그림·표: 쪽 맨 위(장 제목 아래)에 두 단을 걸쳐 놓는다
+      const pg = pages[k]; pg.insertBefore(el, topOf(pg)); fitWidth(el);
+      const added = addNotes(pg, el); if (added.length) reserve(pg);
+      if (!over(pg)) return true;
+      // 쪽 맨 위에 넓은 것만 있는데도 넘치면(표가 아주 긴 경우) 쪽 높이에 맞게 줄인다
+      const inn = el.querySelector(':scope > .w-src-in');
+      if (inn && bodyOf(pg).every((c) => c.matches('.w-wide'))) {
+        const r = pg.getBoundingClientRect(), limit = r.bottom - parseFloat(getComputedStyle(pg).paddingBottom) - 6;
+        const b = el.getBoundingClientRect(), z = parseFloat(inn.style.zoom || '1');
+        const nz = z * (limit - b.top) / Math.max(1, b.height);
+        if (nz >= 0.45) { inn.style.zoom = String(nz); if (!over(pg)) return true; inn.style.zoom = z === 1 ? '' : String(z); }
+      }
+      el.remove(); dropNotes(pg, added); if (added.length) reserve(pg);
+      return false;
+    };
+
+    const anchorOf = (pg) => pg.querySelector(':scope > p.footnote, :scope > .page-end');
+    const tryPut = (el) => {  // 지금 쪽(k)에 넣어 보고 들어가면 true
+      const pg = pages[k];
+      pg.insertBefore(el, anchorOf(pg)); fitWidth(el);
+      const added = addNotes(pg, el);
+      if (added.length) reserve(pg);
+      if (!over(pg)) return true;
+      el.remove(); dropNotes(pg, added); if (added.length) reserve(pg);
+      return false;
+    };
+    // 긴 문단은 쪽 끝에서 띄어쓰기 단위로 나눠 앞부분은 이 쪽에, 뒷부분은 다음 쪽에 둔다
+    let splitSeq = 0;
+    const fits = (el) => {  // 넣어 보고 들어가는지만 확인한 뒤 되돌린다
+      const pg = pages[k];
+      pg.insertBefore(el, anchorOf(pg));
+      const added = addNotes(pg, el); if (added.length) reserve(pg);
+      const ok = !over(pg);
+      el.remove(); dropNotes(pg, added); if (added.length) reserve(pg);
+      return ok;
+    };
+    const trySplit = (el) => {
+      if (el.tagName !== 'P' || el.matches('.w-ph, .footnote, .table-caption, .table-note')) return null;
+      const texts = []; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n;
+      while ((n = w.nextNode())) texts.push(n);
+      const cuts = [];
+      texts.forEach((tn) => { for (let i = 0; i < tn.data.length; i++) if (tn.data[i] === ' ') cuts.push([tn, i]); });
+      if (cuts.length < 4) return null;
+      const part = (from, to) => { const r = document.createRange(); if (from) r.setStart(from[0], from[1] + 1); else r.setStart(el, 0); if (to) r.setEnd(to[0], to[1]); else r.setEnd(el, el.childNodes.length); const x = el.cloneNode(false); x.append(r.cloneContents()); return x; };
+      let lo = 0, hi = cuts.length - 1, best = -1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1, head = part(null, cuts[mid]);
+        if (fits(head)) { best = mid; lo = mid + 1; } else hi = mid - 1;
+      }
+      if (best < 3) return null;
+      const id = 's' + (++splitSeq), head = part(null, cuts[best]), tail = part(cuts[best], null);
+      head.dataset.ord = tail.dataset.ord = el.dataset.ord;
+      head.dataset.splitOf = tail.dataset.splitOf = id; head.classList.add('w-head'); tail.classList.add('w-cont');
+      return [head, tail];
+    };
+    let pending = [];
+    const nextPage = () => {
+      // 쪽 끝에 제목만 남지 않게: 마지막이 h2~h4 이면 함께 다음 쪽으로
+      const pg = pages[k];
+      const carry = [];  // 연달아 끝에 남은 제목(예: 2.2 + 선행연구)을 모두 넘긴다
+      for (let prev = bodyOf(pg).pop(); prev && /^H[234]$/.test(prev.tagName); prev = bodyOf(pg).pop()) { carry.unshift(prev); prev.remove(); }
+      k += 1;
+      // 미룬 그림·표를 원래 순서대로 놓는다. 하나가 안 들어가면 뒤의 것도 모두 다음 쪽으로
+      const queue = pending; pending = [];
+      queue.forEach((f) => {
+        const onlyWide = bodyOf(pages[k]).every((c) => c.matches('.w-wide'));  // 넓은 그림은 앞 그림보다 위로 올라가지 않게 빈 쪽 맨 위에만
+        if (!pending.length && (isWide(f) ? onlyWide && putTop(f) : tryPut(f))) return;
+        if (bodyOf(pages[k]).length && k < pages.length - 1) { pending.push(f); return; }
+        pages[k].insertBefore(f, isWide(f) ? topOf(pages[k]) : anchorOf(pages[k]));
+      });
+      carry.forEach((c) => pages[k].insertBefore(c, anchorOf(pages[k])));
+    };
+    pages.forEach((pg) => { delete pg.dataset.empty; });
+    const taken = new Set();
+    for (let ii = 0; ii < items.length; ii++) {
+      let el = items[ii];
+      if (taken.has(el)) continue;
+      if (isWide(el)) {
+        // 아직 글이 없는 쪽이면 바로 맨 위에, 아니면 다음 쪽 맨 위로 미룬다
+        if (!pending.length && !bodyOf(pages[k]).length && putTop(el)) continue;
+        // data-inline: 장 첫머리처럼 글 바로 아래에 두어야 하는 넓은 그림은 들어가면 그 자리에 둔다
+        if (!pending.length && el.dataset.inline && tryPut(el)) continue;
+        if (k === pages.length - 1) { pages[k].insertBefore(el, anchorOf(pages[k])); continue; }
+        pending.push(el); continue;
+      }
+      if (isFloat(el) && pending.length) { pending.push(el); continue; }  // 앞 번호 넓은 그림이 밀려 있으면 뒤 그림도 기다린다
+      if (tryPut(el)) continue;
+      if (k === pages.length - 1) { pages[k].insertBefore(el, anchorOf(pages[k])); addNotes(pages[k], el); continue; }
+      if (isFloat(el)) { pending.push(el); continue; }
+      const parts = trySplit(el);
+      if (parts) {
+        tryPut(parts[0]);
+        // 소제목 바로 아래 문단이 쪽 끝에 두 줄도 안 남으면, 소제목과 함께 다음 쪽으로 넘긴다
+        const prev = parts[0].previousElementSibling, lh = parseFloat(getComputedStyle(parts[0]).lineHeight) || 16;
+        if (prev && /^H[234]$/.test(prev.tagName) && parts[0].getBoundingClientRect().height < lh * 2.5) parts[0].remove();
+        else el = parts[1];
+      }
+      // 쪽을 넘기는 문단 바로 뒤에 붙은 넓은 그림·표는 새 쪽 맨 위에 먼저 올린다 (글이 먼저 새 쪽을 채우지 않게)
+      for (let j = ii + 1; j < items.length && isWide(items[j]); j++) { pending.push(items[j]); taken.add(items[j]); }
+      nextPage();
+      if (!tryPut(el)) { pages[k].insertBefore(el, anchorOf(pages[k])); addNotes(pages[k], el); }
+    }
+    while (pending.length && k < pages.length - 1) nextPage();
+    pending.forEach((f) => pages[k].insertBefore(f, anchorOf(pages[k])));
+    // 다 채우고 남은 빈 쪽은 목록·인쇄에서 뺀다 (글이 늘면 다음 흘리기 때 다시 쓴다)
+    pages.forEach((pg, i) => { if (i > 0 && !bodyOf(pg).length) pg.dataset.empty = '1'; });
+    pages.forEach((pg) => { pg.style.columnFill = 'auto'; });  // 마지막 쪽도 왼쪽 단부터 바닥까지 채운다
+    pages.forEach((pg, i) => { pg.hidden = shown[i]; pg.style.removeProperty('visibility'); pg.style.removeProperty('position'); });
+  };
+  window.__w2colFlow = flow;
+  const run = () => { try { flow(); } catch (e) { console.warn('w2col flow', e); } };
+  if (document.readyState === 'complete') setTimeout(run, 300); else addEventListener('load', () => setTimeout(run, 300));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(run, 600));
+})();
+</script>
+
+<style id="page-del-style">
+    #pageList .thumbnail-button.pg-sel .thumbnail-window { outline: 3px solid #2f6fdf; outline-offset: 1px; }
+    #pageList .thumbnail-button.pg-sel .thumbnail-label { color: #2f6fdf; font-weight: 700; }
+  .pg-menu { position: fixed; z-index: 9999; min-width: 150px; background: #fff; border: 1px solid #c9d4e2; border-radius: 6px; box-shadow: 0 6px 18px rgba(20,40,70,.18); padding: 4px; font: 500 12px/1.4 sans-serif; }
+  .pg-menu button { display: block; width: 100%; text-align: left; padding: 6px 10px; border: 0; background: none; border-radius: 4px; cursor: pointer; color: #1f2d3a; }
+  .pg-menu button:hover { background: #eef3fa; }
+  .pg-menu button.danger { color: #c0392b; }
+  .pg-menu button.danger:hover { background: #fdf0ee; }
+  #pageList .del-all { display: block; width: 100%; margin: 0 0 6px; padding: 3px 0; font: 600 11px/1.4 sans-serif; color: #c0392b; background: #fdf4f2; border: 1px solid #f1d3cd; border-radius: 4px; cursor: pointer; }
+  @media print { .pg-menu, #pageList .del-all { display: none !important; } }
+</style>
+<script id="page-del-script">
+/* 쪽 목록 우클릭 메뉴: 접기/펼치기, 이 쪽 삭제 */
+(() => {
+  const KEY = 'report.deletedPages', FOLD = 'report.foldedPages';
+  const read = (k) => { try { return new Set(JSON.parse(localStorage.getItem(k) || '[]')); } catch (_) { return new Set(); } };
+  const write = (k, s) => { try { localStorage.setItem(k, JSON.stringify([...s])); } catch (_) {} };
+  const idOf = (btn) => { const el = btn && btn.querySelector('[data-thumbnail-page]'); return el && el.dataset.thumbnailPage; };
+  let menu = null;
+  const close = () => { if (menu) { menu.remove(); menu = null; } };
+  // 여러 쪽 선택: Shift+클릭은 범위, Ctrl+클릭은 하나씩 더하기·빼기, 그냥 클릭은 선택 해제
+  const sel = new Set(); let anchor = null;
+  const buttons = () => [...document.querySelectorAll('#pageList .thumbnail-button')];
+  const paint = () => buttons().forEach((b) => b.classList.toggle('pg-sel', sel.has(idOf(b))));
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest && e.target.closest('#pageList .thumbnail-button');
+    if (!btn || e.target.closest('.fold-tg')) return;
+    const id = idOf(btn); if (!id) return;
+    if (e.shiftKey && anchor) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      const ids = buttons().map(idOf), a = ids.indexOf(anchor), b = ids.indexOf(id);
+      if (!(e.ctrlKey || e.metaKey)) sel.clear();
+      ids.slice(Math.min(a, b), Math.max(a, b) + 1).forEach((x) => x && sel.add(x));
+    } else if (e.ctrlKey || e.metaKey) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (!sel.size && anchor) sel.add(anchor);
+      sel.has(id) ? sel.delete(id) : sel.add(id); anchor = id;
+    } else { sel.clear(); anchor = id; }
+    paint();
+  }, true);
+  const refresh = () => { if (window.__reportRenderList) window.__reportRenderList(); else location.reload(); };
+  document.addEventListener('contextmenu', (e) => {
+    const btn = e.target.closest && e.target.closest('#pageList .thumbnail-button');
+    if (!btn) return;
+    const id = idOf(btn); if (!id) return;
+    e.preventDefault(); close();
+    if (!sel.has(id)) { sel.clear(); paint(); }
+    const targets = sel.size > 1 ? [...sel] : [id], many = targets.length > 1;
+    const folded = targets.every((x) => read(FOLD).has(x));
+    menu = document.createElement('div'); menu.className = 'pg-menu';
+    const fold = document.createElement('button'); fold.type = 'button'; fold.textContent = (many ? targets.length + '쪽 ' : '') + (folded ? '펼치기' : '접기');
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'danger'; del.textContent = many ? targets.length + '쪽 삭제' : '이 쪽 삭제';
+    fold.onclick = () => { const s = read(FOLD); targets.forEach((x) => (folded ? s.delete(x) : s.add(x))); write(FOLD, s); sel.clear(); close(); refresh(); };
+    // 확인 창(confirm)은 앱 안 브라우저에서 막히므로, 메뉴 안에서 한 번 더 누르게 한다
+    del.onclick = (ev) => {
+      ev.stopPropagation();
+      if (del.dataset.armed !== '1') { del.dataset.armed = '1'; del.textContent = '한 번 더 누르면 삭제'; return; }
+      close();
+      const s = read(KEY); targets.forEach((x) => s.add(x)); write(KEY, s); location.reload();
+    };
+    menu.append(fold, del); document.body.append(menu);
+    const r = menu.getBoundingClientRect();
+    menu.style.left = Math.min(e.clientX, innerWidth - r.width - 4) + 'px';
+    menu.style.top = Math.min(e.clientY, innerHeight - r.height - 4) + 'px';
+  });
+  addEventListener('click', (e) => { if (menu && !menu.contains(e.target)) close(); }, true);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  addEventListener('scroll', close, true);
+  const decorate = () => { paint(); const b = document.querySelector('#pageList .del-all'); if (b) b.remove(); };
+  const start = () => { decorate(); const nav = document.getElementById('pageList'); if (nav) new MutationObserver(decorate).observe(nav, { childList: true }); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
 </script>
 </body></html>

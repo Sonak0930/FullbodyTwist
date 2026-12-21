@@ -43,3 +43,6 @@ backend/supervisor/nodes/detection/weights/weights/
 
 # 비상 정지 기록 (로봇 연결 서버가 PC 마다 쌓음)
 backend/supervisor/nodes/control/calib_data/estop_log.jsonl
+
+# 보고서 미리보기용 이미지 내장 파일 (docs/build_preview.py 로 생성)
+docs/report_preview.html
