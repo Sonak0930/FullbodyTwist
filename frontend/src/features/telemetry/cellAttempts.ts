@@ -404,7 +404,7 @@ const leftCheck = (i: LInsp): CheckResult => ({
 });
 
 /** 이 칸의 최근 작업(run) 하나를 백엔드 기록으로. 실패하면 null */
-export async function liveCellAttempts(client: BackendClient, cellId: string, runs: BProgressRun[]): Promise<CellAttemptData | null> {
+export async function liveCellAttempts(client: Pick<BackendClient, "get">, cellId: string, runs: BProgressRun[]): Promise<CellAttemptData | null> {
   try {
     const cell = baseCellId(cellId);
     const mine = runs.filter((r) => r.cell_id && baseCellId(r.cell_id) === cell).sort((a, b) => a.started_at.localeCompare(b.started_at));
@@ -434,11 +434,16 @@ export async function liveCellAttempts(client: BackendClient, cellId: string, ru
 
       // 단계 상태
       let state: StageRec["state"];
-      if (!p) state = ss.length || si.length || run.result === "통과" ? (nAtt > 1 ? "repeat" : "done") : "pending";
+      // 판단이 전부 "아니오"이고 작업·검사 기록이 없으면 건너뜀 (완료로 세지 않는다)
+      const judged = ss.filter((s) => s.node === "작업판단");
+      const onlySkipped = !p && si.length === 0 && judged.length > 0 && judged.every((s) => s.decision === "아니오");
+      if (onlySkipped) state = "skip";
+      else if (!p) state = ss.length || si.length || run.result === "통과" ? (nAtt > 1 ? "repeat" : "done") : "pending";
       else if (p.state === "끝남") state = nAtt > 1 ? "repeat" : "done";
       else if (p.state === "남음") state = "pending";
       else if (waiting || !runOpen) state = "problem";
       else state = "active";
+      if (state === "skip") return { stage, name: stageName(stage), group: STAGE_GROUP(stage), state, items: itemsOf(stage), attempts: [] };
       if (state === "pending" && nAtt === 0) return { stage, name: stageName(stage), group: STAGE_GROUP(stage), state, items: itemsOf(stage), attempts: [] };
 
       // 회차

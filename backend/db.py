@@ -3,6 +3,7 @@
 recorder.py(쓰기)와 main.py(읽기 + /ingest·/reviews 쓰기)가 같이 쓴다. SQL 은 전부 이 파일에만 둔다.
 """
 import contextlib
+import contextvars
 import json
 import re
 import sqlite3
@@ -61,11 +62,39 @@ def now_iso(dt: datetime | None = None) -> str:
     return (dt or datetime.now()).isoformat(timespec="milliseconds")
 
 
+# 이 요청이 시연 DB(DEMO)를 읽는지. main.py 의 DataSourceMiddleware 가 요청마다 켠다 (?source=demo).
+#   기록기·ingest·가짜 세계처럼 요청 밖에서 쓰는 코드는 꺼진 채라서 항상 실제 DB(config.DB_PATH)를 쓴다
+_use_demo: contextvars.ContextVar[bool] = contextvars.ContextVar("use_demo_db", default=False)
+
+
+def use_demo(flag: bool) -> contextvars.Token:
+    return _use_demo.set(flag)
+
+
+def reset_demo(token: contextvars.Token) -> None:
+    _use_demo.reset(token)
+
+
+def is_demo() -> bool:
+    return _use_demo.get()
+
+
+def db_path():
+    return config.DEMO_DB_PATH if _use_demo.get() else config.DB_PATH
+
+
+def image_dir():
+    return config.DEMO_IMAGE_DIR if _use_demo.get() else config.IMAGE_DIR
+
+
 # DB 연결을 열고, with 블록이 끝나면 저장(commit) 후 반드시 닫는다
 @contextlib.contextmanager
 def connect():
-    config.DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(config.DB_PATH, timeout=5)
+    path = db_path()
+    if _use_demo.get() and not path.exists():   # 시연 DB 가 없을 때 빈 파일을 새로 만들지 않는다
+        raise FileNotFoundError(f"시연 DB 가 없어요: {path}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(path, timeout=5)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")   # 기록기 쓰기 + API 읽기를 동시에
     conn.execute("PRAGMA foreign_keys=ON")    # 없는 run_id 를 가리키는 줄은 저장 거부
@@ -321,7 +350,7 @@ def _image_rel(run_id: int, image_id: int, stage: str, kind: str, attempt, mime:
 
 # 파일 쓰기: 임시 파일에 다 쓴 뒤 이름을 바꿔서, 쓰다 끊겨도 반쪽짜리 사진이 남지 않게 한다
 def _write_image(rel: str, data: bytes) -> None:
-    p = config.IMAGE_DIR / rel
+    p = image_dir() / rel
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_name(p.name + ".tmp")
     tmp.write_bytes(data)
@@ -354,7 +383,7 @@ def add_image(run_id: int, stage: str, kind: str, data: bytes | None = None, att
 
 # 표의 경로 → 실제 파일 위치 (IMAGE_DIR 밖으로 나가는 경로는 거부)
 def image_file(row: dict):
-    base = config.IMAGE_DIR.resolve()
+    base = image_dir().resolve()
     p = (base / row["path"]).resolve()
     return p if base in p.parents else None
 
@@ -374,6 +403,34 @@ def add_state(run_id, s: dict) -> int:
              None if s.get("moving") is None else int(s["moving"]),
              None if s.get("estop") is None else int(s["estop"]), s.get("link_status")))
         return cur.lastrowid
+
+
+# 비상 정지(또는 해제) 한 번을 남긴다. 같은 event_id 가 이미 있으면 그대로 두고 False. robot_delivered 는 나중에 채울 수 있음
+def add_estop_event(e: dict) -> bool:
+    t = e.get("t") or now_iso()
+    if len(t) > 23:
+        t = t[:23]
+    elif len(t) == 19:
+        t += ".000"
+    rd = e.get("robot_delivered")
+    with connect() as c:
+        cur = c.execute(
+            "INSERT OR IGNORE INTO estop_events(event_id, t, active, source, who, msg, run_id, robot_delivered)"
+            " VALUES (?,?,?,?,?,?,?,?)",
+            (str(e["event_id"]), t, int(bool(e.get("active", True))), e.get("source") or "unknown", e.get("who"),
+             e.get("msg"), e.get("run_id"), None if rd is None else int(bool(rd))))
+        if cur.rowcount == 0 and rd is not None:
+            c.execute("UPDATE estop_events SET robot_delivered=? WHERE event_id=? AND robot_delivered IS NULL",
+                      (int(bool(rd)), str(e["event_id"])))
+        return cur.rowcount > 0
+
+
+def list_estop_events(limit: int = 50, run_id: int | None = None) -> list[dict]:
+    q, a = "SELECT * FROM estop_events", []
+    if run_id is not None:
+        q += " WHERE run_id=?"; a.append(run_id)
+    with connect() as c:
+        return _rows(c.execute(q + " ORDER BY t DESC, rowid DESC LIMIT ?", a + [limit]).fetchall())
 
 
 # ============================================================ 읽기 (main.py)

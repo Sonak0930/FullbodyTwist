@@ -51,7 +51,7 @@ export function TelemetryView({ dataSource, telemetry, onSwitchDemo, fastapiUrl 
 
   // 내 관제는 DEMO 여도 띄운다 (백엔드 주소 기본값 /api 로 붙음). 재민 관제는 ?view=jaemin 일 때만
   if (USE_CONTROL_SHELL && !SHOW_JAEMIN) {
-    return <ControlShell baseUrl={fastapiUrl || "/api"} dataSource={dataSource} telemetry={telemetry} />;
+    return <ControlShell key={dataSource} baseUrl={fastapiUrl || "/api"} dataSource={dataSource} telemetry={telemetry} />;
   }
 
   if (USE_CONTROL_SHELL && isLive) {

@@ -11,7 +11,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Crosshair, Maximize2, Minimize2, X } from "lucide-react";
 import { loadHullGlb, loadTiles, type TileRec } from "../../vessel/ui/HoloShipMap";
-import type { BackendClient, BProgress, BProgressRun } from "../api/backendClient";
+import { isBackendDemo, type BackendClient, type BProgress, type BProgressRun } from "../api/backendClient";
 import { CELL_STYLE, cellsFromRuns, useDemoHullCells, type CellInfo, type CellState, progressRunsCache } from "../hullCellStatus";
 import { cellHasHandoff, useHandoffVersion } from "../cellAttempts";
 import { CellDetailView } from "./CellDetailView";
@@ -124,7 +124,8 @@ export function HullStatus3D({ client, current, onOpenCell, footer, pinPreview =
   }, [client]);
 
   const liveCells = useMemo(() => cellsFromRuns(runs ?? [], current ?? null), [runs, current]);
-  const demo = !client || (runs != null && liveCells.size === 0);
+  // 예시 진행은 백엔드가 없을 때만. LIVE 는 실제 DB, DEMO 는 시연 DB 를 그대로 그린다 (기록이 없으면 빈 배)
+  const demo = !client;
   const demoCells = useDemoHullCells(demo);
   const cells = demo ? demoCells : liveCells;
 
@@ -797,7 +798,8 @@ export function HullStatus3D({ client, current, onOpenCell, footer, pinPreview =
       )}
       <div className="hs3-head">
         <h3>선체 작업 진행 (3D)</h3>
-        {demo && <span className="hs3-demo" title="백엔드에 작업 기록이 없어 예시 진행을 보여 줍니다">예시 데이터</span>}
+        {demo && <span className="hs3-demo" title="백엔드에 연결하지 않아 예시 진행을 보여 줍니다">예시 데이터</span>}
+        {!demo && isBackendDemo() && <span className="hs3-demo" title="DEMO 모드: 백엔드의 시연 DB 기록을 보여 줍니다">시연 데이터</span>}
       </div>
       <div className="hs3-tools">
         <button type="button" className="btn btn-xs btn-ghost" onClick={() => focusRef.current?.("P")} title="좌현 전체 보기">좌현 P</button>

@@ -21,6 +21,9 @@ load_dotenv(BASE_DIR / ".env")
 
 # --- 저장소 ---
 DB_PATH = Path(os.getenv("DB_PATH", BASE_DIR / "data" / "work.db"))
+# 대시보드 DEMO 모드용 시연 DB·사진 폴더. 요청에 ?source=demo 가 붙으면 DB_PATH 대신 이쪽을 읽는다 (main.py 의 DataSourceMiddleware)
+DEMO_DB_PATH = Path(os.getenv("DEMO_DB_PATH", BASE_DIR / "data" / "past_demo" / "work.db"))
+DEMO_IMAGE_DIR = Path(os.getenv("DEMO_IMAGE_DIR", BASE_DIR / "data" / "past_demo" / "images"))
 
 # --- 데이터를 어디서 받나 (스위치) ---
 ROBOT_SOURCE = os.getenv("ROBOT_SOURCE", "fake")

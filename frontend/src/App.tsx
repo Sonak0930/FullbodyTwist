@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BarChart3, Bot, MessageSquare, OctagonAlert, RotateCcw, Settings, ShieldAlert, Ship, Tablet } from "lucide-react";
 import type { AppSettings } from "./app/settings";
-import { DEFAULT_FASTAPI_URL, DEFAULT_OLLAMA_URL, FastAPIClient, deriveWsUrl } from "./shared/infrastructure/apiClient";
+import { DEFAULT_FASTAPI_URL, DEFAULT_OLLAMA_URL, deriveWsUrl } from "./shared/infrastructure/apiClient";
+import { describeEvent, fetchEstopLog, sendEstop } from "./shared/infrastructure/robotEstop";
 import { RobotSimView } from "./features/robot";
 import { ReviewInbox } from "./features/review-inbox";
 import { TelemetryView, useTelemetry } from "./features/telemetry";
+import { setBackendDemo } from "./features/telemetry/api/backendClient";
+import { progressRunsCache } from "./features/telemetry/hullCellStatus";
 import { QaReportView } from "./features/qa-report";
 import { SettingsDrawer } from "./app/SettingsDrawer";
 
@@ -28,26 +31,72 @@ export function App() {
   const [estopAt, setEstopAt] = useState("");
   const [estopBackendMsg, setEstopBackendMsg] = useState("");
 
+  // 빨간 띠를 누가 세웠나: dashboard = 이 화면의 버튼·ESC, robot = 팔 쪽(F4·시뮬레이터 버튼)에서 난 정지
+  const [estopOrigin, setEstopOrigin] = useState<"dashboard" | "robot">("dashboard");
+  const [estopRobotFail, setEstopRobotFail] = useState(false);
+  const backendUrl = settings.dataSource === "fastapi" ? settings.fastapiUrl : null;
+
+  // R13: 대시보드 비상정지는 팔이 무엇을 하든(작업·관절 따라가기·점검 스크립트·대기) 항상 로봇 서버(8770)까지 보낸다
   const triggerEmergencyStop = useCallback(() => {
     setEmergencyStop(true);
+    setEstopOrigin("dashboard");
+    setEstopRobotFail(false);
     setEstopAt(new Date().toLocaleTimeString("ko-KR"));
-    if (settings.dataSource === "fastapi") {
-      setEstopBackendMsg("FastAPI POST /estop 전송 중...");
-      void new FastAPIClient(settings.fastapiUrl).postEmergencyStop(true).then((ok) => {
-        setEstopBackendMsg(ok ? "FastAPI 비상정지 확인됨" : "로컬 하드 인터록 활성 (FastAPI 오프라인)");
-      });
-    } else {
-      setEstopBackendMsg("로컬 3D 셀 · KCS · 태블릿 하드 인터록 활성");
-    }
-  }, [settings.dataSource, settings.fastapiUrl]);
+    setEstopBackendMsg("팔에 정지 신호 보내는 중...");
+    void sendEstop(true, { fastapiUrl: backendUrl }).then((r) => {
+      setEstopRobotFail(!r.robot);
+      const logNote = r.logged === false ? " · 백엔드 기록 실패" : "";
+      setEstopBackendMsg(
+        r.robot
+          ? `팔에 전달됨${r.done.length ? `: ${r.done.join(", ")}` : ""}${logNote}`
+          : `팔에 전달 안 됨 (로봇 연결 서버 8770 응답 없음). 팔이 움직이면 F4 또는 서보 전원을 뽑으세요${logNote}`
+      );
+    });
+  }, [backendUrl]);
 
   const resetEmergencyStop = useCallback(() => {
     setEmergencyStop(false);
     setEstopBackendMsg("");
-    if (settings.dataSource === "fastapi") {
-      void new FastAPIClient(settings.fastapiUrl).postEmergencyStop(false);
-    }
-  }, [settings.dataSource, settings.fastapiUrl]);
+    setEstopRobotFail(false);
+    void sendEstop(false, { fastapiUrl: backendUrl });
+  }, [backendUrl]);
+
+  // R15: F4 처럼 팔 쪽에서 난 비상 정지도 빨간 띠로 띄운다 (로봇 서버 기록을 0.4초마다 확인). 팔은 이미 멈췄으므로 다시 보내지 않는다
+  const estopSeqRef = useRef<number | null>(null);
+  const emergencyStopRef = useRef(emergencyStop);
+  emergencyStopRef.current = emergencyStop;
+  useEffect(() => {
+    let alive = true;
+    let timer = 0;
+    const tick = async () => {
+      const log = await fetchEstopLog();
+      if (!alive) return;
+      timer = window.setTimeout(() => void tick(), log ? 400 : 3000); // 로봇 서버가 꺼져 있으면 3초마다만
+      if (!log) return;
+      const prev = estopSeqRef.current;
+      estopSeqRef.current = log.seq;
+      // 처음 읽을 때는 지난 기록 중 방금(15초 안) 난 것만 띄운다 (화면을 막 연 사이에 누른 F4 를 놓치지 않게)
+      const fresh = log.events.filter(
+        (e) =>
+          e.active &&
+          e.source !== "dashboard" &&
+          (prev !== null ? e.seq > prev : Date.now() - Date.parse(e.t) < 15000)
+      );
+      const last = fresh[fresh.length - 1];
+      const standing = prev === null && log.estop && !emergencyStopRef.current;
+      if (!last && !standing) return;
+      setEmergencyStop(true);
+      setEstopOrigin("robot");
+      setEstopRobotFail(false);
+      setEstopAt(last ? new Date(last.t).toLocaleTimeString("ko-KR") : new Date().toLocaleTimeString("ko-KR"));
+      setEstopBackendMsg(last ? `팔 쪽에서 멈춤: ${describeEvent(last)}` : `팔 쪽 비상 정지가 걸려 있음: ${log.estop_msg}`);
+    };
+    void tick();
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -66,6 +115,13 @@ export function App() {
     autoRefresh: settings.autoRefresh,
   });
   const { progress, results } = telemetry;
+
+  // DEMO 면 백엔드 요청이 시연 DB 를 읽는다. 자식 화면이 첫 요청을 보내기 전에 켜야 해서 렌더 중에 설정한다
+  const demoMode = settings.dataSource === "demo";
+  useMemo(() => {
+    setBackendDemo(demoMode);
+    progressRunsCache.runs = null; // 다른 DB 의 기록이 잠깐 칠해지지 않게
+  }, [demoMode]);
 
   const env = progress?.environment;
   const gatePass = env?.gate_ok;
@@ -216,10 +272,14 @@ export function App() {
         <div className="estop-banner" role="alert">
           <div className="estop-banner-info">
             <ShieldAlert size={15} />
-            <strong>비상정지 작동 중 (E-STOP)</strong>
+            <strong>{estopOrigin === "robot" ? "비상정지 작동 중 (F4 · 팔 쪽)" : "비상정지 작동 중 (E-STOP)"}</strong>
             <span>{estopAt}</span>
             <span>· 모든 로봇 구동·공구 출력·원격 명령 차단됨</span>
-            {estopBackendMsg && <span className="estop-banner-note">({estopBackendMsg})</span>}
+            {estopBackendMsg && (
+              <span className="estop-banner-note" style={estopRobotFail ? { fontWeight: 700, textDecoration: "underline" } : undefined}>
+                ({estopBackendMsg})
+              </span>
+            )}
           </div>
           <button
             type="button"

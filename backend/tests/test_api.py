@@ -119,9 +119,57 @@ def server():
             log.close()
 
 
+class RobotStub:
+    """로봇 연결 서버(8770) 흉내: /api/robot/estop · estop_clear 를 받은 기록만 남김. up=False 면 503"""
+    def __init__(self):
+        import http.server, threading
+        stub = self
+        self.got, self.up = [], True
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+                if not stub.up:
+                    self.send_response(503); self.end_headers(); return
+                stub.got.append((self.path, body))
+                out = json.dumps({"ok": True, "done": ["서보 토크 끔 (팔이 내려앉음)"]}).encode()
+                self.send_response(200); self.send_header("Content-Length", str(len(out))); self.end_headers()
+                self.wfile.write(out)
+
+        self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", free_port()), H)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.url = f"http://127.0.0.1:{self.srv.server_address[1]}"
+
+
+def run_estop(base, stub):
+    """R13·E1·R15: 대시보드 비상 정지가 백엔드를 거쳐 로봇 서버로 가고, 모든 정지가 기록에 남는다"""
+    code, r = call(base, "POST", "/estop", {"active": True, "event_id": "ev1", "source": "dashboard"})
+    assert code == 200 and r["robot_delivered"] and r["event_id"] == "ev1", r
+    assert stub.got[-1][0] == "/api/robot/estop" and stub.got[-1][1]["id"] == "ev1", stub.got
+    call(base, "POST", "/estop", {"active": True, "event_id": "ev1", "source": "dashboard"})      # 같은 정지가 또 와도 한 줄
+    code, r = call(base, "POST", "/estop", {"active": False, "event_id": "ev2"})
+    assert r["robot_delivered"] and stub.got[-1][0] == "/api/robot/estop_clear", stub.got
+    stub.up = False
+    code, r = call(base, "POST", "/estop", {"active": True, "event_id": "ev3"})
+    assert code == 200 and r["robot_delivered"] is False and r["robot_error"], r                   # 팔에 안 닿은 것을 알려 줌
+    code, ev = call(base, "GET", "/estop/events")
+    items = ev["items"]
+    assert [e["event_id"] for e in items] == ["ev3", "ev2", "ev1"], items
+    assert items[0]["robot_delivered"] == 0 and items[2]["robot_delivered"] == 1 and items[1]["active"] == 0, items
+    code, st = call(base, "GET", "/status")
+    assert st["estop_last"]["event_id"] == "ev3", st
+
+
 def main():
+    stub = RobotStub()
+    os.environ["SIM_SERVER_URL"] = stub.url
     with server() as base:
         run(base)
+        run_estop(base, stub)
+    stub.srv.shutdown()
     print("backend API 통과")
 
 

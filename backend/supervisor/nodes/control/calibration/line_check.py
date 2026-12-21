@@ -46,6 +46,7 @@ ap.add_argument("--land-dwell", type=float, default=0.5)
 ap.add_argument("--land-fade", type=float, default=15.0)
 ap.add_argument("--no-reg", action="store_true", help="3점 맞추기(reg.json) 적용 안 함")
 ap.add_argument("--no-res", action="store_true", help="잔차학습 보정(residual.json) 적용 안 함")
+ap.add_argument("--residual", help="잔차 모델 이름 (예: residual_p20 = 수퍼바이저 실제 작업과 같은 모델). 기본은 residual (또는 residual_touch)")
 a = ap.parse_args()
 touch = not a.no_touch
 a.press = a.press if a.press is not None else (1.0 if touch else 2.5)   # 12-10 실물: 1 mm 가 꼬리·옆 오차 가장 작음 (0.5/1/2 mm 비교)
@@ -87,7 +88,7 @@ try:
     ctrl.home()
     link.push(calib={"t": time.time(), "grid": [p0.tolist(), p1.tolist()], "paths": [[p0.tolist(), p1.tolist()]], "phase": "직선 긋기 (빨간 선)", "n": 2, "done": 0})
     reg = None if (a.no_reg or (touch and not a.per_line)) else register3.load("reg.json" if real else "reg_fake.json")   # 한 번 재기가 태블릿 위치를 대신함
-    mname = ("residual_touch" if touch and os.path.exists(("residual_touch" if real else "residual_touch_fake") + ".json") else "residual") + ("" if real else "_fake")
+    mname = a.residual or (("residual_touch" if touch and os.path.exists(("residual_touch" if real else "residual_touch_fake") + ".json") else "residual") + ("" if real else "_fake"))
     model = None if a.no_res else residual.load(mname + ".json")      # touch-off 로 배운 모델(residual.py --touch)이 있으면 그것
     print(f"[잔차 보정] {mname}.json" + ("" if model else " 없음/끔"))
     path = residual.command_path([p0, p1], model, reg)                  # 보낼 곳 (평가는 원래 목표로)
