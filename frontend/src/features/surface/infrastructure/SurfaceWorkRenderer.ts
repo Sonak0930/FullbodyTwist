@@ -1298,7 +1298,11 @@ function applySprayFanSweep(
   const cw = ctx.canvas.width, ch = ctx.canvas.height;
   const dx = x1 - x0, dy = y1 - y0;
   const len = Math.hypot(dx, dy);
-  if (len < 0.4) return; // 멈추면 트리거 오프
+  if (len < 0.4) {
+    // 한 자리에 머문 분무: 태블릿이 머문 시간마다(DWELL_MS) 제자리 획을 보내면 그 자리에 조금씩 쌓인다
+    applySprayDwell(ctx, x1, y1, baseSurface, clipRectsMm);
+    return;
+  }
   const platePx = cw / 300;
   const halfW = SPRAY_FAN.halfWidthPlateMm * platePx;
   const reach = halfW * SPRAY_MIST_REACH;
@@ -1383,6 +1387,56 @@ function applySprayFanSweep(
       const peel = (valueNoise(px * 0.32, py * 0.32) - 0.5) * 6 + (valueNoise(px * 0.06, py * 0.06) - 0.5) * 3;
       const shade = peel + beadRelief(beadMask, cw, ch, px, py);
       depositDft(m, d, li * 4, gi, px, py, SPRAY_COAT, COATS[SPRAY_COAT]!.passUm * inc, shade, baseData, heat);
+    }
+  }
+  ctx.putImageData(img, minX, minY);
+  if (heat) heat.ctx.putImageData(heat.img, minX, minY);
+}
+
+/** 머문 분무 한 번에 쌓이는 양: 한 번 지나갈 때(passUm)의 이 비율. DWELL_MS 100이면 1초에 한 번 지나간 만큼 */
+const SPRAY_DWELL_FRAC = 0.1;
+
+/**
+ * T8 스프레이를 움직이지 않고 대고 있을 때: 분무 폭 원 안에 cos² 단면으로 SPRAY_DWELL_FRAC씩 쌓는다.
+ * 지나가는 분무와 달리 같은 번 중복 막기(passIncrement)를 거치지 않아, 머문 시간만큼 두꺼워지고 짙어진다.
+ */
+function applySprayDwell(
+  ctx: CanvasRenderingContext2D,
+  cx: number, cy: number,
+  baseSurface: BaseSurfaceData | null | undefined,
+  clipRectsMm: Array<[number, number, number, number]> | undefined
+): void {
+  const cw = ctx.canvas.width, ch = ctx.canvas.height;
+  const platePx = cw / 300;
+  const r = SPRAY_FAN.halfWidthPlateMm * platePx;
+  const minX = Math.max(0, Math.floor(cx - r - 1));
+  const maxX = Math.min(cw - 1, Math.ceil(cx + r + 1));
+  const minY = Math.max(0, Math.floor(cy - r - 1));
+  const maxY = Math.min(ch - 1, Math.ceil(cy + r + 1));
+  if (maxX < minX || maxY < minY) return;
+  const bw = maxX - minX + 1, bh = maxY - minY + 1;
+  const img = ctx.getImageData(minX, minY, bw, bh);
+  const d = img.data;
+  const clips = clipRectsMm && clipRectsMm.length ? clipRectsMm.map(([a, b, c, e]) => [a * platePx, b * platePx, c * platePx, e * platePx]) : null;
+  const hasBase = Boolean(baseSurface && baseSurface.width === cw && baseSurface.height === ch);
+  const beadMask = hasBase ? baseSurface!.beadMask ?? null : null;
+  const baseData = hasBase ? baseSurface!.data : null;
+  const m = dftMapFor(ctx.canvas);
+  const heat = heatBegin(m, minX, minY, bw, bh);
+  for (let py = minY; py <= maxY; py++) {
+    for (let px = minX; px <= maxX; px++) {
+      const as = Math.hypot(px + 0.5 - cx, py + 0.5 - cy) / r;
+      if (as >= 1) continue;
+      if (clips) {
+        let inside = false;
+        for (const c of clips) if (px >= c[0] && px < c[2] && py >= c[1] && py < c[3]) { inside = true; break; }
+        if (!inside) continue;
+      }
+      const prof = Math.cos(as * (Math.PI / 2)) ** 2 * (0.94 + 0.12 * valueNoise(px * 0.09, py * 0.09));
+      const li = (py - minY) * bw + (px - minX);
+      const peel = (valueNoise(px * 0.32, py * 0.32) - 0.5) * 6 + (valueNoise(px * 0.06, py * 0.06) - 0.5) * 3;
+      const shade = peel + beadRelief(beadMask, cw, ch, px, py);
+      depositDft(m, d, li * 4, py * cw + px, px, py, SPRAY_COAT, COATS[SPRAY_COAT]!.passUm * SPRAY_DWELL_FRAC * prof, shade, baseData, heat);
     }
   }
   ctx.putImageData(img, minX, minY);

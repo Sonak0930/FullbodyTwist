@@ -756,6 +756,34 @@ export function RobotSimView({
     }
   }
 
+  // 실물 팔 따라 그리기 (R17): 대시보드에서 시작한 실행이 아니어도(점검 스크립트·관절 따라가기·다른 프로그램)
+  // 실물 팔이 움직이면 3D 팔이 그 관절 각을 따라간다. 실물이 가만히 있으면 손대지 않아 화면 조작·시연과 다투지 않는다.
+  useEffect(() => {
+    if (demoRunning) return;
+    let last: number[] | null = null;
+    let alive = true;
+    const timer = window.setInterval(() => {
+      if (liveRunRef.current) return; // 실물 실행 중에는 followLiveRun 이 공구 끝까지 맞춘다
+      void fetch("/api/robot/state")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((st: { status?: string; last?: { q?: number[] } } | null) => {
+          // 점검 스크립트·수퍼바이저가 포트를 쓰는 동안은 status 가 "external" 이고 각도는 그 프로그램이 push 한 값이다
+          const q = st?.status === "connected" || st?.status === "external" ? st.last?.q : undefined;
+          if (!alive || !q || q.length < 5 || liveRunRef.current) return;
+          const moved = !last || q.some((v, i) => Math.abs(v - last![i]) > 0.002);
+          last = q;
+          if (!moved) return;
+          setRealJoints(q);
+          sceneRef.current?.setTargetJoints(q);
+        })
+        .catch(() => {});
+    }, 100);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [demoRunning]);
+
   async function followLiveRun(tile: string, run: string) {
     const url = `/supervisor-runs/${encodeURIComponent(tile)}/${encodeURIComponent(run)}`;
     let entries: SupervisorPathEntry[] = [];
