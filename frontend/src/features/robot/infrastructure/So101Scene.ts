@@ -2442,9 +2442,22 @@ export class So101Scene {
     geo.computeBoundingSphere();
   }
 
+  /** 실물 팔 자세를 받은 때 (ms). 실물 팔을 따라가는 동안 3D 공구는 자기 자리에 자국을 찍지 않는다 (R38) */
+  private realArmAtMs = 0;
+  /** 실물 팔 관절·펜 끝을 3D 팔에 넣을 때마다 부른다. 그동안 판 자국은 태블릿 펜 획만 남긴다:
+   *  3D 공구 끝은 공구 길이 보정·지연 때문에 실물 펜과 어긋나고, 비접촉 공구(블라스트)는 펜을 든 채 옮겨 갈 때도
+   *  분사점이 판에 닿은 것으로 보여 흰 띠 위를 지나가며 벗겼다 (외판 실물 6차) */
+  noteRealArm(): void {
+    this.realArmAtMs = performance.now();
+  }
+
   private stampTrail(bxMm: number, byMm: number): void {
     if (bxMm < 0 || bxMm > KV.workW || byMm < 0 || byMm > KV.workH) return;
     if (this.trailSuppressed) return;
+    if (performance.now() - this.realArmAtMs < 1500) {
+      this.lastTrailPt = null;
+      return;
+    }
     // 태블릿(펜)에서 온 획이 있으면 그 획이 기준이다. 로봇 팔 끝이 늦게 따라오며 지나가는 자리나
     // IK 오차로 어긋난 자리에 또 깎으면 '작업 안 한 곳에 자국'이 생기므로, 최근 3초간은 따로 찍지 않는다.
     if (performance.now() - this.lastExternalStrokeMs < 3000) {
@@ -3382,7 +3395,7 @@ export class So101Scene {
     this.redrawMarksOverlay();
   }
 
-  /** 태블릿 작업층 전체를 받아 3D 판 작업층으로 쓴다 (이 대시보드가 멈췄거나 새로 열려 태블릿 작업을 못 받았을 때, R35).
+  /** 태블릿 작업층 전체를 받아 3D 판 작업층으로 쓴다 (이 대시보드가 멈췄거나 새로 열려 태블릿 작업을 못 받았을 때, R37).
    *  태블릿 작업층은 이 판이 보낸 작업층(work_snapshot) + 그 뒤 태블릿 획이라 같은 크기·좌표다 */
   adoptWorkLayer(dataUrl: string, tileId: string): void {
     const img = new Image();
@@ -4009,6 +4022,7 @@ export class So101Scene {
    * 자국은 태블릿 펜 획(applyExternalStroke)으로만 남기고 여기서는 찍지 않는다.
    */
   followRealTip(bxMm: number, byMm: number, dzMm: number, contact: boolean, realQ?: number[]): void {
+    this.noteRealArm();
     // IK 를 실물 관절에서 시작 → 같은 끝 위치라도 실물과 같은 쪽 자세(팔꿈치·손목)로 풀린다
     if (realQ) this.setTargetJoints(realQ);
     this.moveToTabletPoint(bxMm, byMm, contact, Math.max(3, Math.min(80, dzMm)));

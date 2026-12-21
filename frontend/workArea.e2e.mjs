@@ -231,7 +231,7 @@ try {
   else fails.push(`늦은 빈 작업층이 Kamvas 획을 지움: 칠한 점 ${inkBefore} → 그은 뒤 ${inkDrawn} → 덮은 뒤 ${inkAfter}`);
 
   // 9) 새로 연(또는 멈췄다 깨어난) 대시보드는 태블릿 작업층을 받아 3D 판이 태블릿 작업을 따라잡아야 한다
-  //    (12-21 실물 5차: 실행 중 가려졌던 대시보드 3D 판이 끝난 뒤에도 작업 전 판, R35)
+  //    (12-21 실물 5차: 실행 중 가려졌던 대시보드 3D 판이 끝난 뒤에도 작업 전 판, R37)
   const dash2 = await ctx.newPage();
   dash2.on("pageerror", (e) => errors.push(`새 대시보드 → ${e.message}`));
   await dash2.addInitScript(() => {

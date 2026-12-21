@@ -827,7 +827,7 @@ export function TabletApp() {
         if (msg.insp) setActiveInsp(msg.insp);
         lastRemotePtRef.current = null;
       } else if (msg.type === "work_request") {
-        // 대시보드가 따라잡으려 함 (R35). 나를 아는 대시보드면 못 칠한 내 획만 다시 보내고, 모르면(새로 열림) 작업층 전체를 보낸다
+        // 대시보드가 따라잡으려 함 (R37). 나를 아는 대시보드면 못 칠한 내 획만 다시 보내고, 모르면(새로 열림) 작업층 전체를 보낸다
         if (msg.tileId !== tileIdRef.current || !strokeSeqRef.current) return;
         const me = tabletIdRef.current;
         const done = msg.applied[me];
