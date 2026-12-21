@@ -383,7 +383,8 @@ export function TabletApp() {
   const [pathOverlay, setPathOverlay] = useState<PathOverlay | null>(null);
   /** EXECUTION CELL 3D 판에 보이는 그림 (대시보드가 보냄). 있으면 판·작업·분진·라벨·경로를 직접 그리지 않고 이걸 그대로 띄운다 */
   // 어느 작업 영역(칸·구역)의 그림인지도 같이 둔다: 영역이 바뀐 뒤 옛 영역 그림을 띄우면 시뮬레이터와 다른 판이 보인다
-  const [plateFrame, setPlateFrame] = useState<{ url: string; tileId: string; quadrant: WorkQuadrant } | null>(null);
+  const [plateFrame, setPlateFrame] = useState<{ url: string; tileId: string; quadrant: WorkQuadrant; from?: string } | null>(null);
+  const plateSrcRef = useRef<{ id: string; at: number; live: boolean } | null>(null); // 판 그림을 받는 대시보드 창 (R39)
   // 공구와 상관없이 늘 3D 판 그림을 띄운다: 칠한 자국·단계가 시뮬레이터와 항상 같게 (2026-12-21. 예전에는 와이어 브러시만 태블릿이 따로 그려 달라 보였다).
   // 태블릿 작업층은 판 그림을 띄우는 동안에도 계속 그려 두므로 판 그림이 아직 없을 때(처음 연결·영역 바뀜 직후)는 그걸 보인다.
   // 펜 작업 뒤 판 그림이 PLATE_FRAME_STALE_MS 넘게 안 오면(대시보드 탭이 멈춤) 태블릿 그림을 보인다
@@ -841,6 +842,23 @@ export function TabletApp() {
         setActiveToolId(msg.toolId);
         if (msg.insp) setActiveInsp(msg.insp);
         lastRemotePtRef.current = null;
+      } else if (msg.type === "work_request") {
+        // 대시보드가 따라잡으려 함 (R37). 나를 아는 대시보드면 못 칠한 내 획만 다시 보내고, 모르면(새로 열림) 작업층 전체를 보낸다
+        if (msg.tileId !== tileIdRef.current || !strokeSeqRef.current) return;
+        const me = tabletIdRef.current;
+        const done = msg.applied[me];
+        if (done !== undefined) {
+          for (const k of myStrokesRef.current) {
+            if (k.seq <= done) continue;
+            syncBusRef.current?.post({ type: "work_stroke", source: "tablet", toolId: k.toolId, x0: k.x0, y0: k.y0, x1: k.x1, y1: k.y1, contact: true, quadrant: k.quadrant, pressure: k.pressure, tabletId: me, seq: k.seq });
+          }
+        } else {
+          try {
+            syncBusRef.current?.post({ type: "tablet_work", source: "tablet", tileId: tileIdRef.current, tabletId: me, seq: strokeSeqRef.current, dataUrl: getFullCanvas().toDataURL("image/png") });
+          } catch {
+            // 그림을 못 꺼냄 (다른 출처 그림이 섞임 등): 다음 요청 때 다시
+          }
+        }
       } else if (msg.type === "clear_work") {
         clearWorkCanvas(false);
       } else if (msg.type === "defect_chips") {
@@ -852,9 +870,17 @@ export function TabletApp() {
       } else if (msg.type === "plate_frame") {
         // 지금 보여 주는 칸·구역의 그림만 받는다 (영역이 바뀌는 사이에 온 옛 영역 그림은 버림)
         if ((msg.tileId === tileIdRef.current || !tileIdRef.current) && msg.quadrant === quadrantRef.current) {
-          plateFrameMsRef.current = performance.now();
+          // 대시보드 창이 여럿이면(실행용 + 평소 창) 각자 3D 판을 그려 보내 그림이 번갈아 바뀌며 깜빡였다 (R39).
+          // 한 창 것만 띄운다: 실물 실행 중인 창이 먼저, 지금 띄우는 창이 2초 넘게 안 보내면 다른 창으로 넘어간다
+          const from = (msg as { _src?: string })._src ?? "";
+          const now = performance.now();
+          const cur = plateSrcRef.current;
+          const take = !cur || cur.id === from || now - cur.at > 2000 || (Boolean(msg.live) && !cur.live);
+          if (!take) return;
+          plateSrcRef.current = { id: from, at: now, live: Boolean(msg.live) };
+          plateFrameMsRef.current = now;
           setPlateFrameStale(false);
-          setPlateFrame({ url: msg.dataUrl, tileId: msg.tileId, quadrant: msg.quadrant });
+          setPlateFrame({ url: msg.dataUrl, tileId: msg.tileId, quadrant: msg.quadrant, from });
         }
       } else if (msg.type === "label_overlay") {
         setLabelBoxes(msg.boxes);
@@ -1310,7 +1336,7 @@ export function TabletApp() {
           </div>
           {/* EXECUTION CELL과 같은 그림: 3D 판에 입힌 그림을 그대로 (햇빛 색도 3D 쪽 그림을 따름) */}
           {showPlateFrame ? (
-            <img src={plateFrame!.url} alt="" className="tablet-mirror-img" draggable={false} data-plate-area={`${plateFrame!.tileId}/${plateFrame!.quadrant}`} />
+            <img src={plateFrame!.url} alt="" className="tablet-mirror-img" draggable={false} data-plate-area={`${plateFrame!.tileId}/${plateFrame!.quadrant}`} data-plate-from={plateFrame!.from ?? ""} />
           ) : (
             <div className="tablet-sun-tint" style={{ background: solar.tintColor }} />
           )}

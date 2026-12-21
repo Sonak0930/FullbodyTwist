@@ -149,7 +149,8 @@ export function RobotSimView({
   // 작업 영역(칸 + 구역)의 기준은 VESSEL LOCATOR 하나다. 3D 판(simArea)은 그 값을 따라가고, 다르면 화면에 경고가 뜬다
   const [simArea, setSimArea] = useState<WorkArea>(DEFAULT_WORK_AREA);
   const [areaMismatch, setAreaMismatch] = useState(false);
-  const [estopDropped, setEstopDropped] = useState(0); // 비상정지 상태라 버린 태블릿 획 수 (정지가 남아 있으면 판 그림에 흔적이 안 남는 것을 바로 보이게)
+  const [estopDropped, setEstopDropped] = useState(0);
+  const [catchups, setCatchups] = useState(0); // 태블릿 작업층을 받아 따라잡은 횟수 (R37, 시험용 표시) // 비상정지 상태라 버린 태블릿 획 수 (정지가 남아 있으면 판 그림에 흔적이 안 남는 것을 바로 보이게)
   useEffect(() => { if (!emergencyStop) setEstopDropped(0); }, [emergencyStop]);
   // 공구를 바꿀 때 거치대까지 가서 내려놓고 집어 오는 동작은 늘 켜 둔다 (예전 "ATC 교환" 켬/끔 버튼은 뺐다)
   const atcAnim = true;
@@ -319,6 +320,13 @@ export function RobotSimView({
       } else if (msg.type === "scene_state" && msg.tileId) {
         currentTileRef.current = { tileId: msg.tileId, surfaceUrl: msg.surfaceUrl };
         setExternalTileId(msg.tileId);
+      } else if (msg.type === "tablet_work") {
+        // 이 대시보드가 모르던 태블릿의 작업층 (새로 열렸거나 멈췄던 대시보드가 따라잡음, R37). 처음 온 태블릿 것 하나만 쓴다
+        if (msg.tileId !== currentTileRef.current.tileId || emergencyStopRef.current) return;
+        if (Object.keys(strokesAppliedRef.current).length) return;
+        strokesAppliedRef.current[msg.tabletId] = msg.seq;
+        s?.adoptWorkLayer(msg.dataUrl, msg.tileId);
+        setCatchups((n) => n + 1);
       } else if (msg.type === "work_stroke") {
         if (emergencyStopRef.current) {
           if (msg.contact) setEstopDropped((n) => n + 1);
@@ -349,9 +357,13 @@ export function RobotSimView({
       }
     });
     syncBusRef.current = bus;
+    // 다시 보이면 태블릿 작업을 따라잡는다 (가려진 동안 그리기가 멈춰 3D 판이 작업 전 판으로 남았다, R37)
+    const onVisible = () => { if (document.visibilityState === "visible") requestTabletWork(); };
+    document.addEventListener("visibilitychange", onVisible);
+    const firstAsk = window.setTimeout(requestTabletWork, 2500); // 새로 열린 대시보드: 판이 준비된 뒤 한 번
 
     const el = mountRef.current;
-    if (!el) return () => bus.close();
+    if (!el) return () => { bus.close(); document.removeEventListener("visibilitychange", onVisible); window.clearTimeout(firstAsk); };
 
     const s = new So101Scene(el, {
       onStatusChange: (st) => setCadStatus(st.message),
@@ -387,7 +399,7 @@ export function RobotSimView({
         }
       },
       onPlateFrame: (dataUrl, tileId, quadrant) => {
-        bus.post({ type: "plate_frame", source: "dashboard", tileId, quadrant, dataUrl });
+        bus.post({ type: "plate_frame", source: "dashboard", tileId, quadrant, dataUrl, live: liveRunRef.current });
       },
       onWorkSnapshot: (dataUrl, dustUrl) => {
         bus.post({
@@ -417,6 +429,8 @@ export function RobotSimView({
     s.setActiveTool(activeToolIdRef.current, { immediate: true });
     return () => {
       bus.close();
+      document.removeEventListener("visibilitychange", onVisible);
+      window.clearTimeout(firstAsk);
       syncBusRef.current = null;
       s.dispose();
       sceneRef.current = null;
@@ -593,6 +607,7 @@ export function RobotSimView({
 
         const hasJoints = frame.joints.some((v, idx) => Math.abs(v - HOME_JOINTS[idx]) > 1e-4);
         if (hasJoints) {
+          s.noteRealArm();
           s.setTargetJoints(frame.joints, false);
         } else {
           s.moveToTabletPoint(frame.x, frame.y, isFrameContact);
@@ -759,6 +774,7 @@ export function RobotSimView({
           // 점검 스크립트·수퍼바이저가 포트를 쓰는 동안은 status 가 "external" 이고 각도는 그 프로그램이 push 한 값이다
           const q = st?.status === "connected" || st?.status === "external" ? st.last?.q : undefined;
           if (!alive || !q || q.length < 5 || liveRunRef.current) return;
+          sceneRef.current?.noteRealArm(); // 실물 팔을 따라가는 동안 3D 공구는 자기 자국을 안 찍음 (R38)
           const moved = !last || q.some((v, i) => Math.abs(v - last![i]) > 0.002);
           last = q;
           if (!moved) return;
@@ -773,6 +789,11 @@ export function RobotSimView({
       window.clearInterval(timer);
     };
   }, [demoRunning]);
+
+  /** 태블릿 작업 따라잡기를 묻는다 (R37): 나를 아는 태블릿은 못 칠한 획을 다시 보내고, 모르는 태블릿은 작업층 전체를 보낸다 */
+  function requestTabletWork() {
+    syncBusRef.current?.post({ type: "work_request", source: "dashboard", tileId: currentTileRef.current.tileId, applied: { ...strokesAppliedRef.current } });
+  }
 
   async function followLiveRun(tile: string, run: string) {
     const url = `/supervisor-runs/${encodeURIComponent(tile)}/${encodeURIComponent(run)}`;
@@ -795,6 +816,7 @@ export function RobotSimView({
           const { q, tip } = st.last ?? {};
           if (!liveRunRef.current || !q) return;
           setRealJoints(q);
+          sceneRef.current?.noteRealArm();
           if (!tip) return sceneRef.current?.setTargetJoints(q);
           const [x, y] = screenToContentMm(tip.bx, tip.by);
           sceneRef.current?.followRealTip(x, y, tip.dz, st.pen?.state === "down" && tip.dz < 5, q);
@@ -822,6 +844,7 @@ export function RobotSimView({
     } finally {
       window.clearInterval(follow);
       liveRunRef.current = false;
+      requestTabletWork(); // 실행 중 못 받은 태블릿 획이 있으면 따라잡는다 (R37)
       setRealJoints(null);
       syncBusRef.current?.post({ type: "path_overlay", source: "dashboard", path: null });
     }
@@ -1529,7 +1552,7 @@ export function RobotSimView({
               <span className="mc-eyebrow">
                 <Crosshair size={12} /> EXECUTION CELL
               </span>
-              <code className="mc-work-area" data-work-area={workAreaKey(simArea)} data-tool={activeToolId} title="3D 판이 보여 주는 작업 영역 (VESSEL LOCATOR와 같아야 함)">
+              <code className="mc-work-area" data-work-area={workAreaKey(simArea)} data-tool={activeToolId} data-tablet-catchup={catchups} title="3D 판이 보여 주는 작업 영역 (VESSEL LOCATOR와 같아야 함)">
                 {workAreaId(simArea)}
               </code>
               {emergencyStop && estopDropped > 0 && (

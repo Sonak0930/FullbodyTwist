@@ -35,7 +35,7 @@ function mergeRun(tile: string, run: string) {
 }
 // 대시보드 ↔ Kamvas 태블릿(다른 크롬 프로필) 화면 맞추기 (frontend tabletSync.ts).
 // 상태 메시지는 종류마다 마지막 것만, 사건(획·조각·지우기)은 최근 500개를 번호 순으로 준다. since=-1 (새 창) 은 지금 상태만
-const RELAY_EVENTS = new Set(["work_stroke", "defect_chips", "clear_work", "state_request"]);
+const RELAY_EVENTS = new Set(["work_stroke", "defect_chips", "clear_work", "state_request", "work_request", "tablet_work"]);
 function tabletRelay(): Plugin {
   const state = new Map<string, { n: number; msg: unknown }>();
   let events: { n: number; msg: unknown }[] = [];

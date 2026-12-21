@@ -230,6 +230,48 @@ try {
   if (inkDrawn > inkBefore && inkAfter >= inkDrawn * 0.8) console.log(`  ✓ 늦은 빈 작업층이 와도 Kamvas 에서 그은 획 남음 (${inkBefore} → ${inkDrawn} → ${inkAfter})`);
   else fails.push(`늦은 빈 작업층이 Kamvas 획을 지움: 칠한 점 ${inkBefore} → 그은 뒤 ${inkDrawn} → 덮은 뒤 ${inkAfter}`);
 
+  // 9) 새로 연(또는 멈췄다 깨어난) 대시보드는 태블릿 작업층을 받아 3D 판이 태블릿 작업을 따라잡아야 한다
+  //    (12-21 실물 5차: 실행 중 가려졌던 대시보드 3D 판이 끝난 뒤에도 작업 전 판, R37)
+  const dash2 = await ctx.newPage();
+  dash2.on("pageerror", (e) => errors.push(`새 대시보드 → ${e.message}`));
+  await dash2.addInitScript(() => {
+    window.__plates = [];
+    const ch = new BroadcastChannel("hull-ai-tablet-sync");
+    ch.onmessage = (e) => { if (e.data?.type === "plate_frame") window.__plates.push(e.data.dataUrl); };
+  });
+  await dash2.goto(`http://localhost:${webPort}/index.html`);
+  // 따라잡기 직전 판 그림과 그 뒤 판 그림을 비교한다: Kamvas 에서 그은 띠만큼 바뀌어야 한다
+  let n0 = -1;
+  for (let i = 0; i < 300 && n0 < 0; i++) {
+    await sleep(100);
+    const [c, n] = await dash2.evaluate(() => [document.querySelector(".mc-work-area")?.getAttribute("data-tablet-catchup"), window.__plates.length]);
+    if (Number(c) > 0) n0 = n;
+  }
+  let caught = -1;
+  for (let i = 0; n0 > 0 && i < 20 && caught <= 0.01; i++) { // 3D 판이 다시 그려져 그림이 올 때까지 (10초 안)
+    await sleep(500);
+    const [f0, f1] = await dash2.evaluate((k) => [window.__plates[k - 1], window.__plates.at(-1)], n0);
+    if (f0 && f1) caught = await pixDiff(f0, f1);
+  }
+  if (caught > 0.01) console.log(`  ✓ 새로 연 대시보드 3D 판이 태블릿 작업을 따라잡음 (바뀐 픽셀 ${(caught * 100).toFixed(1)}%)`);
+  else fails.push(n0 < 0 ? "새로 연 대시보드가 30초 안에 태블릿 작업층을 안 받음" : `새로 연 대시보드 3D 판이 태블릿 작업을 못 따라잡음 (따라잡기 전과 바뀐 픽셀 ${(caught * 100).toFixed(2)}%)`);
+
+  // 10) 대시보드 창이 둘이어도(실행용 + 평소 창) Kamvas 는 한 창의 판 그림만 띄워야 한다 (번갈아 띄우면 깜빡임, R39)
+  const dash3 = await ctx.newPage();
+  dash3.on("pageerror", (e) => errors.push(`셋째 대시보드 → ${e.message}`));
+  await dash3.goto(`http://localhost:${webPort}/index.html`);
+  for (let i = 0; i < 120; i++) { await sleep(250); if (await dash3.locator(".mc-work-area").count()) break; }
+  await sleep(8000);
+  const froms = [];
+  for (let i = 0; i < 30; i++) {
+    await bus({ type: "work_stroke", source: "tablet", toolId: "06_pressure_fed_stripe_brush", x0: 20 + i * 8, y0: 150, x1: 28 + i * 8, y1: 150, contact: true, pressure: 0.8 });
+    await sleep(200);
+    froms.push(await attr(tab, "img.tablet-mirror-img", "data-plate-from"));
+  }
+  const switches = froms.filter((f, i) => i > 0 && f !== froms[i - 1]).length;
+  if (switches === 0) console.log(`  ✓ 대시보드 창 둘: Kamvas 는 한 창 그림만 띄움 (${froms[0]})`);
+  else fails.push(`대시보드 창 둘일 때 Kamvas 판 그림이 창 사이를 ${switches}번 오감: ${[...new Set(froms)].join(", ")}`);
+
   if (errors.length) fails.push("잡히지 않은 JS 오류\n    " + errors.slice(0, 5).join("\n    "));
   if (fails.length) { failed = true; console.error("\n실패: 작업 영역이 어긋남\n  " + fails.join("\n  ")); }
   else console.log("\n작업 영역 일치 시험 통과");
