@@ -2219,7 +2219,9 @@ export class So101Scene {
   private strokeSurface(fctx: CanvasRenderingContext2D, params: Parameters<typeof applyToolSurfaceStroke>[1]): void {
     applyToolSurfaceStroke(fctx, {
       ...params,
-      protectBoxesMm: protectedDefectBoxes(this.activeDefects, params.toolId),
+      // 오염 저장소가 있으면 결함 무늬는 그 층이 판 위에 따로 그린다 → 작업 캔버스에서 결함 상자를 통째로 비워 둘 필요가 없다.
+      // 상자째 보호하면 블라스트가 러그 자국·덧살·기름 상자 둘레의 맨 강판까지 비워 갈색 네모·막대가 남았다 (외판 실물 6~8차, R41)
+      protectBoxesMm: this.contam ? [] : protectedDefectBoxes(this.activeDefects, params.toolId),
       maskBoxesMm: maskBoxes(this.activeDefects),
       grindRim: grindRimFor(params.toolId, params.x0Mm, params.y0Mm, params.x1Mm, params.y1Mm, params.pxPerMm, this.grindLean),
       pressure: params.pressure ?? this.toolPressure,
@@ -4060,6 +4062,8 @@ export class So101Scene {
     }
     res.q[5] = q[5];
     this.setTargetJoints(res.q);
+    // 닿음 = 태블릿 펜 획이 막 들어옴. 예전엔 실물을 따라가는 동안 늘 '비접촉'이라 진공 흡입·블라스트 원뿔 같은 표현이 안 나왔다 (8차, R42)
+    this.contactActive = performance.now() - this.lastExternalStrokeMs < 400;
     return res.errMm;
   }
 
