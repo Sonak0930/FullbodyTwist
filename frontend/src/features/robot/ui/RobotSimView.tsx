@@ -160,6 +160,10 @@ export function RobotSimView({
   const lastStrokeToolRef = useRef("");     // 마지막으로 받은 획의 공구 id
   const [toolTrace, setToolTrace] = useState("");
   const liveRunRef = useRef(false); // 실물 실행 중: 태블릿 라벨·경로를 수퍼바이저 실행 폴더에서 읽어 보냄
+  // 실물 팔 관절을 마지막으로 받은 때 (ms). 실물 팔이 붙어 있으면 3D 팔 자세는 실물 관절 하나만 따른다 (R23)
+  const realArmSeenAtRef = useRef(0);
+  /** 3D 팔이 실물 팔을 따라가는 중인가: 실물 실행 중이거나 1.5초 안에 실물 관절을 받음 */
+  const followingRealArm = () => liveRunRef.current || Date.now() - realArmSeenAtRef.current < 1500;
   // 작업 경로 보기: 작업 중일 때 지금 단계에서 공구가 지나갈 길을 태블릿 화면에 그린다
   const [pathOn, setPathOn] = useState(true); // 기본: 켜 둠
   const pathOnRef = useRef(pathOn); // 실물 실행(followLiveRun)은 시작할 때 값이 아니라 지금 버튼 상태를 읽는다
@@ -324,7 +328,8 @@ export function RobotSimView({
         }
         if (!msg.contact) {
           // 펜을 뗌: 깎지 않고 공구만 판에서 든다
-          if (!liveRunRef.current) s?.moveToTabletPoint(msg.x1, msg.y1, false); // 실물 실행 중 3D 팔은 실물 관절을 따름
+          // 실물 팔이 붙어 있으면 3D 팔은 실물 관절만 따른다. 펜 획으로도 움직이면 두 자세가 번갈아 들어가 움찔거린다 (R23)
+          if (!followingRealArm()) s?.moveToTabletPoint(msg.x1, msg.y1, false);
           return;
         }
         const strokeQ = msg.quadrant ?? quadrantRef.current;
@@ -332,7 +337,7 @@ export function RobotSimView({
           setWorkedQuadrants((prev) => (prev[strokeQ] ? prev : { ...prev, [strokeQ]: true }));
         }
         s?.applyExternalStroke(msg.toolId, msg.x0, msg.y0, msg.x1, msg.y1, strokeQ, msg.pressure);
-        if (!liveRunRef.current) s?.moveToTabletPoint(msg.x1, msg.y1, msg.contact);
+        if (!followingRealArm()) s?.moveToTabletPoint(msg.x1, msg.y1, msg.contact);
       }
     });
     syncBusRef.current = bus;
@@ -607,6 +612,7 @@ export function RobotSimView({
 
         const hasJoints = frame.joints.some((v, idx) => Math.abs(v - HOME_JOINTS[idx]) > 1e-4);
         if (hasJoints) {
+          realArmSeenAtRef.current = Date.now();
           // 실물은 펜, 3D는 지금 고른 공구 → 공구 끝을 펜 끝 자리에 맞춘다 (공구마다 길이가 다름)
           s.followRealJoints(frame.joints);
         } else {
@@ -772,6 +778,7 @@ export function RobotSimView({
           // 점검 스크립트·수퍼바이저가 포트를 쓰는 동안은 status 가 "external" 이고 각도는 그 프로그램이 push 한 값이다
           const q = st?.status === "connected" || st?.status === "external" ? st.last?.q : undefined;
           if (!alive || !q || q.length < 5 || liveRunRef.current) return;
+          realArmSeenAtRef.current = Date.now();
           // 팔이 가만히 있어도 3D 공구가 바뀌면 공구 끝을 다시 펜 끝에 맞춘다 (공구마다 길이가 다름)
           const tool = sceneRef.current?.mountedTool ?? "";
           const moved = !last || tool !== lastTool || q.some((v, i) => Math.abs(v - last![i]) > 0.002);
@@ -805,6 +812,7 @@ export function RobotSimView({
         .then((st: { last?: { q?: number[]; tip?: { bx: number; by: number; dz: number } }; pen?: { state?: string } }) => {
           const { q, tip } = st.last ?? {};
           if (!liveRunRef.current || !q) return;
+          realArmSeenAtRef.current = Date.now();
           setRealJoints(q);
           if (!tip) return sceneRef.current?.followRealJoints(q);
           const [x, y] = screenToContentMm(tip.bx, tip.by);
