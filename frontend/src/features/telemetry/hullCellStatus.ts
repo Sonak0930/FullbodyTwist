@@ -13,6 +13,7 @@
  */
 import { useEffect, useState } from "react";
 import { stageName, type BProgressRun } from "./api/backendClient";
+import { DEMO_CELL, scenarioDone, scenarioTick } from "./api/demoScenario";
 
 export type CellState = "done" | "repeat" | "problem" | "active";
 
@@ -172,6 +173,13 @@ export function useDemoHullCells(enabled: boolean): Map<string, CellInfo> {
           lastFail: again ? DEMO_REASONS[Math.floor(hash(idx, 2) * DEMO_REASONS.length)] : undefined,
         });
       }
+      // 시나리오 칸(DEMO_CELL)은 재생 시나리오 상태로 고정한다 (나머지 칸은 배경 예시). 스윕보다 우선
+      m.set(
+        DEMO_CELL,
+        scenarioDone(scenarioTick())
+          ? { state: "done", runs: 1, result: "통과", task: DEMO_TASKS[4], passes: 1, fails: 0, rework: 0 }
+          : { state: "active", runs: 1, pct: 40, result: "진행중", task: DEMO_TASKS[0], passes: 0, fails: 0, rework: 0 }
+      );
       return m;
     };
     setCells(build());

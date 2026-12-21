@@ -73,7 +73,8 @@ export interface StageRec {
   name: string;
   /** ① 표면처리 / ② 청소 / ③ 도장 / ④ 검사 */
   group: string;
-  state: CellState | "pending";
+  /** skip: 작업판단이 "아니오"로 넘어가 이 단계를 하지 않음 (완료 아님) */
+  state: CellState | "pending" | "skip";
   items: CheckItemDef[];
   attempts: AttemptRec[];
   handoff?: HandoffState;

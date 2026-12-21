@@ -3,6 +3,7 @@
 recorder.py(쓰기)와 main.py(읽기 + /ingest·/reviews 쓰기)가 같이 쓴다. SQL 은 전부 이 파일에만 둔다.
 """
 import contextlib
+import contextvars
 import json
 import re
 import sqlite3
@@ -61,11 +62,39 @@ def now_iso(dt: datetime | None = None) -> str:
     return (dt or datetime.now()).isoformat(timespec="milliseconds")
 
 
+# 이 요청이 시연 DB(DEMO)를 읽는지. main.py 의 DataSourceMiddleware 가 요청마다 켠다 (?source=demo).
+#   기록기·ingest·가짜 세계처럼 요청 밖에서 쓰는 코드는 꺼진 채라서 항상 실제 DB(config.DB_PATH)를 쓴다
+_use_demo: contextvars.ContextVar[bool] = contextvars.ContextVar("use_demo_db", default=False)
+
+
+def use_demo(flag: bool) -> contextvars.Token:
+    return _use_demo.set(flag)
+
+
+def reset_demo(token: contextvars.Token) -> None:
+    _use_demo.reset(token)
+
+
+def is_demo() -> bool:
+    return _use_demo.get()
+
+
+def db_path():
+    return config.DEMO_DB_PATH if _use_demo.get() else config.DB_PATH
+
+
+def image_dir():
+    return config.DEMO_IMAGE_DIR if _use_demo.get() else config.IMAGE_DIR
+
+
 # DB 연결을 열고, with 블록이 끝나면 저장(commit) 후 반드시 닫는다
 @contextlib.contextmanager
 def connect():
-    config.DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(config.DB_PATH, timeout=5)
+    path = db_path()
+    if _use_demo.get() and not path.exists():   # 시연 DB 가 없을 때 빈 파일을 새로 만들지 않는다
+        raise FileNotFoundError(f"시연 DB 가 없어요: {path}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(path, timeout=5)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")   # 기록기 쓰기 + API 읽기를 동시에
     conn.execute("PRAGMA foreign_keys=ON")    # 없는 run_id 를 가리키는 줄은 저장 거부
@@ -321,7 +350,7 @@ def _image_rel(run_id: int, image_id: int, stage: str, kind: str, attempt, mime:
 
 # 파일 쓰기: 임시 파일에 다 쓴 뒤 이름을 바꿔서, 쓰다 끊겨도 반쪽짜리 사진이 남지 않게 한다
 def _write_image(rel: str, data: bytes) -> None:
-    p = config.IMAGE_DIR / rel
+    p = image_dir() / rel
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_name(p.name + ".tmp")
     tmp.write_bytes(data)
@@ -354,7 +383,7 @@ def add_image(run_id: int, stage: str, kind: str, data: bytes | None = None, att
 
 # 표의 경로 → 실제 파일 위치 (IMAGE_DIR 밖으로 나가는 경로는 거부)
 def image_file(row: dict):
-    base = config.IMAGE_DIR.resolve()
+    base = image_dir().resolve()
     p = (base / row["path"]).resolve()
     return p if base in p.parents else None
 
