@@ -169,7 +169,7 @@ def raster(rects, pitch, offset_frac=0.0, min_len=0.0, across=False, serp=False)
     return out
 
 
-DUST_SPREAD_MM = 10.0  # 블라스트 먼지가 경로 밖으로 퍼지는 폭 (웹 applyDustLayerStroke: 블라스트 반지름 6 mm × 1.1). 실물 4차: 7 mm면 띠 가장자리에 먼지가 남음
+DUST_SPREAD_MM = 14.0  # 블라스트 먼지가 경로 밖으로 퍼지는 폭 (웹 applyDustLayerStroke: 블라스트 반지름 6 mm × 1.1). 실물 4·5차: 7·10 mm면 아래 띠 가장자리에 먼지가 남음
 
 
 def grow(rects, d):
