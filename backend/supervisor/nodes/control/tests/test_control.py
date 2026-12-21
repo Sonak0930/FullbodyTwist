@@ -180,3 +180,10 @@ def test_button_map_load_skips_moved_slot(tmp_path):
                      TOOL_SLOTS[1]["key"]: {"rect": [0, 0, 1, 1], "q_lift": q, "q_press": q}}, str(f))
     m = button_map.load(str(f))
     assert list(m) == [s["key"]]
+
+
+def test_committed_button_map_matches_layout():
+    """저장소의 실물 버튼 지도가 지금 칸 배치(tool_buttons.json)와 맞아 8칸 모두 쓰임. 칸을 옮기면 button_map_record.py 로 다시 재야 함"""
+    from so101_control import button_map
+    from so101_control.frames import TOOL_SLOTS
+    assert len(button_map.load()) == len(TOOL_SLOTS)
