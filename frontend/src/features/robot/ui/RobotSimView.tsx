@@ -168,6 +168,10 @@ export function RobotSimView({
   const [toolTrace, setToolTrace] = useState("");
   const strokesAppliedRef = useRef<Record<string, number>>({}); // 태블릿 창별로 판에 칠해 넣은 마지막 획 번호 (work_snapshot 에 같이 보냄, R34)
   const liveRunRef = useRef(false); // 실물 실행 중: 태블릿 라벨·경로를 수퍼바이저 실행 폴더에서 읽어 보냄
+  // 실물 팔 관절을 마지막으로 받은 때 (ms). 실물 팔이 붙어 있으면 3D 팔 자세는 실물 관절 하나만 따른다 (R33)
+  const realArmSeenAtRef = useRef(0);
+  /** 3D 팔이 실물 팔을 따라가는 중인가: 실물 실행 중이거나 1.5초 안에 실물 관절을 받음 */
+  const followingRealArm = () => liveRunRef.current || Date.now() - realArmSeenAtRef.current < 1500;
   // 작업 경로 보기: 작업 중일 때 지금 단계에서 공구가 지나갈 길을 태블릿 화면에 그린다
   const [pathOn, setPathOn] = useState(true); // 기본: 켜 둠
   const pathOnRef = useRef(pathOn); // 실물 실행(followLiveRun)은 시작할 때 값이 아니라 지금 버튼 상태를 읽는다
@@ -344,7 +348,8 @@ export function RobotSimView({
         }
         if (!msg.contact) {
           // 펜을 뗌: 깎지 않고 공구만 판에서 든다
-          if (!liveRunRef.current) s?.moveToTabletPoint(msg.x1, msg.y1, false); // 실물 실행 중 3D 팔은 실물 관절을 따름
+          // 실물 팔이 붙어 있으면 3D 팔은 실물 관절만 따른다. 펜 획으로도 움직이면 두 자세가 번갈아 들어가 움찔거린다 (R33)
+          if (!followingRealArm()) s?.moveToTabletPoint(msg.x1, msg.y1, false);
           return;
         }
         const strokeQ = msg.quadrant ?? quadrantRef.current;
@@ -353,7 +358,7 @@ export function RobotSimView({
         }
         s?.applyExternalStroke(msg.toolId, msg.x0, msg.y0, msg.x1, msg.y1, strokeQ, msg.pressure);
         if (msg.tabletId && msg.seq) strokesAppliedRef.current[msg.tabletId] = Math.max(strokesAppliedRef.current[msg.tabletId] ?? 0, msg.seq);
-        if (!liveRunRef.current) s?.moveToTabletPoint(msg.x1, msg.y1, msg.contact);
+        if (!liveRunRef.current && !followingRealArm()) s?.moveToTabletPoint(msg.x1, msg.y1, msg.contact);
       }
     });
     syncBusRef.current = bus;
@@ -608,7 +613,9 @@ export function RobotSimView({
         const hasJoints = frame.joints.some((v, idx) => Math.abs(v - HOME_JOINTS[idx]) > 1e-4);
         if (hasJoints) {
           s.noteRealArm();
-          s.setTargetJoints(frame.joints, false);
+          realArmSeenAtRef.current = Date.now();
+          // 실물은 펜, 3D는 지금 고른 공구 → 공구 끝을 펜 끝 자리에 맞춘다 (공구마다 길이가 다름)
+          s.followRealJoints(frame.joints);
         } else {
           s.moveToTabletPoint(frame.x, frame.y, isFrameContact);
         }
@@ -763,6 +770,7 @@ export function RobotSimView({
   useEffect(() => {
     if (demoRunning) return;
     let last: number[] | null = null;
+    let lastTool = "";
     let alive = true;
     let busy = false; // 앞 요청이 안 끝났으면 건너뛴다 (느린 응답이 쌓이면 브라우저 연결 6개를 다 차지해 다른 요청이 밀림, R34)
     const timer = window.setInterval(() => {
@@ -775,11 +783,15 @@ export function RobotSimView({
           const q = st?.status === "connected" || st?.status === "external" ? st.last?.q : undefined;
           if (!alive || !q || q.length < 5 || liveRunRef.current) return;
           sceneRef.current?.noteRealArm(); // 실물 팔을 따라가는 동안 3D 공구는 자기 자국을 안 찍음 (R38)
-          const moved = !last || q.some((v, i) => Math.abs(v - last![i]) > 0.002);
+          realArmSeenAtRef.current = Date.now();
+          // 팔이 가만히 있어도 3D 공구가 바뀌면 공구 끝을 다시 펜 끝에 맞춘다 (공구마다 길이가 다름)
+          const tool = sceneRef.current?.mountedTool ?? "";
+          const moved = !last || tool !== lastTool || q.some((v, i) => Math.abs(v - last![i]) > 0.002);
           last = q;
+          lastTool = tool;
           if (!moved) return;
           setRealJoints(q);
-          sceneRef.current?.setTargetJoints(q);
+          sceneRef.current?.followRealJoints(q); // 3D 공구 끝을 실물 펜 끝에 맞춤 (R22)
         })
         .catch(() => {})
         .finally(() => { busy = false; });
@@ -815,9 +827,10 @@ export function RobotSimView({
         .then((st: { last?: { q?: number[]; tip?: { bx: number; by: number; dz: number } }; pen?: { state?: string } }) => {
           const { q, tip } = st.last ?? {};
           if (!liveRunRef.current || !q) return;
+          realArmSeenAtRef.current = Date.now();
           setRealJoints(q);
           sceneRef.current?.noteRealArm();
-          if (!tip) return sceneRef.current?.setTargetJoints(q);
+          if (!tip) return sceneRef.current?.followRealJoints(q);
           const [x, y] = screenToContentMm(tip.bx, tip.by);
           sceneRef.current?.followRealTip(x, y, tip.dz, st.pen?.state === "down" && tip.dz < 5, q);
         })

@@ -573,7 +573,9 @@ export class ToolEffectsManager {
       this.sparkLight.intensity *= Math.max(0, 1 - dt * 16);
     }
 
-    if (touching && activeGrp) {
+    // 진공: 펜 획(분진 있음)이 막 들어왔으면 3D 접촉 판정이 조금 어긋나도 빨아들이는 모습을 보인다 (외판 실물 7차: 흡입이 안 보임)
+    const sucking = toolId === "05_vacuum_air_nozzle" && !!hasDustUnderTip && this.suctionOn;
+    if ((touching || sucking) && activeGrp) {
       this.tmpRootInv.copy(this.root.matrixWorld).invert();
       this.tmpToolToRoot.copy(this.tmpRootInv).multiply(activeGrp.matrixWorld);
       this.tmpDirMat.setFromMatrix4(this.tmpToolToRoot);
@@ -582,7 +584,9 @@ export class ToolEffectsManager {
       const spawnPerSec =
         toolId === "02_disc_grinder" && params.grindRate !== undefined
           ? Math.min(400, 10 + params.grindRate * 5)
-          : 120;
+          : toolId === "05_vacuum_air_nozzle"
+            ? 320 // 흡입은 입자가 작고 빨리 사라져 더 많이 뿌려야 흐름이 보인다
+            : 120;
       this.accumSpawn += dt * spawnPerSec * s;
       const emitN = Math.floor(this.accumSpawn);
       this.accumSpawn -= emitN;
@@ -716,7 +720,7 @@ export class ToolEffectsManager {
         } else if (toolId === "05_vacuum_air_nozzle") {
           // 바닥에 깔린 연마재·분진이 입구 둘레(포집 반경 약 2 cm)에서 들려 올라와 입구로 빨려 들어간다.
           // 소용돌이가 아니라 입구를 향해 점점 빨라지는 직선에 가까운 흐름이다.
-          if (!hasDustUnderTip || Math.random() > 0.6) continue;
+          if (!hasDustUnderTip) continue;
           const ang = Math.random() * Math.PI * 2;
           const r = 0.007 + Math.random() * 0.016;
           const fine = Math.random() < 0.45;
