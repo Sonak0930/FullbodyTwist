@@ -41,6 +41,7 @@ import {
   type WorkQuadrant,
 } from "../../../shared/infrastructure/tabletSync";
 import { screenToContentMm } from "../../../shared/domain/workCell";
+import { DEFAULT_WORK_AREA, sameWorkArea, workAreaId, workAreaKey, type WorkArea } from "../../../shared/domain/workArea";
 import type { PipelineStatus, RawTileDefect } from "../../surface/application/DefectPipeline";
 import { liveOverlay, supervisorPathsToStages, type LiveDetection, type SupervisorPathEntry } from "../../supervisor";
 import {
@@ -125,7 +126,7 @@ export function RobotSimView({
   const [walkthroughMode, setWalkthroughMode] = useState(false);
   const [walkthroughStep, setWalkthroughStep] = useState(0); // 0–7 → T1–T8
   const [manualMode, setManualMode] = useState(false);
-  const [surfaceKey, setSurfaceKey] = useState<"headcam" | "hull" | "weld">("headcam");
+  // 작업판 표면은 늘 VESSEL LOCATOR 에서 고른 칸이다. 예전 "표면: 외판/시편" 시험 표면은 선박 위치와 다른 판을 보여 줘서 뺐다 (2026-12-21)
   const lastSyncedTileIdRef = useRef("");
   const [camPreset, setCamPreset] = useState<CameraPreset>("orbit");
   const [demoMenuOpen, setDemoMenuOpen] = useState(false);
@@ -145,6 +146,9 @@ export function RobotSimView({
   // 오른쪽 패널은 늘 열어 둔다 (작업 시작·비상정지·설정이 모두 거기 있어서 접기 버튼을 뺐다)
   const inspectorOpen = true;
   const [activeShipTile, setActiveShipTile] = useState<KcsTileSummary | null>(null);
+  // 작업 영역(칸 + 구역)의 기준은 VESSEL LOCATOR 하나다. 3D 판(simArea)은 그 값을 따라가고, 다르면 화면에 경고가 뜬다
+  const [simArea, setSimArea] = useState<WorkArea>(DEFAULT_WORK_AREA);
+  const [areaMismatch, setAreaMismatch] = useState(false);
   // 공구를 바꿀 때 거치대까지 가서 내려놓고 집어 오는 동작은 늘 켜 둔다 (예전 "ATC 교환" 켬/끔 버튼은 뺐다)
   const atcAnim = true;
   // 공구를 바꾸면 작업 자국을 지운다 (예전에는 끄고 켜는 체크가 있었다)
@@ -300,6 +304,8 @@ export function RobotSimView({
         activeToolIdRef.current = msg.toolId;
         setActiveToolId(msg.toolId);
         s?.setActiveTool(msg.toolId, { fast: true });
+        // 한 태블릿(Kamvas)에서 바꾼 공구를 다른 태블릿(대시보드 안)에도: 태블릿끼리는 서로의 메시지를 받지 않는다
+        if (msg.source === "tablet") bus.post({ type: "tool_change", source: "dashboard", toolId: msg.toolId, insp: msg.insp });
       } else if (msg.type === "quadrant_change") {
         quadrantRef.current = msg.quadrant;
         setQuadrant(msg.quadrant);
@@ -342,6 +348,11 @@ export function RobotSimView({
 
     const s = new So101Scene(el, {
       onStatusChange: (st) => setCadStatus(st.message),
+      // 3D 판의 작업 영역. 판이 스스로 구역을 정하면(작업 시작 때 전체 → 첫 구역 등) 그 구역을 기준으로 올려 선박 위치·태블릿도 같이 옮긴다
+      onWorkAreaChange: (tileId, q) => {
+        setSimArea((prev) => (prev.tileId === tileId && prev.quadrant === q ? prev : { tileId, quadrant: q }));
+        if (q !== quadrantRef.current) quadChangeRef.current(q);
+      },
       // 값이 그대로면 화면 전체를 다시 그리지 않는다 (1초에 12번 온다)
       onSample: (live) => setSample((prev) => (JSON.stringify(prev) === JSON.stringify(live) ? prev : live)),
       onSurfaceClick: (bx, by, err) => {
@@ -635,25 +646,15 @@ export function RobotSimView({
     sceneRef.current?.setView(preset);
   }
 
-  function handleSurfaceSwitch(next: "hull" | "weld") {
-    setSurfaceKey(next);
-    sceneRef.current?.setSurfaceTexture(
-      next === "hull" ? "/assets/hull_plate.jpg" : "/assets/weld_cross.jpg"
-    );
-  }
-
   function handleApplyHeadCam(
     tileId: string,
     dataUrl: string,
     regions: KcsInsetRegion[],
-    forceSwitch = false,
+    _forceSwitch = false,
     isFinalRender = false,
     totalLabels?: number,
     allDefects?: RawTileDefect[]
   ) {
-    if (forceSwitch) {
-      setSurfaceKey("headcam");
-    }
     if (allDefects) {
       rawDefectsByTileRef.current[tileId] = allDefects;
     }
@@ -704,6 +705,17 @@ export function RobotSimView({
     window.addEventListener("message", onMsg);
     return () => window.removeEventListener("message", onMsg);
   }, []);
+  // 선박 위치(기준)와 3D 판의 작업 영역이 잠깐(칸 사진을 읽는 동안) 넘게 다르면 경고를 띄운다
+  const locatorTileId = activeShipTile?.id ?? null;
+  useEffect(() => {
+    if (!locatorTileId || sameWorkArea({ tileId: locatorTileId, quadrant }, simArea)) {
+      setAreaMismatch(false);
+      return;
+    }
+    const id = window.setTimeout(() => setAreaMismatch(true), 3000);
+    return () => window.clearTimeout(id);
+  }, [locatorTileId, quadrant, simArea]);
+
   function handleQuadrantChange(next: WorkQuadrant) {
     quadrantRef.current = next;
     setQuadrant(next);
@@ -792,7 +804,8 @@ export function RobotSimView({
     sceneRef.current?.setLabelOverlay(null); // 실행 중 라벨은 수퍼바이저 탐지로 태블릿이 그린다 (3D 판 그림의 시뮬 라벨과 겹치지 않게)
     setManualMode(false);
     setAutoplay(false);
-    handleQuadrantChange("full"); // 팔은 칸 전체 사진 기준으로 움직이므로 태블릿도 전체 보기
+    // 구역은 그대로 둔다: 수퍼바이저가 지금 구역(--quadrant)으로 탐지하고 팔도 그 구역을 화면 전체로 늘려 긋는다.
+    // (예전에는 여기서 칸 전체로 바꿔 선박 위치·시뮬레이터·태블릿이 팔이 작업하는 구역과 달라졌다, R3)
     // 3D 팔은 실물 펜 끝(8770)이 있는 자리에 공구 끝을 맞춘다 → 공구 연출이 실제 자리에서 나옴
     const follow = window.setInterval(() => {
       void fetch("/api/robot/state")
@@ -906,7 +919,6 @@ export function RobotSimView({
   async function loadDemoTile(tileId: string, unit: Exclude<WorkQuadrant, "full">) {
     setManualMode(false);
     setAutoplay(false);
-    setSurfaceKey("headcam");
 
     const side = tileId.charAt(0);
     const imgUrl = `/assets/rendered_tiles/${side}/${tileId}_tab.jpg`;
@@ -947,8 +959,7 @@ export function RobotSimView({
 
     if (
       currentTileRef.current.tileId !== tileId ||
-      !currentTileRef.current.surfaceUrl ||
-      surfaceKey !== "headcam"
+      !currentTileRef.current.surfaceUrl
     ) {
       lastSyncedTileIdRef.current = tileId;
       currentTileRef.current = { tileId, surfaceUrl: imgUrl };
@@ -1372,21 +1383,6 @@ export function RobotSimView({
                   </button>
                 </div>
               )}
-              <select
-                className="mc-select"
-                value={surfaceKey}
-                onChange={(e) => {
-                  const v = e.target.value as "headcam" | "hull" | "weld";
-                  if (v === "headcam") setSurfaceKey("headcam");
-                  else handleSurfaceSwitch(v);
-                }}
-                title="작업판에 띄울 표면 (선박동기: 선박 위치에서 고른 칸을 그대로 따라감)"
-              >
-                <option value="headcam">표면: 선박동기</option>
-                <option value="hull">표면: 외판</option>
-                <option value="weld">표면: 시편</option>
-              </select>
-
               <button
                 type="button"
                 className="mc-btn"
@@ -1493,7 +1489,7 @@ export function RobotSimView({
             activeToolId={activeToolId}
             activeToolName={activeToolMeta.name_ko}
             activeProcess={telemetry?.process ?? activeToolMeta.process}
-            autoSyncSurface={surfaceKey === "headcam"}
+            autoSyncSurface
             workDecal={workDecal}
             externalTileId={externalTileId}
             quadrant={quadrant}
@@ -1511,7 +1507,11 @@ export function RobotSimView({
             }}
             expanded={viewportLayout === "ship"}
             controlsHost={shipCtlHost}
-            onTileChange={setActiveShipTile}
+            onTileChange={(t) => {
+              setActiveShipTile(t);
+              // 선박 위치에서 직접 고른 칸이 기준. 바깥(태블릿·시연)에서 정했던 칸이 남아 있으면 선박 위치를 그 칸으로 되돌려 버렸다
+              setExternalTileId(t.id);
+            }}
             onApplyHeadCam={handleApplyHeadCam}
           />
         </div>
@@ -1547,6 +1547,14 @@ export function RobotSimView({
               <span className="mc-eyebrow">
                 <Crosshair size={12} /> EXECUTION CELL
               </span>
+              <code className="mc-work-area" data-work-area={workAreaKey(simArea)} data-tool={activeToolId} title="3D 판이 보여 주는 작업 영역 (VESSEL LOCATOR와 같아야 함)">
+                {workAreaId(simArea)}
+              </code>
+              {areaMismatch && (
+                <span className="mc-err-tag" data-work-area-mismatch="1">
+                  선박 위치({workCellId(activeShipTile?.id ?? "", quadrant)})와 작업영역 다름
+                </span>
+              )}
               {wsError && <span className="mc-err-tag">{wsError}</span>}
             </div>
 

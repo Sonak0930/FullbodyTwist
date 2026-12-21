@@ -31,7 +31,7 @@ function mergeRun(tile: string, run: string) {
   // 끝까지 못 간 이유: 환경 미달이면 그 이유, 아니면 마지막으로 실패한 작업의 메모 (F4·정지·과부하 등)
   const events = (result.events ?? []) as Array<{ kind?: string; ok?: boolean; note?: string; reasons?: string[] }>;
   const bad = [...events].reverse().find((e) => e.kind === "env_wait" || (e.kind === "work" && e.ok === false));
-  return { tile, run, image: result.image, stages: result.stages, detector: detector?.mode ?? null, entries, reason: bad?.reasons?.join(", ") ?? bad?.note?.replace(". 팔은 그 자리에 서 있음", "") ?? null };
+  return { tile, run, unit_id: result.unit_id ?? tile, quadrant: result.quadrant ?? "full", image: result.image, stages: result.stages, detector: detector?.mode ?? null, entries, reason: bad?.reasons?.join(", ") ?? bad?.note?.replace(". 팔은 그 자리에 서 있음", "") ?? null };
 }
 // 대시보드 ↔ Kamvas 태블릿(다른 크롬 프로필) 화면 맞추기 (frontend tabletSync.ts).
 // 상태 메시지는 종류마다 마지막 것만, 사건(획·조각·지우기)은 최근 500개를 번호 순으로 준다. since=-1 (새 창) 은 지금 상태만
@@ -156,7 +156,8 @@ function supervisorRuns(): Plugin {
             });
             return;
           }
-          execFile(py, ["-m", "backend.supervisor.run", img, "--tile", parts[0], "--detect", detect],
+          // 가상 실행도 같은 구역으로 (예전에는 실물일 때만 --quadrant 를 넘겨 가상 실행은 칸 전체를 작업했다, R3)
+          execFile(py, ["-m", "backend.supervisor.run", img, "--tile", parts[0], "--detect", detect, "--quadrant", quad, ...(demo ? ["--demo", demo] : [])],
             { cwd: REPO, maxBuffer: 32 << 20, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: "utf-8" } },
             (err, stdout, stderr) => {
               if (real) realArmBusy = false;

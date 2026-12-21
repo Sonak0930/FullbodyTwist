@@ -90,6 +90,7 @@ def main():
         gauge=Gauge(**_kv(a.measure)),
         wait_review=a.wait_review,
         demo=a.demo,
+        quadrant=a.quadrant,
         backend=BackendLink(a.backend, send_images=not a.no_backend_images,
                             source='real' if a.arm == 'real' else 'fake') if a.backend else None,
     )

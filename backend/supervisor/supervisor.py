@@ -32,7 +32,7 @@ from .nodes.decision import DecisionNode, STAGES, FLOW_ID, MEASURED, PHASE
 from .nodes.gate import GateNode
 from .nodes.planning import PlanningNode
 from .nodes.joints import detect_joints
-from .nodes.control import ControlNode, is_mirrored, work_box, work_strokes
+from .nodes.control import ControlNode, is_mirrored, work_box, work_cell_id, work_strokes
 from .nodes.control.node import rack_table
 from .nodes.inspection import InspectionNode, Gauge
 from .depth import tile_depth, save_depth
@@ -125,7 +125,7 @@ def simulate_work(img, boxes):
 class Supervisor:
     def __init__(self, detector=None, decision=None, gate=None, planner=None, control=None, max_attempts=5,
                  pass_pct=10.0, tiles=DEFAULT_TILES, capture_after=None, on_review=None, sim_depth=True, gauge=None,
-                 backend=None, wait_review=False, demo=None, log=print):
+                 backend=None, wait_review=False, demo=None, quadrant='full', log=print):
         self.detect = detector or DetectionNode()
         self.decide = decision or DecisionNode()
         self.gate = gate or GateNode()
@@ -142,6 +142,7 @@ class Supervisor:
         self.log = log
         self.wait_review = wait_review       # 확인 요청을 낸 뒤 관리자 답을 기다렸다가 이어서 진행 (백엔드 필요). 끄면 예전처럼 멈추고 끝냄
         self.bk = backend or NullLink()      # 백엔드(FastAPI /ingest)로 노드 기록 보내기 (backend_link.BackendLink)
+        self.quadrant = quadrant or 'full'   # 대시보드에서 고른 구역 (run.py --quadrant). 기록에 작업 단위 이름(unit_id)으로 남긴다
         self.demo = demo                     # 녹화용 시연: 단계마다 작업 1개·재작업 없이, 모두 합쳐 demo 개 하고 끝 (None = 끄기)
 
     def _ev(self, run, kind, **kw):
@@ -184,13 +185,14 @@ class Supervisor:
         run_id = f"{tile['id']}_{out.name}" if tile else out.name
         mirror = is_mirrored(tile['id'] if tile else Path(image_path).stem)   # paths.json 화면 획(strokes_mm)을 팔과 같은 방향으로
         img = imread(image_path)
-        run = RunLog(run_id, str(image_path), tile=tile)
+        run = RunLog(run_id, str(image_path), tile=tile, quadrant=self.quadrant,
+                     unit_id=work_cell_id(tile['id'], self.quadrant) if tile else None)
         self.measure.reset(tile)
         if hasattr(self.detect, 'set_tile'):
             self.detect.set_tile(tile['id'] if tile else None)  # 정답 모드는 이 칸의 라벨을 탐지 결과로 쓴다
-        self.bk.start(tile, detector=getattr(self.detect, 'label', None))
+        self.bk.start(tile, detector=getattr(self.detect, 'label', None), unit_id=run.unit_id)
         self._ev(run, 'detector', mode=getattr(self.detect, 'label', type(self.detect).__name__))
-        self._ev(run, 'tile', id=tile['id'] if tile else '없음', source=tile['source'] if tile else '-',
+        self._ev(run, 'tile', id=tile['id'] if tile else '없음', unit=run.unit_id or '-', source=tile['source'] if tile else '-',
                  **({'block': tile.get('block'), 'reach': tile.get('reach')} if tile and tile.get('catalog') else {}))
 
         depth_src = 'arg' if depth is not None else None

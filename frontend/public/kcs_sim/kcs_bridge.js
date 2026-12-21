@@ -93,6 +93,8 @@ const FLIP_Q = { q1: "q2", q2: "q1", q3: "q4", q4: "q3" };
 const hullQ = (tile, q) => (tile && tile.side === "P" && FLIP_Q[q]) || q; // 판 기준 ↔ 3D 기준 (서로 역함수)
 window.KCS_hullQ = hullQ;
 window.KCS_unitMode = () => activeQuadrant !== "full"; // index.html select(): 칸 전체 테두리 생략
+// 선박 화면이 지금 고른 작업 영역 (칸 id, 판 기준 구역). 대시보드 시험(workArea.e2e.mjs)이 세 화면을 비교할 때 읽는다
+window.KCS_workArea = () => ({ tileId: window.KCS?.selected?.()?.id ?? null, quadrant: activeQuadrant });
 let quadGroup = null;
 
 function clearQuadGroup() {

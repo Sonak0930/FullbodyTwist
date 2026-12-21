@@ -125,6 +125,8 @@ def init_db() -> None:
             c.execute("ALTER TABLE images ADD COLUMN src TEXT")
         if "data" in cols("images"):
             print("[db] 경고: 이 DB 는 사진을 DB 안에 저장하는 예전 방식이다. python tools/migrate_checks.py 로 이전하면 파일+경로 방식이 된다")
+        if "unit_id" not in cols("runs"):                        # 작업 단위(구역) 칸 (예전 DB 에 추가, R2)
+            c.execute("ALTER TABLE runs ADD COLUMN unit_id TEXT")
         if "retry_count" not in cols("reviews"):                 # 재작업 횟수 칸 (예전 DB 에 추가)
             c.execute("ALTER TABLE reviews ADD COLUMN retry_count INTEGER")
         for k in ("volt_each", "current_each"):                  # 모터별 전압·전류 칸 (예전 DB 에 추가)
@@ -179,12 +181,12 @@ def _j(v):
 # 새 작업(run)을 "진행중"으로 등록하고 run_id 를 돌려준다
 # 작업 시작했을 때 작업 시작했다고 runs 테이블에 한 줄 적는 함수
 def start_run(source: str, scenario=None, detector=None, motion_model=None,
-              conditions_total=None, started_at=None, cell_id=None) -> int:
+              conditions_total=None, started_at=None, cell_id=None, unit_id=None) -> int:
     with connect() as c:
         cur = c.execute(
-            "INSERT INTO runs(started_at, result, source, cell_id, scenario, detector, motion_model,"
-            " conditions_total) VALUES (?,?,?,?,?,?,?,?)",
-            (started_at or now_iso(), "진행중", source, cell_id, scenario, detector, motion_model,
+            "INSERT INTO runs(started_at, result, source, cell_id, unit_id, scenario, detector, motion_model,"
+            " conditions_total) VALUES (?,?,?,?,?,?,?,?,?)",
+            (started_at or now_iso(), "진행중", source, cell_id, unit_id or cell_id, scenario, detector, motion_model,
              conditions_total))
         return cur.lastrowid
 

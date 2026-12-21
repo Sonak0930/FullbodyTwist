@@ -339,8 +339,6 @@ function slotStyle(range: [number, number, number, number], g: StageGeometry) {
   };
 }
 
-const OWN_RENDER_TOOLS = new Set(["03_power_wire_brush"]);
-
 export function TabletApp() {
   const params = new URLSearchParams(window.location.search);
   const isEmbed = params.get("embed") === "1";
@@ -381,11 +379,11 @@ export function TabletApp() {
   const [labelBoxes, setLabelBoxes] = useState<LabelBox[] | null>(null);
   const [pathOverlay, setPathOverlay] = useState<PathOverlay | null>(null);
   /** EXECUTION CELL 3D 판에 보이는 그림 (대시보드가 보냄). 있으면 판·작업·분진·라벨·경로를 직접 그리지 않고 이걸 그대로 띄운다 */
-  const [plateFrame, setPlateFrame] = useState<string | null>(null);
-  // 와이어 브러시는 예전처럼 태블릿이 자기 렌더러로 그린 자국을 보인다 (3D 판 그림을 쓰면 자국이 이상했음, 2026-12-15).
-  // 그라인더는 3D 판 그림으로 되돌림: 3D 쪽 그라인더 표현을 고친다.
-  // 태블릿 작업층은 판 그림을 띄우는 동안에도 계속 그려 두므로 바꿔 보여도 빠진 자국이 없다
-  const showPlateFrame = Boolean(plateFrame) && !OWN_RENDER_TOOLS.has(activeToolId);
+  // 어느 작업 영역(칸·구역)의 그림인지도 같이 둔다: 영역이 바뀐 뒤 옛 영역 그림을 띄우면 시뮬레이터와 다른 판이 보인다
+  const [plateFrame, setPlateFrame] = useState<{ url: string; tileId: string; quadrant: WorkQuadrant } | null>(null);
+  // 공구와 상관없이 늘 3D 판 그림을 띄운다: 칠한 자국·단계가 시뮬레이터와 항상 같게 (2026-12-21. 예전에는 와이어 브러시만 태블릿이 따로 그려 달라 보였다).
+  // 태블릿 작업층은 판 그림을 띄우는 동안에도 계속 그려 두므로 판 그림이 아직 없을 때(처음 연결·영역 바뀜 직후)는 그걸 보인다
+  const showPlateFrame = Boolean(plateFrame && plateFrame.tileId === tileId && plateFrame.quadrant === quadrant);
   const estopRef = useRef<boolean>(false);
   estopRef.current = estopActive;
 
@@ -828,7 +826,10 @@ export function TabletApp() {
           if (c.count > 0 && tx >= 0 && tx <= KV_WORK_W && ty >= 0 && ty <= KV_WORK_H) emitChips(tx, ty, c.cls, c.count);
         }
       } else if (msg.type === "plate_frame") {
-        if (msg.tileId === tileIdRef.current || !tileIdRef.current) setPlateFrame(msg.dataUrl);
+        // 지금 보여 주는 칸·구역의 그림만 받는다 (영역이 바뀌는 사이에 온 옛 영역 그림은 버림)
+        if ((msg.tileId === tileIdRef.current || !tileIdRef.current) && msg.quadrant === quadrantRef.current) {
+          setPlateFrame({ url: msg.dataUrl, tileId: msg.tileId, quadrant: msg.quadrant });
+        }
       } else if (msg.type === "label_overlay") {
         setLabelBoxes(msg.boxes);
       } else if (msg.type === "path_overlay") {
@@ -1212,7 +1213,8 @@ export function TabletApp() {
   const solar = computeSolarLighting(timeHour, shipSide);
 
   return (
-    <div className={`tablet-viewport ${isEmbed ? "embed" : ""}`}>
+    // data-work-area / data-tool: 태블릿이 보여 주는 작업 영역·공구. 시뮬레이터와 같아야 한다 (workArea.e2e.mjs)
+    <div className={`tablet-viewport ${isEmbed ? "embed" : ""}`} data-work-area={`${tileId}/${quadrant}`} data-tool={activeToolId}>
       <div className={`tablet-stage ${isEmbed ? "embed" : ""} ${rot180 ? "rot180" : ""}`}>
         {/* 위쪽 제어바 없음: 실물 Kamvas에는 팔이 누르는 화면(작업판·공구 칸·검사 장비 칸)만 띄운다.
             칸·초기화·연결은 대시보드가 맡고, 뒤집기는 주소 ?rot=180, 전체화면은 F11 */}
@@ -1290,7 +1292,7 @@ export function TabletApp() {
           </div>
           {/* EXECUTION CELL과 같은 그림: 3D 판에 입힌 그림을 그대로 (햇빛 색도 3D 쪽 그림을 따름) */}
           {showPlateFrame ? (
-            <img src={plateFrame!} alt="" className="tablet-mirror-img" draggable={false} />
+            <img src={plateFrame!.url} alt="" className="tablet-mirror-img" draggable={false} data-plate-area={`${plateFrame!.tileId}/${plateFrame!.quadrant}`} />
           ) : (
             <div className="tablet-sun-tint" style={{ background: solar.tintColor }} />
           )}

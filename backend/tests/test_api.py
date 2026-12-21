@@ -44,9 +44,12 @@ def run(base):
     assert code == 200 and st["run"] is None and st["link_status"] == "no_data", st
 
     # 2) 슈퍼바이저 한 바퀴: run_start → step → inspection → review → 관리자 답 → run_end
-    code, r = post("run_start", {"source": "real", "cell_id": "P-c25-r03"})
+    code, r = post("run_start", {"source": "real", "cell_id": "P-c25-r03", "unit_id": "P-U051-07"})
     assert code == 200, r
     rid = r["run_id"]
+    # 작업 단위(대시보드에서 고른 구역)도 기록에 남는다 (R2)
+    code, pg = call(base, "GET", f"/progress?run_id={rid}")
+    assert code == 200 and pg["runs"][0]["unit_id"] == "P-U051-07" and pg["runs"][0]["cell_id"] == "P-c25-r03", pg
     assert post("step", {"run_id": rid, "node": "검출", "stage": "B1_slag"})[0] == 200
     assert post("inspection", {"run_id": rid, "stage": "B1_slag", "attempt": 1, "passed": False})[0] == 200
     code, rv = post("review", {"run_id": rid, "stage": "B1_slag", "attempt": 1, "reason": "남은 결함"})

@@ -68,6 +68,8 @@ class RunLog:
     run_id: str
     image: str
     tile: Optional[dict] = None                      # 작업 칸(구역) 정보. id 예: S-c40-r03
+    quadrant: str = 'full'                           # 대시보드에서 고른 구역 (full / q1~q4, 판 그림 기준)
+    unit_id: Optional[str] = None                    # 작업 단위 이름 = 대시보드 VESSEL LOCATOR 에 보이는 이름 (예: P-U051-07). 칸 전체면 칸 id
     env: Optional[dict] = None
     detections: list = field(default_factory=list)   # 첫 인식 결과
     stages: list = field(default_factory=list)       # 단계별 진행 요약

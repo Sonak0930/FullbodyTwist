@@ -102,16 +102,19 @@ class BackendLink:
 
     # ---- 노드별 기록 -----------------------------------------------------
     @_safe
-    def start(self, tile, detector=None):
-        """작업 시작 (칸 하나 = 작업 하나). 백엔드가 꺼져 있으면 이번 작업은 보내지 않는다."""
+    def start(self, tile, detector=None, unit_id=None):
+        """작업 시작 (칸 하나 = 작업 하나). 백엔드가 꺼져 있으면 이번 작업은 보내지 않는다.
+        unit_id: 대시보드에서 고른 작업 단위(구역) 이름 (예: P-U051-07). 칸 전체면 칸 id"""
         self.cell_id = tile['id'] if tile else None
-        r = self.post('run_start', dict(source=self.source, cell_id=self.cell_id, detector=detector, started_at=now_iso()))
+        self.unit_id = unit_id or self.cell_id
+        r = self.post('run_start', dict(source=self.source, cell_id=self.cell_id, unit_id=self.unit_id, detector=detector,
+                                        started_at=now_iso()))
         self.run_id = (r or {}).get('run_id')
         if self.run_id is None:
             self.log(f'[backend] 작업 시작을 못 보냄 → 이번 실행은 백엔드 기록 없이 진행 ({self.url})')
             return
         self.log(f'[backend] 작업 번호 {self.run_id} ({self.url})')
-        self.step('칸확인', reason=(f"칸 {self.cell_id} (출처 {tile.get('source')})" if tile else '칸 ID 없음'))
+        self.step('칸확인', reason=(f"칸 {self.cell_id} · 작업 단위 {self.unit_id} (출처 {tile.get('source')})" if tile else '칸 ID 없음'))
 
     @_safe
     def detected(self, dets, found_counts, img=None):

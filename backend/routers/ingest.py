@@ -149,7 +149,7 @@ def _write(kind: str, b: dict) -> dict:
     if kind == "run_start":
         return {"run_id": db.start_run(source=b.get("source", "real"),
                                        **_pick(b, "scenario", "detector", "motion_model", "conditions_total",
-                                               "started_at", "cell_id"))}
+                                               "started_at", "cell_id", "unit_id"))}
     if kind == "step":
         return {"step_id": db.add_step(b["run_id"], b["node"], t=b.get("t"), **_pick(b, *db.STEP_FIELDS))}
     if kind == "inspection":

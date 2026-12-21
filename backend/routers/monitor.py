@@ -53,7 +53,7 @@ def progress(date: str | None = None, run_id: int | None = None, cell_id: str | 
             avgs[r["source"]] = db.work_averages(r["source"])
         prog = db.run_progress(r["run_id"], avgs[r["source"]])
         out.append({
-            "run_id": r["run_id"], "cell_id": r["cell_id"], "started_at": r["started_at"],
+            "run_id": r["run_id"], "cell_id": r["cell_id"], "unit_id": r.get("unit_id"), "started_at": r["started_at"],
             "ended_at": r["ended_at"], "result": r["result"], "source": r["source"], **prog,
         })
     done = [o for o in out if o["ended_at"] and o["result"] != db.RESULT_CUT]   # 기록 끊김은 결과를 몰라서 통과율에서 뺀다
