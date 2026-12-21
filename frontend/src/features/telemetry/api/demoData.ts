@@ -25,7 +25,7 @@ export function getDemoProgress(tick: number): ProgressData {
 
   return {
     overall_progress: overall,
-    current_step: "11. D1 층별 도장 (T7 스트라이프 → T8 스프레이)",
+    current_step: "11. D1 층별 도장 (T7 스트라이프 롤러 → T8 에어리스 스프레이)",
     fsm_state: step11Pct < 92 ? "Execution" : "Inspection",
     environment: {
       temperature_c: temp,
@@ -61,7 +61,7 @@ export function getDemoResults(tick: number): ResultsData {
       { timestamp: "14:06:15", level: "INFO", process: "B3 비드 덧살 연삭", fsm_state: "Completed", message: "T3 그라인더 선형 추종 완료 · CAM-3 덧살 높이 허용 범위 내" },
       { timestamp: "14:08:10", level: "WARNING", process: "B4 모서리 라운딩", fsm_state: "Rework", message: "CAM-3 단면 스캔 R=1.7 mm (< 2.0 mm) — T3 그라인더 3차 추가 연삭 진입" },
       { timestamp: "14:09:48", level: "INFO", process: "B4 모서리 라운딩", fsm_state: "Completed", message: "3회 연삭 후 CAM-3 검증 통과 (R = 2.2 mm ≥ 2 mm)" },
-      { timestamp: "14:12:30", level: "INFO", process: "B5 프라이머 손상·녹", fsm_state: "Completed", message: "T4 파워 브러시 선형/면형 전처리 완료 · CAM-2 재인식 미검출" },
+      { timestamp: "14:12:30", level: "INFO", process: "B5 프라이머 손상·녹", fsm_state: "Completed", message: "T4 와이어 브러시 선형/면형 전처리 완료 · CAM-2 재인식 미검출" },
       { timestamp: "14:13:05", level: "INFO", process: "BE 블라스팅 환경 확인", fsm_state: "Completed", message: "INS-1 · CAM-4 게이트 통과 (RH 54.0% ≤ 85%, 강판 22.8℃ ≥ 이슬점+3℃)" },
       { timestamp: "14:18:42", level: "INFO", process: "B6·Q1 블라스팅→검사", fsm_state: "Completed", message: "T5 블라스팅 완료 · CAM-2(표준 조명) Sa 2.5, INS-2 조도 52 μm (30–75 μm)" },
       { timestamp: "14:21:10", level: "INFO", process: "C1 연마재·분진 제거", fsm_state: "Completed", message: "T6 진공·에어 노즐 상부→하부 청소 · INS-3 분진량 등급 1 (≤ 1)" },

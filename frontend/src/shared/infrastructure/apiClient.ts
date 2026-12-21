@@ -4,7 +4,6 @@ import type {
   ReportResult,
   ResultsData,
   RobotTelemetry,
-  TabletSceneState,
   ZoneRect,
 } from "../../types";
 
@@ -305,32 +304,6 @@ export class FastAPIClient {
       });
       if (!resp.ok) return null;
       return (await resp.json()) as { ok: boolean; event_id: string; robot_delivered: boolean; robot?: Record<string, unknown> | null };
-    } catch {
-      return null;
-    } finally {
-      window.clearTimeout(timer);
-    }
-  }
-
-  async getTabletScene(): Promise<TabletSceneState | null> {
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 2000);
-    try {
-      const resp = await fetch(this.url("/tablet_scene"), { signal: controller.signal });
-      if (!resp.ok) return null;
-      const data = (await resp.json()) as Record<string, unknown>;
-      const rawTile = pick(data, "tile_id", "tile", "plate_id", "hull_tile");
-      const rawSurface = pick(data, "surface_url", "photo", "background_url", "image_url");
-      const rawRot = pick(data, "rot180", "rot", "rotated");
-      return {
-        tile_id: typeof rawTile === "string" && rawTile.trim() ? rawTile.trim() : undefined,
-        surface_url: typeof rawSurface === "string" && rawSurface.trim() ? rawSurface.trim() : undefined,
-        tool_id: normalizeToolId(pick(data, "tool_id", "tool", "active_tool", "end_effector_id", "tool_slot")),
-        rot180: rawRot !== undefined ? Boolean(rawRot === true || rawRot === 180 || rawRot === "180") : undefined,
-        clear_trail: Boolean(pick(data, "clear_trail", "clear", "reset_canvas") ?? false),
-        process: typeof data.process === "string" ? data.process : undefined,
-        fsm_state: typeof data.fsm_state === "string" ? data.fsm_state : undefined,
-      };
     } catch {
       return null;
     } finally {

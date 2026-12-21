@@ -26,10 +26,10 @@ IMG = TILES_DIR / 'P' / f'{TILE}_tab.jpg'
 
 
 class BadSlag(StubArm):
-    """슬래그(1_slag) 작업은 늘 실패 → 최대 회차를 넘겨 관리자 확인 요청이 나게"""
+    """슬래그(B1_slag) 작업은 늘 실패 → 최대 회차를 넘겨 관리자 확인 요청이 나게"""
     def execute(self, p, on_state=None):
         r = super().execute(p, on_state)
-        if p.task.stage == '1_slag':
+        if p.task.stage == 'B1_slag':
             r.ok = False
         return r
 
@@ -58,6 +58,9 @@ def normal(base):
     assert pr['result'] == '통과' and pr['ended_at'] and pr['stages_passed'] == pr['stages_total'] > 0, pr
     res = call(base, 'GET', f'/results?run_id={rid}')[1]
     assert res['count'] >= pr['stages_total'], res['count']
+    # 흐름도의 모든 검사 노드(E1 표면·E2 도막 두께·E3 도장 결함·E4 판정)에 기록이 있어야 함 (R4: E1~E3 이 늘 비어 있었음)
+    insp = {i['stage'] for i in res['items']}
+    assert {'E1_surface', 'E2_dft', 'E3_defect', 'E4_judge'} <= insp, sorted(insp)
     assert call(base, 'GET', '/status')[1]['run'] is None            # 끝난 작업은 '지금 작업'에 안 남음
     print(f'  1 정상: 단계 {pr["stages_total"]}개 통과, 기록 {len(seq)}건, 검사 {res["count"]}건')
 
@@ -90,7 +93,7 @@ def review(base):
     rid, stages = supervise(base, arm=BadSlag(), wait_review=True)
     th.join(5)
     assert answered and answered[0]['run_id'] == rid and answered[0]['stage'] == 'B1_slag', answered
-    assert stages['1_slag'].startswith('done (관리자 통과 처리'), stages
+    assert stages['B1_slag'].startswith('done (관리자 통과 처리'), stages
     pr = call(base, 'GET', f'/progress?run_id={rid}')[1]['runs'][0]
     assert pr['result'] == '통과', pr
     done = call(base, 'GET', f'/reviews?status=done&run_id={rid}')[1]['items']

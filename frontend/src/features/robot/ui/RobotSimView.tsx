@@ -30,7 +30,7 @@ import {
 import { createPortal } from "react-dom";
 import type { DataSourceMode } from "../../../shared/domain/types";
 import type { RobotTelemetry, SceneLiveSample } from "../domain/types";
-import { FastAPIClient, createRobotWebSocket } from "../../../shared/infrastructure/apiClient";
+import { createRobotWebSocket } from "../../../shared/infrastructure/apiClient";
 import {
   QUADRANT_META,
   workCellId,
@@ -517,42 +517,9 @@ export function RobotSimView({
       return;
     }
     connectWs();
-    const client = new FastAPIClient(fastapiUrl);
-    const scenePollId = window.setInterval(async () => {
-      const sc = await client.getTabletScene();
-      if (!sc) return;
-      if (sc.tile_id && sc.tile_id !== currentTileRef.current.tileId) {
-        currentTileRef.current = { tileId: sc.tile_id, surfaceUrl: sc.surface_url };
-        setExternalTileId(sc.tile_id);
-        syncBusRef.current?.post({
-          type: "scene_state",
-          source: "dashboard",
-          tileId: sc.tile_id,
-          surfaceUrl: sc.surface_url,
-        });
-      } else if (sc.surface_url && sc.surface_url !== currentTileRef.current.surfaceUrl) {
-        currentTileRef.current = { ...currentTileRef.current, surfaceUrl: sc.surface_url };
-        sceneRef.current?.setSurfaceTexture(sc.surface_url);
-        syncBusRef.current?.post({
-          type: "scene_state",
-          source: "dashboard",
-          surfaceUrl: sc.surface_url,
-        });
-      }
-      if (sc.tool_id && sc.tool_id !== activeToolIdRef.current) {
-        toolByRef.current = "api";
-        activeToolIdRef.current = sc.tool_id;
-        setActiveToolId(sc.tool_id);
-        sceneRef.current?.setActiveTool(sc.tool_id, { fast: true });
-        syncBusRef.current?.post({ type: "tool_change", source: "dashboard", toolId: sc.tool_id });
-      }
-      if (sc.clear_trail) {
-        sceneRef.current?.clearTrail();
-        syncBusRef.current?.post({ type: "clear_work", source: "dashboard" });
-      }
-    }, 2500);
+    // 예전엔 여기서 백엔드 /tablet_scene 을 2.5초마다 물어 판·공구를 바꿨다. 백엔드에 그 주소가 없어 404만 쌓였고,
+    // 답이 오면 VESSEL LOCATOR 를 거치지 않고 판을 바꾸는 두 번째 기준이 되므로 뺐다 (R25, 작업영역 기준은 VESSEL LOCATOR 하나)
     return () => {
-      window.clearInterval(scenePollId);
       wsCloseRef.current?.();
       wsCloseRef.current = null;
     };

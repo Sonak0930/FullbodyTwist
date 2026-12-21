@@ -12,7 +12,7 @@ max_attempts번(기본 5) 해도 기준을 넘으면 일시 중단(paused)하고
 결과: output/<칸ID>/<시각>/        (칸을 모르면 output/_no_tile/<시각>_<이미지이름>/)
   result.json, paths.json, before.jpg, after.jpg, annotated.jpg, path.jpg   전체 요약
   depth.png (16비트 mm), depth_view.jpg   깊이 지도 (실제 카메라가 없으면 칸 목록의 3D 정보로 만든 시뮬레이션 깊이)
-  <단계>_round<회차>/  before.jpg, path.jpg, paths.json, after.jpg, inspect.json  회차별 기록
+  <순서>_<단계>_round<회차>/ (예: 01_B1_slag_round1)  before.jpg, path.jpg, paths.json, after.jpg, inspect.json  회차별 기록
   review_request.json   일시 중단 시 관리자 확인 요청
 output/<칸ID>/runs.jsonl  그 칸의 실행 이력 (한 줄 = 한 번 실행)
 """
@@ -38,13 +38,15 @@ from .nodes.inspection import InspectionNode, Gauge
 from .depth import tile_depth, save_depth
 from .backend_link import NullLink
 
+STAGE_NO = {st: i for i, (st, *_) in enumerate(STAGES, 1)}   # B1_slag → 1 … E4_judge → 10
+
 OUT = Path(__file__).resolve().parent / 'output'
 COLORS = {'excess_weld': (0, 165, 255), 'slag': (255, 0, 255), 'spatter': (0, 255, 255),
           'damaged_primer': (255, 128, 0), 'rust': (0, 0, 255), 'weld': (0, 200, 0), 'oil': (0, 128, 128),
           'low_dft': (255, 255, 0), 'pinhole': (0, 0, 200)}
-STAGE_COLORS = {'1_slag': (255, 0, 255), '2_spatter': (0, 255, 255), '3_bead': (0, 165, 255),
-                '5_primer_rust': (0, 0, 255), '6_blast': (200, 200, 200), '7_dust': (180, 180, 120),
-                '8_contam': (0, 128, 128), '9_coat': (0, 200, 0), '10_qc': (255, 255, 0)}
+STAGE_COLORS = {'B1_slag': (255, 0, 255), 'B2_spatter': (0, 255, 255), 'B3_bead': (0, 165, 255),
+                'B5_primer_rust': (0, 0, 255), 'B6_blast': (200, 200, 200), 'C1_dust': (180, 180, 120),
+                'C2_oil_salt': (0, 128, 128), 'D1_coat': (0, 200, 0), 'E4_judge': (255, 255, 0)}
 
 
 TILE_RE = re.compile(r'([PS])-c(\d+)-r(\d+)')
@@ -271,7 +273,8 @@ class Supervisor:
                         summary['result'] = 'skip (시연: 직선 없음)'
                         break
                 all_plans += plans
-                rd = out / f'{stage}_round{round_}'                 # 회차별 기록
+                # 회차별 기록. 앞 번호 = 단계 순서 (대시보드 vite /supervisor-runs 가 이 번호로 정렬)
+                rd = out / f'{STAGE_NO[stage]:02d}_{stage}_round{round_}'
                 rd.mkdir()
                 imwrite(rd / 'before.jpg', current)
                 imwrite(rd / 'path.jpg', draw_paths(current, plans, skip_blast=False))
@@ -332,7 +335,7 @@ class Supervisor:
                         t.status = 'done'
                     summary['result'] = 'done' if not left else f'done ({len(left)}/{initial} 남음, {pct}%)'
                     break
-                if stage == '9_coat':                              # 한 층 끝 → 경화 후 다음 층 (D1a 점선)
+                if stage == 'D1_coat':                              # 한 층 끝 → 경화 후 다음 층 (D1a 점선)
                     self._ev(run, 'cure', stage=stage, coats=self.measure.state['coats'], hours=self.measure.c['cure_h'])
                 for t in tasks:
                     t.status = 'failed' if round_ == limit else 'done'

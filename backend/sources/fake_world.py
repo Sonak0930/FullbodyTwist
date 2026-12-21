@@ -38,24 +38,24 @@ BRUSH_MM = 10.0
 #   found: 처음 찾는 결함(대상) 수 범위 / present: 이 칸에 처리 대상이 있을 확률 / whole: 칸 전체 작업
 #   yolo: YOLO 로 찾는 결함이면 True (confidence 를 남김). 아니면 OpenCV 규칙이라 NULL
 STAGES = [
-    dict(stage="B1_slag", kind="defect", name="슬래그", defect="슬래그", tool="치핑 해머(니들 스케일러)",
+    dict(stage="B1_slag", kind="defect", name="슬래그", defect="슬래그", tool="T2 니들 스케일러",
          path_type="면", unit="개", found=(4, 15), present=0.7, yolo=True),
-    dict(stage="B2_spatter", kind="defect", name="스패터", defect="스패터", tool="스크레이퍼", path_type="점",
+    dict(stage="B2_spatter", kind="defect", name="스패터", defect="스패터", tool="T3 그라인더", path_type="점",
          unit="개", found=(20, 110), present=0.7, yolo=True),
-    dict(stage="B3_bead", kind="defect", name="비드", defect="비드 돌출", tool="디스크 그라인더", path_type="선",
+    dict(stage="B3_bead", kind="defect", name="비드", defect="비드 돌출", tool="T3 그라인더", path_type="선",
          unit="개", found=(2, 8), present=0.6, yolo=True),
-    dict(stage="B4_edge", kind="defect", name="모서리 라운딩", defect=None, tool="에지 툴", path_type="선",
+    dict(stage="B4_edge", kind="defect", name="모서리 라운딩", defect=None, tool="T3 그라인더", path_type="선",
          unit="곳", found=(1, 4), present=0.5),
-    dict(stage="B5_primer_rust", kind="defect", name="프라이머 손상·녹", defect="녹·도막 손상", tool="파워 브러시",
+    dict(stage="B5_primer_rust", kind="defect", name="프라이머 손상·녹", defect="녹·도막 손상", tool="T4 와이어 브러시",
          path_type="선", unit="개", found=(3, 12), present=0.5, yolo=True),
     dict(stage="BE_blast_env", kind="gate", name="블라스팅 환경 확인", present=1.0),
-    dict(stage="B6_blast", kind="defect", name="블라스팅", defect=None, tool="블라스트 노즐", path_type="면",
+    dict(stage="B6_blast", kind="defect", name="블라스팅", defect=None, tool="T5 블라스트 노즐", path_type="면",
          unit="구역", found=(24, 24), present=1.0, whole=True),
     dict(stage="Q1_blast_check", kind="check", name="청정도·조도 검사", tool="조도 측정기", path_type="점",
          points=5, present=1.0),
-    dict(stage="C1_dust", kind="defect", name="연마재·분진 제거", defect=None, tool="진공 흡입 노즐", path_type="면",
+    dict(stage="C1_dust", kind="defect", name="연마재·분진 제거", defect=None, tool="T6 진공·에어 노즐", path_type="면",
          unit="구역", found=(6, 12), present=0.9, whole=True),
-    dict(stage="C2_oil_salt", kind="defect", name="유분·염분 제거", defect=None, tool="용제 와이핑", path_type="점",
+    dict(stage="C2_oil_salt", kind="defect", name="유분·염분 제거", defect=None, tool="T1 탈지 와이퍼", path_type="점",
          unit="곳", found=(2, 6), present=0.4),
     dict(stage="D0_paint_env", kind="gate", name="도장 환경 확인", present=1.0),
     dict(stage="D1_coat", kind="coat", name="층별 도장", present=1.0),
@@ -65,7 +65,7 @@ STAGES = [
          path_type="점", points=10, unit="점", present=1.0),
     dict(stage="E3_defect", kind="check", name="도장 결함 판별", defect="도장 결함", tool="검사 카메라",
          path_type="면", unit="곳", present=1.0),
-    dict(stage="E4_judge", kind="judge", name="품질 판정·재작업", defect=None, tool="붓·롤러", path_type="점",
+    dict(stage="E4_judge", kind="judge", name="품질 판정·재작업", defect=None, tool="T7 스트라이프 롤러", path_type="점",
          unit="곳", present=1.0),
 ]
 NDFT_UM = 320                        # 도막 두께 기준 (밸러스트 탱크 PSPC 320 μm). 90/10 규칙으로 판정
@@ -502,8 +502,8 @@ class FakeWorld:
 
     # 층별 도장 (D1): 층마다 스트라이프 코팅(선) → 스프레이 도장(면) → 경화 대기. 검사 결과 1줄 → 다음 단계
     def _coat_actions(self, st: dict) -> list:
-        works = (("스트라이프 코팅", "붓·롤러", "선", "모서리·용접부·스캘럽·슬롯 선행 도장"),
-                 ("스프레이 도장", "에어리스 스프레이", "면", "전면 도장"))
+        works = (("스트라이프 코팅", "T7 스트라이프 롤러", "선", "모서리·용접부·스캘럽·슬롯 선행 도장"),
+                 ("스프레이 도장", "T8 에어리스 스프레이", "면", "전면 도장"))
         acts, k = [], 0
         for layer in range(1, COAT_LAYERS + 1):
             for work, tool, pt, why in works:
@@ -530,7 +530,7 @@ class FakeWorld:
         self._step("작업판단", stage=st["stage"], attempt=1, decision="예",
                    reason=f"E1~E3 미달 {found}곳 → 품질 판정")
         st.update(att=1, found=found, left=found, stubborn=False, boxes=[self._random_box() for _ in range(max(found, 1))],
-                  rework_tool="디스크 샌더")
+                  rework_tool="T3 그라인더")
         pct = db.left_pct_of(found, found)
         passed = found == 0
         db.add_inspection(self.run_id, st["stage"], 1, passed, found_count=found, left_count=found, left_pct=pct,

@@ -80,6 +80,8 @@ def _guard(fn, *args):
 def _normalize(b: dict) -> None:
     if "pass_pct" in b and b.get("pass_percentage") is None:
         b["pass_percentage"] = b.pop("pass_pct")
+    if b.get("tool") in db.LEGACY_TOOLS:                     # 옛 공구 이름 → 'T2 니들 스케일러' (R4)
+        b["tool"] = db.LEGACY_TOOLS[b["tool"]]
     if b.get("stage") in db.LEGACY_STAGES:
         b["stage"] = db.LEGACY_STAGES[b["stage"]]
     fc = b.get("found_counts")

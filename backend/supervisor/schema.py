@@ -27,7 +27,7 @@ class Detection:
 class Task:
     """작업 판단 노드가 정한 작업 한 건 (흐름도의 작업 노드 하나에 대응)."""
     id: int
-    stage: str                  # 1_slag … 6_blast (① B1~B6) | 7_dust 8_contam (② C1 C2) | 9_coat (③ D1) | 10_qc (④ E4·E5)
+    stage: str                  # B1_slag … B6_blast (① B1~B6) | C1_dust C2_oil_salt (② C1 C2) | D1_coat (③ D1) | E4_judge (④ E4·E5)
     action: str                 # chip_slag | remove_spatter | grind_bead | brush_prep | sand_rust | blast
                                 # | vacuum_blow | solvent_wipe | water_wash | stripe_coat | spray_coat | touch_up
     tool: str                   # chipping_hammer | scraper_grinder | disc_grinder | power_brush | disc_sander | blast_nozzle

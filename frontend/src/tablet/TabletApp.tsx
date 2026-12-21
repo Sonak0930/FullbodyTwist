@@ -3,7 +3,6 @@ import { RobotLink } from "./RobotLink";
 import { retouchedTileUrl } from "../features/surface/infrastructure/retouchTile";
 import {
   DEFAULT_FASTAPI_URL,
-  FastAPIClient,
   createRobotWebSocket,
   deriveWsUrl,
   normalizeToolId,
@@ -866,7 +865,7 @@ export function TabletApp() {
     };
   }, [clearWorkCanvas, getFullCanvas, paintStrokeLocal, refreshDisplayCanvas, emitChips]);
 
-  // Direct external FastAPI WebSocket + optional /tablet_scene polling
+  // 로봇 서버 WebSocket (펜 위치·접촉). 판·구역은 대시보드(VESSEL LOCATOR)에서만 받는다: /tablet_scene 물어보기는 뺐다 (R25)
   useEffect(() => {
     if (!apiEnabled) {
       setWsConnected(false);
@@ -919,28 +918,9 @@ export function TabletApp() {
       }
     );
 
-    const client = new FastAPIClient(fastapiUrl);
-    const pollId = window.setInterval(async () => {
-      const sc = await client.getTabletScene();
-      if (!sc) return;
-      if (sc.tile_id && sc.tile_id !== tileIdRef.current) {
-        setTileId(sc.tile_id);
-        setCustomSurfaceUrl(sc.surface_url ?? null);
-        clearWorkCanvas(false);
-      } else if (sc.surface_url) {
-        setCustomSurfaceUrl(sc.surface_url);
-      }
-      if (sc.tool_id && sc.tool_id !== activeToolRef.current) {
-        toolByRef.current = "poll";
-        setActiveToolId(sc.tool_id);
-      }
-      if (sc.rot180 !== undefined) setRot180(sc.rot180);
-      if (sc.clear_trail) clearWorkCanvas(false);
-    }, 2500);
 
     return () => {
       closeWs();
-      window.clearInterval(pollId);
     };
   }, [apiEnabled, fastapiUrl, wsUrl, clearWorkCanvas, paintStrokeLocal]);
 

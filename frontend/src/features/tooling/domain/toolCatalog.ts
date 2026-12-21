@@ -1,3 +1,4 @@
+import contractJson from "../../../../../backend/supervisor/contract.json";
 import type { RevolverSlotId } from "../../robot/domain/types";
 
 export interface EndEffectorMeta {
@@ -229,15 +230,14 @@ export const END_EFFECTOR_CATALOG: EndEffectorMeta[] = [
 ];
 
 /** 표시 번호 = 오른쪽 수납 칸 번호 (T1 탈지 와이퍼 ~ T8 스프레이). 내부 id의 숫자와는 다르다. 검사기는 T 번호 없이 "검사기", 검사 장비는 CAM-·INS- 이름으로 부른다 */
+/** 공구 이름: 칸 번호 + 이름 하나로 어디서나 같게 (예: "T2 니들 스케일러", R4 흐름도 코드 기준).
+ *  기준은 backend/supervisor/contract.json 의 rack(칸 → 공구 id)과 tool_names(칸 → 이름). DB 기록(steps.tool)도 같은 이름 */
 export const SHORT_TOOL_NAMES: Record<string, string> = {
-  "09_solvent_wiper": "T1 탈지 와이퍼",
-  "01_needle_scaler": "T2 니들",
-  "02_disc_grinder": "T3 그라인더",
-  "03_power_wire_brush": "T4 와이어붓",
-  "04_blasting_nozzle": "T5 블라스트",
-  "05_vacuum_air_nozzle": "T6 진공·에어",
-  "06_pressure_fed_stripe_brush": "T7 스트라이프 롤러",
-  "07_airless_spray_gun": "T8 스프레이",
+  ...Object.fromEntries(
+    Object.entries(contractJson.rack as Record<string, string>)
+      .filter(([k]) => !k.startsWith("_"))
+      .map(([n, id]) => [id, `T${n} ${(contractJson.tool_names as Record<string, string>)[n]}`]),
+  ),
   "08_multi_inspector": "만능검사",
   pen_v41: "펜 모사",
 };

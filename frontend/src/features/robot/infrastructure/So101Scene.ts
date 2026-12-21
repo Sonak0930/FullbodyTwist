@@ -3048,7 +3048,7 @@ export class So101Scene {
             ...next,
             key: "c2_rewipe",
             shortLabel: "C2·재탈지",
-            label: `C2 유분 재탈지 (UV ${uv.left.length}건) · T1 롤식 용제 와이퍼`,
+            label: `C2 유분 재탈지 (UV ${uv.left.length}건) · T1 탈지 와이퍼`,
             motionLabel: "한 방향 밀어 닦기",
             toolId: WIPER_TOOL_ID,
             dwellSec: undefined,

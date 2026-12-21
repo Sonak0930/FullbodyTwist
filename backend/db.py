@@ -38,10 +38,21 @@ SCAN_STAGE = "A_scan"                            # 환경인식(검출) 사진�
 # 예전 9단계 이름 → 새 이름. ingest 는 옛 이름도 받아서 바꿔 저장하고, init_db 는 옛 기록을 바꿔 둔다
 LEGACY_STAGES = {"0_scan": "A_scan", "1_slag": "B1_slag", "2_spatter": "B2_spatter", "3_bead": "B3_bead",
                  "4_edge": "B4_edge", "5_primer_rust": "B5_primer_rust", "6_blast": "B6_blast",
-                 "7_dust": "C1_dust", "8_salt": "C2_oil_salt", "9_primer": "D1_coat"}
-TOOLS = ("치핑 해머(니들 스케일러)", "스크레이퍼", "디스크 그라인더", "에지 툴", "파워 브러시", "디스크 샌더",
-         "블라스트 노즐", "진공 흡입 노즐", "에어 블로", "용제 와이핑", "붓·롤러", "에어리스 스프레이",
-         "검사 카메라", "조도 측정기", "도막 두께계")
+                 "7_dust": "C1_dust", "8_salt": "C2_oil_salt", "9_primer": "D1_coat",
+                 "8_contam": "C2_oil_salt", "9_coat": "D1_coat", "10_qc": "E4_judge"}   # 12-21 전 수퍼바이저 이름
+# 공구 이름 = 태블릿 칸 번호 + 이름 ('T2 니들 스케일러'). 흐름도·대시보드·태블릿과 같은 이름 (backend/supervisor/contract.json
+#   tool_names, R4 2026-12-21 민규 결정) + 팔이 쥐지 않는 검사 장비
+def _tool_labels() -> tuple:
+    c = json.loads((config.BASE_DIR / "supervisor" / "contract.json").read_text(encoding="utf-8"))["tool_names"]
+    return tuple(f"T{n} {v}" for n, v in sorted(((int(k), v) for k, v in c.items() if not k.startswith("_"))))
+
+
+TOOLS = _tool_labels() + ("검사 카메라", "조도 측정기", "도막 두께계")
+# 12-21 전 공구 이름 → 새 이름. ingest 는 옛 이름도 받아서 바꿔 저장하고, init_db 는 옛 기록을 바꿔 둔다
+LEGACY_TOOLS = {"치핑 해머(니들 스케일러)": "T2 니들 스케일러", "스크레이퍼": "T3 그라인더", "디스크 그라인더": "T3 그라인더",
+                "에지 툴": "T3 그라인더", "파워 브러시": "T4 와이어 브러시", "디스크 샌더": "T3 그라인더",
+                "블라스트 노즐": "T5 블라스트 노즐", "진공 흡입 노즐": "T6 진공·에어 노즐", "에어 블로": "T6 진공·에어 노즐",
+                "용제 와이핑": "T1 탈지 와이퍼", "붓·롤러": "T7 스트라이프 롤러", "에어리스 스프레이": "T8 에어리스 스프레이"}
 DEFECT_TYPES = ("슬래그", "스패터", "비드 돌출", "녹·도막 손상",                 # 공정 단계(B4·B6·C1·C2 등)는 NULL
                 "미도장부·오염", "도막 두께 미달", "도장 결함")
 NODES = ("칸확인", "검출", "작업판단", "환경검사", "작업", "검사", "관리자확인", "종료")
@@ -134,9 +145,31 @@ def init_db() -> None:
                 c.execute(f"ALTER TABLE robot_states ADD COLUMN {k} TEXT")
         c.execute("UPDATE reviews SET status='waiting' WHERE status='pending'")   # 예전 DB: pending → waiting
         _migrate_stage_names(c)
+        _migrate_tool_names(c)
         old_runs = c.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='runs'").fetchone()
         if old_runs and "ck_runs_result" not in old_runs[0]:
             print("[db] 경고: 이 DB 에는 CHECK 제약이 없다 (예전 DB). python tools/migrate_checks.py 로 이전하면 적용된다")
+
+
+# 공구 이름을 'T2 니들 스케일러' 로 바꾼다 (R4). steps 표의 CHECK 에 옛 공구 목록이 박혀 있으면 표를 새 스키마로 다시 만들어 옮긴다
+# (CHECK 는 표를 만들 때만 정해져서). steps 를 가리키는 표는 없어서 steps 만 바꿔치기하면 된다
+def _migrate_tool_names(c) -> None:
+    sql = (c.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='steps'").fetchone() or [""])[0]
+    if "ck_steps_tool" in sql and f"'{TOOLS[0]}'" not in sql:
+        new = re.search(r"CREATE TABLE IF NOT EXISTS steps \(.*?\n\);",
+                        render_schema((config.BASE_DIR / "schema.sql").read_text(encoding="utf-8")), re.S)[0]
+        cols = [r[1] for r in c.execute("PRAGMA table_info(steps)")]
+        case = "CASE tool " + " ".join(f"WHEN '{o}' THEN '{n}'" for o, n in LEGACY_TOOLS.items()) + " ELSE tool END"
+        sel = ", ".join(case if col == "tool" else col for col in cols)
+        c.execute("ALTER TABLE steps RENAME TO steps_old_tools")
+        c.execute(new)
+        c.execute(f"INSERT INTO steps ({', '.join(cols)}) SELECT {sel} FROM steps_old_tools")
+        c.execute("DROP TABLE steps_old_tools")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_steps_run ON steps(run_id, seq)")
+        print("[db] 공구 이름을 'T2 니들 스케일러' 형식으로 바꿨다 (steps 표 다시 만듦)")
+    else:
+        for o, n in LEGACY_TOOLS.items():
+            c.execute("UPDATE steps SET tool=? WHERE tool=?", (n, o))
 
 
 # 옛 9단계 이름(1_slag …)으로 남은 기록을 새 이름(B1_slag …)으로 바꾼다. 검출 기록의 found_counts 키도

@@ -121,7 +121,7 @@ class Gauge:
         """(합격?, 측정 기록). 측정 기록에 판정 이유가 들어간다."""
         s, L = self.s, LIMITS
         r = []
-        if stage == '6_blast':                       # Q1 청정도 · 조도
+        if stage == 'B6_blast':                       # Q1 청정도 · 조도
             if s['sa'] is None:
                 r.append('블라스팅 전')
             elif s['sa'] < L['sa_min']:
@@ -129,21 +129,21 @@ class Gauge:
             if s['rough_um'] is not None and not L['rough_min'] <= s['rough_um'] <= L['rough_max']:
                 r.append(f"조도 {s['rough_um']} μm 범위 밖 ({L['rough_min']:.0f}–{L['rough_max']:.0f})")
             m = dict(sa=s['sa'], rough_um=s['rough_um'], blasts=s['blasts'])
-        elif stage == '7_dust':                      # C1 분진
+        elif stage == 'C1_dust':                      # C1 분진
             if s['dust'] > L['dust_max']:
                 r.append(f"분진량 등급 {s['dust']} > {L['dust_max']}")
             m = dict(dust=s['dust'])
-        elif stage == '8_contam':                    # C2 유분 · 염분
+        elif stage == 'C2_oil_salt':                    # C2 유분 · 염분
             if s['oil']:
                 r.append(f"유분 {len(s['oil'])}곳")
             if s['salt'] > L['salt_max']:
                 r.append(f"염분 {s['salt']} > {L['salt_max']:.0f} mg/m²")
             m = dict(salt_mg_m2=s['salt'], oil=len(s['oil']))
-        elif stage == '9_coat':                      # D1 남은 도장 층
+        elif stage == 'D1_coat':                      # D1 남은 도장 층
             if s['coats'] < L['coats']:
                 r.append(f"남은 층 {L['coats'] - s['coats']} (스트라이프·스프레이 각 {L['coats']}회)")
             m = dict(coats=s['coats'], required=L['coats'], cure_h=self.c['cure_h'])
-        elif stage == '10_qc':                       # E1 → E2 → E3 → E4
+        elif stage == 'E4_judge':                       # E1 → E2 → E3 → E4
             dft, low = s['dft'], self.low_dft()
             n = len(dft)
             ok_pct = round(100 * sum(v >= L['ndft'] for v in dft) / n, 1)
@@ -170,7 +170,7 @@ class InspectionNode:
     def __call__(self, stage, after_img):
         """① B1~B5 재인식 검사: (합격?, 남은 대상, 새 탐지 결과)."""
         dets = self.detector(after_img)
-        if stage == '4_edge':
+        if stage == 'B4_edge':
             return True, [], dets
         left = self.decision.targets(stage, dets)
         return not left, left, dets

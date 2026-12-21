@@ -37,6 +37,18 @@ def rack_slot(contract, tool):
     return None
 
 
+def tool_label(contract, tool):
+    """수퍼바이저 공구 이름 → 어디서나 쓰는 공구 이름 'T2 니들 스케일러' (칸이 없으면 None). R4"""
+    n = rack_slot(contract, tool)
+    return f"T{n} {contract['tool_names'][str(n)]}" if n else None
+
+
+def tool_labels(contract=None):
+    """칸 순서대로 공구 이름 전부 ('T1 탈지 와이퍼' …). DB 공구 목록(db.TOOLS)이 이것을 쓴다"""
+    c = contract or load()
+    return tuple(f'T{n} {name}' for n, name in sorted(_items(c['tool_names']).items(), key=lambda kv: int(kv[0])))
+
+
 def web_stages(contract, stage):
     """수퍼바이저 단계 id → 웹 단계 key 목록."""
     s = _items(contract['stages']).get(stage)
