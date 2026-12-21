@@ -2361,11 +2361,11 @@
                           const db = G('db-store');
                           if (db) { const hd = (db.html.match(/<h3>[\s\S]*?<\/h3>/) || [''])[0];
                             setH('db-store', hd + B('저장소') +
-                              P('작업 기록은 SQLite 데이터베이스에, 작업 사진은 서버의 이미지 폴더에 저장한다. Supervisor는 작업 중 생기는 작업, 판단, 검사, 환경, 사진, 확인 요청, 로봇 상태 기록을 API 서버의 수집 주소(POST /ingest/{kind})로 보내고, API 서버가 필수 값과 허용 값을 검사한 뒤 저장한다. 저장소에 쓰는 주소는 이 수집 주소와 관리자 답변 저장(POST /reviews/{id}) 둘뿐이며, 나머지 주소와 LLM은 조회만 한다.') +
-                              P('데이터베이스는 7개 표로 구성하며, 모든 기록은 작업 번호(run_id)로 작업(runs)에 연결된다(그림 95). 작업 1회는 작업 칸 하나에 해당하고, 여기에 판단, 검사, 환경 측정, 확인 요청, 사진 기록이 0개 이상 붙는다. 로봇 상태는 작업이 없을 때도 저장해야 하므로 외래키 없이 작업 번호만 갖는다.') +
+                              P('작업 기록은 SQLite 데이터베이스에, 작업 사진은 서버의 이미지 폴더에 저장한다. Supervisor는 작업 중 생기는 작업, 판단, 검사, 환경, 사진, 확인 요청, 로봇 상태 기록을 API 서버의 수집 주소(POST /ingest/{kind})로 보내고, API 서버가 필수 값과 허용 값을 검사한 뒤 저장한다. 저장소에 쓰는 주소는 이 수집 주소와 관리자 답변 저장(POST /reviews/{id}), 비상 정지 기록(POST /estop) 셋뿐이며, 나머지 주소와 LLM은 조회만 한다.') +
+                              P('데이터베이스는 8개 표로 구성하며, 모든 기록은 작업 번호(run_id)로 작업(runs)에 연결된다(그림 95). 작업 1회는 작업 칸 하나에 해당하고, 여기에 판단, 검사, 환경 측정, 확인 요청, 사진 기록이 0개 이상 붙는다. 로봇 상태와 비상 정지 기록은 작업이 없을 때도 저장해야 하므로 외래키 없이 작업 번호만 갖는다.') +
                               '<p style="text-align:center;margin:3mm 0 1mm"><img src="img/erd_logical.svg" alt="데이터베이스 논리 ERD" style="width:100%;display:block;margin:0 auto"></p>' +
                               cap('그림 95', '데이터베이스 논리 ERD (IE 표기법)', SP) +
-                              P('허용 값과 범위는 제약 조건 116개(CHECK 71개 포함)로 지정하여 규칙에 맞지 않거나 없는 작업을 가리키는 값은 데이터베이스가 직접 거부하며, 기록을 쓰는 동안에도 대시보드가 읽을 수 있도록 WAL 모드로 운용한다. 표별 전체 칸 구성은 부록 E에 정리하였다.')); }
+                              P('허용 값과 범위는 제약 조건 122개(CHECK 73개 포함)로 지정하여 규칙에 맞지 않거나 없는 작업을 가리키는 값은 데이터베이스가 직접 거부하며, 기록을 쓰는 동안에도 대시보드가 읽을 수 있도록 WAL 모드로 운용한다. 표별 전체 칸 구성은 부록 E에 정리하였다.')); }
                           const ap = G('api-1');
                           if (ap) { let h = ap.html;
                             h = h.replace(/FastAPI 기반 API 서버는[^<]*/, 'FastAPI 기반 API 서버(포트 8000)는 Supervisor가 보내는 기록을 저장하고, 대시보드의 요청에 조회 결과를 JSON으로 돌려주며, 질의응답과 보고서 생성을 위해 LLM을 호출한다(표 ' + ((h.match(/표 (\d+)\. API 엔드포인트 구성/) || [0, 15])[1]) + '). 로봇 제어 명령은 API 서버를 거치지 않고, 대시보드가 별도의 로봇 연결 서버(포트 8770)로 직접 보낸다. 전체 엔드포인트는 부록 D에, 기능·비기능 요구사항과 구현 상태는 부록 C에 정리하였다.');
@@ -2375,6 +2375,7 @@
                               ['환경', 'GET /env/calendar, /env/day, /env/readings', '날짜별 작업 가능 여부, 하루 측정값, 작업별 환경 검사', '대시보드'],
                               ['관리자 확인', 'GET /reviews, POST /reviews/{id}', '확인 요청 목록, 관리자 답 저장', '대시보드, Supervisor'],
                               ['사진', 'GET /images, /images/{id}', '단계·회차별 사진 목록과 파일', '대시보드'],
+                              ['비상 정지', 'POST /estop, GET /estop/events', '비상 정지·해제 기록, 로봇 연결 서버로 전달', '대시보드'],
                               ['Q&amp;A', 'POST /qa, /report', '자연어 질의응답, 작업 보고서 생성', '대시보드']];
                             h = h.replace(/(API 엔드포인트 구성<\/strong>[\s\S]*?<\/p>)\s*<table>[\s\S]*?<\/table>/, (m, c) => c + tb(['분류', '엔드포인트', '기능', '호출 주체'], AR.map(r => ['<span style="white-space:nowrap">' + r[0] + '</span>', r[1], r[2], r[3]])));
                             h = h.replace(/API 엔드포인트 구성<\/strong>(\s*\([^)]*\))?/, 'API 엔드포인트 구성</strong> (출처: ' + SP + ')');
@@ -2408,7 +2409,7 @@
                             ['FR-06', '검사와 재작업', '회차마다 남은 결함 비율을 검사하고, 기준 미달이면 최대 5회까지 재작업한다'],
                             ['FR-07', '관리자 확인', '5회 후에도 미달이면 관리자에게 묻고, 답(재작업 1~20회·통과·중단)대로 이어서 진행한다'],
                             ['FR-08', '작업 기록 저장', '작업·판단·검사·환경·사진·확인 요청·로봇 상태를 7개 표에 저장한다'],
-                            ['FR-09', '잘못된 값 차단', 'API 검사와 DB 제약조건 116개로 형식·범위·앞뒤가 맞지 않는 값을 거부한다'],
+                            ['FR-09', '잘못된 값 차단', 'API 검사와 DB 제약조건 122개로 형식·범위·앞뒤가 맞지 않는 값을 거부한다'],
                             ['FR-10', '선체 진행 관제', '선체 3D에 작업 중인 칸과 완료 칸을 표시하고 전체 진행률·작업 시간·남은 기간을 보여 준다'],
                             ['FR-11', '칸 상세와 모터 상태', '칸별 공정 단계 진행, 회차 상세, 회차별 모터 그래프를 보여 준다'],
                             ['FR-12', '알림함', '확인 요청을 3초마다 불러와 표시하고, 관리자가 답하거나 질문할 수 있다'],
@@ -2416,11 +2417,11 @@
                             ['FR-14', '작업 보고서', '날짜·칸·작업 단위로 마크다운 보고서를 만든다'],
                             ['FR-15', '작업 환경 달력', '날짜별 작업 가능 여부(ok·partial·bad)와 불가 사유를 보여 준다'],
                             ['FR-16', '사진 저장·조회', '단계·회차별 사진(원본·깊이·검출·경로·작업 후)을 저장하고 화면에 보여 준다'],
-                            ['FR-17', '비상정지', '화면에서 로봇을 즉시 멈추고 해제한다'],
+                            ['FR-17', '비상정지', '화면에서 로봇을 즉시 멈추고 해제하며, 정지·해제 기록을 남긴다'],
                             ['FR-18', '기록 거부 알림', '잘못된 값으로 기록이 거부되면 대시보드에 건수와 사유를 표시한다']];
                           const NFR = [['NFR-01', '실시간성', '수신 30 Hz, 화면 최대 10 Hz, 저장 초당 10회, 1초 넘게 새 상태가 없으면 연결 끊김 표시', '충족'],
                             ['NFR-02', '정확도', '서보 추종 오차 약 4 mm → 0.2 mm(적분 보정), 잔차 신경망 적용 후 경로 오차 1.23 mm → 0.82 mm', '충족'],
-                            ['NFR-03', '데이터 무결성', '7개 표 run_id 연결, 제약조건 116개, 없는 작업 번호 거부', '충족'],
+                            ['NFR-03', '데이터 무결성', '8개 표 run_id 연결, 제약조건 122개, 없는 작업 번호 거부', '충족'],
                             ['NFR-04', '동시성', 'SQLite WAL 모드로 기록 중에도 조회 가능', '충족'],
                             ['NFR-05', '추적성', '판단 기록마다 이유 저장, 관리자 답·답한 사람·시각 저장', '충족'],
                             ['NFR-06', '안전', 'DB 쓰기는 2개 엔드포인트로 한정, Q&amp;A·보고서는 조회 전용, 로컬 LLM 사용', '충족'],
@@ -2445,11 +2446,13 @@
                             ['GET', '/images', '단계·회차별 사진 목록', '대시보드'],
                             ['GET', '/images/{image_id}', '사진 파일', '대시보드'],
                             ['POST', '/qa', '자연어 질문 → LLM 답변 (조회 함수 7개 사용)', '대시보드'],
-                            ['POST', '/report', '작업 보고서(마크다운) 생성', '대시보드']];
+                            ['POST', '/report', '작업 보고서(마크다운) 생성', '대시보드'],
+                            ['POST', '/estop', '비상 정지·해제 기록, 로봇 연결 서버로 전달', '대시보드'],
+                            ['GET', '/estop/events', '비상 정지 기록 목록', '대시보드']];
                           const RB = [['GET', '/api/robot/state', '로봇 연결·관절·정지 상태'], ['POST', '/api/robot/estop, /estop_clear', '비상정지, 해제'], ['POST', '/api/robot/stop, /stop_clear', '일반 정지, 해제'], ['POST', '/api/robot/pen', '태블릿 화면의 펜 값'], ['WS', '/ws/robot', '실물 상태 30 Hz 전송 (API 서버가 구독)']];
                           const ER = [['404', '없는 kind, 없는 review_id·사진, 보고서 조건에 맞는 작업 없음'], ['409', '끝난 작업에 상태 변경, 이미 답한 요청에 답변'], ['422', '필수 값 누락, 허용 목록 밖 값, 시각 형식 오류, 없는 작업 번호(FK), DB 제약 위반(CHECK)']];
                           const pd = { id: 'app-api', title: '부록 D. API 엔드포인트 명세', source: '', html: ST + '<h2>D. API 엔드포인트 명세</h2>' +
-                            P('API 서버(FastAPI, 포트 8000)의 엔드포인트 16개를 표 부록-6에, 로봇 연결 서버(포트 8770)의 주요 주소를 표 부록-7에 정리하였고, 오류 코드는 표 부록-8과 같다.') +
+                            P('API 서버(FastAPI, 포트 8000)의 엔드포인트 18개를 표 부록-6에, 로봇 연결 서버(포트 8770)의 주요 주소를 표 부록-7에 정리하였고, 오류 코드는 표 부록-8과 같다.') +
                             tb(['메서드', '주소', '기능', '호출 주체'], EP.map(r => [r[0], '<span style="white-space:nowrap">' + r[1] + '</span>', r[2], r[3]]), 'app-s') + '<p class="table-caption">표 부록-6. API 서버 엔드포인트 (출처: ' + SP + ')</p>' +
                             tb(['메서드', '주소', '기능'], RB, 'app-s') + '<p class="table-caption">표 부록-7. 로봇 연결 서버 주요 주소 (출처: ' + SP + ')</p>' +
                             tb(['코드', '발생 상황'], ER, 'app-s') + '<p class="table-caption">표 부록-8. 오류 코드 (출처: ' + SP + ')</p>' };
@@ -2460,9 +2463,10 @@
                             ['env_readings<br>환경 측정', 'env_id(PK), run_id(FK), t, stage, attempt, temp_c(기온), humidity(습도), surface_temp_c(표면 온도), dew_point(이슬점), ok(작업 가능), reasons(JSON, 불가 사유), source(stub·sensor)'],
                             ['reviews<br>확인 요청', 'review_id(PK), run_id(FK), cell_id, stage, attempt, found_count·left_count·left_pct·pass_percentage, reason(요청 이유), status(상태), answer(관리자 답), answered_by(답한 사람), note(메모), retry_count(재작업 횟수), requested_at·answered_at(요청·답한 시각)'],
                             ['images<br>사진', 'image_id(PK), run_id(FK), stage, kind(사진 종류), attempt, mime(파일 형식), path(파일 경로), size(파일 크기), src(그림 주소), taken_at(촬영 시각)'],
-                            ['robot_states<br>로봇 상태', 'id(PK), run_id(FK 없음), t, goal_joint·actual_joint(JSON, 목표·실제 관절 각도), goal_pen·actual_pen(JSON, 목표·실제 펜 위치), track_err_mm(추종 오차), pen_gap_mm(펜-표면 간격), load·temp(JSON, 관절별 부하·온도), volt(평균 전압), current_ma(전류 합계), volt_each·current_each(JSON, 모터별 전압·전류), moving(움직임), estop(비상정지), link_status(연결 상태)']];
+                            ['robot_states<br>로봇 상태', 'id(PK), run_id(FK 없음), t, goal_joint·actual_joint(JSON, 목표·실제 관절 각도), goal_pen·actual_pen(JSON, 목표·실제 펜 위치), track_err_mm(추종 오차), pen_gap_mm(펜-표면 간격), load·temp(JSON, 관절별 부하·온도), volt(평균 전압), current_ma(전류 합계), volt_each·current_each(JSON, 모터별 전압·전류), moving(움직임), estop(비상정지), link_status(연결 상태)'],
+                            ['estop_events<br>비상 정지 기록', 'event_id(PK), t(시각), active(1 정지·0 해제), source(누른 곳: 대시보드·F4 등), who(팔을 움직이던 프로그램), msg, run_id(FK 없음, 그때 진행 중이던 작업), robot_delivered(로봇 연결 서버 전달 여부)']];
                           const pe = { id: 'app-db', title: '부록 E. 데이터베이스 칸 구성', source: '', html: ST + '<h2>E. 데이터베이스 칸 구성</h2>' +
-                            P('그림 95의 7개 표가 가진 전체 칸을 표 부록-9에 정리하였다(backend/schema.sql 기준). 시각은 YYYY-MM-DDTHH:MM:SS.fff 형식의 문자열로, 목록과 객체는 JSON 문자열로 저장한다.') +
+                            P('그림 95의 8개 표가 가진 전체 칸을 표 부록-9에 정리하였다(backend/schema.sql 기준). 시각은 YYYY-MM-DDTHH:MM:SS.fff 형식의 문자열로, 목록과 객체는 JSON 문자열로 저장한다.') +
                             tb(['표', '칸 이름 (설명)'], PH.map(r => ['<span style="white-space:nowrap">' + r[0] + '</span>', r[1]]), 'app-s') + '<p class="table-caption">표 부록-9. 데이터베이스 표별 칸 구성 (물리 ERD) (출처: ' + SP + ')</p>' };
                           for (const q of [pc, pd, pe]) { if (G(q.id)) mainPages.splice(mainPages.indexOf(G(q.id)), 1); q.source = toMd(q.html); }
                           const lastA = G('bt-ballast') || mainPages[mainPages.length - 1];
@@ -2564,6 +2568,30 @@
                       last.replace('로봇 구조와 함께 작업 판단 연구도 이어지고 있다. ', '작업 판단 연구로는 ').replace(/강화학습 기반 워터블라스팅 경로 최적화를,/, '강화학습 기반 워터블라스팅 경로 최적화를,') + '</div>';
                     const sc = G('sc-scenarios'); if (sc) { sc.html = sc.html.replace(new RegExp('\\(그림 ' + fn + ', 그림 ' + (f2 || 'x') + '\\)'), '(그림 ' + fn + ')').split('그림 ' + fn + '(b)').join('그림 ' + fn); changed.add('sc-scenarios'); }
                     changed.add('sc-prior'); } else miss.push('sc-prior-cards'); } }
+              // 시퀀스 다이어그램(ONBI 시퀀스 다이어그램 아티팩트): 2.2.7 끝 세 쪽 + 부록 F
+              { const d3 = G('dash-3'), adb = G('app-db'); if (d3 && adb) {
+                  const IM = (f, alt, h) => '<p style="text-align:center;margin:2.5mm 0 1mm"><img src="img/' + f + '" alt="' + alt + '" style="display:block;margin:0 auto;max-width:100%;height:' + h + ';width:auto"></p>';
+                  const SRC = '연구진 정리, 2026';
+                  const s1 = { id: 'seq-1', title: '2.2.7 구성 요소 연결과 로봇 상태 전달', source: '', html: '<div>' + B('구성 요소 간 연결') +
+                    P('시스템을 이루는 프로그램의 연결은 다음과 같다(그림 191). 대시보드의 요청은 모두 개발 서버(Vite, 포트 5174)를 거쳐 주소에 따라 API 서버(8000)나 로봇 연결 서버(8770)로 전달되며, 작업 시작 요청이 오면 Vite가 Supervisor를 실행한다. Supervisor는 요청을 받지 않고 보내기만 하는 프로그램으로, 기록은 API 서버로 바로 보내고 실물 모드에서는 USB로 로봇암을 직접 움직인다. 데이터베이스를 읽고 쓰는 프로그램은 API 서버 하나뿐이다.') +
+                    IM('seq_d0.svg', '구성 요소 간 연결 구조', '82mm') + cap('그림 191', '구성 요소 간 연결 구조', SRC) +
+                    B('로봇 상태 실시간 전달') +
+                    P('로봇 상태는 화면 표시와 저장을 나누어 처리한다(그림 192). API 서버는 로봇 연결 서버가 초당 30회 보내는 관절 각도·부하·온도를 받는 즉시 WebSocket으로 대시보드에 넘기고(최대 10 Hz), 데이터베이스에는 초당 10회로 줄여 저장한다. 대시보드는 저장된 기록을 다시 조회하여 회차별 모터 그래프를 그린다.') +
+                    IM('seq_d3.svg', '로봇 상태 실시간 전달 시퀀스', '80mm') + cap('그림 192', '로봇 상태 실시간 전달 시퀀스', SRC) + '</div>' };
+                  const s2 = { id: 'seq-2', title: '2.2.7 칸 작업 1회의 호출 순서', source: '', html: '<div>' + B('칸 작업 1회의 호출 순서') +
+                    P('칸 하나의 작업은 다음 순서로 진행된다(그림 193). 대시보드가 작업 시작을 요청하면 Vite가 Supervisor를 새로 실행하고, 작업 완료를 기다리지 않고 작업 이름을 돌려준다. Supervisor는 작업을 등록하여 받은 작업 번호(run_id)를 이후 모든 기록에 붙여 보내고, 작업이 끝나면 종료된다. 대시보드는 이와 별도로 2초마다 진행 상태를 조회한다.') +
+                    IM('seq_d1.svg', '칸 작업 1회 시퀀스', '196mm') + cap('그림 193', '칸 작업 1회의 시퀀스 다이어그램', SRC) + '</div>' };
+                  const s3 = { id: 'seq-3', title: '2.2.7 관리자 확인의 호출 순서', source: '', html: '<div>' + B('관리자 확인의 호출 순서') +
+                    P('관리자 확인은 데이터베이스를 거쳐 주고받는다(그림 194). Supervisor가 확인 요청을 등록하고 로봇암을 기본 자세로 둔 채 기다리면, 대시보드 알림함이 3초마다 요청 목록을 조회하여 관리자에게 보여 준다. 관리자의 답은 API 서버가 저장만 하고, Supervisor가 1초마다 이를 확인해 가져가 재작업·통과·중단을 수행한다.') +
+                    IM('seq_d2.svg', '관리자 확인 시퀀스', '196mm') + cap('그림 194', '관리자 확인의 시퀀스 다이어그램', SRC) + '</div>' };
+                  const pf = { id: 'app-seq', title: '부록 F. Q&A·비상 정지 시퀀스', source: '', html: '<div><h2>F. Q&amp;A·비상 정지 시퀀스</h2>' +
+                    P('Q&amp;A 질문은 API 서버가 LLM(Ollama)에 질문과 조회 도구 목록을 넘기고, LLM이 요청한 기록을 데이터베이스에서 찾아 다시 넘기는 과정을 최대 6회 반복하여 답을 만든다(그림 부록-3).') +
+                    IM('seq_d4.svg', 'Q&A 질문 시퀀스', '84mm') + '<p class="figure-caption">그림 부록-3. Q&amp;A 질문의 시퀀스 다이어그램 (출처: ' + SRC + ')</p>' +
+                    P('비상 정지는 로봇 연결 서버로 바로 보내는 길과 API 서버를 거쳐 기록을 남기는 길로 동시에 보낸다(그림 부록-4). 실물 작업 중에는 Supervisor가 관절 각도를 보고할 때마다 응답으로 정지 여부를 받아 다음 관절 명령 전에 멈추며, 소프트웨어 정지이므로 위급하면 서보 전원을 직접 끊는다.') +
+                    IM('seq_d5.svg', '비상 정지 시퀀스', '118mm') + '<p class="figure-caption">그림 부록-4. 비상 정지의 시퀀스 다이어그램 (출처: ' + SRC + ')</p></div>' };
+                  for (const q of [s1, s2, s3, pf]) q.source = toMd(q.html);
+                  mainPages.splice(mainPages.indexOf(d3) + 1, 0, s1, s2, s3); mainPages.splice(mainPages.indexOf(adb) + 1, 0, pf);
+                  ['seq-1', 'seq-2', 'seq-3', 'app-seq'].forEach(id => changed.add(id)); } else miss.push('seq'); }
               // 발표 순서에 맞춰 로봇암 제어(옛 2.2.6)를 Supervisor(옛 2.2.5) 앞으로
               { const wf = G('wf-1'), a3 = G('arm-3'); if (wf && a3) { mainPages.splice(mainPages.indexOf(wf), 1); mainPages.splice(mainPages.indexOf(a3) + 1, 0, wf);
                   mainPages.forEach(q => { const o = q.html; q.html = q.html.replace(/2\.2\.([56])(?=[.\s절)])/g, (m, n) => '2.2.' + (n === '5' ? '6' : '5')); if (typeof q.title === 'string') q.title = q.title.replace(/^2\.2\.([56])/, (m, n) => '2.2.' + (n === '5' ? '6' : '5')); if (o !== q.html) changed.add(q.id); }); } }
@@ -3815,7 +3843,7 @@
           localStorage.setItem(ballastRestructureKey, 'done');
         }
       } catch { status.textContent = '2.1 재구성 기록을 저장하지 못했습니다.'; }
-      const threeScenarioKey = 'ship-research-three-scenarios-v268';
+      const threeScenarioKey = 'ship-research-three-scenarios-v270';
       try {
         if (localStorage.getItem(threeScenarioKey) !== 'done') {
           window.__threeScenario(pages, mainPages);
