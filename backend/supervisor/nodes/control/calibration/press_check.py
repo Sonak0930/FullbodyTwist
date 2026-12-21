@@ -1,5 +1,5 @@
 """펜 누르는 깊이 맞추기: 몇 군데에서 깊이를 0.5 mm 씩 늘려 가며 눌러 보고, 태블릿 필압이
-'확실히 닿음' 범위에 처음 들어오는 깊이를 골라 tablet_pose.json 의 press_mm 에 저장합니다.
+'확실히 닿음' 범위에 처음 들어오는 깊이를 고릅니다. --save 를 주면 tablet_pose.json 의 press_mm 에 저장합니다.
 real_run.py 는 이 값을 읽어 씁니다 (없으면 기본 1.5 mm).
 
     # 팔 없이 흐름 확인
@@ -171,6 +171,7 @@ def main():
     ap.add_argument("--points", default="150,100;60,50;240,150", help="눌러 볼 점 (작업 영역 mm)")
     ap.add_argument("--no-confirm", action="store_true")
     ap.add_argument("--out", default="runs_real")
+    ap.add_argument("--save", action="store_true", help="고른 깊이를 tablet_pose.json press_mm 에 저장 (없으면 보고서만)")
     a = ap.parse_args()
 
     jm = JointMap.load(a.map) if os.path.exists(a.map) else None
@@ -245,6 +246,9 @@ def main():
     json.dump(rep, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     if chosen is None:
         print(f"\n{depths[-1]} mm 까지 눌러도 확실히 닿지 않았어요 (또는 정지). 태블릿 위치(calibrate.py)·펜 끼움을 확인하세요. 보고서: {path}")
+        return
+    if not a.save:      # press_mm 는 real_run·수퍼바이저가 바로 쓰는 값이라 점검만으로는 바꾸지 않음 (12-21: 점검이 2.0 → 1.3 으로 덮어씀)
+        print(f"\n고른 깊이 {chosen:.1f} mm (지금 저장값 {tp.get('press_mm')} mm 그대로). 저장하려면 --save. 보고서: {path}")
         return
     tp["press_mm"] = round(chosen, 2)
     json.dump(tp, open(tpath, "w"), indent=1)

@@ -992,10 +992,10 @@ export function TabletApp() {
     return e.pointerType === "pen" && e.pressure > 0 ? e.pressure : undefined;
   }
 
-  /** 그라인더를 한 자리에 대고 있으면 머문 시간만큼 계속 깎이게 DWELL_MS마다 제자리 획을 넣는다 */
+  /** 그라인더·스프레이를 한 자리에 대고 있으면 머문 시간만큼 계속 깎이거나 쌓이게 DWELL_MS마다 제자리 획을 넣는다 */
   function startDwell() {
     stopDwell();
-    if (!TOOL_TILT_DEG[activeToolRef.current]) return;
+    if (!TOOL_TILT_DEG[activeToolRef.current] && activeToolRef.current !== "07_airless_spray_gun") return;
     dwellTimerRef.current = window.setInterval(() => {
       const pt = lastPenPtRef.current;
       if (!drawingRef.current || !pt || estopRef.current) return;

@@ -411,14 +411,7 @@ export function RobotSimView({
   useEffect(() => {
     sceneRef.current?.setEmergencyStop(emergencyStop);
     syncBusRef.current?.post({ type: "estop", source: "dashboard", active: emergencyStop });
-    // 실물 실행 중이면 팔도 멈춘다: 펜을 들고 기본 자세로 간 뒤 힘을 푼다 (backend/supervisor/nodes/control/node.py park)
-    if (emergencyStop && realRunningRef.current) {
-      realEstopSentRef.current = true;
-      void robotPost("/api/robot/estop", {});
-    } else if (!emergencyStop && realEstopSentRef.current) {
-      realEstopSentRef.current = false; // 해제하지 않으면 다음 실물 작업이 시작하자마자 멈춘다
-      void robotPost("/api/robot/estop_clear", {});
-    }
+    // 실물 팔로 보내는 비상 정지·해제는 App.tsx(sendEstop)가 항상 한다. 실물 실행 중이면 수퍼바이저가 펜을 들고 기본 자세로 간 뒤 힘을 푼다
     if (emergencyStop) {
       setAutoplay(false);
       setManualMode(false);
@@ -731,7 +724,6 @@ export function RobotSimView({
   const [realRunning, setRealRunning] = useState(false);
   const [realJoints, setRealJoints] = useState<number[] | null>(null); // 실물 실행 중 실제 관절 각도(rad): 3D 팔은 공구 끝에 맞춰 자세가 조금 다르므로 숫자는 실제 값을 보인다
   const realRunningRef = useRef(false);
-  const realEstopSentRef = useRef(false);
   // 실물 작업이 끝까지 못 가고 멈춘 이유: 가운데 팝업으로 알린다
   const [stopNotice, setStopNotice] = useState<{ tile: string; stage: string; title: string; reason: string; todo: string } | null>(null);
   realRunningRef.current = realRunning;
@@ -763,6 +755,34 @@ export function RobotSimView({
       return false;
     }
   }
+
+  // 실물 팔 따라 그리기 (R17): 대시보드에서 시작한 실행이 아니어도(점검 스크립트·관절 따라가기·다른 프로그램)
+  // 실물 팔이 움직이면 3D 팔이 그 관절 각을 따라간다. 실물이 가만히 있으면 손대지 않아 화면 조작·시연과 다투지 않는다.
+  useEffect(() => {
+    if (demoRunning) return;
+    let last: number[] | null = null;
+    let alive = true;
+    const timer = window.setInterval(() => {
+      if (liveRunRef.current) return; // 실물 실행 중에는 followLiveRun 이 공구 끝까지 맞춘다
+      void fetch("/api/robot/state")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((st: { status?: string; last?: { q?: number[] } } | null) => {
+          // 점검 스크립트·수퍼바이저가 포트를 쓰는 동안은 status 가 "external" 이고 각도는 그 프로그램이 push 한 값이다
+          const q = st?.status === "connected" || st?.status === "external" ? st.last?.q : undefined;
+          if (!alive || !q || q.length < 5 || liveRunRef.current) return;
+          const moved = !last || q.some((v, i) => Math.abs(v - last![i]) > 0.002);
+          last = q;
+          if (!moved) return;
+          setRealJoints(q);
+          sceneRef.current?.setTargetJoints(q);
+        })
+        .catch(() => {});
+    }, 100);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [demoRunning]);
 
   async function followLiveRun(tile: string, run: string) {
     const url = `/supervisor-runs/${encodeURIComponent(tile)}/${encodeURIComponent(run)}`;

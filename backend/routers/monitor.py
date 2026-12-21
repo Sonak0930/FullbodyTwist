@@ -29,6 +29,7 @@ def status():
         "current_step": step,
         "env": db.latest_env(run_id),             # 최근 환경 측정 (작업 중이 아니면 마지막 측정)
         "waiting_reviews": len(db.list_reviews("waiting")),
+        "estop_last": next(iter(db.list_estop_events(limit=1)), None),   # 마지막 비상 정지·해제 (대시보드·F4)
         "robot": None if not state else {
             "t": state["t"], "moving": state["moving"], "estop": state["estop"],
             "track_err_mm": state["track_err_mm"], "temp": state["temp"], "load": state["load"],

@@ -23,6 +23,7 @@ try {
     foreach ($t in Get-ChildItem backend\supervisor\tests\test_*.py) {
         Invoke-Check "supervisor $($t.BaseName)" { & $sup -m "backend.supervisor.tests.$($t.BaseName)" }
     }
+    Invoke-Check "비상 정지 경로 (가짜 팔)" { & $sup backend\supervisor\nodes\control\tests\test_estop.py }
     Invoke-Check "backend 단위 (db)"      { & $py backend\tests\test_db.py }
     Invoke-Check "backend API (통합)"      { & $py backend\tests\test_api.py }
     Invoke-Check "시나리오 (수퍼바이저→backend)" { & $sup -m backend.tests.test_scenario }
