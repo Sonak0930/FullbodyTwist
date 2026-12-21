@@ -57,6 +57,36 @@ function tabletRelay(): Plugin {
           res.end("{}");
         });
       });
+      // 받은 메시지를 보관하고 번호를 붙인다. 공구 바꿈은 여기서 정한다 (거부하면 지금 공구로 모두 되돌림). 못 받으면 null
+      const accept = (raw: unknown): { n: number; msg: unknown } | null => {
+        let msg = raw as { type?: string; source?: string; toolId?: string; insp?: string };
+        if (!msg || typeof msg.type !== "string") return null;
+        if (msg.type === "tool_change") {
+          const d = decideTool(tool, msg, [...liveRuns.values()].some((r) => r.running));
+          if (d.accepted) tool = d.tool;
+          else if (tool) msg = { type: "tool_change", source: "relay", toolId: tool.toolId, insp: tool.insp };
+          else return null;
+        }
+        const item = { n: ++n, msg };
+        if (RELAY_EVENTS.has(msg.type)) events = [...events.slice(-499), item];
+        else state.set(msg.type, item);
+        // 웹소켓으로 붙은 창에는 바로 보낸다 (HTTP 로 받은 것도)
+        server.ws.send({ type: "custom", event: "tablet:relay", data: item });
+        return item;
+      };
+      // 예전 공구가 박힌 scene_state 가 새 공구를 덮지 않게, 보낼 때 지금 공구로 맞춘다
+      const fix = (m: unknown) => (tool && (m as { type?: string }).type === "scene_state" && "toolId" in (m as object) ? { ...(m as object), toolId: tool.toolId } : m);
+      const since = (from: number) => {
+        if (from > n) from = -1; // 서버가 다시 켜짐
+        const items = [...state.values(), ...(from < 0 ? [] : events)].filter((i) => i.n > from).sort((x, y) => x.n - y.n);
+        return { n, msgs: items.map((i) => fix(i.msg)) };
+      };
+      // 웹소켓 (Vite 개발 서버 연결): 브라우저가 한 서버에 여는 HTTP 연결 6개와 따로 가서, 큰 판 그림 올리기·로봇 상태 조회에 밀리지 않는다
+      // (12-21 실물 3차: HTTP 로 받던 대시보드가 태블릿 획을 3~10초 늦게 받아 판 그림에 흔적이 없었다, R34)
+      server.ws.on("tablet:relay", (data) => { accept(data); });
+      server.ws.on("tablet:relay-hello", (data: { since?: number }, client) => {
+        client.send("tablet:relay-batch", since(Number(data?.since ?? -1)));
+      });
       server.middlewares.use("/tablet-relay", (req, res) => {
         res.setHeader("Content-Type", "application/json; charset=utf-8");
         if (req.method === "POST") {
@@ -66,17 +96,7 @@ function tabletRelay(): Plugin {
           req.on("end", () => {
             try {
               if (size > 16 << 20) throw new Error("too big");
-              let msg = JSON.parse(Buffer.concat(chunks).toString("utf-8")) as { type?: string; source?: string; toolId?: string; insp?: string };
-              if (typeof msg.type !== "string") throw new Error("type");
-              if (msg.type === "tool_change") {
-                const d = decideTool(tool, msg, [...liveRuns.values()].some((r) => r.running));
-                if (d.accepted) tool = d.tool;
-                else if (tool) msg = { type: "tool_change", source: "relay", toolId: tool.toolId, insp: tool.insp }; // 거부: 지금 공구로 모두 되돌림
-                else throw new Error("tool");
-              }
-              const item = { n: ++n, msg };
-              if (RELAY_EVENTS.has(msg.type)) events = [...events.slice(-499), item];
-              else state.set(msg.type, item);
+              if (!accept(JSON.parse(Buffer.concat(chunks).toString("utf-8")))) throw new Error("msg");
               res.end("{}");
             } catch {
               res.statusCode = 400;
@@ -85,12 +105,7 @@ function tabletRelay(): Plugin {
           });
           return;
         }
-        let since = Number(new URL(req.url ?? "/", "http://x").searchParams.get("since") ?? -1);
-        if (since > n) since = -1; // 서버가 다시 켜짐
-        const items = [...state.values(), ...(since < 0 ? [] : events)].filter((i) => i.n > since).sort((a, b) => a.n - b.n);
-        // 예전 공구가 박힌 scene_state 가 새 공구를 덮지 않게, 보낼 때 지금 공구로 맞춘다
-        const fix = (m: unknown) => (tool && (m as { type?: string }).type === "scene_state" && "toolId" in (m as object) ? { ...(m as object), toolId: tool.toolId } : m);
-        res.end(JSON.stringify({ n, msgs: items.map((i) => fix(i.msg)) }));
+        res.end(JSON.stringify(since(Number(new URL(req.url ?? "/", "http://x").searchParams.get("since") ?? -1))));
       });
     },
   };

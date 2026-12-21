@@ -41,8 +41,10 @@ try {
   const dash = await ctx.newPage();
   dash.on("pageerror", (e) => errors.push(`대시보드 → ${e.message}`));
   await dash.goto(`http://localhost:${webPort}/index.html`);
-  // 따로 연 태블릿 화면 (실물 Kamvas 와 같은 방식: 짝 번호 없이 중계로 받음)
-  const tab = await ctx.newPage();
+  // 따로 연 태블릿 화면. 실물 Kamvas 처럼 다른 크롬 프로필(다른 브라우저 문맥)이라 BroadcastChannel 이 안 닿고 중계로만 주고받는다
+  const kctx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+  await kctx.route((url) => BLOCK.test(url.pathname + url.search), (r) => r.abort());
+  const tab = await kctx.newPage();
   tab.on("pageerror", (e) => errors.push(`태블릿 → ${e.message}`));
   await tab.goto(`http://localhost:${webPort}/tablet.html`);
 
@@ -88,9 +90,10 @@ try {
     console.log(`  ✗ ${label}`);
     return null;
   }
-  const bus = (msg) => tab.evaluate((m) => {
+  // Kamvas 가 보내는 것처럼 중계(/tablet-relay)로 보낸다
+  const bus = (msg) => tab.evaluate(async (m) => {
     const id = Math.random().toString(36).slice(2);
-    new BroadcastChannel("hull-ai-tablet-sync").postMessage({ ...m, _from: id, _id: `${id}-1` });
+    await fetch("/tablet-relay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...m, _from: id, _id: `${id}-1` }) });
   }, msg);
 
   // 0) 처음 화면
@@ -131,7 +134,8 @@ try {
   if (back && !back.startsWith(`${cur}/`)) fails.push(`선박 위치에서 고른 칸 ${cur} 가 ${back} 로 되돌아감`);
 
   // 5) 태블릿에서 긋기 → 시뮬레이터가 칠하고, 두 태블릿이 시뮬레이터가 보낸 마지막 판 그림을 그대로 보여 줘야 한다
-  await tab.evaluate(() => {
+  // 시뮬레이터가 보낸 마지막 판 그림은 대시보드 쪽에서 엿듣는다 (같은 창의 다른 BroadcastChannel 은 받음)
+  await dash.evaluate(() => {
     window.__lastPlate = null;
     const ch = new BroadcastChannel("hull-ai-tablet-sync");
     ch.onmessage = (e) => { if (e.data?.type === "plate_frame") window.__lastPlate = e.data; };
@@ -144,7 +148,7 @@ try {
   let paintOk = false, why = "";
   for (let i = 0; i < 40 && !paintOk; i++) {
     await sleep(250);
-    const last = await tab.evaluate(() => window.__lastPlate && { url: window.__lastPlate.dataUrl, area: `${window.__lastPlate.tileId}/${window.__lastPlate.quadrant}` });
+    const last = await dash.evaluate(() => window.__lastPlate && { url: window.__lastPlate.dataUrl, area: `${window.__lastPlate.tileId}/${window.__lastPlate.quadrant}` });
     const kamvas = await attr(tab, "img.tablet-mirror-img", "src");
     const inDash = embed() ? await attr(embed(), "img.tablet-mirror-img", "src") : null;
     const area = (await snapshot())["시뮬레이터"];
@@ -167,6 +171,64 @@ try {
   else fails.push(`공구 다름: 시뮬레이터 ${tools[0]} · 대시보드 안 태블릿 ${tools[1]} · Kamvas ${tools[2]}`);
   // 와이어 브러시도 태블릿이 따로 그리지 않고 시뮬레이터 판 그림을 띄워야 한다 (예전에는 이 공구만 달랐다)
   await expectSame("와이어 브러시일 때도 판 그림 영역 같음");
+
+  // 7) 실물 Kamvas 처럼 다른 크롬 프로필(중계 /tablet-relay 만)에서 온 블라스팅 획이 시뮬레이터 판 그림에 실제로 남아야 한다
+  //    (12-21 실물 3차: 태블릿 작업층에는 그려지는데 대시보드가 보낸 판 그림에는 흔적이 없고, 작업층도 빈 그림으로 덮임)
+  const relay = bus;
+  await relay({ type: "tool_change", source: "tablet", toolId: "04_blasting_nozzle" });
+  await sleep(2500);
+  const before = await attr(tab, "img.tablet-mirror-img", "src");
+  for (let i = 0; i < 20; i++) {
+    await relay({ type: "work_stroke", source: "tablet", toolId: "04_blasting_nozzle", x0: 40 + i * 10, y0: 60 + (i % 2) * 40, x1: 50 + i * 10, y1: 100 - (i % 2) * 40, contact: true, pressure: 0.9 });
+    await sleep(80);
+  }
+  // Kamvas 가 띄운 그림이 그은 뒤의 시뮬레이터 그림으로 바뀌고, 그 그림에 획이 보여야 한다 (12초 안)
+  const pixDiff = (a, b) => tab.evaluate(async ([x, y]) => {
+    const load = (u) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.src = u; });
+    const [ia, ib] = await Promise.all([load(x), load(y)]);
+    const c = document.createElement("canvas"); c.width = 200; c.height = 133;
+    const g = c.getContext("2d");
+    g.drawImage(ia, 0, 0, c.width, c.height); const da = g.getImageData(0, 0, c.width, c.height).data;
+    g.drawImage(ib, 0, 0, c.width, c.height); const db = g.getImageData(0, 0, c.width, c.height).data;
+    let changed = 0;
+    for (let k = 0; k < da.length; k += 4) if (Math.abs(da[k] - db[k]) + Math.abs(da[k + 1] - db[k + 1]) + Math.abs(da[k + 2] - db[k + 2]) > 30) changed++;
+    return changed / (da.length / 4);
+  }, [a, b]);
+  let diff = -1, kamvasNow = null;
+  for (let i = 0; i < 48 && diff <= 0.01; i++) {
+    await sleep(250);
+    kamvasNow = await attr(tab, "img.tablet-mirror-img", "src");
+    if (before && kamvasNow && kamvasNow !== before) diff = await pixDiff(before, kamvasNow);
+  }
+  if (diff > 0.01) console.log(`  ✓ 중계로 온 블라스팅 획이 Kamvas 판 그림에 남음 (바뀐 픽셀 ${(diff * 100).toFixed(1)}%)`);
+  else fails.push(`중계로 온 블라스팅 획이 12초 안에 Kamvas 판 그림에 안 남음 (바뀐 픽셀 ${(diff * 100).toFixed(2)}%)`);
+
+  // 8) 대시보드 창이 가려졌다 깨어나며 늦은(빈) 작업층을 보내도 Kamvas 에서 방금 그은 획은 지워지지 않아야 한다
+  //    (12-21 실물 3차: 최소화된 대시보드가 깨어나며 보낸 work_snapshot 이 태블릿 작업층을 비움, R34)
+  const inked = () => tab.evaluate(() => {
+    const c = document.querySelector("canvas.tablet-work-canvas");
+    const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    let n = 0; for (let k = 3; k < d.length; k += 16) if (d[k] > 20) n++; return n;
+  });
+  const tileNow = (await snapshot())["시뮬레이터"].split("/")[0];
+  await dash.close(); // 대시보드가 멈춘 것처럼: 획을 받아 칠하지 못하고, 작업층도 안 보냄 (늦은 작업층은 아래에서 직접 보냄)
+  const zone = await tab.locator(".tablet-work-zone").boundingBox();
+  const blank = await tab.evaluate(() => { const c = document.createElement("canvas"); c.width = 1200; c.height = 800; return c.toDataURL("image/png"); });
+  const staleBlank = () => bus({ type: "work_snapshot", source: "dashboard", tileId: tileNow, dataUrl: blank, applied: {} });
+  await staleBlank(); // 앞 단계 자국을 비우고 시작
+  await sleep(1500);
+  const inkBefore = await inked();
+  await tab.mouse.move(zone.x + zone.width * 0.2, zone.y + zone.height * 0.5);
+  await tab.mouse.down();
+  for (let i = 1; i <= 20; i++) await tab.mouse.move(zone.x + zone.width * (0.2 + i * 0.03), zone.y + zone.height * (0.5 + (i % 2) * 0.05));
+  await tab.mouse.up();
+  await sleep(300);
+  const inkDrawn = await inked();
+  await staleBlank();
+  await sleep(1500);
+  const inkAfter = await inked();
+  if (inkDrawn > inkBefore && inkAfter >= inkDrawn * 0.8) console.log(`  ✓ 늦은 빈 작업층이 와도 Kamvas 에서 그은 획 남음 (${inkBefore} → ${inkDrawn} → ${inkAfter})`);
+  else fails.push(`늦은 빈 작업층이 Kamvas 획을 지움: 칠한 점 ${inkBefore} → 그은 뒤 ${inkDrawn} → 덮은 뒤 ${inkAfter}`);
 
   if (errors.length) fails.push("잡히지 않은 JS 오류\n    " + errors.slice(0, 5).join("\n    "));
   if (fails.length) { failed = true; console.error("\n실패: 작업 영역이 어긋남\n  " + fails.join("\n  ")); }

@@ -149,6 +149,8 @@ export function RobotSimView({
   // 작업 영역(칸 + 구역)의 기준은 VESSEL LOCATOR 하나다. 3D 판(simArea)은 그 값을 따라가고, 다르면 화면에 경고가 뜬다
   const [simArea, setSimArea] = useState<WorkArea>(DEFAULT_WORK_AREA);
   const [areaMismatch, setAreaMismatch] = useState(false);
+  const [estopDropped, setEstopDropped] = useState(0); // 비상정지 상태라 버린 태블릿 획 수 (정지가 남아 있으면 판 그림에 흔적이 안 남는 것을 바로 보이게)
+  useEffect(() => { if (!emergencyStop) setEstopDropped(0); }, [emergencyStop]);
   // 공구를 바꿀 때 거치대까지 가서 내려놓고 집어 오는 동작은 늘 켜 둔다 (예전 "ATC 교환" 켬/끔 버튼은 뺐다)
   const atcAnim = true;
   // 공구를 바꾸면 작업 자국을 지운다 (예전에는 끄고 켜는 체크가 있었다)
@@ -163,6 +165,7 @@ export function RobotSimView({
   const toolByRef = useRef("시작");        // 지금 공구를 마지막으로 정한 쪽 (click·msg:출처·3D 자동·api)
   const lastStrokeToolRef = useRef("");     // 마지막으로 받은 획의 공구 id
   const [toolTrace, setToolTrace] = useState("");
+  const strokesAppliedRef = useRef<Record<string, number>>({}); // 태블릿 창별로 판에 칠해 넣은 마지막 획 번호 (work_snapshot 에 같이 보냄, R34)
   const liveRunRef = useRef(false); // 실물 실행 중: 태블릿 라벨·경로를 수퍼바이저 실행 폴더에서 읽어 보냄
   // 작업 경로 보기: 작업 중일 때 지금 단계에서 공구가 지나갈 길을 태블릿 화면에 그린다
   const [pathOn, setPathOn] = useState(true); // 기본: 켜 둠
@@ -317,7 +320,10 @@ export function RobotSimView({
         currentTileRef.current = { tileId: msg.tileId, surfaceUrl: msg.surfaceUrl };
         setExternalTileId(msg.tileId);
       } else if (msg.type === "work_stroke") {
-        if (emergencyStopRef.current) return;
+        if (emergencyStopRef.current) {
+          if (msg.contact) setEstopDropped((n) => n + 1);
+          return;
+        }
         setAutoplay(false);
         setManualMode(false);
         lastStrokeToolRef.current = msg.toolId;
@@ -338,6 +344,7 @@ export function RobotSimView({
           setWorkedQuadrants((prev) => (prev[strokeQ] ? prev : { ...prev, [strokeQ]: true }));
         }
         s?.applyExternalStroke(msg.toolId, msg.x0, msg.y0, msg.x1, msg.y1, strokeQ, msg.pressure);
+        if (msg.tabletId && msg.seq) strokesAppliedRef.current[msg.tabletId] = Math.max(strokesAppliedRef.current[msg.tabletId] ?? 0, msg.seq);
         if (!liveRunRef.current) s?.moveToTabletPoint(msg.x1, msg.y1, msg.contact);
       }
     });
@@ -389,6 +396,7 @@ export function RobotSimView({
           tileId: currentTileRef.current.tileId,
           dataUrl,
           dustUrl,
+          applied: { ...strokesAppliedRef.current },
         });
       },
       onPipelineStatus: (st) => {
@@ -741,8 +749,10 @@ export function RobotSimView({
     if (demoRunning) return;
     let last: number[] | null = null;
     let alive = true;
+    let busy = false; // 앞 요청이 안 끝났으면 건너뛴다 (느린 응답이 쌓이면 브라우저 연결 6개를 다 차지해 다른 요청이 밀림, R34)
     const timer = window.setInterval(() => {
-      if (liveRunRef.current) return; // 실물 실행 중에는 followLiveRun 이 공구 끝까지 맞춘다
+      if (liveRunRef.current || busy) return; // 실물 실행 중에는 followLiveRun 이 공구 끝까지 맞춘다
+      busy = true;
       void fetch("/api/robot/state")
         .then((r) => (r.ok ? r.json() : null))
         .then((st: { status?: string; last?: { q?: number[] } } | null) => {
@@ -755,7 +765,8 @@ export function RobotSimView({
           setRealJoints(q);
           sceneRef.current?.setTargetJoints(q);
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => { busy = false; });
     }, 100);
     return () => {
       alive = false;
@@ -774,7 +785,10 @@ export function RobotSimView({
     // 구역은 그대로 둔다: 수퍼바이저가 지금 구역(--quadrant)으로 탐지하고 팔도 그 구역을 화면 전체로 늘려 긋는다.
     // (예전에는 여기서 칸 전체로 바꿔 선박 위치·시뮬레이터·태블릿이 팔이 작업하는 구역과 달라졌다, R3)
     // 3D 팔은 실물 펜 끝(8770)이 있는 자리에 공구 끝을 맞춘다 → 공구 연출이 실제 자리에서 나옴
+    let followBusy = false; // 앞 요청이 안 끝났으면 건너뛴다 (R34)
     const follow = window.setInterval(() => {
+      if (followBusy) return;
+      followBusy = true;
       void fetch("/api/robot/state")
         .then((r) => r.json())
         .then((st: { last?: { q?: number[]; tip?: { bx: number; by: number; dz: number } }; pen?: { state?: string } }) => {
@@ -785,7 +799,8 @@ export function RobotSimView({
           const [x, y] = screenToContentMm(tip.bx, tip.by);
           sceneRef.current?.followRealTip(x, y, tip.dz, st.pen?.state === "down" && tip.dz < 5, q);
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => { followBusy = false; });
     }, 100);
     try {
       for (;;) {
@@ -1517,6 +1532,11 @@ export function RobotSimView({
               <code className="mc-work-area" data-work-area={workAreaKey(simArea)} data-tool={activeToolId} title="3D 판이 보여 주는 작업 영역 (VESSEL LOCATOR와 같아야 함)">
                 {workAreaId(simArea)}
               </code>
+              {emergencyStop && estopDropped > 0 && (
+                <span className="mc-err-tag" data-estop-dropped={estopDropped} title="비상정지가 걸려 있어 태블릿 획을 3D 판에 칠하지 않음. 정지를 풀면 다시 칠함">
+                  비상정지 중: 태블릿 획 {estopDropped}개 버림
+                </span>
+              )}
               {areaMismatch && (
                 <span className="mc-err-tag" data-work-area-mismatch="1">
                   선박 위치({workCellId(activeShipTile?.id ?? "", quadrant)})와 작업영역 다름

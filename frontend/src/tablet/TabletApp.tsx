@@ -46,6 +46,7 @@ import {
   plateToTabletMm,
   type TabletSyncBus,
   type WorkQuadrant,
+  type TabletSyncMessage,
 } from "../shared/infrastructure/tabletSync";
 import { SCREEN_AREA_MM, screenToContentMm } from "../shared/domain/workCell";
 
@@ -669,8 +670,13 @@ export function TabletApp() {
     [getFullCanvas, getFullDustCanvas, refreshDisplayCanvas, emitSparks, emitNeedleFx]
   );
 
+  // 이 태블릿이 그은 획 번호와 아직 대시보드 작업층에 안 들어간 내 획 (postWorkStroke 참고, R34)
+  const tabletIdRef = useRef(Math.random().toString(36).slice(2));
+  const strokeSeqRef = useRef(0);
+  const myStrokesRef = useRef<Array<{ seq: number; toolId: string; x0: number; y0: number; x1: number; y1: number; quadrant?: WorkQuadrant; pressure?: number }>>([]);
   const clearWorkCanvas = useCallback(
     (broadcast = false) => {
+      myStrokesRef.current = [];
       const full = getFullCanvas();
       const fctx = full.getContext("2d");
       if (fctx) {
@@ -795,6 +801,10 @@ export function TabletApp() {
           if (fctx) {
             fctx.clearRect(0, 0, full.width, full.height);
             fctx.drawImage(snapImg, 0, 0, full.width, full.height);
+            // 대시보드가 아직 못 칠한 내 획은 다시 칠한다 (applied 없는 옛 대시보드면 전부 칠한 것으로 봄)
+            const done = msg.applied ? (msg.applied[tabletIdRef.current] ?? 0) : strokeSeqRef.current;
+            myStrokesRef.current = myStrokesRef.current.filter((k) => k.seq > done);
+            for (const k of myStrokesRef.current) paintStrokeLocal(k.toolId, k.x0, k.y0, k.x1, k.y1, k.quadrant ?? quadrantRef.current, k.pressure);
             refreshDisplayCanvas(quadrantRef.current);
           }
           // 분진은 따로 받아 분진 레이어에 (작업 레이어에 섞이면 진공으로 못 빨아들임)
@@ -946,6 +956,15 @@ export function TabletApp() {
     if (pt) penDown(pt, penPressure(e));
   }
 
+  // 이 태블릿이 그은 획에 번호를 붙여 보낸다. 대시보드는 판 작업층(work_snapshot)을 보낼 때 어느 번호까지 칠했는지(applied)를 같이 보낸다.
+  // 그 작업층으로 덮은 뒤 아직 대시보드가 못 칠한 내 획은 다시 칠한다: 늦게 온 옛 작업층이 방금 그은 획을 지우지 않게 (R34)
+  function postWorkStroke(m: Extract<TabletSyncMessage, { type: "work_stroke" }>) {
+    const seq = ++strokeSeqRef.current;
+    myStrokesRef.current.push({ seq, toolId: m.toolId, x0: m.x0, y0: m.y0, x1: m.x1, y1: m.y1, quadrant: m.quadrant, pressure: m.pressure });
+    if (myStrokesRef.current.length > 4000) myStrokesRef.current.splice(0, 1000);
+    syncBusRef.current?.post({ ...m, tabletId: tabletIdRef.current, seq });
+  }
+
   function penDown(pt: [number, number], pressure?: number) {
     drawingRef.current = true;
     lastPenPtRef.current = pt;
@@ -953,7 +972,7 @@ export function TabletApp() {
     setCursorContact(true);
     penPressureRef.current = pressure;
     paintStrokeLocal(activeToolRef.current, pt[0], pt[1], pt[0], pt[1], quadrantRef.current, pressure);
-    syncBusRef.current?.post({
+    postWorkStroke({
       type: "work_stroke",
       source: "tablet",
       toolId: activeToolRef.current,
@@ -983,7 +1002,7 @@ export function TabletApp() {
       if (performance.now() - lastPenMoveMsRef.current < DWELL_MS) return;
       const p = penPressureRef.current;
       paintStrokeLocal(activeToolRef.current, pt[0], pt[1], pt[0], pt[1], quadrantRef.current, p);
-      syncBusRef.current?.post({
+      postWorkStroke({
         type: "work_stroke", source: "tablet", toolId: activeToolRef.current,
         x0: pt[0], y0: pt[1], x1: pt[0], y1: pt[1], contact: true, quadrant: quadrantRef.current, pressure: p,
       });
@@ -1011,7 +1030,7 @@ export function TabletApp() {
     lastPenMoveMsRef.current = performance.now();
     setCursorMm(pt);
     setCursorContact(true);
-    syncBusRef.current?.post({
+    postWorkStroke({
       type: "work_stroke",
       source: "tablet",
       toolId: activeToolRef.current,
