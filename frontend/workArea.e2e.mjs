@@ -240,7 +240,7 @@ try {
     ch.onmessage = (e) => { if (e.data?.type === "plate_frame") window.__plates.push(e.data.dataUrl); };
   });
   await dash2.goto(`http://localhost:${webPort}/index.html`);
-  // 따라잡기 직전 판 그림과 3초 뒤 판 그림을 비교한다: Kamvas 에서 그은 띠만큼 바뀌어야 한다
+  // 따라잡기 직전 판 그림과 그 뒤 판 그림을 비교한다: Kamvas 에서 그은 띠만큼 바뀌어야 한다
   let n0 = -1;
   for (let i = 0; i < 300 && n0 < 0; i++) {
     await sleep(100);
@@ -248,13 +248,29 @@ try {
     if (Number(c) > 0) n0 = n;
   }
   let caught = -1;
-  if (n0 > 0) {
-    await sleep(3000);
+  for (let i = 0; n0 > 0 && i < 20 && caught <= 0.01; i++) { // 3D 판이 다시 그려져 그림이 올 때까지 (10초 안)
+    await sleep(500);
     const [f0, f1] = await dash2.evaluate((k) => [window.__plates[k - 1], window.__plates.at(-1)], n0);
-    caught = await pixDiff(f0, f1);
+    if (f0 && f1) caught = await pixDiff(f0, f1);
   }
   if (caught > 0.01) console.log(`  ✓ 새로 연 대시보드 3D 판이 태블릿 작업을 따라잡음 (바뀐 픽셀 ${(caught * 100).toFixed(1)}%)`);
   else fails.push(n0 < 0 ? "새로 연 대시보드가 30초 안에 태블릿 작업층을 안 받음" : `새로 연 대시보드 3D 판이 태블릿 작업을 못 따라잡음 (따라잡기 전과 바뀐 픽셀 ${(caught * 100).toFixed(2)}%)`);
+
+  // 10) 대시보드 창이 둘이어도(실행용 + 평소 창) Kamvas 는 한 창의 판 그림만 띄워야 한다 (번갈아 띄우면 깜빡임, R39)
+  const dash3 = await ctx.newPage();
+  dash3.on("pageerror", (e) => errors.push(`셋째 대시보드 → ${e.message}`));
+  await dash3.goto(`http://localhost:${webPort}/index.html`);
+  for (let i = 0; i < 120; i++) { await sleep(250); if (await dash3.locator(".mc-work-area").count()) break; }
+  await sleep(8000);
+  const froms = [];
+  for (let i = 0; i < 30; i++) {
+    await bus({ type: "work_stroke", source: "tablet", toolId: "06_pressure_fed_stripe_brush", x0: 20 + i * 8, y0: 150, x1: 28 + i * 8, y1: 150, contact: true, pressure: 0.8 });
+    await sleep(200);
+    froms.push(await attr(tab, "img.tablet-mirror-img", "data-plate-from"));
+  }
+  const switches = froms.filter((f, i) => i > 0 && f !== froms[i - 1]).length;
+  if (switches === 0) console.log(`  ✓ 대시보드 창 둘: Kamvas 는 한 창 그림만 띄움 (${froms[0]})`);
+  else fails.push(`대시보드 창 둘일 때 Kamvas 판 그림이 창 사이를 ${switches}번 오감: ${[...new Set(froms)].join(", ")}`);
 
   if (errors.length) fails.push("잡히지 않은 JS 오류\n    " + errors.slice(0, 5).join("\n    "));
   if (fails.length) { failed = true; console.error("\n실패: 작업 영역이 어긋남\n  " + fails.join("\n  ")); }

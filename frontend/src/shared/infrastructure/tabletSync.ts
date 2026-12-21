@@ -107,7 +107,8 @@ export type TabletSyncMessage =
   /** applied: 이 작업층에 칠해 넣은 태블릿별 마지막 획 번호 (태블릿은 그 뒤 자기 획을 다시 칠함) */
   | { type: "work_snapshot"; source: SyncPeerSource; tileId: string; dataUrl: string; dustUrl?: string; applied?: Record<string, number> }
   /** EXECUTION CELL 3D 판에 보이는 그림 그대로 (보이는 구역 한 장, JPEG). 태블릿은 받으면 자기 그림 대신 이걸 띄운다 */
-  | { type: "plate_frame"; source: SyncPeerSource; tileId: string; quadrant: WorkQuadrant; dataUrl: string }
+  /** live: 이 대시보드 창이 실물 실행 중 (여러 창이면 태블릿은 이 창 그림을 먼저 띄움, R39) */
+  | { type: "plate_frame"; source: SyncPeerSource; tileId: string; quadrant: WorkQuadrant; dataUrl: string; live?: boolean }
   | { type: "clear_work"; source: SyncPeerSource }
   /** 대시보드가 다시 보이거나 새로 열리거나 실물 실행이 끝났을 때: 태블릿 작업을 따라잡으려고 묻는다 (applied: 태블릿별 칠한 마지막 획 번호, R37) */
   | { type: "work_request"; source: SyncPeerSource; tileId: string; applied: Record<string, number> }
@@ -218,7 +219,7 @@ export function createTabletSyncBus(
 
   // Kamvas 태블릿 창은 다른 크롬 프로필이라 BroadcastChannel 이 안 닿는다 → 같은 메시지를 개발 서버(/tablet-relay)로도
   // 주고받는다. 같은 프로필 창은 두 길로 다 오므로 번호(_id)로 한 번만 처리한다.
-  type Wire = TabletSyncMessage & { _id?: string; _from?: string };
+  type Wire = TabletSyncMessage & { _id?: string; _from?: string; _src?: string };
   const me = Math.random().toString(36).slice(2);
   const seen = new Set<string>();
   let count = 0;
@@ -288,7 +289,8 @@ export function createTabletSyncBus(
         }).catch(() => {});
       }
       touched.add(msg.type);
-      const wire: Wire = { ...msg, _from: me, _id: `${me}-${++count}` };
+      // _src: 보낸 창의 짝 번호 (대시보드 창 구분용, 거르기에는 안 씀: 태블릿이 여러 대시보드 중 한 창 판 그림만 띄울 때, R39)
+      const wire: Wire = { ...msg, _from: me, _id: `${me}-${++count}`, ...(peerId ? { _src: peerId } : {}) };
       try {
         ch.postMessage(peerId ? { ...wire, peer: peerId } : wire);
       } catch {

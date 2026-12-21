@@ -399,7 +399,7 @@ export function RobotSimView({
         }
       },
       onPlateFrame: (dataUrl, tileId, quadrant) => {
-        bus.post({ type: "plate_frame", source: "dashboard", tileId, quadrant, dataUrl });
+        bus.post({ type: "plate_frame", source: "dashboard", tileId, quadrant, dataUrl, live: liveRunRef.current });
       },
       onWorkSnapshot: (dataUrl, dustUrl) => {
         bus.post({
