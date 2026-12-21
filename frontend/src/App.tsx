@@ -10,6 +10,7 @@ import { setBackendDemo } from "./features/telemetry/api/backendClient";
 import { progressRunsCache } from "./features/telemetry/hullCellStatus";
 import { QaReportView } from "./features/qa-report";
 import { SettingsDrawer } from "./app/SettingsDrawer";
+import { useMachineStatus } from "./app/useMachineStatus";
 
 // control = 선박 전체를 보는 3D 관제, sim = 태블릿 위 로봇팔 모사 실험. 둘은 같은 화면(RobotSimView)의 두 보기다
 type ActiveTab = "control" | "sim" | "monitoring" | "qa";
@@ -123,8 +124,21 @@ export function App() {
     progressRunsCache.runs = null; // 다른 DB 의 기록이 잠깐 칠해지지 않게
   }, [demoMode]);
 
-  const env = progress?.environment;
-  const gatePass = env?.gate_ok;
+  const demoEnv = progress?.environment;
+  const machine = useMachineStatus(demoMode, settings.fastapiUrl, {
+    ok: demoEnv?.gate_ok ?? null,
+    humidity: demoEnv?.humidity_rh ?? null,
+    temp: demoEnv?.temperature_c ?? null,
+  });
+  const env = machine.env;
+
+  // 녹화 시연을 처음부터 다시 틀면 알림함도 새로 만든다 (앞 재생의 답·알림을 지움)
+  const [demoRun, setDemoRun] = useState(0);
+  useEffect(() => {
+    const onRestart = () => setDemoRun((n) => n + 1);
+    window.addEventListener("demo-restart", onRestart);
+    return () => window.removeEventListener("demo-restart", onRestart);
+  }, []);
 
   const estopPod = (extraCls: string) => (
     <div className={`estop-floating-pod ${extraCls}`}>
@@ -147,7 +161,7 @@ export function App() {
   const simLike = tab === "control" || tab === "sim";
   const [logoOk, setLogoOk] = useState(true);
 
-  // 상태 표시 (DEMO/LIVE, FSM, 환경): 3D 관제·모사 실험은 오른쪽 패널, 나머지 탭은 왼쪽 사이드바
+  // 상태 표시 (DEMO/LIVE, FSM, 환경): 모든 탭의 왼쪽 사이드바
   const statusPills = (
     <>
           <button
@@ -164,17 +178,14 @@ export function App() {
             <span className="status-dot" />
             {settings.dataSource === "demo" ? "DEMO" : "LIVE"}
           </button>
-          {/* 3D 관제 화면에서는 오른쪽 패널(SUPERVISOR FSM)에 같은 값이 있어서 여기엔 띄우지 않는다 */}
-          {!simLike && (
-            <span className={`status-pill ${emergencyStop ? "pill-danger" : "pill-fsm"}`}>
-              <span className="status-dot" />
-              FSM · {emergencyStop ? "Hold" : (progress?.fsm_state ?? "Idle")}
-            </span>
-          )}
-          <span className={`status-pill ${gatePass ? "pill-ok" : "pill-danger"}`}>
+          <span className={`status-pill ${emergencyStop ? "pill-danger" : "pill-fsm"}`}>
             <span className="status-dot" />
-            환경 {gatePass ? "PASS" : gatePass === false ? "HOLD" : "N/A"}
-            {env?.humidity_rh != null && ` · ${env.humidity_rh}% · ${env.temperature_c ?? "-"}℃`}
+            FSM · {emergencyStop ? "Hold" : machine.fsm}
+          </span>
+          <span className={`status-pill ${env.ok ? "pill-ok" : "pill-danger"}`}>
+            <span className="status-dot" />
+            환경 {env.ok ? "PASS" : env.ok === false ? "HOLD" : "N/A"}
+            {env.humidity != null && ` · ${env.humidity}% · ${env.temp ?? "-"}℃`}
           </span>
     </>
   );
@@ -235,13 +246,8 @@ export function App() {
           <div id="ri-nav-slot" />
         </nav>
 
-        {/* 3D 관제·모사 실험에서는 오른쪽 패널 맨 위에 놓는다 */}
-        {!simLike && (
-          <>
-            <div className="side-section-title">상태</div>
-            <div className="header-telemetry">{statusPills}</div>
-          </>
-        )}
+        <div className="side-section-title">상태</div>
+        <div className="header-telemetry">{statusPills}</div>
         <div className="side-foot">
           {/* 비상정지: 모든 탭에서 사이드바 '태블릿 화면' 바로 위에 고정 */}
           {estopPod("in-side")}
@@ -302,11 +308,11 @@ export function App() {
             emergencyStop={emergencyStop}
             view={tab === "control" ? "ship" : "rig"}
             estopSlot={null}
-            statusSlot={statusPills}
+            statusSlot={null}
           />
         </div>
         {/* 로봇이 멈추고 묻는 일이라 DEMO 화면을 보고 있어도 띄운다 */}
-        <ReviewInbox baseUrl={settings.fastapiUrl} />
+        <ReviewInbox key={demoMode ? `demo-${demoRun}` : "live"} baseUrl={settings.fastapiUrl} demo={demoMode} />
         {tab === "monitoring" && (
           <TelemetryView
             dataSource={settings.dataSource}
