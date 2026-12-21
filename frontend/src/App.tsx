@@ -19,7 +19,7 @@ export function App() {
   const [tab, setTab] = useState<ActiveTab>("sim");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settings, setSettings] = useState<AppSettings>(() => ({
-    dataSource: "demo",
+    dataSource: "fastapi",
     fastapiUrl: DEFAULT_FASTAPI_URL,
     wsUrl: deriveWsUrl(DEFAULT_FASTAPI_URL),
     autoRefresh: true,

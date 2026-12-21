@@ -246,6 +246,8 @@ export default defineConfig({
   },
   server: {
     port: Number(env.VITE_PORT) || 5174,
+    // localhost 가 IPv6(::1)로만 열려 크롬이 127.0.0.1 로 가면 연결이 거부된다. 둘 다 받도록 명시
+    host: "127.0.0.1",
     // 수퍼바이저와 같이 쓰는 계약(backend/supervisor/contract.json)을 읽으려면 저장소 루트까지 열어 둔다
     fs: { allow: [fileURLToPath(new URL("..", import.meta.url))] },
     // 태블릿 크롬 프로필은 크롬이 파일을 잠가 두어, 감시하면 vite가 EBUSY로 죽는다
@@ -259,6 +261,8 @@ export default defineConfig({
       // 실물 태블릿 화면 ↔ 로봇 연결 서버 8770 (control/robot/robot_server.py, /api 보다 먼저 와야 한다)
       "/api/robot": { target: "http://localhost:8770" },
       "/api/tablet_state": { target: "http://localhost:8770" },
+      // 실시간 관절값 WebSocket 은 백엔드(8000)가 아니라 로봇 연결 서버에 있다 (/api 보다 먼저 와야 한다)
+      "/api/ws/robot": { target: "http://localhost:8770", ws: true, rewrite: (path) => path.replace(/^\/api/, "") },
       "/api": {
         target: API_TARGET,
         changeOrigin: true,
