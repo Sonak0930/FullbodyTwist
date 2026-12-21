@@ -411,14 +411,7 @@ export function RobotSimView({
   useEffect(() => {
     sceneRef.current?.setEmergencyStop(emergencyStop);
     syncBusRef.current?.post({ type: "estop", source: "dashboard", active: emergencyStop });
-    // 실물 실행 중이면 팔도 멈춘다: 펜을 들고 기본 자세로 간 뒤 힘을 푼다 (backend/supervisor/nodes/control/node.py park)
-    if (emergencyStop && realRunningRef.current) {
-      realEstopSentRef.current = true;
-      void robotPost("/api/robot/estop", {});
-    } else if (!emergencyStop && realEstopSentRef.current) {
-      realEstopSentRef.current = false; // 해제하지 않으면 다음 실물 작업이 시작하자마자 멈춘다
-      void robotPost("/api/robot/estop_clear", {});
-    }
+    // 실물 팔로 보내는 비상 정지·해제는 App.tsx(sendEstop)가 항상 한다. 실물 실행 중이면 수퍼바이저가 펜을 들고 기본 자세로 간 뒤 힘을 푼다
     if (emergencyStop) {
       setAutoplay(false);
       setManualMode(false);
@@ -731,7 +724,6 @@ export function RobotSimView({
   const [realRunning, setRealRunning] = useState(false);
   const [realJoints, setRealJoints] = useState<number[] | null>(null); // 실물 실행 중 실제 관절 각도(rad): 3D 팔은 공구 끝에 맞춰 자세가 조금 다르므로 숫자는 실제 값을 보인다
   const realRunningRef = useRef(false);
-  const realEstopSentRef = useRef(false);
   // 실물 작업이 끝까지 못 가고 멈춘 이유: 가운데 팝업으로 알린다
   const [stopNotice, setStopNotice] = useState<{ tile: string; stage: string; title: string; reason: string; todo: string } | null>(null);
   realRunningRef.current = realRunning;

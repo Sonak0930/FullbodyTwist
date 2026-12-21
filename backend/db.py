@@ -376,6 +376,34 @@ def add_state(run_id, s: dict) -> int:
         return cur.lastrowid
 
 
+# 비상 정지(또는 해제) 한 번을 남긴다. 같은 event_id 가 이미 있으면 그대로 두고 False. robot_delivered 는 나중에 채울 수 있음
+def add_estop_event(e: dict) -> bool:
+    t = e.get("t") or now_iso()
+    if len(t) > 23:
+        t = t[:23]
+    elif len(t) == 19:
+        t += ".000"
+    rd = e.get("robot_delivered")
+    with connect() as c:
+        cur = c.execute(
+            "INSERT OR IGNORE INTO estop_events(event_id, t, active, source, who, msg, run_id, robot_delivered)"
+            " VALUES (?,?,?,?,?,?,?,?)",
+            (str(e["event_id"]), t, int(bool(e.get("active", True))), e.get("source") or "unknown", e.get("who"),
+             e.get("msg"), e.get("run_id"), None if rd is None else int(bool(rd))))
+        if cur.rowcount == 0 and rd is not None:
+            c.execute("UPDATE estop_events SET robot_delivered=? WHERE event_id=? AND robot_delivered IS NULL",
+                      (int(bool(rd)), str(e["event_id"])))
+        return cur.rowcount > 0
+
+
+def list_estop_events(limit: int = 50, run_id: int | None = None) -> list[dict]:
+    q, a = "SELECT * FROM estop_events", []
+    if run_id is not None:
+        q += " WHERE run_id=?"; a.append(run_id)
+    with connect() as c:
+        return _rows(c.execute(q + " ORDER BY t DESC, rowid DESC LIMIT ?", a + [limit]).fetchall())
+
+
 # ============================================================ 읽기 (main.py)
 
 # 아직 안 끝난(진행중) 작업 중 가장 최근 것의 run_id
