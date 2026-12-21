@@ -4027,7 +4027,9 @@ export class So101Scene {
     this.noteRealArm();
     // IK 를 실물 관절에서 시작 → 같은 끝 위치라도 실물과 같은 쪽 자세(팔꿈치·손목)로 풀린다
     if (realQ) this.setTargetJoints(realQ);
-    this.moveToTabletPoint(bxMm, byMm, contact, Math.max(3, Math.min(80, dzMm)));
+    // 수퍼바이저가 포트를 쥔 실행 중에는 펜 상태(down)가 안 올 때가 있다 → 태블릿 펜 획이 막 들어왔으면 닿은 것으로 (9차, R42)
+    const penStroke = performance.now() - this.lastExternalStrokeMs < 400;
+    this.moveToTabletPoint(bxMm, byMm, contact || (penStroke && dzMm < 5), Math.max(3, Math.min(80, dzMm)));
     this.trailSuppressed = true;
   }
 
@@ -4325,7 +4327,9 @@ export class So101Scene {
           ? false
           : this.contactOverride === "force_on"
             ? true
-            : bz <= 3.5 && bz >= -4.0 && this.contactActive;
+            : (bz <= 3.5 && bz >= -4.0 && this.contactActive) ||
+              // 진공: 태블릿 펜 획이 막 들어오는 동안은 닿은 것 (실물 따라가기 중 접촉 판정이 늦거나 빠져 흡입이 안 보이던 것, R42)
+              (this.mountedToolId === "05_vacuum_air_nozzle" && bz <= 12 && performance.now() - this.lastExternalStrokeMs < 400);
 
     // Track tip world velocity & align broadside yaw of stripe roller (axle ⟂ travel) / spray gun to stroke direction
     this.effTip.getWorldPosition(this.tmpTipWorld);
