@@ -1409,6 +1409,11 @@ function applySprayDwell(
   const cw = ctx.canvas.width, ch = ctx.canvas.height;
   const platePx = cw / 300;
   const r = SPRAY_FAN.halfWidthPlateMm * platePx;
+  // 머문 분무도 부채꼴(가늘고 긴 타원) 모양: 축은 직전 번의 팬 축. 예전 원(반지름 = 팬 반폭 20 mm)은 실물 팔이
+  // 획 끝에서 잠깐 멈출 때마다 흰 띠를 넘어 빨강까지 칠했음 (2026-12-21 외판 실물 4차)
+  const ax = passChainFor(ctx.canvas).axis;
+  const ux = Math.cos(ax), uy = Math.sin(ax);
+  const rt = Math.max(SPRAY_FAN.halfThickPlateMm * platePx * 3, 2 * platePx);
   const minX = Math.max(0, Math.floor(cx - r - 1));
   const maxX = Math.min(cw - 1, Math.ceil(cx + r + 1));
   const minY = Math.max(0, Math.floor(cy - r - 1));
@@ -1425,7 +1430,9 @@ function applySprayDwell(
   const heat = heatBegin(m, minX, minY, bw, bh);
   for (let py = minY; py <= maxY; py++) {
     for (let px = minX; px <= maxX; px++) {
-      const as = Math.hypot(px + 0.5 - cx, py + 0.5 - cy) / r;
+      const ddx = px + 0.5 - cx, ddy = py + 0.5 - cy;
+      const along = (ddx * ux + ddy * uy) / r, across = (-ddx * uy + ddy * ux) / rt;
+      const as = Math.hypot(along, across);
       if (as >= 1) continue;
       if (clips) {
         let inside = false;
