@@ -762,6 +762,7 @@ export function RobotSimView({
   useEffect(() => {
     if (demoRunning) return;
     let last: number[] | null = null;
+    let lastTool = "";
     let alive = true;
     const timer = window.setInterval(() => {
       if (liveRunRef.current) return; // 실물 실행 중에는 followLiveRun 이 공구 끝까지 맞춘다
@@ -771,11 +772,14 @@ export function RobotSimView({
           // 점검 스크립트·수퍼바이저가 포트를 쓰는 동안은 status 가 "external" 이고 각도는 그 프로그램이 push 한 값이다
           const q = st?.status === "connected" || st?.status === "external" ? st.last?.q : undefined;
           if (!alive || !q || q.length < 5 || liveRunRef.current) return;
-          const moved = !last || q.some((v, i) => Math.abs(v - last![i]) > 0.002);
+          // 팔이 가만히 있어도 3D 공구가 바뀌면 공구 끝을 다시 펜 끝에 맞춘다 (공구마다 길이가 다름)
+          const tool = sceneRef.current?.mountedTool ?? "";
+          const moved = !last || tool !== lastTool || q.some((v, i) => Math.abs(v - last![i]) > 0.002);
           last = q;
+          lastTool = tool;
           if (!moved) return;
           setRealJoints(q);
-          sceneRef.current?.setTargetJoints(q);
+          sceneRef.current?.followRealJoints(q); // 3D 공구 끝을 실물 펜 끝에 맞춤 (R22)
         })
         .catch(() => {});
     }, 100);

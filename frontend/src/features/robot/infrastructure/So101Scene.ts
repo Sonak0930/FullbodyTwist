@@ -3989,6 +3989,11 @@ export class So101Scene {
    * 펜을 단 상태·공구 교환 중·IK가 안 풀리면(5 mm 넘게 어긋남) 실물 관절을 그대로 쓴다.
    * @returns 공구 끝과 실물 펜 끝 사이 남은 차이 (mm, 그대로 쓴 경우 0)
    */
+  /** 지금 3D 손목에 달린 공구 (공구 교환 연출이 끝나야 바뀐다) */
+  get mountedTool(): string {
+    return this.mountedToolId;
+  }
+
   followRealJoints(realQ: number[]): number {
     if (this.emergencyStopped) return 0;
     const q = this.targetQ.map((v, i) => clampQ(realQ[i] ?? v, i));
