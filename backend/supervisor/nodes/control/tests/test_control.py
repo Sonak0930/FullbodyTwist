@@ -147,3 +147,25 @@ if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"):
             f(); print("ok", k)
+
+
+def test_fast_settings_keep_path():
+    """--fast 설정: IK 1 mm 마다 + 관절 보간은 펜 끝 경로를 0.05 mm 넘게 바꾸지 않고,
+    획 사이 낮게 뜨기(hop)는 다음 획까지 그 높이 아래로 내려가지 않으며 시간이 줄어듦"""
+    strokes = [[(60, 80), (200, 80)], [(200, 100), (60, 100)], [(60, 120), (200, 120)]]
+    res = {}
+    for every in (0.0, 1.0):
+        c = ArmController(); c.cfg.ik_every_mm = every
+        plan = c.plan_strokes(strokes, 20.0)
+        res[every] = [q for _, _, seg in plan.segments for _, q in seg]
+    a = ArmController().arm
+    err = max(np.linalg.norm(a.fk_mm(p)[0] - a.fk_mm(q)[0]) for p, q in zip(res[0.0], res[1.0]))
+    assert len(res[0.0]) == len(res[1.0]) and err < 0.05, err
+    slow = ArmController().plan_strokes(strokes, 20.0)
+    c = ArmController(); c.cfg.hop_mm = 8.0
+    fast = c.plan_strokes(strokes, 20.0)
+    assert fast.t_end < slow.t_end - 1, (fast.t_end, slow.t_end)
+    for label, pen, seg in fast.segments:
+        if label.endswith(':travel') and not label.endswith('0:travel'):
+            z = [c.tablet.robot_to_work(c.arm.fk_mm(q)[0])[2] for _, q in seg]
+            assert min(z) > 7.5 and max(z) < 8.5, (label, min(z), max(z))

@@ -97,6 +97,9 @@ class ControlConfig:
     max_joint_jump_deg: float = 8.0  # 이웃한 경로 점 사이 관절 변화 한계 (넘으면 자세가 뒤집힌 것)
     min_clearance_mm: float = 40.0   # 팔꿈치·손목 관절이 필름 면에서 떨어져야 하는 거리
     erase_spacing: float = 4.0     # 지우기 줄 간격 (mm)
+    hop_mm: float = 0.0            # >0 이면 한 작업 안 획 사이는 lift_mm 대신 이 높이로 떠서 직선으로 옮김 (첫 획 앞은 그대로 lift_mm). 0 = 예전대로
+    ik_every_mm: float = 0.0       # >0 이면 직선 경로 IK 를 이 간격(mm)마다만 풀고 사이 표본은 관절을 직선 보간 (계획 CPU 줄임). 0 = 표본마다 풂
+    probe_min_s: float = 0.6       # 실물 누르기 찾기(1 mm 씩 내려가기)·가운데 맞추기 한 번의 최소 시간 (s). 예전 = 2 × ease_s
     work_w: float = 300.0
     work_h: float = 200.0
 
@@ -130,6 +133,7 @@ class ArmController:
         self.t = 0.0
         self.stopped = False
         self.max_tilt = 0      # 이번 동작에서 쓴 가장 큰 펜 기울기 (°). 0 = 전부 수직
+        self.timing = {"plan_s": 0.0, "run_s": 0.0}   # 누적 실제 시간 (_run 마다 더함). 수퍼바이저가 작업마다 읽고 0 으로
         # 움직이는 중에 끊기: interrupt() 가 이유(문자열)를 돌려주면 다음 관절 명령(20 ms 안)에서 멈추고 그 자리에 섬.
         # 멈춘 뒤에는 halted 가 남아서 resume() 전까지 움직이는 명령을 받지 않음 (작업자 확인 전 재출발 금지).
         self.interrupt = None
@@ -226,13 +230,31 @@ class ArmController:
         ts, ss = self._cruise(pts3, cum, speed) if cruise else min_jerk(cum[-1], speed, self.cfg.rate_hz, 2 * self.cfg.ease_s if min_s is None else min_s)
         marks = np.union1d(ss, cum[1:-1])                     # 꺾이는 점은 꼭 지나감
         ts, ss = np.interp(marks, ss, ts), marks
-        q, out = q_start, []
-        for t, s in zip(ts, ss):
-            p = np.array([np.interp(s, cum, pts3[:, i]) for i in range(3)])
+        every = self.cfg.ik_every_mm
+        if every > 0:                                         # IK 는 every mm 마다·꺾이는 점·끝점에서만, 사이는 관절 보간
+            keep = np.zeros(len(ss), bool); keep[-1] = True; last = -np.inf
+            corner = set(np.round(cum[1:-1], 9))
+            for i, s in enumerate(ss):
+                if s - last >= every or round(float(s), 9) in corner:
+                    keep[i] = True; last = s
+            idx = np.flatnonzero(keep)
+        else:
+            idx = np.arange(len(ss))
+        q, out, qs = q_start, [], {}
+        for i in idx:
+            s = ss[i]
+            p = np.array([np.interp(s, cum, pts3[:, k]) for k in range(3)])
             q2 = self.solve(*p, q, outside=outside)
             if np.degrees(np.abs(q2 - q)).max() > self.cfg.max_joint_jump_deg:
                 raise PlanError(f"경로 중 자세가 갑자기 바뀜 (특이점/관절 한계 근처): ({p[0]:.1f}, {p[1]:.1f}) mm")
-            out.append((t0 + t, q2)); q = q2
+            qs[i] = q2; q = q2
+        prev_i, prev_q = None, q_start
+        for i in idx:
+            if prev_i is not None and i - prev_i > 1:         # 건너뛴 표본: 앞뒤 해 사이를 경로 길이 비율로 보간
+                for j in range(prev_i + 1, i):
+                    w = (ss[j] - ss[prev_i]) / max(ss[i] - ss[prev_i], 1e-12)
+                    out.append((t0 + ts[j], prev_q + (qs[i] - prev_q) * w))
+            out.append((t0 + ts[i], qs[i])); prev_i, prev_q = i, qs[i]
         return out
 
     def plan_strokes(self, strokes, speed=None, q_start=None, t0=0.0, label="draw"):
@@ -263,9 +285,15 @@ class ArmController:
                 if out and not self._lead_ok(lx, ly, h0, q):     # 너무 밖이거나 팔이 못 닿으면 시작점에 바로 내림
                     lx, ly, led, out = x0, y0, False, False
             out = out or wide[i]
-            q_up = self.solve(lx, ly, c.lift_mm + h0, q, outside=out)
-            seg = self._joint_move(q, q_up, t); plan.add(f"{label}{i}:travel", False, seg); t, q = seg[-1][0], seg[-1][1]
-            seg = self._line([(lx, ly, c.lift_mm + h0), (lx, ly, c.hover_mm + h0)], c.descend_speed, q, t, outside=out)
+            hop = i > 0 and c.hop_mm > 0                     # 같은 작업의 다음 획: 낮게 떠서 직선으로 (태블릿은 떠 있는 펜을 칠하지 않음)
+            top = (max(c.hop_mm, c.pop_mm) if hop else c.lift_mm) + h0
+            if hop:
+                seg = self._line([(xp, yp, max(c.hop_mm, c.pop_mm) + hp), (lx, ly, top)], c.descend_speed, q, t, outside=True)
+            else:
+                q_up = self.solve(lx, ly, top, q, outside=out)
+                seg = self._joint_move(q, q_up, t)
+            plan.add(f"{label}{i}:travel", False, seg); t, q = seg[-1][0], seg[-1][1]
+            seg = self._line([(lx, ly, top), (lx, ly, c.hover_mm + h0)], c.descend_speed, q, t, outside=out)
             if seg: plan.add(f"{label}{i}:descend", False, seg); t, q = seg[-1]
             pts = [(lx, ly, c.hover_mm + h0), (x0, y0, h0 - c.press_mm)]
             if c.land_h and led:
@@ -281,8 +309,10 @@ class ArmController:
             ox, oy = self._outward(xe, ye) * c.spring_mm
             seg = self._line([(xe, ye, he - c.press_mm), (xe + ox, ye + oy, up)], 1.875 * (c.press_mm + c.pop_mm) / c.pop_s, q, t, outside=True, min_s=c.pop_s)
             plan.add(f"{label}{i}:pop", False, seg); t, q = seg[-1]
-            seg = self._line([(xe + ox, ye + oy, up), (xe + ox, ye + oy, c.lift_mm + he)], c.approach_speed * 2, q, t, outside=True)   # 바깥으로 밀린 만큼 작업 영역 가장자리를 넘을 수 있음
+            last = i == len(strokes) - 1 or c.hop_mm <= 0
+            seg = self._line([(xe + ox, ye + oy, up), (xe + ox, ye + oy, (c.lift_mm if last else max(c.hop_mm, c.pop_mm)) + he)], c.approach_speed * 2, q, t, outside=True)   # 바깥으로 밀린 만큼 작업 영역 가장자리를 넘을 수 있음
             plan.add(f"{label}{i}:lift", False, seg); t, q = seg[-1]
+            xp, yp, hp = xe + ox, ye + oy, he
         return plan
 
     # ---------------- 공구 칸 누르기 ----------------
@@ -328,7 +358,7 @@ class ArmController:
                     if not TAP_CENTER_TOL_MM < float(np.hypot(dx, dy)) <= TAP_CENTER_MAX_MM:
                         break
                     was, bx, by = (bx, by), bx + dx, by + dy
-                    r = go('tool_tap', False, lambda: self._line([(*was, h), (bx, by, h)], 10.0, self.q, self.t, outside=True))
+                    r = go('tool_tap', False, lambda: self._line([(*was, h), (bx, by, h)], 10.0, self.q, self.t, outside=True, min_s=c.probe_min_s))
                     if not r['ok']:
                         break
                 while r['ok']:
@@ -347,7 +377,7 @@ class ArmController:
                     if h <= TAP_FLOOR_MM:
                         error = f'공구 칸에 닿지 않음 ({TAP_FLOOR_MM:+.0f} mm 까지)'
                         break
-                    r = line('tool_tap', True, h, h - 1.0, 8.0)
+                    r = go('tool_tap', True, lambda: self._line([(bx, by, h), (bx, by, h - 1.0)], 8.0, self.q, self.t, outside=True, min_s=c.probe_min_s))
                     h -= 1.0
             error = error or r.get('error')
             if not self.halted:                           # 정지면 그 자리에 둠
@@ -408,12 +438,16 @@ class ArmController:
             return {"ok": False, "action": what, "moved": False, "halted": self.halted,
                     "error": f"정지된 상태라 움직이지 않음 ({self.halted}). 작업자가 확인하고 다시 시작해야 함. 상태 확인·작업자 호출만 가능"}
         self.stopped, self.max_tilt = False, 0
+        w0 = time.perf_counter()
         try:
             plan = make_plan()
         except PlanError as e:
             return {"ok": False, "action": what, "error": str(e), "moved": False}
-        t_start = self.t
+        t_start, w1 = self.t, time.perf_counter()
         done = self.execute(plan)
+        w2 = time.perf_counter()
+        self.timing["plan_s"] += w1 - w0                     # 움직이기 전 계획(IK)에 쓴 실제 시간
+        self.timing["run_s"] += w2 - w1                      # 보내는 데 쓴 실제 시간 (계획 시간 duration_s 보다 길면 보내기가 밀린 것)
         r = {"ok": done, "action": what, "moved": True, "duration_s": round(self.t - t_start, 2),
              "draw_mm": round(plan.draw_mm, 1), "tilt_deg": self.max_tilt, "error": None if done else "정지 요청으로 중단"}
         if not done and self.halted:
