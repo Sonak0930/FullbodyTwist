@@ -1463,6 +1463,9 @@ select {
 .evidence-item { margin: 0; background: var(--bg); padding: 0.35rem; border-radius: 6px; border: 1px solid var(--border); }
 .evidence-item img { width: 100%; border-radius: 4px; display: block; }
 .evidence-item figcaption { font-size: 11px; color: var(--muted); margin-top: 0.25rem; }
+.chat-bubble .evidence-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.4rem; }
+.chat-bubble .evidence-item img { height: 96px; object-fit: cover; }
+.evidence-item .evidence-path { display: block; font-family: ui-monospace, monospace; font-size: 10px; opacity: 0.75; word-break: break-all; }
 
 .report-controls { display: flex; gap: 0.45rem; }
 .report-controls input { flex: 1; }

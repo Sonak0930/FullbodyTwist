@@ -27,7 +27,7 @@ export async function askAboutReview(opts: {
       before.filter((m) => m.ok !== false).slice(-6).map(({ role, content }) => ({ role, content })),
       { review_id: opts.reviewId }
     );
-    const answer: QAMessage = { role: "assistant", content: res.answer, image_ids: res.image_ids, calls: res.calls, ok: res.ok };
+    const answer: QAMessage = { role: "assistant", content: res.answer, image_ids: res.image_ids, calls: res.calls, evidence: res.evidence, ok: res.ok };
     setQa((s) =>
       updateConv(s, id, (c) => ({
         messages: [...(res.ok ? c.messages : c.messages.map((m, i) => (i === c.messages.length - 1 ? { ...m, ok: false } : m))), answer],
