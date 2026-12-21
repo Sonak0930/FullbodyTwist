@@ -288,9 +288,10 @@ class PlanningNode:
         if a in ('brush_prep', 'sand_rust'):
             return [s for b in boxes for s in rust_zigzag(b, c['rust_pitch'])]
         if a == 'blast':
-            return raster(self._zone(), c['blast_pitch'], serp=True)
+            # 흰 띠(도장된 곳)는 블라스트하지 않음: 띠 안쪽 맨 강판만, 첫·끝 줄을 간격 절반 안쪽에 (블라스트 반지름 6 mm, 2026-12-21 실물 3차)
+            return raster(self.grey_zone(), c['blast_pitch'], 0.5, serp=True)
         if a == 'vacuum_blow':                        # 블라스트 먼지는 블라스트 범위보다 넓게 쌓인다 (2026-12-21 실물)
-            return raster(grow(self._zone(), DUST_SPREAD_MM), c['vacuum_pitch'], serp=True)
+            return raster(grow(self.grey_zone(), DUST_SPREAD_MM), c['vacuum_pitch'], serp=True)
         if a == 'water_wash':
             return raster(self._zone(), c['vacuum_pitch'])
         if a == 'solvent_wipe':

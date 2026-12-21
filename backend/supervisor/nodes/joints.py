@@ -161,10 +161,11 @@ def detect_joints(img_bgr, lug_boxes=()):
     return dict(bands=bands, patches=patches, all=alls, grey=[grey_rect(cell, r, alls) for r in alls])
 
 
-def grey_rect(cell, r, others=(), min_frac=0.25):
+def grey_rect(cell, r, others=(), min_frac=0.5):
     """회색 도막 범위: 사각형 안에서 맨 강판(칸 종류 2)이 있는 줄·열까지만. 흰 테두리 띠를 뺀 안쪽.
     판 끝이거나 다른 띠로 이어지는 변은 그대로 둔다 (inset_rect 와 같은 규칙). 맨 강판을 못 찾으면 inset_rect.
-    (2026-12-21: 렌더한 칸의 흰 띠가 12 mm 안팎이라 2 mm 테두리만 빼면 스프레이가 흰 띠를 다 덮었음)"""
+    (2026-12-21: 렌더한 칸의 흰 띠가 12 mm 안팎이라 2 mm 테두리만 빼면 스프레이가 흰 띠를 다 덮었음)
+    min_frac 0.25 → 0.5: 띠 가장자리 흐린 열(맨 강판 25~50 %)까지 넣어 세로 띠를 8 mm 더 칠했음 (실물 3차)"""
     x0, y0, x1, y1 = r
     c0, c1 = int(x0 // CELL_MM), int(np.ceil(x1 / CELL_MM))
     r0, r1 = int(y0 // CELL_MM), int(np.ceil(y1 / CELL_MM))
