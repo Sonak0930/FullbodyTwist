@@ -192,7 +192,7 @@ export class ToolEffectsManager {
 
     this.glowPool = createPool(160, 0.0055, 0.95, THREE.AdditiveBlending, this.spriteTex);
     this.mattePool = createPool(420, 0.0058, 0.82, THREE.NormalBlending, this.spriteTex);
-    this.suctionPool = createPool(400, 0.011, 0.9, THREE.NormalBlending, this.spriteTex);
+    this.suctionPool = createPool(600, 0.016, 0.95, THREE.NormalBlending, this.spriteTex);
 
     this.sparkLight = new THREE.PointLight(0xff8a24, 0, 0.16);
     this.sparkLight.position.set(0.2, 0, plateZ + 0.02);
@@ -589,7 +589,7 @@ export class ToolEffectsManager {
         toolId === "02_disc_grinder" && params.grindRate !== undefined
           ? Math.min(400, 10 + params.grindRate * 5)
           : toolId === "05_vacuum_air_nozzle"
-            ? 240 // 흡입은 입자가 빨리 사라져 더 많이 뿌려야 흐름이 보인다 (입자 풀 420개 안)
+            ? 400 // 흡입은 입자가 빨리 사라져 더 많이 뿌려야 흐름이 보인다 (흡입 입자 풀 600개 안)
             : 120;
       this.accumSpawn += dt * spawnPerSec * s;
       const emitN = Math.floor(this.accumSpawn);

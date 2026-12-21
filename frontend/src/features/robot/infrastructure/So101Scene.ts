@@ -4329,7 +4329,7 @@ export class So101Scene {
             ? true
             : (bz <= 3.5 && bz >= -4.0 && this.contactActive) ||
               // 진공: 태블릿 펜 획이 막 들어오는 동안은 닿은 것 (실물 따라가기 중 접촉 판정이 늦거나 빠져 흡입이 안 보이던 것, R42)
-              (this.mountedToolId === "05_vacuum_air_nozzle" && bz <= 12 && performance.now() - this.lastExternalStrokeMs < 400);
+              (this.mountedToolId === "05_vacuum_air_nozzle" && bz <= 12 && performance.now() - this.lastExternalStrokeMs < 900);
 
     // Track tip world velocity & align broadside yaw of stripe roller (axle ⟂ travel) / spray gun to stroke direction
     this.effTip.getWorldPosition(this.tmpTipWorld);
@@ -4417,7 +4417,7 @@ export class So101Scene {
       activeGrp,
       velLocal: this.tmpVelLocal,
       tipRoot: p,
-      hasDustUnderTip: now - this.lastVacuumDustMs < 260,
+      hasDustUnderTip: now - this.lastVacuumDustMs < 900, // 펜 획 사이(실물 0.3~0.6초)에도 흡입이 끊기지 않게 (R42)
       sparkDirRoot: this.grinderSparkDirRoot(),
       grindRate: this.grindRate,
     });
