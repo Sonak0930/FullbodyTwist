@@ -61,6 +61,7 @@ class RobotResult:
     ok: bool
     duration_s: float
     note: str = ''
+    skipped: bool = False   # 공구 칸이 없어 팔이 하지 않은 작업 (water_jet). ok 이지만 '완료'가 아니라 '건너뜀'으로 남긴다
 
 
 @dataclass

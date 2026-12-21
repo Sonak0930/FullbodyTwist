@@ -156,7 +156,7 @@ class BackendLink:
         self.step('작업', stage, attempt=attempt, order_in_stage=order, tool=TOOL.get(t.tool),
                   path_type=PATH.get(t.path_type),
                   reason=f'{t.action} 경로점 {len(plan.waypoints)}개 · {result.duration_s}s · '
-                         + ('성공' if result.ok else f'실패 {result.note}'))
+                         + ('건너뜀 (' + result.note + ')' if getattr(result, 'skipped', False) else '성공' if result.ok else f'실패 {result.note}'))
 
     @_safe
     def inspect(self, stage, attempt, passed, initial, left, pct, pass_pct, measure=None):

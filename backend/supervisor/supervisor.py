@@ -291,13 +291,16 @@ class Supervisor:
                     if arm is not None:
                         arm.progress = lambda k, f=rd / 'paths.json', j=i - 1: _mark(f, j, done_points=k)
                     r = self.control(p)
-                    if r.ok and hasattr(self.detect, 'worked'):
+                    if getattr(r, 'skipped', False):                # 공구 칸 없음(물 세척): 완료가 아니라 건너뜀
+                        summary.setdefault('skipped', []).append(p.task.action)
+                    if r.ok and not getattr(r, 'skipped', False) and hasattr(self.detect, 'worked'):
                         self.detect.worked(p.task.targets)          # 정답 모드: 작업한 대상은 다음 재인식에서 빠짐
                     self.bk.work(stage, round_, i, p, r)
                     _mark(rd / 'paths.json', i - 1, done=bool(r.ok))   # 대시보드가 끝난 작업의 라벨을 하나씩 지움
                     self._ev(run, 'work', stage=stage, task=p.task.id, tool=p.task.tool, path=p.task.path_type,
                              points=len(p.waypoints), length=p.length, ok=r.ok, sec=r.duration_s,
-                             **({'note': r.note} if r.note else {}))
+                             **({'note': r.note} if r.note else {}),
+                             **({'skipped': True} if getattr(r, 'skipped', False) else {}))
                     if self._arm_stopped():
                         break
                 if self._arm_stopped():                              # 정지·비상 정지: 남은 단계를 헛돌지 않고 끝냄
@@ -340,6 +343,8 @@ class Supervisor:
                     for t in tasks:
                         t.status = 'done'
                     summary['result'] = 'done' if not left else f'done ({len(left)}/{initial} 남음, {pct}%)'
+                    if summary.get('skipped'):
+                        summary['result'] += ' · 건너뜀: ' + ', '.join(sorted(set(summary['skipped'])))
                     break
                 if stage == 'D1_coat':                              # 한 층 끝 → 경화 후 다음 층 (D1a 점선)
                     self._ev(run, 'cure', stage=stage, coats=self.measure.state['coats'], hours=self.measure.c['cure_h'])

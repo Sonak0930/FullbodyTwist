@@ -314,7 +314,7 @@ class SO101Arm:
         if slot is None:
             rec.update(ok=True, skipped=True, note=f'{t.tool}: 태블릿 공구 칸 없음 → 실행 생략')
             self.history.append(rec)
-            return RobotResult(t.id, True, 0.0, rec['note'])
+            return RobotResult(t.id, True, 0.0, rec['note'], skipped=True)
         n = slot[0]
         strokes = arm_strokes(planned.waypoints, self.mirror, self.quadrant)
         sec = 0.0
