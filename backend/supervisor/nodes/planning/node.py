@@ -59,7 +59,8 @@ DEFAULTS = dict(
     rust_pitch=6.0,        # 녹 브러시 줄 간격 mm
     blast_pitch=6.0,       # 블라스트 래스터 간격 mm
     vacuum_pitch=12.0,     # 진공·세척 래스터 간격 mm
-    spray_pitch=10.0,      # 스프레이 래스터 간격 mm (2층)
+    spray_pitch=20.0,      # 스프레이 줄 간격 mm (2층). 띠를 가로질러 긋고 분무 반폭(20 mm, 웹 SPRAY_FAN)만큼 옮김 = 50 % 겹침
+                           # (2026-12-21: 띠를 따라 10 mm 간격으로 그으면 40 mm 분무 폭이 흰 띠·도막까지 넘쳤음)
     spray_min_len=24.0,    # 스프레이 줄 최소 길이 mm (움직여야 뿌려짐)
     tool_r=2.0,            # 목록에 없는 공구 반지름 mm
 )
@@ -156,8 +157,8 @@ def rust_zigzag(b, pitch, pad=2.0):
     return out
 
 
-def raster(rects, pitch, offset_frac=0.0, min_len=0.0):
-    return [('line', [p, q]) for r in rects for p, q in rect_raster(r, pitch, offset_frac, min_len)]
+def raster(rects, pitch, offset_frac=0.0, min_len=0.0, across=False):
+    return [('line', [p, q]) for r in rects for p, q in rect_raster(r, pitch, offset_frac, min_len, across)]
 
 
 def _to_wps(segs):
@@ -249,6 +250,13 @@ class PlanningNode:
         j = self.joints
         return list(j['all']) if j and j.get('all') else [(0.0, 0.0, *WORK_MM)]
 
+    def grey_zone(self):
+        """회색 프라이머 범위: 흰 테두리 띠 안쪽 맨 강판 (joints['grey']). 없으면 테두리 2 mm만 뺀 이음부, 그것도 없으면 작업 영역."""
+        j, zone = self.joints, self._zone()
+        if j and j.get('grey'):
+            return list(j['grey'])
+        return [inset_rect(r, zone) for r in zone] if j else zone
+
     def segments(self, t):
         """작업 하나의 경로 묶음 (mm)."""
         c = self.c
@@ -279,9 +287,10 @@ class PlanningNode:
             return out
         if a == 'spray_coat':
             zone = self._zone()
-            grey = [inset_rect(r, zone) for r in zone] if self.joints else zone
-            return (raster(grey, c['spray_pitch'], 0.0, c['spray_min_len']) +
-                    raster(grey, c['spray_pitch'], 0.5, c['spray_min_len']))
+            grey = self.grey_zone()
+            # 띠를 가로질러 긋는다: 분무 부채가 진행 방향에 직각이라 부채가 띠를 따라 눕고 흰 띠로 덜 넘친다
+            return (raster(grey, c['spray_pitch'], 0.0, c['spray_min_len'], across=True) +
+                    raster(grey, c['spray_pitch'], 0.5, c['spray_min_len'], across=True))
         if a == 'touch_up':
             if t.path_type == 'point':
                 return [('point', [((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)]) for b in boxes]
@@ -308,4 +317,7 @@ class PlanningNode:
 
         def center(t):
             return mm(t.targets[0].box if t.targets else self.pos)
-        return [self.plan_task(t) for t in _best_order(tasks, center, mm(self.pos))]
+        # 스프레이는 단계의 마지막: 스트라이프 코팅(용접선·모서리 먼저 칠함) 위를 덮어야 한다 (2026-12-21: 스프레이 뒤에 흰 줄이 남았음)
+        last = [t for t in tasks if t.action == 'spray_coat']
+        rest = [t for t in tasks if t.action != 'spray_coat']
+        return [self.plan_task(t) for t in _best_order(rest, center, mm(self.pos)) + last]

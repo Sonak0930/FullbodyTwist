@@ -24,6 +24,7 @@
 
 값은 기본값(DEFAULTS) ← 칸 정보의 measure 항목(있으면) ← 실행 옵션(--measure k=v) 순으로 덮어쓴다.
 """
+import math
 import random
 
 from ...schema import Detection
@@ -65,11 +66,45 @@ class Gauge:
         self.c, self.rng = c, random.Random(c['seed'])
         gx, gy = int(c['grid_x']), int(c['grid_y'])
         self.grid = [((i + 0.5) / gx, (j + 0.5) / gy) for j in range(gy) for i in range(gx)]
-        self.cell = (1 / gx, 1 / gy)
+        self.cells = [(1 / gx, 1 / gy)] * len(self.grid)
+        self.zone = None
         self.s = dict(blasts=0, sa=None, rough_um=None, dust=0, salt=float(c['salt']),
                       oil=[_det(i, 'oil', (self.rng.uniform(0.2, 0.8), self.rng.uniform(0.2, 0.8), 0.15, 0.15))
                            for i in range(int(c['oil']))],
                       coats=0, dft=[0.0] * len(self.grid), defects=[])
+
+    def set_zone(self, rects_mm, work_mm=(300.0, 200.0)):
+        """도막 두께 측정점과 핀홀 자리를 도장 범위(회색 프라이머 사각형, 작업 영역 mm) 안으로 옮긴다.
+        같은 개수(grid_x × grid_y)를 사각형 넓이에 비례해 나누고, 사각형마다 긴 축을 따라 고르게 놓는다.
+        (2026-12-21: 판 전체 격자라 칠하지 않은 남색·빨강 도막 위 측정점이 '두께 부족'으로 잡혀 터치업이 도막 위에 칠해졌음)"""
+        W, H = work_mm
+        rects = [r for r in rects_mm if r[2] - r[0] > 1 and r[3] - r[1] > 1]
+        if not rects:
+            return
+        n = int(self.c['grid_x']) * int(self.c['grid_y'])
+        area = [(r[2] - r[0]) * (r[3] - r[1]) for r in rects]
+        grid, cells = [], []
+        for r, a in zip(rects, area):
+            k = max(1, round(n * a / sum(area)))
+            w, h = r[2] - r[0], r[3] - r[1]
+            rows = 2 if min(w, h) >= 24 and k >= 4 else 1
+            cols = int(math.ceil(k / rows))
+            nx, ny = (cols, rows) if w >= h else (rows, cols)
+            for j in range(ny):
+                for i in range(nx):
+                    grid.append(((r[0] + (i + 0.5) * w / nx) / W, (r[1] + (j + 0.5) * h / ny) / H))
+                    cells.append((w / nx / W, h / ny / H))
+        self.grid, self.cells = grid, cells
+        self.zone = [(r[0] / W, r[1] / H, r[2] / W, r[3] / H) for r in rects]
+        if not self.s['coats']:
+            self.s['dft'] = [0.0] * len(grid)
+
+    def _zone_point(self):
+        """도장 범위 안의 아무 점 (정규화). 범위를 모르면 판 전체."""
+        if not self.zone:
+            return self.rng.uniform(0.05, 0.95), self.rng.uniform(0.05, 0.95)
+        x0, y0, x1, y1 = self.rng.choices(self.zone, weights=[(z[2] - z[0]) * (z[3] - z[1]) for z in self.zone])[0]
+        return self.rng.uniform(x0, x1), self.rng.uniform(y0, y1)
 
     @property
     def state(self):
@@ -96,7 +131,7 @@ class Gauge:
                 s['coats'] += 1
                 s['dft'] = [round(v + max(0.0, self.rng.gauss(c['spray_dft'], c['dft_sd'])), 1) for v in s['dft']]
                 if s['coats'] == LIMITS['coats']:
-                    s['defects'] = [_det(i, 'pinhole', (self.rng.uniform(0.05, 0.95), self.rng.uniform(0.05, 0.95), 0.01, 0.01))
+                    s['defects'] = [_det(i, 'pinhole', (*self._zone_point(), 0.01, 0.01))
                                     for i in range(int(c['pinholes']))]
             elif a == 'touch_up':
                 for d in p.task.targets:
@@ -114,8 +149,7 @@ class Gauge:
         allow = int(len(dft) * (100 - L['dft_pct']) / 100)           # NDFT 미만이어도 되는 개수 (10%)
         must = [i for i in under if dft[i] < L['dft_floor'] * L['ndft']] + under[:max(0, len(under) - allow)]
         pts = sorted(set(must))
-        w, h = self.cell
-        return [_det(i, 'low_dft', (*self.grid[i], w * 0.6, h * 0.6)) for i in pts]
+        return [_det(i, 'low_dft', (*self.grid[i], self.cells[i][0] * 0.6, self.cells[i][1] * 0.6)) for i in pts]
 
     def check(self, stage):
         """(합격?, 측정 기록). 측정 기록에 판정 이유가 들어간다."""

@@ -17,13 +17,15 @@ from ..supervisor import imread
 ROOT = Path(__file__).resolve().parents[3]
 FIX = Path(__file__).parent / 'fixtures' / 'web_paths_P-c25-r03.json'
 # 두 쪽 규칙이 같은 작업 (나머지는 아래 KNOWN_DIFF)
-SAME = ('solvent_wipe', 'chip_slag', 'remove_spatter', 'grind_bead', 'blast', 'vacuum_blow', 'spray_coat')
+SAME = ('solvent_wipe', 'chip_slag', 'remove_spatter', 'grind_bead', 'blast', 'vacuum_blow')
 KNOWN_DIFF = {
     'brush_prep': '웹은 붙은 녹 상자를 합쳐 덩어리마다 훑음, 수퍼바이저는 상자마다',
     'stripe_coat': '웹은 사진에서 찾은 용접선 + 이음부 테두리, 수퍼바이저는 용접부 상자 가운데 선',
     'round_edge': '수퍼바이저에 없는 단계 (B4 모서리 라운딩)',
     'water_wash': '웹은 경로 없음 (염분 세척 시연 안 함)',
     'touch_up': '웹은 경로 없음',
+    'spray_coat': '웹은 흰 테두리 2 mm만 빼고 띠를 따라 10 mm 래스터(clipRects로 넘침을 자름), '
+                  '수퍼바이저는 흰 띠 안쪽 맨 강판만 띠를 가로질러 20 mm 간격 (실물 태블릿은 자르지 않아서, 2026-12-21)',
 }
 TOL = 2e-5   # 정규화 좌표 반올림(1e-5) 차이
 

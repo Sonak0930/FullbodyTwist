@@ -212,6 +212,7 @@ class Supervisor:
         self.plan.joints = detect_joints(img)                  # 이음부 띠: 블라스팅·분진·스프레이 범위 (웹과 같은 색 규칙)
         if self.plan.joints:
             self._ev(run, 'joints', bands=len(self.plan.joints['bands']), patches=len(self.plan.joints['patches']))
+            self.measure.set_zone(self.plan.grey_zone())       # 도막 두께 측정점·핀홀은 회색 칠할 곳 안에서만
         self.bk.detected(dets, {st: (None if st in MEASURED else sum(len(t.targets) for t in self.decide(st, dets)))
                                 for st, *_ in STAGES}, img)       # 단계별 결함 수 (아래 initial 과 같은 셈)
 
