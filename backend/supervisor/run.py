@@ -59,6 +59,9 @@ def main():
     ap.add_argument('--render-show', action='store_true', help='헤드리스로 띄우지 않고 출력된 주소를 직접 브라우저로 염')
     a = ap.parse_args()
 
+    # 탐지기를 팔 연결보다 먼저 만든다: 가중치가 없어 여기서 멈추면 8770 포트를 넘겨받기 전이라 돌려줄 필요가 없다
+    # (2026-12-21: 팔을 먼저 잡고 탐지기에서 오류가 나 8770이 external=supervisor 로 남았음)
+    detector = DetectionNode(a.detect, weights=a.weights, conf=min(a.conf, 0.2), rules=not a.no_rules)
     fail = [int(x) for x in a.fail.split(',') if x.strip()]
     arm = StubArm(fail_ids=fail) if a.arm == 'stub' else SO101Arm(a.arm, port=a.port, speed=a.arm_speed, residual=a.residual)
     mirror = is_mirrored(a.tile or Path(a.image).stem)
@@ -72,7 +75,6 @@ def main():
     if a.render:
         from .render_bridge import DashboardRender, DEFAULT_PAGE
         render = DashboardRender(a.render_url or DEFAULT_PAGE, show=a.render_show)
-    detector = DetectionNode(a.detect, weights=a.weights, conf=min(a.conf, 0.2), rules=not a.no_rules)
     detector.region = quadrant_region(a.quadrant, mirror)
     sv = Supervisor(
         capture_after=render,
