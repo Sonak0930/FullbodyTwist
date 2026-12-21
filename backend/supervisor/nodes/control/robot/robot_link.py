@@ -15,12 +15,16 @@
      그 프로그램이 /api/robot/push 로 상태를 보내 줌. 응답에 비상 정지 신호가 실려 감.
   6) 비상 정지(/api/robot/estop): 서버가 포트를 쥐고 있으면 전체 토크 끔(팔이 내려앉음),
      real_run·calibrate 가 쥐고 있으면 그 프로그램이 다음 명령(≤20 ms) 전에 멈춤.
+     F4(윈도우): 이 서버가 포트를 쥐고 있을 때(대시보드 관절 따라 움직이기 포함)도 F4 를 감시해서 그 자리에 세움(토크 유지).
+     포트를 넘긴 동안에는 그 프로그램의 F4 감시가 멈추고 여기 /api/robot/estop_note 로 알려 줌.
+     모든 비상 정지(대시보드·F4)는 estop_log 에 남고(estop_log.jsonl 파일에도), /api/robot/estop_log 로 화면이 읽음.
      ※ 소프트웨어 정지입니다. 진짜 비상 정지는 서보 전원 플러그(12 V)를 뽑는 것. 손을 전원 가까이에 두세요.
 
 실물 미확인: 레지스터 주소·부하 부호·LeRobot 각도 변환은 STS3215 문서와 LeRobot 코드 기준으로 작성, SO-101 도착 후 확인 필요.
 """
 from __future__ import annotations
-import glob, json, math, os, shutil, sys, threading, time, urllib.request
+import glob, json, math, os, shutil, sys, threading, time, urllib.request, uuid
+from datetime import datetime
 
 import numpy as np
 
@@ -37,6 +41,7 @@ from robot_fake import FakeArm, FakeSerial, FakeBackend               # noqa: E4
 from robot_drive import (EStop, SimLink, lerobot_extras, sag_features, StsBackend,  # noqa: E402,F401
                          _clock, check_tablet_fullscreen, make_real_backend)
 from robot_link_tools import RobotLinkTools, _tablet_monitor          # noqa: E402,F401
+from robot_paths import CALIB_DIR                                     # noqa: E402
 from so101_control.backends import Backend                            # noqa: E402,F401
 
 
@@ -56,6 +61,8 @@ class RobotLink(RobotLinkTools):
         self.pen = None               # 태블릿 펜 (tablet_weld.html 또는 가짜)
         self.estop = False
         self.estop_msg = ""
+        self.estop_log, self.estop_seq = [], 0      # 비상 정지 기록 (대시보드·F4·프로그램이 알린 F4). 화면·백엔드가 읽음
+        self._f4_down = False         # F4 가 눌려 있던 상태 (누르는 순간만 잡음)
         self.stop_req = None          # 부드러운 정지 (움직이던 동작을 그 자리에서 멈추고 토크는 유지)
         self.tablet_mode = None       # real_run 이 태블릿에 알리는 '실제 접촉 반영' 모드 {run, scenario, t}
         # 시뮬레이터 관절 슬라이더 → 실물 (따라 움직이기). 버스 쓰기는 전부 _loop 스레드에서만 함
@@ -73,6 +80,8 @@ class RobotLink(RobotLinkTools):
         self._reload_conv()
         if mode != "off":
             threading.Thread(target=self._loop, daemon=True).start()
+            if os.name == "nt" and os.environ.get("ROBOT_F4", "1") != "0":
+                threading.Thread(target=self._f4_loop, daemon=True).start()
 
     def _reload_conv(self):
         jm = JointMap.load(self.map_path) if os.path.exists(self.map_path) else JointMap()
@@ -241,6 +250,16 @@ class RobotLink(RobotLinkTools):
 
     def _follow_step(self, regs):
         req, self.follow_req = self.follow_req, None
+        if self.follow and self.estop and self.estop_msg.startswith("F4") and req != "off":
+            ids = [i for i in (self.cmd_raw or {}) if i in regs]
+            if ids:                                                       # F4: 지금 자리를 목표로 → 그 자리에 섬 (토크 유지, 팔이 안 떨어짐)
+                self.bus.sync_write2(ADDR_GOAL, {i: decode_present(regs[i])["raw"] for i in ids})
+            else:
+                for _ in range(2):
+                    self.bus.torque_off_all()
+            self.follow, self.goal_q, self.cmd_raw, self._v = False, None, None, {}
+            self.follow_msg = "F4 긴급 중단: 그 자리에 멈췄어요 (토크 유지). '정지 해제' 후 다시 켜세요"
+            return
         if req == "off" or (self.follow and (self.estop or self.released_by)):
             if self.follow or req == "off":
                 for _ in range(2):
@@ -309,7 +328,7 @@ class RobotLink(RobotLinkTools):
             return {"ok": False, "error": f"서보 {len(JOINT_NAMES)}개가 다 대답해야 해요 (지금 ID {self.ids})"}
         self.follow_msg, self.follow_req = "", "on"
         end = time.monotonic() + 1.5                 # _loop 스레드가 토크를 켤 때까지 기다림
-        while time.monotonic() < end and self.follow_req == "on":
+        while time.monotonic() < end and (self.follow_req == "on" or not self.follow_msg):   # 요청을 꺼낸 뒤 토크를 켜는 중일 수 있어 결과 문구가 생길 때까지
             time.sleep(0.02)
         if not self.follow:
             return {"ok": False, "error": self.follow_msg or "토크를 켜지 못했어요"}
@@ -428,9 +447,71 @@ class RobotLink(RobotLinkTools):
         self.tablet_mode = None if body.get("off") else {"run": body.get("run"), "scenario": body.get("scenario"), "t": time.time()}
         return {"ok": True, "tablet_mode": self.tablet_mode}
 
+    # --- 비상 정지 기록 · F4
+    LOG_FILE = os.path.join(CALIB_DIR, "estop_log.jsonl")      # 보정 데이터 폴더(control/calib_data)에 한 줄씩 남김
+
+    def note_estop(self, source, msg, who=None, event_id=None, active=True):
+        """비상 정지(또는 해제)를 기록. 같은 event_id 는 한 번만 (대시보드가 직접·백엔드 거쳐 두 번 보냄). 돌려주는 값 = 기록 한 줄"""
+        with self.lock:
+            if event_id:
+                for e in self.estop_log:
+                    if e["id"] == event_id:
+                        return e
+            self.estop_seq += 1
+            e = {"seq": self.estop_seq, "id": event_id or uuid.uuid4().hex, "t": datetime.now().isoformat(timespec="milliseconds"),
+                 "active": bool(active), "source": source, "who": who or self.released_by, "msg": msg}
+            self.estop_log = (self.estop_log + [e])[-50:]
+        try:
+            with open(self.LOG_FILE, "a", encoding="utf-8") as f:
+                f.write(json.dumps(e, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
+        print(f"[비상 정지] {e['t']} {source} · {msg}" + (f" · {e['who']}" if e["who"] else ""), flush=True)
+        return e
+
+    def f4_pressed(self):
+        """F4 를 누른 순간. 포트를 넘긴 동안은 그 프로그램이 직접 멈추고 estop_note 로 알려 주므로 여기선 안 함
+        (서버 estop 을 세우면 그 프로그램의 '펜 들고 복귀'가 바로 끊김)"""
+        if self.released_by or self.estop:
+            return None
+        self.estop, self.estop_msg = True, "F4 긴급 중단"
+        if self.fake and not self.follow:
+            self.fake.goal_enc = self.fake.q_enc().copy()
+        return self.note_estop("F4", "F4 긴급 중단")
+
+    def _f4_poll(self, down):
+        """F4 키 상태 한 번 확인 (눌림이 새로 시작될 때만 정지)"""
+        hit = down and not self._f4_down
+        self._f4_down = down
+        return self.f4_pressed() if hit else None
+
+    def _f4_loop(self):
+        import ctypes
+        key = ctypes.windll.user32.GetAsyncKeyState
+        print("[긴급 중단] 로봇 연결 서버도 F4 를 감시해요 (대시보드에서 관절을 움직이는 중에도 F4 로 멈춤)")
+        while True:
+            try:
+                self._f4_poll(bool(key(0x73) & 0x8000))       # 0x73 = VK_F4
+            except Exception as e:
+                print(f"[긴급 중단] F4 감시 오류: {e}", flush=True)
+            time.sleep(0.02)
+
+    def estop_note(self, body=None):
+        """팔을 움직이는 프로그램이 스스로 멈췄다고 알림 (F4). 서버 estop 은 세우지 않음 (그 프로그램의 복귀가 끊기지 않게)"""
+        body = body or {}
+        e = self.note_estop(body.get("source") or "F4", body.get("msg") or "F4 긴급 중단", who=body.get("who"), event_id=body.get("id"))
+        return {"ok": True, "event": e}
+
+    def estop_log_get(self, body=None):
+        with self.lock:
+            return {"ok": True, "estop": self.estop, "estop_msg": self.estop_msg, "seq": self.estop_seq, "events": list(self.estop_log)}
+
     def do_estop(self, body=None):
+        body = body or {}
+        src = body.get("source") or "simulator"
         self.estop = True
-        self.estop_msg = "시뮬레이터에서 비상 정지"
+        self.estop_msg = body.get("msg") or ("대시보드 비상 정지" if src == "dashboard" else "시뮬레이터에서 비상 정지")
+        ev = self.note_estop(src, self.estop_msg, event_id=body.get("id"))
         done = []
         if self.bus and not self.released_by:
             try:
@@ -441,9 +522,12 @@ class RobotLink(RobotLinkTools):
                 done.append(f"토크 끄기 실패: {e}")
         if self.released_by:
             done.append(f"{self.released_by} 에 정지 신호 (다음 명령 전에 멈춤)")
-        return {"ok": True, "done": done, "note": "소프트웨어 정지입니다. 확실히 멈추려면 서보 전원 플러그를 뽑으세요."}
+        return {"ok": True, "done": done, "event": ev, "note": "소프트웨어 정지입니다. 확실히 멈추려면 서보 전원 플러그를 뽑으세요."}
 
     def clear_estop(self, body=None):
+        body = body or {}
+        if self.estop:
+            self.note_estop(body.get("source") or "simulator", "비상 정지 해제", event_id=body.get("id"), active=False)
         self.estop, self.estop_msg = False, ""
         if self.fake:
             self.fake.torque = True
@@ -458,6 +542,7 @@ class RobotLink(RobotLinkTools):
                 pen_err = {"dx": round(pen["bx"] - last["tip"]["bx"], 2), "dy": round(pen["by"] - last["tip"]["by"], 2), "ts": pen["ts"]}
             return {"status": self.status, "source": self.source, "port": self.port, "msg": self.msg, "mode": self.mode,
                     "hz": round(self.hz, 1), "seq": self.seq, "estop": self.estop, "estop_msg": self.estop_msg,
+                    "estop_seq": self.estop_seq, "estop_last": self.estop_log[-1] if self.estop_log else None,
                     "stop": self.stop_req, "tablet_mode": self.tablet_mode,
                     "follow": self.follow, "follow_msg": self.follow_msg,
                     "external": self.released_by, "calib_file": bool(self.calib_file), "joint_map": os.path.exists(self.map_path),
@@ -468,6 +553,8 @@ class RobotLink(RobotLinkTools):
     def api(self, path, method, body):
         if path == "/api/robot/state":
             return self.state()
+        if path == "/api/robot/estop_log":
+            return self.estop_log_get()
         if path == "/api/robot/firstrun":
             import firstrun                     # 같은 폴더 (control/robot)
             return firstrun.status(self)
@@ -475,7 +562,7 @@ class RobotLink(RobotLinkTools):
             return None
         return {"/api/robot/pen": self.pen_post, "/api/robot/release": lambda b: self.release(b.get("who")),
                 "/api/robot/resume": lambda b: self.resume(), "/api/robot/push": self.push,
-                "/api/robot/estop": self.do_estop, "/api/robot/estop_clear": self.clear_estop,
+                "/api/robot/estop": self.do_estop, "/api/robot/estop_clear": self.clear_estop, "/api/robot/estop_note": self.estop_note,
                 "/api/robot/stop": self.do_stop, "/api/robot/stop_clear": self.clear_stop, "/api/robot/tablet_mode": self.set_tablet_mode,
                 "/api/robot/follow": self.follow_set, "/api/robot/goal": self.goal_set, "/api/robot/zero_here": self.zero_here, "/api/robot/calibrate": self.calib_start, "/api/robot/register3": self.reg3, "/api/robot/learn": self.learn, "/api/robot/teach": self.teach_op,
                 "/api/robot/tab_set": self.tab_settings, "/api/robot/tablet_alive": self.tablet_alive, "/api/robot/tablet_open": self.tablet_open,

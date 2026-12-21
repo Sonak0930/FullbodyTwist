@@ -61,11 +61,30 @@ class SimLink:
         토크는 켠 채 그 자리에 섬. 소프트웨어 정지라 진짜 비상 정지는 서보 전원을 뽑는 것"""
         import ctypes
         key = ctypes.windll.user32.GetAsyncKeyState
+        was = False
         while self._run:
-            if key(0x73) & 0x8000 and not self.estop:      # 0x73 = VK_F4, 0x8000 = 지금 눌려 있음
+            down = bool(key(0x73) & 0x8000)                # 0x73 = VK_F4, 0x8000 = 지금 눌려 있음
+            if down and not self.estop:
                 self.estop, self.estop_msg = True, "F4 긴급 중단"
-                print("\n[긴급 중단] F4 → 팔을 멈춥니다", flush=True)
+                if not was:                                # 누르는 순간만 알림 (누르고 있는 동안 복귀 감시가 다시 세우는 건 기록 안 함)
+                    print("\n[긴급 중단] F4 → 팔을 멈춥니다", flush=True)
+                    self.report_f4()
+            was = down
             time.sleep(0.02)
+
+    def report_f4(self, msg="F4 긴급 중단"):
+        """F4 로 멈춘 것을 서버(8770)에 알림 → 대시보드 빨간 띠·기록에 남음. 서버 estop 은 세우지 않음 (복귀가 끊기지 않게).
+        뒤 스레드로 보내서 정지를 늦추지 않음. 서버가 없으면 조용히 넘어감"""
+        if not self.ok:
+            return
+        body = {"who": self.who, "msg": msg, "source": "F4"}
+        threading.Thread(target=lambda: self._try_post("/api/robot/estop_note", body), daemon=True).start()
+
+    def _try_post(self, path, body):
+        try:
+            return self._post(path, body, timeout=1.0)
+        except Exception:
+            return None
 
     def _loop(self):
         while self._run:

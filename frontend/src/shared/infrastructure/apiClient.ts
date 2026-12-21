@@ -282,21 +282,33 @@ export class FastAPIClient {
     return this.url(`/images/${imageId.replace(/^\/+/, "")}`);
   }
 
-  async postEmergencyStop(active: boolean): Promise<boolean> {
+  /** 백엔드 POST /estop: 로봇 서버(8770)로 넘기고 DB 에 남긴다. 실패하면 null */
+  async postEmergencyStop(
+    active: boolean,
+    eventId?: string
+  ): Promise<{ ok: boolean; event_id: string; robot_delivered: boolean; robot?: Record<string, unknown> | null } | null> {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 3000);
     try {
       const resp = await fetch(this.url("/estop"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         keepalive: true,
+        signal: controller.signal,
         body: JSON.stringify({
           active,
-          reason: active ? "operator_estop" : "operator_reset",
+          source: "dashboard",
+          event_id: eventId,
+          reason: active ? "대시보드 비상 정지" : "비상 정지 해제",
           timestamp: new Date().toISOString(),
         }),
       });
-      return resp.ok;
+      if (!resp.ok) return null;
+      return (await resp.json()) as { ok: boolean; event_id: string; robot_delivered: boolean; robot?: Record<string, unknown> | null };
     } catch {
-      return false;
+      return null;
+    } finally {
+      window.clearTimeout(timer);
     }
   }
 

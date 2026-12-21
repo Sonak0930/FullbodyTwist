@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"/>
+<title>ONBI 기술 스택</title>
+<style>
+  :root{--bg:#F8FAFC;--card:#FFFFFF;--line:#E5E7EB;--ink:#0F172A;--muted:#6B7280;}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;}
+  .page{width:1000px;padding:40px;margin:0 auto;}
+  h1{font-size:26px;font-weight:800;margin:0 0 22px;}
+  .section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin-bottom:18px;}
+  .cat{font-size:18px;font-weight:700;margin:0 0 18px;}
+  .grid{display:flex;flex-wrap:wrap;gap:28px 34px;align-items:flex-start;}
+  .tile{width:96px;display:flex;flex-direction:column;align-items:center;gap:8px;}
+  .logo{width:64px;height:64px;display:flex;align-items:center;justify-content:center;}
+  .logo img{max-width:60px;max-height:60px;display:block;}
+  .name{font-size:13px;color:var(--ink);text-align:center;line-height:1.2;}
+  .role{font-size:11px;color:var(--muted);text-align:center;line-height:1.2;}
+</style></head>
+<body>
+<div class="page">
+  <h1>ONBI 프로젝트 기술 스택</h1>
+
+  <section class="section">
+    <h2 class="cat">언어·런타임</h2>
+    <div class="grid">
+      <div class="tile"><div class="logo"><img src="logos/javascript.svg"></div><div class="name">JavaScript</div></div>
+      <div class="tile"><div class="logo"><img src="logos/typescript.svg"></div><div class="name">TypeScript</div></div>
+      <div class="tile"><div class="logo"><img src="logos/python.svg"></div><div class="name">Python</div></div>
+      <div class="tile"><div class="logo"><img src="logos/nodejs.svg"></div><div class="name">Node.js</div><div class="role">npm 포함</div></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="cat">프론트엔드</h2>
+    <div class="grid">
+      <div class="tile"><div class="logo"><img src="logos/react.svg"></div><div class="name">React</div></div>
+      <div class="tile"><div class="logo"><img src="logos/vite.svg"></div><div class="name">Vite</div></div>
+      <div class="tile"><div class="logo"><img src="logos/threejs.svg"></div><div class="name">Three.js</div></div>
+      <div class="tile"><div class="logo"><img src="logos/mermaid.svg" style="background:#FF3670;padding:8px;border-radius:12px;width:60px;height:60px;"></div><div class="name">mermaid</div><div class="role">흐름도</div></div>
+      <div class="tile"><div class="logo"><img src="logos/html5.svg"></div><div class="name">HTML</div></div>
+      <div class="tile"><div class="logo"><img src="logos/css3.svg"></div><div class="name">CSS</div></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="cat">백엔드</h2>
+    <div class="grid">
+      <div class="tile"><div class="logo"><img src="logos/fastapi.svg"></div><div class="name">FastAPI</div></div>
+      <div class="tile"><div class="logo"><img src="logos/uvicorn.png"></div><div class="name">Uvicorn</div></div>
+      <div class="tile"><div class="logo"><img src="logos/pydantic.svg" style="background:#E92063;padding:8px;border-radius:12px;width:60px;height:60px;"></div><div class="name">Pydantic</div></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="cat">데이터베이스</h2>
+    <div class="grid">
+      <div class="tile"><div class="logo"><img src="logos/sqlite.svg"></div><div class="name">SQLite</div><div class="role">SQL</div></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="cat">비전·로봇</h2>
+    <div class="grid">
+      <div class="tile"><div class="logo"><img src="logos/yolo.svg"></div><div class="name">YOLOv8s-World</div><div class="role">기본 탐지 + MLOps 학습</div></div>
+      <div class="tile"><div class="logo"><img src="logos/opencv.svg"></div><div class="name">OpenCV</div><div class="role">영상 처리</div></div>
+      <div class="tile"><div class="logo"><img src="logos/lerobot.svg"></div><div class="name">LeRobot</div><div class="role">로봇 제어</div></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="cat">로컬 LLM</h2>
+    <div class="grid">
+      <div class="tile"><div class="logo"><img src="logos/ollama.png"></div><div class="name">Ollama</div><div class="role">로컬 LLM 실행</div></div>
+      <div class="tile"><div class="logo"><img src="logos/qwen.jpg"></div><div class="name">Qwen</div><div class="role">qwen3:8b 기본</div></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="cat">AI 도구</h2>
+    <div class="grid">
+      <div class="tile"><div class="logo"><img src="logos/chatgpt.svg"></div><div class="name">ChatGPT</div><div class="role">프로젝트 기획</div></div>
+      <div class="tile"><div class="logo"><img src="logos/gemini.svg"></div><div class="name">Gemini</div><div class="role">이미지 생성</div></div>
+      <div class="tile"><div class="logo"><img src="logos/claude.png"></div><div class="name">Claude Code</div><div class="role">코드 작성</div></div>
+    </div>
+  </section>
+</div>
+</body></html>

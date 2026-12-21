@@ -213,6 +213,21 @@ CREATE TABLE IF NOT EXISTS images (
     CONSTRAINT ck_img_src       CHECK (src IS NULL OR (src LIKE '/assets/%' AND src NOT LIKE '%..%'))
 );
 
+-- 비상 정지 기록: 대시보드 E-STOP·F4·해제 1번에 1줄. event_id 가 같으면 한 번만 (대시보드가 직접·로봇 서버 거쳐 두 번 올 수 있음)
+CREATE TABLE IF NOT EXISTS estop_events (
+    event_id TEXT PRIMARY KEY,
+    t        TEXT NOT NULL,
+    active   INTEGER NOT NULL,         -- 1 = 정지, 0 = 해제
+    source   TEXT NOT NULL,            -- dashboard / F4 / …
+    who      TEXT,                     -- 팔을 움직이던 프로그램 (supervisor, line_check …). 없으면 로봇 서버
+    msg      TEXT,
+    run_id   INTEGER,                  -- 그때 진행중이던 작업 (없으면 NULL)
+    robot_delivered INTEGER,           -- 대시보드 정지가 로봇 서버에 닿았는지 (1/0, 모르면 NULL)
+    CONSTRAINT ck_estop_t      CHECK (@TS:t@),
+    CONSTRAINT ck_estop_active CHECK (active IN (0, 1))
+);
+
+CREATE INDEX IF NOT EXISTS idx_estop_t         ON estop_events(t);
 CREATE INDEX IF NOT EXISTS idx_steps_run       ON steps(run_id, seq);
 CREATE INDEX IF NOT EXISTS idx_insp_run        ON inspections(run_id, stage);
 CREATE INDEX IF NOT EXISTS idx_env_run         ON env_readings(run_id, t);
