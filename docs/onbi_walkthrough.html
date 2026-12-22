@@ -681,7 +681,7 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
 #s2cine .mk svg text{font-family:Consolas,"DejaVu Sans Mono",monospace;font-size:28px;font-weight:700;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.6);stroke-width:4px;filter:drop-shadow(0 2px 5px rgba(0,0,0,.95))}
 /* 시선 모으기: 작업 단위 주변만 원래 밝기·색, 나머지 배·바닥·다른 노란 네모는 어둡고 흐린 색으로 (배 윤곽은 보이게) */
 #s2cine .beam{position:absolute;inset:0;width:1600px;height:900px;z-index:5;pointer-events:none;mix-blend-mode:screen}
-#s2cine .spot{position:absolute;inset:0;z-index:5;pointer-events:none;backdrop-filter:brightness(.5) saturate(.15);-webkit-backdrop-filter:brightness(.5) saturate(.15);--m:radial-gradient(ellipse 120px 72px at 1076.5px 519.5px,transparent 22%,#000 100%);-webkit-mask-image:var(--m);mask-image:var(--m)}
+#s2cine .spot{position:absolute;inset:0;z-index:5;pointer-events:none;backdrop-filter:brightness(.5) saturate(.15);-webkit-backdrop-filter:brightness(.5) saturate(.15);--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900'%3E%3Cfilter id='b' x='-10%25' y='-10%25' width='120%25' height='120%25'%3E%3CfeGaussianBlur stdDeviation='14'/%3E%3C/filter%3E%3Cpath filter='url%28%23b%29' fill-rule='evenodd' fill='%23000' d='M-100 -100H1700V1000H-100Z M1064 -40L1089 -40L1172 620L981 620Z'/%3E%3C/svg%3E");-webkit-mask-image:var(--m);mask-image:var(--m)}
 #s2cine .mk svg{position:absolute;left:0;top:0;overflow:visible}
 #s2cine .mk svg line{stroke:#fff;stroke-width:2;filter:drop-shadow(0 0 3px rgba(0,0,0,.9))}#s2cine .mk svg circle{fill:#fff;filter:drop-shadow(0 0 3px rgba(0,0,0,.9))}
 #s2cine .hint{position:absolute;left:0;right:0;bottom:70px;text-align:center;font-size:21px;color:var(--mut);z-index:6}
@@ -712,11 +712,11 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
   </div>
   <div class="spot"></div>
   <svg class="beam" viewBox="0 0 1600 900"><defs>
-    <linearGradient id="s2bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf8a" stop-opacity=".02"/><stop offset=".55" stop-color="#ffc27a" stop-opacity=".14"/><stop offset="1" stop-color="#ffb35c" stop-opacity=".3"/></linearGradient>
+    <linearGradient id="s2bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf8a" stop-opacity=".02"/><stop offset=".5" stop-color="#ffc27a" stop-opacity=".13"/><stop offset="1" stop-color="#ffb35c" stop-opacity=".24"/></linearGradient>
     <radialGradient id="s2pool"><stop offset="0" stop-color="#ffc98a" stop-opacity=".5"/><stop offset=".5" stop-color="#ffb35c" stop-opacity=".2"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/></radialGradient>
     <filter id="s2bl" x="-50%" y="-10%" width="200%" height="120%"><feGaussianBlur stdDeviation="10"/></filter></defs>
-    <polygon points="1062,-20 1091,-20 1166,532 987,532" fill="url(#s2bg)" filter="url(#s2bl)"/>
-    <ellipse cx="1076.5" cy="522" rx="105" ry="34" fill="url(#s2pool)"/></svg>
+    <polygon points="1062,-20 1091,-20 1178,604 975,604" fill="url(#s2bg)" filter="url(#s2bl)"/>
+    <ellipse cx="1076.5" cy="522" rx="70" ry="26" fill="url(#s2pool)" opacity=".7"/><ellipse cx="1076.5" cy="602" rx="150" ry="16" fill="url(#s2pool)"/></svg>
   <div class="mk"><i></i><i></i><svg width="1" height="1"><line x1="6" y1="-5" x2="86" y2="-120"/><circle cx="86" cy="-120" r="4"/><text x="98" y="-120" dominant-baseline="central">P-U050-07</text></svg></div>
   <div class="facts">
     <span class="chip"><b>외판</b>한 현측 164열 × 32줄 작업 단위</span><span class="chip"><b>작업 단위</b>1.49 × 1.05 m</span><span class="chip"><b>강판</b>실제 두께 반영</span>
