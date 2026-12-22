@@ -680,6 +680,7 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
 @keyframes s2p{from{transform:scale(.5);opacity:1}to{transform:scale(2.6);opacity:0}}
 #s2cine .mk svg text{font-family:Consolas,"DejaVu Sans Mono",monospace;font-size:28px;font-weight:700;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.6);stroke-width:4px;filter:drop-shadow(0 2px 5px rgba(0,0,0,.95))}
 /* 시선 모으기: 작업 단위 주변만 원래 밝기·색, 나머지 배·바닥·다른 노란 네모는 어둡고 흐린 색으로 (배 윤곽은 보이게) */
+#s2cine .beam{position:absolute;inset:0;width:1600px;height:900px;z-index:5;pointer-events:none;mix-blend-mode:screen}
 #s2cine .spot{position:absolute;inset:0;z-index:5;pointer-events:none;backdrop-filter:brightness(.5) saturate(.15);-webkit-backdrop-filter:brightness(.5) saturate(.15);--m:radial-gradient(ellipse 120px 72px at 1076.5px 519.5px,transparent 22%,#000 100%);-webkit-mask-image:var(--m);mask-image:var(--m)}
 #s2cine .mk svg{position:absolute;left:0;top:0;overflow:visible}
 #s2cine .mk svg line{stroke:#fff;stroke-width:2;filter:drop-shadow(0 0 3px rgba(0,0,0,.9))}#s2cine .mk svg circle{fill:#fff;filter:drop-shadow(0 0 3px rgba(0,0,0,.9))}
@@ -710,6 +711,12 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
     <h2>LNG 운반선 외판에서 <em>작업 단위</em>를 고릅니다</h2>
   </div>
   <div class="spot"></div>
+  <svg class="beam" viewBox="0 0 1600 900"><defs>
+    <linearGradient id="s2bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf8a" stop-opacity=".02"/><stop offset=".55" stop-color="#ffc27a" stop-opacity=".14"/><stop offset="1" stop-color="#ffb35c" stop-opacity=".3"/></linearGradient>
+    <radialGradient id="s2pool"><stop offset="0" stop-color="#ffc98a" stop-opacity=".5"/><stop offset=".5" stop-color="#ffb35c" stop-opacity=".2"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/></radialGradient>
+    <filter id="s2bl" x="-50%" y="-10%" width="200%" height="120%"><feGaussianBlur stdDeviation="10"/></filter></defs>
+    <polygon points="1062,-20 1091,-20 1166,532 987,532" fill="url(#s2bg)" filter="url(#s2bl)"/>
+    <ellipse cx="1076.5" cy="522" rx="105" ry="34" fill="url(#s2pool)"/></svg>
   <div class="mk"><i></i><i></i><svg width="1" height="1"><line x1="6" y1="-5" x2="86" y2="-120"/><circle cx="86" cy="-120" r="4"/><text x="98" y="-120" dominant-baseline="central">P-U050-07</text></svg></div>
   <div class="facts">
     <span class="chip"><b>외판</b>한 현측 164열 × 32줄 작업 단위</span><span class="chip"><b>작업 단위</b>1.49 × 1.05 m</span><span class="chip"><b>강판</b>실제 두께 반영</span>
@@ -741,7 +748,7 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
 <div class="notes">처음에는 LNG 운반선 한 척의 옆모습입니다 (컨테이너선이 아니라 멤브레인형 LNG 운반선). 화면을 누르면 시뮬레이터 카메라가 좌현 외판의 작업 단위 하나로 들어가고, 작업 단위 P-U050-07이 떠올라 모사 실험 탭의 태블릿 위 판으로 바뀝니다. 실제 화면에서도 3D 관제에서 외판을 누르면 같은 이름의 작업 단위가 골라지고 태블릿에 그 판이 뜹니다. 선저 쪽은 레일 로봇이 닿지 않아 이번 경로에서 뺐습니다. R 다시 보기, ← 처음 장면.</div>
 <script>
 (()=>{const sec=document.getElementById('s2cine'),$=q=>sec.querySelector(q),$$=q=>[...sec.querySelectorAll(q)];
- const v=$('video.hull'),ex=$('.exec'),pl=$('.plate'),cell=$('.cell'),mids=$$('.mid'),unit=$('.unit'),lbs=$$('.lb'),intro=$('.intro'),mk=$('.mk'),spot=$('.spot'),facts=$('.facts'),hint=$('.hint'),caps=$$('.cap span'),fin=$('.fin'),rp=$('.replay');
+ const v=$('video.hull'),ex=$('.exec'),pl=$('.plate'),cell=$('.cell'),mids=$$('.mid'),unit=$('.unit'),lbs=$$('.lb'),intro=$('.intro'),mk=$('.mk'),spot=$('.spot'),beam=$('.beam'),facts=$('.facts'),hint=$('.hint'),caps=$$('.cap span'),fin=$('.fin'),rp=$('.replay');
  /* 좌표: 마지막 영상 프레임의 작업 단위 (482,450)-(800,675). 실행 셀 그림(1439×1008)에서 태블릿 판 네 모서리 */
  const U=[[482,450],[800,450],[800,675],[482,675]],PW=1191,PH=840,Q=[[454.6,680.6],[814,448],[1136.6,546],[830,859]],QC=[809,633],pa=sec.querySelector('.plate .pa'),pb=sec.querySelector('.plate .pb');
  const S0=1.68,C0=[800,470],KF=.68,TF=[62,170],END=10.4;
@@ -754,7 +761,7 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
  function execT(t){const e=io(ph(t,7.8,9.7)),s=lerp(S0,KF,e),cx=lerp(C0[0],KF*QC[0]+TF[0],e),cy=lerp(C0[1],KF*QC[1]+TF[1],e);return[s,cx-s*QC[0],cy-s*QC[1]]}
  function frame(t){
   const lb=Math.min(io(ph(t,0,.9)),1-io(ph(t,9.4,10.2)))*64;lbs.forEach(l=>l.style.height=lb+'px');
-  intro.style.opacity=1-ph(t,0,.5);const o0=1-ph(t,0,.35);mk.style.opacity=facts.style.opacity=spot.style.opacity=o0;if(hint)hint.style.opacity=o0;
+  intro.style.opacity=1-ph(t,0,.5);const o0=1-ph(t,0,.35);mk.style.opacity=facts.style.opacity=spot.style.opacity=beam.style.opacity=o0;if(hint)hint.style.opacity=o0;
   caps.forEach(c=>{const a=+c.dataset.a,b=+c.dataset.b;c.style.opacity=Math.min(ph(t,a,a+.35),1-ph(t,b-.35,b))});
   cell.setAttribute('stroke-dashoffset',100-100*io(ph(t,5.0,5.7)));cell.style.opacity=1-ph(t,6.2,6.6);
   mids.forEach(m=>m.setAttribute('opacity',ph(t,5.5,5.8)*(1-ph(t,7.0,7.5))));unit.setAttribute('opacity',ph(t,5.6,5.9)*(1-ph(t,6.3,6.6)));
