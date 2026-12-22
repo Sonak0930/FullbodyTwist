@@ -60,6 +60,7 @@
 | 09_s2r_w01_before_after.png | 9 실행 | W01 지그재그 보정 전후 | Sim-to-Real 실험보고서 1215 그림 1 |
 | 10_dft_look_vs_map.jpg | (미사용, Step 7 삭제) | 보이는 도장 vs DFT 지도 | 12-14 캡처 |
 | 10_dft_map.jpg | (미사용, Step 7 삭제) | 칸 위 DFT 지도 | 12-14 캡처 |
+| 11_db_process.mp4 / .jpg | STEP 7 | 강판 한 장(P-U050-07)이 표면처리 → 청소 → 도장 → 검사를 거치는 영상 (30.6초, 오른쪽 DB 표와 같은 시각으로 움직임) | So101Scene 헤드리스 녹화 (12-22), 스크립트는 프로젝트 파일 step7_db/scripts |
 | 11_db_blast.webm | 10 STEP 7 | 왼쪽 작업 영상 (08_tool_T5_blast.mp4의 webm, 헤드리스 녹화용) | ffmpeg VP9 (12-15) |
 | 11_db_record.mp4 / .jpg | PPT STEP 7 | HTML STEP 7 클릭 연출 녹화 (이벤트 → 표 7개 → CHECK 거부 → 67개) | Playwright recordVideo, 본문만 crop (12-15) |
 | 11_backend_db_flow.png | (예비) | 슈퍼바이저 → FastAPI → DB → 화면 | 발표자료 핵심 정리 그림 |
