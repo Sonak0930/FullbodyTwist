@@ -1421,11 +1421,14 @@ const RLD={n:[['남은 높이 평균',.64,.46,.56],['높이 편차',.35,.48,.24]
 #s7db .bv{position:absolute;left:0;top:0;z-index:6;font-size:26px;font-weight:800;color:#fff;background:var(--bad);border-radius:24px;padding:6px 18px;white-space:nowrap;opacity:0;pointer-events:none}
 /* 비상정지 장면: 버튼 하나에서 신호 둘이 같은 순간에 나가 로봇(왼쪽)과 estop_events 표(오른쪽)로 간다 */
 #s7db .es{position:absolute;inset:0;pointer-events:none;z-index:7;opacity:0}
-#s7db .es svg{position:absolute;left:0;top:0;overflow:visible}
-#s7db .es path{fill:none;stroke:#f87171;stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 7px rgba(239,68,68,.9))}
-#s7db .es circle{fill:#fff;filter:drop-shadow(0 0 10px #ef4444)}
-#s7db .es circle.rg{fill:none;stroke:#ef4444;stroke-width:4}
-#s7db .eb{position:absolute;width:200px;height:72px;border:0;border-radius:12px;font:800 27px "Noto Sans KR",sans-serif;color:#fff;background:#dc2626;cursor:pointer;pointer-events:auto}
+#s7db .es>svg svg{position:absolute;left:0;top:0;overflow:visible}
+#s7db .es>svg path{fill:none;stroke:#f87171;stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 7px rgba(239,68,68,.9))}
+#s7db .es>svg circle{fill:#fff;filter:drop-shadow(0 0 10px #ef4444)}
+#s7db .es>svg ellipse{fill:none;stroke:#fca5a5;stroke-width:5}
+#s7db .es>svg circle.rg{fill:none;stroke:#ef4444;stroke-width:4}
+#s7db .eb{position:absolute;width:240px;height:170px;border:0;padding:0;background:none;cursor:pointer;pointer-events:auto;outline:0}
+#s7db .eb svg{filter:drop-shadow(0 8px 18px rgba(0,0,0,.6))}
+#s7db .fl{position:absolute;inset:0;background:radial-gradient(circle at 870px 790px,rgba(239,68,68,.75),rgba(239,68,68,0) 620px);opacity:0}
 #s7db .et{position:absolute;font-size:25px;font-weight:700;white-space:nowrap;color:var(--ink)}
 #s7db .now.stop{color:#fca5a5}
 #s7db .ln small{font-size:17px;color:var(--warn);margin-left:12px}
@@ -1451,8 +1454,8 @@ const RLD={n:[['남은 높이 평균',.64,.46,.56],['높이 편차',.35,.48,.24]
  const ck=document.createElement('div');ck.className='ck';ck.innerHTML='잘못된 값은 DB가 거부 <em>CHECK 제약 75개</em>';db.appendChild(ck);
  const dots=[...Array(10)].map(()=>{const d=document.createElement('div');d.className='dot';sec.appendChild(d);return d});
  const bv=document.createElement('div');bv.className='bv';bv.textContent='습도 120 %';sec.appendChild(bv);
- const es_=document.createElement('div');es_.className='es';es_.innerHTML='<svg width="1600" height="900"><path/><path/><circle class="rg"/><circle r="8"/><circle r="8"/></svg><button class="eb" type="button" tabindex="-1">비상정지</button><div class="et"></div>';sec.appendChild(es_);
- const [eL,eR]=es_.querySelectorAll('path'),[rg,cL,cR]=es_.querySelectorAll('circle'),eb=es_.querySelector('.eb'),et=es_.querySelector('.et');
+ const es_=document.createElement('div');es_.className='es';es_.innerHTML='<div class="fl"></div><svg width="1600" height="900"><path/><path/><ellipse class="wv"/><circle class="rg"/><circle r="13"/><circle r="13"/></svg><button class="eb" type="button" tabindex="-1" aria-label="비상정지"><svg width="240" height="170" viewBox="0 0 240 170"><defs><radialGradient id="s7r" cx=".4" cy=".18" r=".95"><stop offset="0" stop-color="#ff8078"/><stop offset=".35" stop-color="#ee2b2b"/><stop offset="1" stop-color="#8f0f0f"/></radialGradient><linearGradient id="s7y" x2="1"><stop offset="0" stop-color="#b87a06"/><stop offset=".3" stop-color="#fcd034"/><stop offset=".7" stop-color="#f5b80f"/><stop offset="1" stop-color="#9a6404"/></linearGradient><linearGradient id="s7k" x2="1"><stop offset="0" stop-color="#5c0b0b"/><stop offset=".4" stop-color="#c22020"/><stop offset="1" stop-color="#4a0808"/></linearGradient></defs><path d="M26 80V180H214V80Z" fill="url(#s7y)"/><ellipse cx="120" cy="80" rx="94" ry="24" fill="#ffdf5e"/><ellipse cx="120" cy="78" rx="62" ry="15" fill="#20242c"/><ellipse cx="120" cy="75" rx="52" ry="12" fill="#0b0d12"/><text x="120" y="132" text-anchor="middle" font-size="27" font-weight="900" fill="#1a1405">비상정지</text><g class="cap"><path d="M84 44V74A36 9 0 0 0 156 74V44Z" fill="url(#s7k)"/><path d="M40 46C40 70 200 70 200 46L196 38H44Z" fill="#7a0c0c"/><path d="M38 44C38 -12 202 -12 202 44C202 64 38 64 38 44Z" fill="url(#s7r)"/><ellipse cx="94" cy="17" rx="32" ry="8" fill="#fff" opacity=".42" transform="rotate(-9 94 17)"/></g></svg></button><div class="et"></div>';sec.appendChild(es_);
+ const [eL,eR]=es_.querySelectorAll('path'),[rg,cL,cR]=es_.querySelectorAll('circle'),eb=es_.querySelector('.eb'),et=es_.querySelector('.et'),cap=eb.querySelector('.cap'),wv=es_.querySelector('.wv'),fl_=es_.querySelector('.fl');
  const set=(e,t)=>{if(e.textContent!==t)e.textContent=t},cl=x=>Math.max(0,Math.min(1,x)),es=x=>x*x*(3-2*x);
  const tipAt=t=>{const x=Math.max(0,Math.min(D.tip.length-1.001,t*5)),i=x|0,f=x-i,a=D.tip[i],b=D.tip[i+1];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]};
  /* t = 영상 시각, u = 잘못된 값 장면이 시작된 뒤 흐른 초 (-1 = 아직), a = 비상정지 장면이 시작된 뒤 흐른 초, p = 버튼을 누른 뒤 흐른 초, vt = 비상정지 장면의 영상 시각 */
@@ -1471,24 +1474,28 @@ const RLD={n:[['남은 높이 평균',.64,.46,.56],['높이 편차',.35,.48,.24]
   if(u>=0&&u<1.7){const x0=X0+W*.5,y0=top+H*.45,x1=X0+W-60,y1=top+2*LH+LH/2-24,k=cl(u/.6),e=k*k,r=cl((u-.6)/1.1);
    bv.style.opacity=u<.1?u*10:1-cl((r-.6)/.4);bv.style.transform=`translate(${x0+(x1-x0)*e-230*r}px,${y0+(y1-y0)*e-240*r+640*r*r}px) rotate(${-70*r}deg)`}else bv.style.opacity=0;
   ck.style.opacity=cl((u-1.1)/.4);stop(top,a,p,vt)}
- /* 신호가 닿는 데 GO초(화면용 속도). 로봇은 닿자마자 서고, DB 줄은 전달을 확인한 뒤(+.3초) 생긴다 */
- const GO=.55,ES=6.4;let ek='';
- function stop(top,a,p,vt){const on=a>=0,f=on?1-.68*es(cl(a/.5)):1,E=L[7],done=p>=GO+.3;
-  pr.style.opacity=f;L.forEach((d,j)=>{d.style.opacity=j===7?1:f});es_.style.opacity=on?es(cl((a-.2)/.4)):0;eb.style.pointerEvents=on?'auto':'none';
+ /* 신호가 닿는 데 GO초(화면용 속도). 로봇은 닿자마자 서고, DB 줄은 전달을 확인한 뒤(+.14초) 생긴다 */
+ const GO=.26,DB=.14,ES=6.4;let ek='';
+ function stop(top,a,p,vt){const on=a>=0,f=on?1-.68*es(cl(a/.5)):1,E=L[7],done=p>=GO+DB;
+  pr.style.opacity=f;L.forEach((d,j)=>{d.style.opacity=j===7?1:f});es_.style.opacity=on?1:0;eb.style.pointerEvents=on?'auto':'none';
   v.style.opacity=on?cl(a/.35):1;v.style.filter=p>=GO?`saturate(${1-.55*cl((p-GO)/.25)}) brightness(${1-.2*cl((p-GO)/.25)})`:'';
-  now.classList.toggle('stop',p>=GO);if(!on)return;
+  now.classList.toggle('stop',p>=GO);if(!on){q('.wrap').style.transform='';return}
   set(now,p>=GO?'작업 정지':(SH.filter(s=>s[0]<=vt).pop()||SH[0])[1]);
-  const X=X0+W+22,Y=top+7*LH+LH/2,bx=X-100,by=top+H-28,[px,py]=tipAt(vt),rx=X0+px*W,ry=top+py*H,x2=X0+W+44+12,x3=1520;
-  const dn=p<0?0:p<.12?p/.12:1;eb.style.left=bx+'px';eb.style.top=by+'px';eb.style.transform=`translateY(${5*dn}px)`;
-  eb.style.background=dn?'#991b1b':'#dc2626';eb.style.boxShadow=`0 ${7-5*dn}px 0 #5f1414,0 0 ${dn?34:16+8*Math.sin(a*4)}px rgba(239,68,68,${dn?.9:.55})`;
-  et.style.left=bx+224+'px';et.style.top=by+18+'px';et.style.opacity=es(cl((p-GO)/.35));set(et,'로봇과 DB에 동시에 정지 신호');
+  const X=X0+W+22,Y=top+7*LH+LH/2,bx=X-120,by=top+7*LH+LH+14,[px,py]=tipAt(vt),rx=X0+px*W,ry=top+py*H,x2=X0+W+44+12,x3=1520;
+  /* 버섯 버튼: 화면 아래에서 튀어 올라오고, 누르면 갓이 바닥까지 내려갔다가 눌린 채로 걸린다 */
+  const m=cl((a-.15)/.5)-1,up=1+2.4*m*m*m+1.4*m*m,dn=p<0?0:p<.05?p/.05:1-.12*es(cl((p-.09)/.12)),kick=p<0?0:Math.exp(-p*13)*Math.sin(p*62);
+  eb.style.left=bx+'px';eb.style.top=by+'px';eb.style.transform=`translateY(${(1-up)*210+(p<0?0:9*Math.exp(-p*14))}px)`;
+  cap.setAttribute('transform',`translate(120 ${27*dn}) scale(${1+.05*dn} ${1-.1*dn}) translate(-120 0)`);
+  q('.wrap').style.transform=p>=0&&p<.5?`translate(${kick*3}px,${kick*7}px)`:'';
+  fl_.style.opacity=p<0?0:.55*Math.exp(-p*7);const wk=cl(p/.45);wv.setAttribute('cx',X);wv.setAttribute('cy',by+80);wv.setAttribute('rx',94+230*(1-(1-wk)*(1-wk)));wv.setAttribute('ry',24+58*(1-(1-wk)*(1-wk)));wv.style.opacity=p<0?0:1-wk;
+  et.style.left=bx+254+'px';et.style.top=by+34+'px';et.style.opacity=es(cl((p-GO-DB)/.25));set(et,'로봇과 DB에 동시에 정지 신호');
   /* 길: 버튼 위에서 갈라진다 */
-  const k=p<0?0:es(cl((p-.1)/(GO-.1))),pl=`M${X} ${by}C${X} ${Y-70} ${rx+(X-rx)*.45} ${ry+40} ${rx} ${ry}`,pr_=`M${X} ${by}C${X} ${Y+31} ${X+10} ${Y+30.5} ${x2} ${Y+30.5}L${x3} ${Y+30.5}`;
+  const k=p<.05?0:Math.pow(cl((p-.05)/(GO-.05)),.8),S=by+40,pl=`M${X} ${S}C${X} ${Y-70} ${rx+(X-rx)*.45} ${ry+40} ${rx} ${ry}`,pr_=`M${X} ${S}C${X} ${Y+31} ${X+10} ${Y+30.5} ${x2} ${Y+30.5}L${x3} ${Y+30.5}`;
   if(ek!==pl){ek=pl;eL.setAttribute('d',pl);eR.setAttribute('d',pr_)}
-  [[eL,cL],[eR,cR]].forEach(([g,c])=>{const n=g.getTotalLength(),q=g.getPointAtLength(n*k);g.style.strokeDasharray=`${n*k} ${n+9}`;g.style.opacity=k?1-.45*cl((p-GO-.6)/.6):0;c.setAttribute('cx',q.x);c.setAttribute('cy',q.y);c.style.opacity=k>0?1-cl((p-GO)/.2):0});
-  const w=p-GO;rg.setAttribute('cx',rx);rg.setAttribute('cy',ry);rg.setAttribute('r',w<0?0:20+34*(1-Math.exp(-w*7)));rg.style.opacity=w<0?0:1-.35*cl((w-.6)/.6);
+  [[eL,cL],[eR,cR]].forEach(([g,c])=>{const n=g.getTotalLength(),q=g.getPointAtLength(n*k);g.style.strokeDasharray=`${n*k} ${n+9}`;g.style.opacity=k?1-.45*cl((p-GO-.6)/.6):0;g.style.strokeWidth=4+6*cl(1-(p-GO)/.3);g.style.stroke=p<GO+.08?'#fff1f1':'#f87171';c.setAttribute('cx',q.x);c.setAttribute('cy',q.y);c.style.opacity=k>0?1-cl((p-GO)/.2):0});
+  const w=p-GO;rg.setAttribute('cx',rx);rg.setAttribute('cy',ry);rg.setAttribute('r',w<0?0:20+34*(1-Math.exp(-w*14)));rg.style.opacity=w<0?0:1-.35*cl((w-.6)/.6);
   E.classList.toggle('z',!done);set(E.children[2],done?'1':'0');const h=done?'대시보드 비상 정지<small>예시</small>':'';if(E.children[1].innerHTML!==h)E.children[1].innerHTML=h;
-  E.style.setProperty('--hit','var(--bad)');E.style.setProperty('--h',done?.16+.45*cl(1-(p-GO-.3)/.7):0)}
+  E.style.setProperty('--hit','var(--bad)');E.style.setProperty('--h',done?.16+.45*cl(1-(p-GO-DB)/.7):0)}
  /* 재생: 영상이 돌면 영상 시각을 따르고, 영상을 못 읽으면 스스로 시간을 센다 */
  let t=0,u=-1,a=-1,p=-1,vt=0,last=0,run=false,manual=false;
  const seek=x=>{t=x;u=a=p=-1;try{v.currentTime=x}catch(e){}if(x<END-.1)v.play().catch(()=>{});else v.pause();draw(t,u)};
@@ -1509,7 +1516,7 @@ const RLD={n:[['남은 높이 평균',.64,.46,.56],['높이 편차',.35,.48,.24]
  let was=false;const chk=()=>{const on=sec.classList.contains('on');if(on!==was){was=on;on?enter():leave()}};new MutationObserver(chk).observe(sec,{attributes:true,attributeFilter:['class']});
  addEventListener('keydown',e=>{if(!sec.classList.contains('on'))return;const F=['ArrowRight','PageDown',' ','Enter'].includes(e.key),B=['ArrowLeft','PageUp','Backspace'].includes(e.key);
   if((F&&fwd())||(B&&back())){e.preventDefault();e.stopImmediatePropagation()}else if(e.key==='r'||e.key==='R'){e.stopImmediatePropagation();seek(0)}},true);
- addEventListener('click',e=>{if(!sec.classList.contains('on')||e.target.closest('#bar,#np'))return;if(e.target===eb){eb.blur();press();e.stopImmediatePropagation();return}if(e.clientX>innerWidth/2?fwd():back())e.stopImmediatePropagation()},true);
+ addEventListener('click',e=>{if(!sec.classList.contains('on')||e.target.closest('#bar,#np'))return;if(eb.contains(e.target)){eb.blur();press();e.stopImmediatePropagation();return}if(e.clientX>innerWidth/2?fwd():back())e.stopImmediatePropagation()},true);
  /* 백업 영상 녹화용: __s7(t,u,a,p,vt) = 그 순간을 그대로 그린다 */
  window.__s7=(t,u=-1,a=-1,p=-1,vt=0)=>{manual=true;draw(t,u,a,p,vt)};
  draw(0,-1);chk()})();
