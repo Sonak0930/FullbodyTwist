@@ -1577,8 +1577,8 @@ export class So101Scene {
       const [, cy] = this.workToCanvasPx(0, 178);
       ctx.fillText(caption.split("").join(" "), (rx0 + rx1) / 2, cy);
     };
-    drawPanel(302, 378, "TOOL RACK");
-    drawPanel(KV.workW - 378, KV.workW - 302, "INSPECTION");
+    drawPanel(312, 388, "TOOL RACK");
+    drawPanel(KV.workW - 388, KV.workW - 312, "INSPECTION");
     ctx.restore();
 
     this.screenTex.needsUpdate = true;
