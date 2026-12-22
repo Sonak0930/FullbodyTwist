@@ -1125,16 +1125,55 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
 <section class="slide s6p" data-title="STEP 6 ② 가설 실험" id="s6exp">
   <div class="kicker">STEP 6 · Sim-to-Real ② 가설 실험</div>
   <h2>하나씩 바꿔 보고, <em>효과 있는 것만</em> 남겼습니다</h2>
-  <div class="low" style="margin-top:8px">
-    <div class="fg dk" style="flex:1"><img src="img/09_s2r_curve.png" alt="학습 곡선: 표본 약 1만 개(반나절)부터 0.72~0.74 mm 에서 평평"></div>
-    <div class="st" style="flex:1.15">
-      <div class="s"><h3>실시간 추적(적분 보정) 기능 추가<small>팔 무게로 처지는 오차 보완</small></h3><p>관절 각도 오차 <em>1.5° → 0.1°</em></p></div>
-      <div class="s"><h3>누름깊이(필압) 상향<small>바닥 높이 편차(±1mm)로 펜이 뜨는 현상 해결</small></h3><p>선 이어짐 <em>83~95% → 98~100%</em></p></div>
-      <div class="s"><h3>세로선 가중치 별도 학습<small>세로선만 오차가 컸음</small></h3><p>세로선 오차 <em>0.97 → 0.57 mm</em></p></div>
-      <div class="s no"><h3>그 외 실험들</h3><p>고정 속도 사용(미채택) · 명령 주기 변경(채택) · 펜 기울기 변경(미채택) · 방향 분할 학습 비교(4/8 방향 중 세로선만 채택) · 학습 모델 변경(MLP 채택) · 파지 위치 변경(채택) · PD 제어값 변경(미채택) · 모터별 오차 학습(보류)</p></div>
-    </div>
-  </div>
-  <div class="notes">오른쪽 학습 곡선: 표본 약 1만 개(반나절)부터 0.72~0.74 mm 에서 평평해짐. 학습은 시간을 들일수록 좋아지지만 반나절쯤 지나면 효율이 떨어져, 같은 조건으로 계속 학습하기보다 조건을 하나씩 바꿔 실물 A/B 로 비교했습니다(같은 날 같은 도형을 번갈아 그림, 0.05 mm 안쪽 차이는 "차이 없음"). 효과 있던 것: 적분 보정(관절 추종 오차 펜끝 환산 4~4.6 → 0.1~0.2 mm), 누름 2 mm(원인 = 누름 1 mm 가 높이 격자 오차 ±1 mm 와 같은 크기라 펜이 뜸), 세로선 보강. 이 결과로 최종 학습 조건을 정했습니다. 단, 적분 보정을 켜자 옛 모델은 0.66 → 1.48 mm 로 나빠져 다시 학습했습니다.</div>
+  <style>
+#s6exp svg{flex:1;min-height:0;width:100%;display:block;overflow:visible}
+#s6exp text{font-family:inherit;fill:var(--ink)}#s6exp .m{fill:var(--mut)}#s6exp .g{fill:var(--ok)}#s6exp .a{fill:var(--acc)}
+#s6exp h2{margin-bottom:8px}
+</style>
+  <svg viewBox="0 0 1440 650"></svg>
+<script>
+/* STEP 6 ② 가설 실험. 곡선 = residual_p20.json history 의 [누적 표본 수, 예상 오차 cv mm] 그대로. 전후 숫자 = 학습기록/기록.md · 실험결론_1214.md.
+   들어오면 한 번 재생하고 멈춤 (→ 는 바로 다음 장). __s6exp(t초) = 녹화용 */
+(()=>{const P=[[717,1.121],[1412,1.177],[2666,1.035],[3355,1.032],[4556,1.016],[5112,1.001],[5518,0.982],[6272,0.925],[7177,0.811],[7770,0.792],[8385,0.786],[11407,0.736],[13359,0.73],[16301,0.718],[17747,0.719],[20558,0.737],[21553,0.733],[27215,0.776]];
+ const sec=document.getElementById('s6exp'),V=sec.querySelector('svg'),END=10.5,cl=v=>Math.max(0,Math.min(1,v)),ez=v=>{v=cl(v);return v*v*(3-2*v)};
+ const E=(n,at,p=V,tx)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',n);for(const k in at)e.setAttribute(k,at[k]);if(tx!==undefined)e.textContent=tx;p.append(e);return e},op=(e,v)=>e.setAttribute('opacity',cl(v));
+ /* 왼쪽: 학습 곡선 */
+ const X=n=>56+n/28000*540,Y=v=>60+(1.2-v)/.6*400;
+ for(const v of [.6,.8,1,1.2]){E('line',{x1:56,x2:596,y1:Y(v),y2:Y(v),stroke:'#22314d','stroke-width':1});E('text',{x:44,y:Y(v)+6,'text-anchor':'end','font-size':17,class:'m'},V,v.toFixed(1))}
+ E('text',{x:0,y:24,'font-size':18,class:'m'},V,'처음 보는 도형의 예상 오차 (mm)');
+ for(const n of [0,10000,20000])E('text',{x:X(n),y:490,'text-anchor':'middle','font-size':17,class:'m'},V,n?n/10000+'만':'0');
+ E('text',{x:596,y:490,'text-anchor':'end','font-size':17,class:'m'},V,'학습 표본 수');
+ const flat=E('rect',{x:X(10000),y:Y(.785),height:Y(.71)-Y(.785),width:0,fill:'#22c55e',opacity:.16});
+ const line=E('polyline',{fill:'none',stroke:'#38bdf8','stroke-width':4,'stroke-linejoin':'round','stroke-linecap':'round'}),dot=P.map(p=>E('circle',{cx:X(p[0]),cy:Y(p[1]),r:5,fill:'#38bdf8'})),head=E('circle',{r:9,fill:'#e6edf7'});
+ const l1=E('text',{x:X(10000)+8,y:Y(.785)-54,'font-size':28,'font-weight':800},V,'반나절 뒤부터 그대로'),l2=E('text',{x:X(10000)+8,y:Y(.785)-20,'font-size':22,class:'g'},V,'0.72 ~ 0.78 mm');
+ /* 오른쪽: 바꾼 것 세 가지 (모식도 + 전 → 후) */
+ const row=(i,t,s,p,q)=>{const g=E('g',{transform:`translate(690,${i*166})`}),k=E('g',{},g);E('text',{x:300,y:44,'font-size':28,'font-weight':800},g,t);E('text',{x:300,y:74,'font-size':18,class:'m'},g,s);
+  const b=E('text',{x:300,y:124,'font-size':38,'font-weight':800,class:'m'},g,p),r=E('text',{x:300,y:124,'font-size':38,'font-weight':800,class:'g'},g,'→ '+q);return{g,k,b,r}};
+ const A=row(0,'실시간 추적 (적분 보정)','팔 무게로 처지는 만큼 계속 당겨 줌','1.5°','0.1°'),B=row(1,'더 깊게 누르기','펜이 떠서 끊기던 선이 이어짐','83~95%','98~100%'),C=row(2,'세로선 더 학습','세로로 그을 때만 오차가 컸음','0.97','0.57 mm');
+ E('line',{x1:20,x2:262,y1:46,y2:46,stroke:'#8ea0bd','stroke-width':2,'stroke-dasharray':'7 7'},A.k);const arm=E('g',{},A.k);E('line',{x1:20,x2:250,y1:46,y2:46,stroke:'#38bdf8','stroke-width':12,'stroke-linecap':'round'},arm);E('path',{d:'M243 34h14v38l-7 16-7-16z',fill:'#e6edf7'},arm);E('circle',{cx:20,cy:46,r:15,fill:'#0b1220',stroke:'#38bdf8','stroke-width':6},A.k);
+ const GAP=[[.17,.03],[.38,.025],[.63,.03],[.86,.025]],bx=u=>14+u*244;E('line',{x1:8,x2:264,y1:101,y2:101,stroke:'#34486b','stroke-width':3},B.k);
+ let q0=0;const seg=[];for(const[s,w]of[...GAP,[1,0]]){seg.push([q0,s]);q0=s+w}
+ const S1=seg.map(()=>E('line',{y1:96,y2:96,stroke:'#38bdf8','stroke-width':8},B.k)),S2=E('line',{x1:bx(0),y1:96,y2:96,stroke:'#22c55e','stroke-width':8},B.k),pen=E('path',{d:'M0 0l-8 -18v-46h16v46z',fill:'#e6edf7'},B.k);
+ E('line',{x1:110,x2:110,y1:8,y2:136,stroke:'#8ea0bd','stroke-width':2,'stroke-dasharray':'7 7'},C.k);const vl=E('polyline',{fill:'none','stroke-width':7,'stroke-linecap':'round','stroke-linejoin':'round'},C.k);
+ /* 아래: 그 밖의 실험. 뺀 것은 줄이 그어지며 흐려짐 */
+ const W=[['신경망 (MLP)',1],['고정 속도',0],['명령 주기',1],['펜 기울기',0],['파지 위치',1],['방향별로 나눈 학습',0],['PD 제어값',0],['모터별 오차 학습 (보류)',2]].map(([t,k])=>({k,e:E('text',{y:610,'font-size':21},V,t),l:E('line',{y1:603,y2:603,stroke:'#8ea0bd','stroke-width':2})}));
+ const lay=()=>{let x=0,w=W.map(o=>o.e.getComputedTextLength());if(!w[0])return;const gap=(1440-w.reduce((a,b)=>a+b))/(W.length-1);W.forEach((o,i)=>{o.x=x;o.w=w[i];o.e.setAttribute('x',x);o.l.setAttribute('x1',x);x+=w[i]+gap});for(const r of [A,B,C])r.r.setAttribute('x',300+r.b.getComputedTextLength()+14)};
+ function draw(t){t=Math.max(0,Math.min(END,t));
+  const n=P[0][0]+(P[P.length-1][0]-P[0][0])*cl((t-.4)/2.8);let i=0;while(i<P.length-2&&P[i+1][0]<=n)i++;const f=cl((n-P[i][0])/(P[i+1][0]-P[i][0])),hx=X(n),hy=Y(P[i][1]+(P[i+1][1]-P[i][1])*f);
+  line.setAttribute('points',[...P.slice(0,i+1).map(p=>X(p[0])+','+Y(p[1])),hx+','+hy].join(' '));dot.forEach((d,j)=>op(d,P[j][0]<=n?1:0));head.setAttribute('cx',hx);head.setAttribute('cy',hy);op(head,1-(t-3.2)/.4);
+  flat.setAttribute('width',(X(28000)-X(10000))*ez((t-2.9)/.6));op(l1,(t-3.1)/.4);op(l2,(t-3.3)/.4);
+  [[A,3.7],[B,5.4],[C,7.1]].forEach(([r,s])=>{op(r.g,(t-s)/.4);op(r.r,(t-s-1.2)/.3)});
+  arm.setAttribute('transform',`rotate(${(1.5-1.4*ez((t-4.3)/.8))*8} 20 46)`);
+  const u=cl((t-5.6)/.5),v=ez((t-6.2)/.5),z=v>0?v:u;S1.forEach((e,j)=>{const[s,w]=seg[j];e.setAttribute('x1',bx(s));e.setAttribute('x2',bx(Math.max(s,Math.min(w,u))));op(e,u>s?1:0)});S2.setAttribute('x2',bx(v));op(S2,v>0?1:0);
+  const up=v<=0&&GAP.some(([s,w])=>z>s&&z<s+w);pen.setAttribute('transform',`translate(${bx(z)},${up?82:v>0?97:93})`);
+  const o=(.97-.4*ez((t-7.9)/.6))*56,g=ez((t-7.9)/.6);vl.setAttribute('stroke',g>.5?'#22c55e':'#38bdf8');vl.setAttribute('points',Array.from({length:17},(_,j)=>`${110+o+Math.sin(j*1.3)*2},${10+j*7.8}`).join(' '));
+  W.forEach((w,j)=>{const s=cl((t-8.9-j*.12)/.3),x=w.k===0?ez((t-9.5-j*.1)/.3):0;w.e.setAttribute('fill','');op(w.e,s*(w.k===1?1:w.k===2?.6:1-.4*x));w.e.setAttribute('class',w.k===1&&t>9.5?'g':'');w.l.setAttribute('x2',(w.x||0)+(w.w||0)*x);op(w.l,x?.8:0)})}
+ let raf=0;window.__s6exp=t=>{cancelAnimationFrame(raf);lay();draw(t)};
+ const play=()=>{cancelAnimationFrame(raf);lay();const t0=performance.now(),f=()=>{const t=(performance.now()-t0)/1000;draw(t);if(t<END)raf=requestAnimationFrame(f)};f()};
+ draw(0);let was=false;const chk=()=>{const on=sec.classList.contains('on');if(on===was)return;was=on;if(on){play();document.fonts&&document.fonts.ready.then(lay)}else cancelAnimationFrame(raf)};
+ new MutationObserver(chk).observe(sec,{attributes:true,attributeFilter:['class']});chk()})();
+</script>
+  <div class="notes">장에 들어오면 약 10초 재생되고 멈춥니다. 왼쪽 학습 곡선(최종 모델, 처음 보는 도형의 예상 오차. 앞 장의 30회차와는 다른 학습): 표본 약 1만 개(반나절)부터 0.72~0.78 mm 에서 평평해짐. 학습은 시간을 들일수록 좋아지지만 반나절쯤 지나면 효율이 떨어져, 같은 조건으로 계속 학습하기보다 조건을 하나씩 바꿔 실물 A/B 로 비교했습니다(같은 날 같은 도형을 번갈아 그림, 0.05 mm 안쪽 차이는 "차이 없음"). 효과 있던 것: 적분 보정(관절 추종 오차 펜끝 환산 4~4.6 → 0.1~0.2 mm), 누름 2 mm(원인 = 누름 1 mm 가 높이 격자 오차 ±1 mm 와 같은 크기라 펜이 뜸), 세로선 표본 보강(위로 긋는 세로선 0.94~1.00 → 0.55~0.59 mm). 오른쪽 작은 그림은 뜻을 보여 주는 모식도입니다(관절 각도는 8배로 과장). 맨 아래 = 그 밖의 실험. 남긴 것: 신경망(MLP), 명령 주기, 파지 위치. 뺀 것: 고정 속도, 펜 기울기, 방향별로 나눈 학습, PD 제어값. 모터별 오차 학습은 보류. 이 결과로 최종 학습 조건을 정했습니다. 단, 적분 보정을 켜자 옛 모델은 0.66 → 1.48 mm 로 나빠져 다시 학습했습니다.</div>
 </section>
 
 <section class="slide s6p" data-title="STEP 6 ③ 캘리브레이션" id="s6cal">
