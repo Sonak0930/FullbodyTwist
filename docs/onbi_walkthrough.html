@@ -338,7 +338,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
     <rect x="13" y="25.6" width="29" height="17.6" rx="3.4" fill="#a8cfd8"/>
     <rect x="17.4" y="30.4" width="20.4" height="7" rx="2.4" fill="#f3ead8"/>
     <circle cx="20.8" cy="33.9" r="1.4" fill="#e9b949"/><path d="M23.6 33.4 q1 1.6 2 0 t2 0 t2 0" fill="none" stroke="#8fbac6" stroke-width="1"/><path d="M32.6 35.2 q1.5 -2.6 3 0 z" fill="#c87a5f"/>
-    <line x1="27.5" y1="-2.7" x2="27.5" y2="9.5" stroke="#e9b949" stroke-width="1.6"/><circle cx="27.5" cy="-3.7" r="2" fill="#e9b949"/>
+    <line x1="27.5" y1="6" x2="27.5" y2="9.5" stroke="#e9b949" stroke-width="1.6"/><circle cx="27.5" cy="4.8" r="2" fill="#e9b949"/>
     <rect x="9" y="13.6" width="3.8" height="7" rx="1.6" fill="#c87a5f"/><rect x="42.2" y="13.6" width="3.8" height="7" rx="1.6" fill="#c87a5f"/>
     <rect x="11.8" y="8.8" width="31.4" height="15.6" rx="3.6" fill="#a8cfd8"/>
     <circle cx="21.5" cy="15.2" r="1.9" fill="#c87a5f"/><circle cx="33.5" cy="15.2" r="1.9" fill="#c87a5f"/>
@@ -360,8 +360,8 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
  const W=sec.querySelector('.wires'),bar=sec.querySelector('.top');
  function wires(){const S=sec.getBoundingClientRect();if(!S.width)return;const z=S.width/1600,R=e=>{const r=e.getBoundingClientRect();return{x:(r.left-S.left)/z,y:(r.top-S.top)/z,w:r.width/z,h:r.height/z}};
   const t=R(bar),y0=t.y+t.h+12;let h='';const WD=bar.querySelectorAll('.wd');RP.forEach((c,i)=>{const r=R(c);WD[i].style.left=(r.x+r.w/2-t.x)+'px'});
-  sec.querySelectorAll('.n .rp').forEach((c,i)=>{const r=R(c),x=r.x+r.w/2,d=(i*0.12).toFixed(2);/* 마지막 사진 선은 앉은 로봇의 안테나 끝(공 가운데)에서 시작: 파란 점이 로봇 안테나에서 나오는 모양 */const y1=r.y-6,ys=i===3?spots()[3].y+SIT+(-3.7)*122/56:y0;
-   h+=`<path pathLength="1" style="transition-delay:${d}s" d="M${x} ${ys} L${x} ${y1}"/><circle cx="${x}" cy="${ys}" r="6"/><circle cx="${x}" cy="${y1}" r="6" style="transition-delay:${(+d+0.5).toFixed(2)}s"/>`});
+  sec.querySelectorAll('.n .rp').forEach((c,i)=>{const r=R(c),x=r.x+r.w/2,y1=r.y-6,d=(i*0.12).toFixed(2);
+   h+=`<path pathLength="1" style="transition-delay:${d}s" d="M${x} ${y0} L${x} ${y1}"/><circle cx="${x}" cy="${y0}" r="6"/><circle cx="${x}" cy="${y1}" r="6" style="transition-delay:${(+d+0.5).toFixed(2)}s"/>`});
   W.innerHTML=h}
  /* 로봇 캐릭터가 사진 4장을 징검다리처럼 뛰어 건넘 → 내려앉을 때마다 다음 사진과 선이 이어짐 → 세 번째에서 휘청하다 중심 잡기 → 끝에 ONBI 띠·선 */
  const BT=sec.querySelector('.bt'),BB=BT.querySelector('.bb'),AL=BT.querySelector('.al'),AR=BT.querySelector('.ar'),LG=[BT.querySelector('.lgl'),BT.querySelector('.lgr')],LK=[...sec.querySelectorAll('.lk')],RP=[...sec.querySelectorAll('.n .rp')];
