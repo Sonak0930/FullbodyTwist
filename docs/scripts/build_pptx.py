@@ -12,6 +12,23 @@ from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.util import Emu, Inches, Pt
 
+# 백업 PPT 용량 관리 (GitHub 파일 한도 100 MB): 6 MB 넘는 영상은 PPT 안에만 낮은 화질(crf 28)로 넣는다. 덱의 원본 영상은 그대로.
+import subprocess, tempfile
+from pptx.shapes.shapetree import SlideShapes
+_PPT_CACHE = Path(tempfile.gettempdir()) / "onbi_ppt_video"
+_add_movie = SlideShapes.add_movie
+def _small(path):
+    path = Path(path)
+    if path.suffix != ".mp4" or path.stat().st_size <= 6_000_000:
+        return str(path)
+    _PPT_CACHE.mkdir(exist_ok=True)
+    out = _PPT_CACHE / f"{path.stem}_{int(path.stat().st_mtime)}.mp4"
+    if not out.exists():
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(path), "-c:v", "libx264", "-preset", "slow", "-crf", "28",
+                        "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", str(out)], check=True)
+    return str(out)
+SlideShapes.add_movie = lambda self, movie_file, *a, **k: _add_movie(self, _small(movie_file), *a, **k)
+
 DOCS = Path(__file__).resolve().parent.parent
 
 
@@ -30,7 +47,7 @@ OK, WARN, BAD = RGBColor(0x22, 0xC5, 0x5E), RGBColor(0xF5, 0x9E, 0x0B), RGBColor
 prs = Presentation()
 prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
 BLANK = prs.slide_layouts[6]
-TOTAL = 21  # index.html 16장 + WHY 두 장 + 개요 앞 외업 사진 1장 + STEP 6 ③ 캘리브레이션의 → 장면 3장
+TOTAL = 22  # + STEP 6 ④ 강화학습 1장; index.html 16장 + WHY 두 장 + 개요 앞 외업 사진 1장 + STEP 6 ③ 캘리브레이션의 → 장면 3장
 
 
 def new(kicker, title, notes, n):
@@ -186,7 +203,7 @@ s.shapes._spTree.insert(2, p._element)
 text(s, "U.S. Navy photo · MC2 Michael Feddersen (public domain)", 9.4, 7.05, 3.8, 0.3, 10, INK)
 
 # 2 요약 ---------------------------------------------------------------
-s = new(None, None, "사람이 선체 표면을 보고·판단·움직이고·검사하는 모습과 단계마다의 현재 문제 → '이걸 ONBI가 대신합니다' → 같은 네 동작의 실제 시뮬레이터 화면으로 넘어가는 영상입니다. 아래 8단계가 오늘 발표 순서입니다.", 2)
+s = new(None, None, "네 단계(보고 · 판단하고 · 움직이고 · 검사)를 한 단계씩: 위에는 지금 사람이 하는 모습, 아래에는 같은 단계를 ONBI가 하는 화면이 함께 나옵니다. 용접선 슬래그 하나(P-c10-r03)를 사진에서 찾고, 경로를 계산하고, 로봇팔이 없애고, 도장 두께로 합격을 판정합니다.", 2)
 s.shapes.add_movie(str(M / "02_overview_human_to_onbi.mp4"), 0, 0, prs.slide_width, prs.slide_height,
                    poster_frame_image=str(M / "02_overview_final.jpg"), mime_type="video/mp4")
 
@@ -268,23 +285,11 @@ def flow(s, items, y):
             text(s, "→", x - 0.38, y + 0.3, 0.35, 0.4, 18, MUT)
 
 
-s = new("STEP 6 · Sim-to-Real ① 잔차 학습", "명령과 실제의 차이, 잔차를 학습했습니다",
-        "명령한 동작과 실제 동작의 차이(잔차)의 크기와 방향을 학습해 그릴 경로를 미리 반대로 비틉니다. 왼쪽 = 12-08 첫 학습 회차(빨강 목표, 파랑 실제), 오른쪽 = 위치별로 배운 예상 오차(화살표 4배). "
-        "교육과정에서 배운 릿지 회귀부터 시작했고(처음 보는 도형 0.98 mm), 데이터가 쌓이면서 MLP 신경망이 0.78 mm 로 더 좋아 채택했습니다.", 10)
-flow(s, [("보정 없음", "2.03 mm", False), ("릿지 회귀 · 처음 사용", "0.98 mm", False), ("MLP 신경망 · 데이터가 쌓인 뒤 채택", "0.78 mm", True)], 1.55)
-pic(s, "09_s2r_residual_r01.png", 0.65, 2.7, 12.03, 4.2, fill=PANEL)
+s = new(None, None, '명령한 동작과 실제 동작의 차이(잔차)를 배워, 그릴 경로를 미리 반대로 비틀어 그립니다. 장에 들어오면 두 그래프가 함께 약 10초 재생되고 멈춥니다. 왼쪽 = 12-09~12-10 학습 30회차 가운데 1~20회차를 네 묶음으로 나눠 실제 팔이 그린 결과. 1회차만 보정 없이, 2회차부터 보정을 켜고 그렸고 태블릿이 읽은 펜 위치로 잰 값(숫자는 묶음 전체의 오차, 점은 묶음 값에 가장 가까운 회차 하나: 1 · 3 · 7 · 11회차, 회차마다 도형이 다름): 2.51 → 1.36 → 1.04 → 0.85 mm. 21~30회차는 가로줄 채우기와 짧은 선이 대부분이고 도형이 없어 화면에서 뺐습니다(오차는 0.72 mm 로 더 작음). 6회차부터 한 회차씩 보면 0.59~1.24 mm 로 오르내리기도 하지만 묶으면 꾸준히 줄어듭니다. 점의 어긋남은 보이게 4배로 키웠습니다. 오른쪽 = 같은 회차까지 쌓인 학습 표본으로 그린 지도: 보정 없이 그리면 그 자리에서 얼마나 빗나가는지(길고 노랄수록 많이). 1회차는 보정 없이 그려 잰 값이고, 2회차부터는 그려진 오차에 그때 넣은 보정량을 더한 계산값(신경망이 배우는 표본 그대로). 세모의 뾰족한 쪽은 그 자리에서 평균적으로 빗나간 방향과 크기(4배 확대)이고, 방향이 일정하게 나온 자리에만 그렸습니다. 대부분 로봇팔에서 먼 쪽(그림 아래쪽)으로 빗나갑니다. 빈 곳은 표본이 모자라거나 방향이 일정하지 않은 곳. 태블릿 가운데 210 × 150 mm 만 확대해 보여 줍니다. 위 줄은 다른 숫자입니다: 12-14 최종 모델이 처음 보는 도형에서 낼 예상 오차(교차검증)이고, 릿지 회귀로 시작해(0.98 mm) 데이터가 쌓이며 MLP 신경망(은닉 32×2, 3개 평균)이 0.78 mm 로 더 좋아 채택했습니다.', 0)
+s.shapes.add_movie(str(M / "09_s6res.mp4"), 0, 0, prs.slide_width, prs.slide_height, poster_frame_image=str(M / "09_s6res_end.jpg"), mime_type="video/mp4")  # ① 잔차 학습: HTML 장을 window.__s6res(t) 로 찍은 영상
 
-s = new("STEP 6 · Sim-to-Real ② 가설 실험", "하나씩 바꿔 보고, 효과 있는 것만 남겼습니다",
-        "학습 곡선: 표본 약 1만 개(반나절)부터 0.72~0.78 mm 에서 평평 → 같은 조건으로 더 학습하기보다 조건을 하나씩 바꿔 실물 A/B 로 비교했습니다. "
-        "효과 있던 것: 적분 보정(관절 추종 오차 펜끝 환산 4~4.6 → 0.1~0.2 mm), 누름 2 mm(누름 1 mm 가 높이 오차 ±1 mm 와 같은 크기라 펜이 뜸), 세로선 보강. "
-        "적분 보정을 켜자 옛 모델은 0.66 → 1.48 mm 로 나빠져 다시 학습했습니다.", 11)
-pic(s, "09_s2r_curve.png", 0.65, 1.55, 4.6, 5.35, fill=PANEL)
-for k, (h, d, ok) in enumerate([("실시간 추적(적분 보정) 기능 추가  · 팔 무게로 처지는 오차 보완", "관절 각도 오차 1.5° → 0.1°", True),
-                                ("누름깊이(필압) 상향  · 바닥 높이 편차(±1mm)로 펜이 뜨는 현상 해결", "선 이어짐 83~95% → 98~100%", True),
-                                ("세로선 가중치 별도 학습  · 세로선만 오차가 컸음", "세로선 오차 0.97 → 0.57 mm", True),
-                                ("그 외 실험들", "고정 속도 사용(미채택) · 명령 주기 변경(채택) · 펜 기울기 변경(미채택)\n방향 분할 학습 비교(4/8 방향 중 세로선만 채택) · 학습 모델 변경(MLP 채택)\n파지 위치 변경(채택) · PD 제어값 변경(미채택) · 모터별 오차 학습(보류)", False)]):
-    c = card(s, 5.45, 1.55 + k * 1.36, 7.23, 1.24, h, ["§" + x for x in d.split("\n")], 13, head_color=INK)
-    c.line.color.rgb = OK if ok else LINE
+s = new(None, None, '장에 들어오면 약 11초 재생되고 멈춥니다. 왼쪽 학습 곡선(최종 모델, 처음 보는 도형의 예상 오차. 앞 장의 30회차와는 다른 학습): 표본 약 1만 개(반나절)부터 0.72~0.78 mm 에서 평평해짐. 학습은 시간을 들일수록 좋아지지만 반나절쯤 지나면 효율이 떨어져, 같은 조건으로 계속 학습하기보다 조건을 하나씩 바꿔 실물 A/B 로 비교했습니다(같은 날 같은 도형을 번갈아 그림, 0.05 mm 안쪽 차이는 "차이 없음"). 효과 있던 것: 적분 보정(관절 추종 오차 펜끝 환산 4~4.6 → 0.1~0.2 mm), 누름 2 mm(원인 = 누름 1 mm 가 높이 격자 오차 ±1 mm 와 같은 크기라 펜이 뜸), 세로선 표본 보강(위로 긋는 세로선 0.94~1.00 → 0.55~0.59 mm). 오른쪽 그림은 빨강 = 바꾸기 전, 초록 = 바꾼 뒤, 점선 = 목표를 보여 주는 모식도입니다(관절 각도는 8배로 과장). 맨 아래 = 그 밖의 실험. 남긴 것: 신경망(MLP), 명령 주기, 파지 위치. 뺀 것: 고정 속도, 펜 기울기, 방향별로 나눈 학습, PD 제어값. 모터별 오차 학습은 보류. 이 결과로 최종 학습 조건을 정했습니다. 단, 적분 보정을 켜자 옛 모델은 0.66 → 1.48 mm 로 나빠져 다시 학습했습니다.', 0)
+s.shapes.add_movie(str(M / "09_s6exp.mp4"), 0, 0, prs.slide_width, prs.slide_height, poster_frame_image=str(M / "09_s6exp_end.jpg"), mime_type="video/mp4")  # ② 가설 실험: HTML 장을 window.__s6exp(t) 로 찍은 영상
 
 CAL = [("09_s2r_reg3.png", PANEL, "3점 보정: 파란 십자 = 명령, 빨간 십자 = 태블릿이 읽은 자리 (12-14 실측). 세 점으로 밀림 x +1.8, y +6.6 mm, 회전 −0.27° 를 구해 모든 경로에 적용."),
        ("09_s2r_fixture_blueprint.png", RGBColor(255, 255, 255), "고정대 설계도(배성우): 아크릴 판 배치 · 조립 위에서 본 모습 · 옆 단면."),
@@ -299,6 +304,9 @@ for img, bg, note in CAL:   # HTML 은 → 마다 왼쪽 그림만 바뀜. PPT �
                                     ("고정 장치 제작  설계 배성우 · 메이커센터", "팔·태블릿 영구 고정 → 다시 재도 0.1~0.3 mm", True)]):
         c = card(s, 8.45, 1.55 + k * 1.83, 4.23, 1.7, h, ["§" + d], 13, head_color=INK)
         c.line.color.rgb = OK if ok else LINE
+
+s = new(None, None, '오차 보정으로 팔이 경로를 정확히 따르게 된 뒤, 그 위에서 깎는 방식을 강화학습으로 조정합니다(최종보고서 2.6절). 경로는 점·선·면 규칙 그대로 두고, 구간마다 필압 · 이동 속도 · 펜 기울기를 정책이 고릅니다. 보상 = 작업 구역에 남은 높이 편차가 줄어든 만큼. 제약 = 모재를 기준 깊이보다 깊게 파거나 작업 금지 구역을 침범하면 안 됨. 학습은 모사 환경에서 하고, 배운 값만 실제 로봇암으로 실행합니다. 화면의 그림은 방식을 보여 주는 모식도이며 실험 결과가 아닙니다. 규칙 기반과 비교한 결과(평평도 · 최대 파임 · 소요 시간)는 보고서 표 14가 채워지면 넣습니다.', 0)
+s.shapes.add_movie(str(M / "09_s6rl.mp4"), 0, 0, prs.slide_width, prs.slide_height, poster_frame_image=str(M / "09_s6rl_end.jpg"), mime_type="video/mp4")  # ④ 강화학습 (초안, 결과 숫자 없음): HTML 장을 window.__s6rl(t) 로 찍은 영상
 
 s = new("STEP 6 · Sim-to-Real 결론", "실물 오차를 0.8 mm까지 줄였습니다",
         "왼쪽: 같은 지그재그 작업(W01)을 실제 팔로 그린 점을 겹침. 빨강 = 정합·모델을 모두 끈 12-13 실행(2.93 mm, 전체가 약 6 mm 밀림), 초록 = 12-14 최종 모델(0.83 mm), 흰 선 = 목표. "
