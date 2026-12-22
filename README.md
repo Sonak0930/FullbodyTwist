@@ -53,6 +53,7 @@ flowchart LR
 - 기록을 시험할 때는 명령줄에서 `--backend`를 직접 준다. 실물이 아니면 출처가 `fake`로 남는다.
 - 화면의 포트나 백엔드 주소를 바꾸려면 `frontend/.env.local`에 `VITE_PORT`, `VITE_API_TARGET`을 적는다 (git에 올라가지 않는다).
 - 실물 팔을 움직이기 전에 태블릿이 전체화면인지, 펜 신호가 들어오는지 확인한다. 긴급 정지는 F4.
+- 공구 칸 누르기는 `calib_data/button_map.json`(칸마다 실물로 잰 누름 자세)을 읽어 바로 누른다 (한 칸 약 2초). 태블릿·팔 받침을 옮겼거나 `tool_buttons.json` 칸을 바꿨으면 다시 잰다: `python backend/supervisor/nodes/control/calibration/button_map_record.py --backend real --port COM4` (8칸 재고 → 저장 자세로 눌러 화면 선택 확인까지). 다시 누르기만 확인: 같은 명령에 `--verify-only`. 지도가 없거나 칸이 옮겨졌으면 예전처럼 칸마다 천천히 찾는다 (한 칸 11~15초).
 
 ## 폴더 사이의 약속
 
@@ -68,7 +69,7 @@ flowchart LR
 ## 아직 이어지지 않은 곳 (2026-12-15)
 
 1. **관리자 확인에 답해도 작업이 이어지지 않는다.** 답은 DB에 저장되지만 수퍼바이저가 읽지 않는다.
-2. (2026-12-21 해결) 대시보드 비상정지는 이제 팔이 무엇을 하든 로봇 연결 서버(8770)까지 간다. 화면이 직접 보내고, LIVE면 백엔드 `POST /estop`도 넘긴다. F4는 로봇 연결 서버도 감시해서 대시보드 관절 따라 움직이기 중에도 그 자리에 선다. 모든 비상정지(대시보드·F4)는 대시보드 빨간 띠, `GET /estop/events`(DB `estop_events`), `control/calib_data/estop_log.jsonl`에 남는다. 확인: `python backend/supervisor/nodes/control/tests/test_estop.py`.
+2. (2026-12-21 해결) 대시보드 비상정지는 이제 팔이 무엇을 하든 로봇 연결 서버(8770)까지 간다. 화면이 직접 보내고, LIVE면 백엔드 `POST /estop`도 넘긴다. F4는 로봇 연결 서버도 감시해서 대시보드 관절 따라 움직이기 중에도 그 자리에 선다. 모든 비상정지(대시보드·F4)는 대시보드 빨간 띠, `GET /estop/events`(DB `estop_events`), `control/calib_data/estop_log.jsonl`에 남는다. 확인: `python backend/supervisor/nodes/control/tests/test_estop.py` (가짜 팔), 실물은 `python backend/supervisor/nodes/control/calibration/estop_check.py` (F4·대시보드 정지·기록을 다시 확인, 결과는 `calib_data/estop_checks/`).
 3. **LIVE 모드의 기본 로봇 주소가 맞지 않는다.** 화면은 8000번의 `/ws/robot`에 붙지만, 이 주소는 8770번 서버에 있다.
 4. **개발 서버가 작업 실행까지 맡고 있다.** 수퍼바이저 실행과 태블릿 중계가 `vite.config.ts` 안에 있어, 빌드한 화면만으로는 동작하지 않는다.
 5. **웹과 수퍼바이저의 경로가 3개 작업에서 다르다** (`blast`, `vacuum_blow`, `spray_coat`). `python -m backend.supervisor.tests.test_web_paths`로 확인한다.

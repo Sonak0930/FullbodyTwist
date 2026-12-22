@@ -240,7 +240,7 @@ class WeldArmTools(ArmTools):
         bx, by = center = (x0 + x1) / 2, (y0 + y1) / 2
         if getattr(c, "aim", None):          # 실물: 3점 맞추기(reg) 로 태블릿 밀림만 고침 (잔차 모델은 학습 범위 밖이라 안 씀)
             bx, by = c.aim((bx, by))
-        r = c.tap(bx, by, tool, target=center)   # 실물은 가운데로 맞추고 닿을 때까지 내려감
+        r = c.tap_button(tool, bx, by, tool, target=center)   # 버튼 지도에 있으면 저장된 자세로 바로, 없으면 가운데로 맞추고 닿을 때까지 내려감
         if r["ok"]:
             self.tool = tool
             self.events.append(("select_tool", None, tool))

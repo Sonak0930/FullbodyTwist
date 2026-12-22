@@ -29,7 +29,8 @@ TOOL_CHANGE_S = 2.0
 # 툴 칸: 툴은 하드웨어가 아니라 태블릿 화면 속 버튼. 작업 영역·철판 그림(x ≤ 340) 오른쪽 화면 여백에 세 칸, 펜으로 콕 찍으면 그 툴로 바뀜.
 # 작업 영역 mm 좌표 (x0, y0, x1, y1). tablet.html·시뮬레이터 화면에도 같은 칸이 그려짐.
 from .frames import TOOL_SLOTS
-TOOL_BUTTONS = {k: tuple(map(float, s["rect"])) for k, s in zip(TOOLS, TOOL_SLOTS)}   # 칸 1~3 (sim_local/tool_buttons.json)
+TOOL_BUTTONS = {k: tuple(map(float, s["rect"])) for k, s in zip(TOOLS, TOOL_SLOTS)}
+PROC_SLOT = {k: s["key"] for k, s in zip(TOOLS, TOOL_SLOTS)}   # 공정 툴 → 칸 key (버튼 지도)   # 칸 1~3 (sim_local/tool_buttons.json)
 
 _base = {s["name"]: s for s in TOOL_SPECS}
 PROCESS_TOOL_SPECS = [
@@ -124,7 +125,7 @@ class ProcessArmTools(ArmTools):
         bx, by = center = (x0 + x1) / 2, (y0 + y1) / 2
         if getattr(c, "aim", None):          # 실물: 3점 맞추기(reg) 로 태블릿 밀림만 고침 (잔차 모델은 학습 범위 밖이라 안 씀)
             bx, by = c.aim((bx, by))
-        r = c.tap(bx, by, tool, target=center)   # 실물은 가운데로 맞추고 닿을 때까지 내려감
+        r = c.tap_button(PROC_SLOT[tool], bx, by, tool, target=center)   # 버튼 지도에 있으면 저장된 자세로 바로, 없으면 가운데로 맞추고 닿을 때까지 내려감
         if r["ok"]:
             self.tool = tool
             self.events.append(("select_tool", None, tool))

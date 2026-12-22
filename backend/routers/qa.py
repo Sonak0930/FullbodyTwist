@@ -8,6 +8,11 @@ POST /report  보고서 버튼. {"date": "2026-12-10"} 또는 {"run_id": 7}. 기
 숫자와 사실은 항상 DB 함수가 만든다. Gemini 는 어떤 함수를 부를지 고르고 문장만 쓴다.
 키가 없거나 Gemini 가 실패하면 used_llm=false, llm_error 에 이유. answer·report 에는 안내 문장과 지금 상태(또는 기록 정리)가 들어간다.
 관리자 이름(answered_by)은 Gemini 로 보내지 않는다 (무료 등급은 보낸 내용이 Google 개선에 쓰일 수 있음).
+
+근거 사진: 답에 쓴 기록의 작업 전후 사진을 DB(images 표)에서 찾아 응답 evidence 에 붙인다.
+  모델에는 사진 바이트가 아니라 사진 목록(번호·단계·전후·회차·경로)만 간다. 화면은 evidence 의 url 로 사진을 띄운다.
+  1) 모델이 photos 함수를 불렀으면 그 사진들, 2) 아니면 모델이 조회한 작업(run_detail·inspections 의 run_id, 단계)의
+  전후 사진(첫 회차 전, 마지막 회차 후)을 서버가 골라 붙인다. 최대 MAX_EVIDENCE 장.
 """
 from collections import Counter
 from datetime import date as Date
@@ -26,6 +31,7 @@ STAGE_NAMES = db.STAGE_NAMES
 DETAIL_RUNS = 5        # 작업이 이보다 많으면 판단 기록(steps)은 빼고 요약만 넣는다 (글이 너무 길어짐)
 MAX_RUNS = 50          # 한 번에 넣는 작업 수 상한 (최근 것부터)
 MAX_ITEMS = 60         # 목록을 돌려주는 함수가 한 번에 주는 줄 수 상한
+MAX_EVIDENCE = 8       # 답 하나에 붙이는 근거 사진 수 상한
 DATE = r"^\d{4}-\d{2}-\d{2}$"
 WEEKDAYS = "월화수목금토일"
 
@@ -49,6 +55,8 @@ QA_SYSTEM = """너는 선박 표면처리 로봇 관제 시스템의 Q&A 도우�
 4. "왜?"를 묻는 질문은 run_detail 로 판단 기록의 '이유'를 확인하고 답한다.
 5. 한국어로 3~6문장. 근거가 된 판단 기록이 있으면 끝에 (작업 7 #12) 처럼 적는다. #숫자는 판단 기록 순번이다.
 6. 로봇을 움직이거나 기록을 바꾸라는 요청에는 "Q&A 는 기록 조회만 합니다"라고 답한다.
+7. 사진·전후 비교·"보여 줘"를 묻거나, 작업 결과를 근거로 답할 때는 photos 로 그 작업의 사진을 찾는다.
+   사진은 화면에 자동으로 붙으니 답에는 (사진 #번호) 처럼 번호만 적는다. 사진 내용은 보지 못하므로 그림을 묘사하지 않는다.
 """ + GLOSSARY
 
 REPORT_SYSTEM = f"""너는 선박 표면처리 로봇의 작업 일지를 쓰는 담당자다.
@@ -59,6 +67,10 @@ REPORT_SYSTEM = f"""너는 선박 표면처리 로봇의 작업 일지를 쓰는
 
 
 # ------------------------------------------------------------ 기록 → 글 (/report 와 run_detail·day_summary 가 같이 씀)
+PHOTO_KINDS = ("before", "annotated", "depth", "path", "after")
+KIND_NAMES = {"before": "작업 전", "after": "작업 후", "annotated": "검출 표시", "depth": "깊이", "path": "작업 경로"}
+
+
 def _st(stage) -> str:
     return f"{stage}({STAGE_NAMES[stage]})" if stage in STAGE_NAMES else (stage or "-")
 
@@ -109,6 +121,11 @@ def _run_lines(r: dict, detail: bool, avg: dict) -> list[str]:
         why = f" ({', '.join(e['reasons'])})" if e["reasons"] else ""
         out.append(f"  환경 {_hm(e['t'])} {_st(e['stage'])} {e['attempt'] or '-'}회차 전: 기온 {e['temp_c']}℃"
                    f" 습도 {e['humidity']}% 이슬점 {e['dew_point']}℃{sf} → {'가능' if e['ok'] else '불가'}{why}")
+    if detail:
+        ph = db.query_images(rid, kinds=PHOTO_KINDS, last_attempt_only=False)
+        if ph:
+            out.append("  사진: " + ", ".join(f"#{p['image_id']} {p['stage']}" + (f" {p['attempt']}회차" if p["attempt"] else "")
+                                             + f" {KIND_NAMES.get(p['kind'], p['kind'])}" for p in ph[-MAX_ITEMS:]))
     for v in db.list_reviews(status="all", run_id=rid):
         ans = f", 답 {v['answer']}" if v["answer"] else ""
         note = f", 메모 {v['note']}" if v["note"] else ""
@@ -188,6 +205,14 @@ TOOLS = [
      "description": "환경 측정(기온·습도·이슬점·표면 온도) 기록과 작업 불가 횟수·이유. 날짜·기간·작업으로 거른다",
      "parameters": {"type": "object", "properties": {
          "date": _D, "date_from": _D, "date_to": _D, "run_id": {"type": "integer"}}}},
+    {"name": "photos",
+     "description": "작업 하나의 사진 목록 (작업 전·작업 후 등, 단계·회차별). DB 에 저장된 사진 번호와 파일 경로를 준다. "
+                    "사진·전후 비교를 묻거나 답의 근거 사진을 보여 줄 때 부른다. 부른 사진은 화면에 함께 뜬다",
+     "parameters": {"type": "object", "properties": {
+         "run_id": {"type": "integer"}, "stage": {"type": "string", "enum": [db.SCAN_STAGE, *STAGE_NAMES]},
+         "kind": {"type": "string", "enum": list(PHOTO_KINDS)},
+         "attempt": {"type": "integer", "description": "회차. 없으면 전후 비교용(첫 회차 전, 마지막 회차 후)"}},
+         "required": ["run_id"]}},
     {"name": "reviews",
      "description": "관리자 확인 요청 목록 (멈춘 단계, 이유, 상태, 관리자 답)",
      "parameters": {"type": "object", "properties": {
@@ -263,9 +288,62 @@ def t_reviews(status="all", run_id=None) -> dict:
     return {"count": len(rows), "items": [{k: v[k] for k in keep} for v in rows[-MAX_ITEMS:]]}
 
 
+def _photo_item(r: dict) -> dict:
+    """사진 한 장: 모델과 화면에 같이 주는 모양. url 은 화면이 띄울 주소(백엔드 기준), path 는 DB 에 적힌 경로."""
+    return {"image_id": r["image_id"], "run_id": r["run_id"], "stage": r["stage"],
+            "stage_name": STAGE_NAMES.get(r["stage"], "환경인식" if r["stage"] == db.SCAN_STAGE else r["stage"]),
+            "kind": r["kind"], "kind_name": KIND_NAMES.get(r["kind"], r["kind"]), "attempt": r["attempt"],
+            "taken_at": (r["taken_at"] or "")[:19], "path": r.get("path") or r.get("src"),
+            "url": r.get("src") or f"/images/{r['image_id']}"}
+
+
+def find_photos(run_id: int, stage=None, kind=None, attempt=None) -> list[dict]:
+    """DB 에서 사진 찾기. 회차를 안 주면 전후 비교용(첫 회차 전·마지막 회차 후, 단계마다)만."""
+    kinds = (kind,) if kind else (PHOTO_KINDS if attempt is not None else ("before", "after"))
+    rows = db.query_images(int(run_id), stage=stage, kinds=kinds, last_attempt_only=attempt is None and not kind)
+    if attempt is not None:
+        rows = [r for r in rows if r["attempt"] == int(attempt)]
+    return [_photo_item(r) for r in rows]
+
+
+def t_photos(run_id, stage=None, kind=None, attempt=None) -> dict:
+    if db.get_run(int(run_id)) is None:
+        return {"error": f"작업 {run_id} 없음"}
+    items = find_photos(run_id, stage, kind, attempt)
+    return {"count": len(items), "photos": [{k: v for k, v in p.items() if k != "url"} for p in items[:MAX_ITEMS]]}
+
+
+def collect_evidence(calls: list) -> list[dict]:
+    """답의 근거 사진. 모델이 photos 로 고른 사진이 있으면 그것, 없으면 모델이 조회한 작업(·단계)의 전후 사진."""
+    out: dict = {}
+
+    def add(items):
+        for p in items:
+            if len(out) < MAX_EVIDENCE:
+                out.setdefault(p["image_id"], p)
+
+    picked = [c for c in calls if c["name"] == "photos" and c["args"].get("run_id") is not None]
+    for c in picked:
+        a = c["args"]
+        try:
+            add(find_photos(a["run_id"], a.get("stage"), a.get("kind"), a.get("attempt")))
+        except (TypeError, ValueError):
+            pass
+    if out:
+        return list(out.values())
+    for c in calls:                                   # 모델이 사진을 안 골랐으면: 들여다본 작업의 전후 사진
+        a = c["args"]
+        if c["name"] in ("run_detail", "inspections", "env_readings", "reviews") and a.get("run_id") is not None:
+            try:
+                add(find_photos(a["run_id"], a.get("stage") if c["name"] == "inspections" else None))
+            except (TypeError, ValueError):
+                pass
+    return list(out.values())
+
+
 _RUN = {"current_status": t_current_status, "find_runs": t_find_runs, "run_detail": t_run_detail,
         "day_summary": t_day_summary, "inspections": t_inspections, "env_readings": t_env_readings,
-        "reviews": t_reviews}
+        "reviews": t_reviews, "photos": t_photos}
 _ARGS = {t["name"]: set(t.get("parameters", {}).get("properties", {})) for t in TOOLS}
 
 
@@ -401,9 +479,12 @@ def qa(body: QaIn):
         if answer is not None and notice:      # 다른 점은 모델에 맡기지 않고 서버가 직접 덧붙인다
             answer += f"\n\n⚠ {notice}"
         st = None if answer is not None else status_text()
+        rv = db.get_review(body.review_id)
+        ev = find_photos(rv["run_id"], rv["stage"], attempt=None)[:MAX_EVIDENCE]
         return {"question": body.question,
                 "answer": answer if answer is not None else f"AI 모델({llm.provider_name()})을 못 불러서 답을 만들 수 없어요 ({llm.last_error}). 지금 상태: {st}",
-                "used_llm": answer is not None, "llm_error": llm.last_error, "calls": [], "status_text": st}
+                "used_llm": answer is not None, "llm_error": llm.last_error, "calls": [], "status_text": st,
+                "evidence": ev, "image_ids": [str(p["image_id"]) for p in ev]}
     today = Date.today()
     system = QA_SYSTEM.format(today=today.isoformat(), weekday=WEEKDAYS[today.weekday()])
     contents = [{"role": "model" if t.role == "assistant" else "user", "parts": [{"text": t.text}]}
@@ -411,9 +492,11 @@ def qa(body: QaIn):
     contents.append({"role": "user", "parts": [{"text": body.question}]})
     answer, calls = llm.ask_tools(system, contents, TOOLS, run_tool)
     st = None if answer is not None else status_text()
+    ev = collect_evidence(calls) if answer is not None else []
     return {"question": body.question,
             "answer": answer if answer is not None else f"AI 모델({llm.provider_name()})을 못 불러서 답을 만들 수 없어요 ({llm.last_error}). 지금 상태: {st}",
-            "used_llm": answer is not None, "llm_error": llm.last_error, "calls": calls, "status_text": st}
+            "used_llm": answer is not None, "llm_error": llm.last_error, "calls": calls, "status_text": st,
+            "evidence": ev, "image_ids": [str(p["image_id"]) for p in ev]}
 
 
 @router.post("/report")

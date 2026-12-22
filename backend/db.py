@@ -470,11 +470,13 @@ def list_estop_events(limit: int = 50, run_id: int | None = None) -> list[dict]:
 
 # ============================================================ 읽기 (main.py)
 
-# 아직 안 끝난(진행중) 작업 중 가장 최근 것의 run_id
+# 지금 작업: 가장 최근 작업이 아직 안 끝났으면 그 run_id. 팔은 하나라 더 새 작업이 시작됐으면 옛 대기 작업
+# (예: 환경대기로 멈춘 2차)은 지금 작업이 아니다. 예전엔 끝난 새 작업을 건너뛰고 옛 대기 작업을 골라
+# 관제 '지금 작업'과 로봇 상태 기록이 그 옛 작업에 붙었다 (외판 실물 7차, R43)
 def open_run_id() -> int | None:
     with connect() as c:
-        r = c.execute("SELECT run_id FROM runs WHERE ended_at IS NULL ORDER BY run_id DESC LIMIT 1").fetchone()
-        return r[0] if r else None
+        r = c.execute("SELECT run_id, ended_at FROM runs ORDER BY run_id DESC LIMIT 1").fetchone()
+        return r[0] if r and r[1] is None else None
 
 
 # 끝났든 안 끝났든 가장 최근 작업의 run_id

@@ -1577,8 +1577,8 @@ export class So101Scene {
       const [, cy] = this.workToCanvasPx(0, 178);
       ctx.fillText(caption.split("").join(" "), (rx0 + rx1) / 2, cy);
     };
-    drawPanel(302, 378, "TOOL RACK");
-    drawPanel(KV.workW - 378, KV.workW - 302, "INSPECTION");
+    drawPanel(312, 388, "TOOL RACK");
+    drawPanel(KV.workW - 388, KV.workW - 312, "INSPECTION");
     ctx.restore();
 
     this.screenTex.needsUpdate = true;
@@ -2219,7 +2219,9 @@ export class So101Scene {
   private strokeSurface(fctx: CanvasRenderingContext2D, params: Parameters<typeof applyToolSurfaceStroke>[1]): void {
     applyToolSurfaceStroke(fctx, {
       ...params,
-      protectBoxesMm: protectedDefectBoxes(this.activeDefects, params.toolId),
+      // 오염 저장소가 있으면 결함 무늬는 그 층이 판 위에 따로 그린다 → 작업 캔버스에서 결함 상자를 통째로 비워 둘 필요가 없다.
+      // 상자째 보호하면 블라스트가 러그 자국·덧살·기름 상자 둘레의 맨 강판까지 비워 갈색 네모·막대가 남았다 (외판 실물 6~8차, R41)
+      protectBoxesMm: this.contam ? [] : protectedDefectBoxes(this.activeDefects, params.toolId),
       maskBoxesMm: maskBoxes(this.activeDefects),
       grindRim: grindRimFor(params.toolId, params.x0Mm, params.y0Mm, params.x1Mm, params.y1Mm, params.pxPerMm, this.grindLean),
       pressure: params.pressure ?? this.toolPressure,
@@ -4025,8 +4027,56 @@ export class So101Scene {
     this.noteRealArm();
     // IK 를 실물 관절에서 시작 → 같은 끝 위치라도 실물과 같은 쪽 자세(팔꿈치·손목)로 풀린다
     if (realQ) this.setTargetJoints(realQ);
-    this.moveToTabletPoint(bxMm, byMm, contact, Math.max(3, Math.min(80, dzMm)));
+    // 수퍼바이저가 포트를 쥔 실행 중에는 펜 상태(down)가 안 올 때가 있다 → 태블릿 펜 획이 막 들어왔으면 닿은 것으로 (9차, R42)
+    const penStroke = performance.now() - this.lastExternalStrokeMs < 400;
+    this.moveToTabletPoint(bxMm, byMm, contact || (penStroke && dzMm < 5), Math.max(3, Math.min(80, dzMm)));
     this.trailSuppressed = true;
+  }
+
+  /**
+   * 실물 팔 관절 따라가기 + 공구 길이 보정. 실물 팔은 늘 펜(PW517)을 쥐고 있고, 3D 팔에만 공구(90~110 mm)가 달린다.
+   * 관절 각을 그대로 쓰면 공구 끝이 펜 끝보다 멀리 나가 판에 파묻히거나 엉뚱한 자리를 가리킨다.
+   * 실물 관절로 펜 끝 자리·방향을 구하고, 지금 단 공구의 끝(TCP)이 같은 자리·방향에 오도록 관절을 다시 푼다.
+   * 펜을 단 상태·공구 교환 중·IK가 안 풀리면(5 mm 넘게 어긋남) 실물 관절을 그대로 쓴다.
+   * @returns 공구 끝과 실물 펜 끝 사이 남은 차이 (mm, 그대로 쓴 경우 0)
+   */
+  /** 지금 3D 손목에 달린 공구 (공구 교환 연출이 끝나야 바뀐다) */
+  get mountedTool(): string {
+    return this.mountedToolId;
+  }
+
+  followRealJoints(realQ: number[]): number {
+    if (this.emergencyStopped) return 0;
+    const q = this.targetQ.map((v, i) => clampQ(realQ[i] ?? v, i));
+    if (this.mountedToolId === "pen_v41" || this.atcExchange) {
+      this.setTargetJoints(q);
+      return 0;
+    }
+    const keep = this.currentQ.slice();
+    this.setQ(q);
+    const nib = this.root.worldToLocal(this.gC.localToWorld(new V3(PEN.x, PEN.y, PEN.nib)));
+    const back = this.root.worldToLocal(this.gC.localToWorld(new V3(PEN.x, PEN.y, PEN.nib + 0.01)));
+    this.setQ(keep);
+    const res = this.solveIK(q, nib, nib.clone().sub(back).normalize());
+    if (res.errMm > 5) {
+      this.setTargetJoints(q);
+      return 0;
+    }
+    res.q[5] = q[5];
+    this.setTargetJoints(res.q);
+    // 닿음 = 태블릿 펜 획이 막 들어옴. 예전엔 실물을 따라가는 동안 늘 '비접촉'이라 진공 흡입·블라스트 원뿔 같은 표현이 안 나왔다 (8차, R42)
+    this.contactActive = performance.now() - this.lastExternalStrokeMs < 400;
+    return res.errMm;
+  }
+
+  /** 지금 단 공구 끝(TCP)과 실물 펜 끝 사이 거리 (mm). 확인용: 실물 관절 realQ 로 펜 끝, 화면 팔 지금 자세로 공구 끝 */
+  tipGapToRealPenMm(realQ: number[]): number {
+    const keep = this.currentQ.slice();
+    this.setQ(this.targetQ.map((v, i) => clampQ(realQ[i] ?? v, i)));
+    const nib = this.root.worldToLocal(this.gC.localToWorld(new V3(PEN.x, PEN.y, PEN.nib)));
+    this.setQ(keep);
+    const tool = this.root.worldToLocal(this.effTip.getWorldPosition(new V3()));
+    return nib.distanceTo(tool) * 1000;
   }
 
   moveToTabletPoint(bxMm: number, byMm: number, contact = true, liftMm = 18): number {
@@ -4277,7 +4327,9 @@ export class So101Scene {
           ? false
           : this.contactOverride === "force_on"
             ? true
-            : bz <= 3.5 && bz >= -4.0 && this.contactActive;
+            : (bz <= 3.5 && bz >= -4.0 && this.contactActive) ||
+              // 진공: 태블릿 펜 획이 막 들어오는 동안은 닿은 것 (실물 따라가기 중 접촉 판정이 늦거나 빠져 흡입이 안 보이던 것, R42)
+              (this.mountedToolId === "05_vacuum_air_nozzle" && bz <= 12 && performance.now() - this.lastExternalStrokeMs < 900);
 
     // Track tip world velocity & align broadside yaw of stripe roller (axle ⟂ travel) / spray gun to stroke direction
     this.effTip.getWorldPosition(this.tmpTipWorld);
@@ -4365,7 +4417,7 @@ export class So101Scene {
       activeGrp,
       velLocal: this.tmpVelLocal,
       tipRoot: p,
-      hasDustUnderTip: now - this.lastVacuumDustMs < 260,
+      hasDustUnderTip: now - this.lastVacuumDustMs < 900, // 펜 획 사이(실물 0.3~0.6초)에도 흡입이 끊기지 않게 (R42)
       sparkDirRoot: this.grinderSparkDirRoot(),
       grindRate: this.grindRate,
     });
