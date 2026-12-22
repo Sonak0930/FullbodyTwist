@@ -21,7 +21,7 @@
 | 03_robot_envirobot.jpg | 3 WHY | 워터젯 자석 크롤러 (표면처리) | CMU NREC "Paint Stripping" 페이지 사진 (nrec.ri.cmu.edu) |
 | 03_robot_ambpr.jpg | 3 WHY | 고소차 블라스트·도장 로봇 AMBPR | Damen Shiprepair "DSDu takes delivery of five AMBPR robots" (2025-02, damen.com) |
 | 03_robot_hhi_spray.jpg | 3 WHY | HHI 선저 자동 도장 스프레이 헤드 | Marine Link "HHI automatic painting" (2014-09) |
-| 03_robot_aicip.jpg | 3 WHY | HD현대중공업 AI CIP 도막 검사 협약 (위쪽 잘라 씀) | 헤럴드경제 2026-10-30, 사진 HD현대중공업 |
+| 03_robot_sparrow.jpg | 3 WHY | 검사: 강판에 붙은 자석 등반형 두께 측정 로봇 Sparrow (img/sparrow_thickness_robot.webp를 정사각형으로 잘라 씀) | Enjikalayil Abdulkader 외, "Sparrow", J. Mar. Sci. Eng. 2020, 8(6), 469, CC BY 4.0 |
 | 03_why_no_conductor.png | 3 WHY (PPT) | 끊긴 공정 사슬 단계 (둥근 사진 4장, 점선 ✕) | index.html 3장 2단계 캡처 |
 | 03_why_onbi_conductor.png | 3 WHY (PPT) | ONBI 띠 + 선으로 이어진 마지막 상태 (영상 포스터) | index.html 3장 3단계 캡처 |
 | 03_why_onbi_hop.mp4 | PPT 3 WHY | 로봇 캐릭터가 사진 4장을 징검다리처럼 건너며 공정을 잇고 ONBI 띠·선이 나타남 | HTML WHY 3단계 녹화 (12-16) |
