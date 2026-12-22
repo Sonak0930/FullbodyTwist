@@ -259,28 +259,28 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
     <div class="oc" style="--i:0">
       <div class="ohuman"><div class="wkbox" data-pose="see"></div><span class="otag">눈으로 확인 · 사람마다 다름</span></div>
       <div class="oscreen"><img src="img/02_one_raw.jpg" alt="우리가 합성한 선체 표면: 용접선 슬래그"><svg class="one f1" viewBox="0 0 1280 720" preserveAspectRatio="none"><path class="dim" fill-rule="evenodd" d="M0 0H1280V720H0Z M350 287V421H890V287Z"/><path class="brk" d="M350 317V287H380 M860 287H890V317 M890 391V421H860 M380 421H350V391"/></svg></div>
-      <b>① 보고</b><span class="ocap">사진에서 용접선 슬래그를 찾고</span>
+      <b>① 보고</b><span class="ocap">눈으로 찾던 슬래그를 사진에서 찾고</span>
     </div>
     <div class="oarrow" data-k="0">→</div>
     <!-- 2 판단 -->
     <div class="oc" style="--i:1">
       <div class="ohuman"><div class="wkbox" data-pose="decide"></div><span class="otag">숙련공 감각에 의존</span></div>
       <div class="oscreen"><img src="img/02_one_raw.jpg" alt="같은 오염 위에 정한 공구 경로"><svg class="one f2" viewBox="0 0 1280 720" preserveAspectRatio="none"><path class="dim" fill-rule="evenodd" d="M0 0H1280V720H0Z M350 287V421H890V287Z"/><path class="pp2" d="M340 271 L857 271 L857 307 L340 307 L340 344 L857 344 L857 381 L340 381 L340 417 L857 417 L857 454 L340 454"/><path class="brk" d="M350 317V287H380 M860 287H890V317 M890 391V421H860 M380 421H350V391"/></svg></div>
-      <b>② 판단하고</b><span class="ocap">공구와 경로를 정하고</span>
+      <b>② 판단하고</b><span class="ocap">감으로 정하던 경로를 계산하고</span>
     </div>
     <div class="oarrow" data-k="1">→</div>
     <!-- 3 움직이고 -->
     <div class="oc" style="--i:2">
       <div class="ohuman"><div class="wkbox" data-pose="move"></div><span class="otag">분진·소음 · 위험 작업</span></div>
       <div class="oscreen"><img src="img/02_one_raw.jpg" alt="같은 표면: 오염 제거 전"><svg class="one f3" viewBox="0 0 1280 720" preserveAspectRatio="none"><defs><mask id="ov3m" maskUnits="userSpaceOnUse" x="0" y="0" width="1280" height="720"><path class="mp" d="M340 271 L857 271 L857 307 L340 307 L340 344 L857 344 L857 381 L340 381 L340 417 L857 417 L857 454 L340 454"/></mask></defs><image href="img/02_one_clean.jpg" width="1280" height="720" preserveAspectRatio="none" mask="url(#ov3m)"/><path class="pp" d="M340 271 L857 271 L857 307 L340 307 L340 344 L857 344 L857 381 L340 381 L340 417 L857 417 L857 454 L340 454"/><g class="dust"></g><g class="tool"><circle r="70" class="tg"/><circle r="36" class="tc"/><circle r="12" class="tcc"/></g></svg></div>
-      <b>③ 움직이고</b><span class="ocap">로봇팔이 그 경로대로 없애고</span>
+      <b>③ 움직이고</b><span class="ocap">사람이 갈던 자리를 로봇팔이 없애고</span>
     </div>
     <div class="oarrow" data-k="2">→</div>
     <!-- 4 검사 -->
     <div class="oc" style="--i:3">
       <div class="ohuman"><div class="wkbox" data-pose="inspect"></div><span class="otag">손으로 기록 · 누락</span></div>
       <div class="oscreen"><img src="img/02_one_clean.jpg" alt="같은 표면: 오염 제거 후"><img class="pt" src="img/02_one_paint.jpg" alt="도장 후"><svg class="one f4" viewBox="0 0 1280 720" preserveAspectRatio="none"><g transform="translate(610 354)"><circle class="rp" r="20"/><circle class="rp r2" r="20"/><circle class="pd" r="11"/></g></svg><span class="dft" style="left:22%;top:72%">DFT 285 µm <b>합격</b></span></div>
-      <b>④ 검사</b><span class="ocap">도장 두께로 합격을 판정</span>
+      <b>④ 검사</b><span class="ocap">손으로 재던 두께를 자동으로 판정</span>
     </div>
     <i class="oscan"></i>
     <i class="othr"></i>
@@ -1872,7 +1872,7 @@ const OV_PROPS={   /* tool = 몸과 함께 움직이는 공구, fixed = 판 위�
        <rect x="124" y="74.5" width="15" height="5" rx="2.5" class="acc thin2 prop"/>
        <path d="M156.5 62 a15 15 0 0 0 -3 7 v7" class="acc thin2 guard"/><rect x="156" y="62" width="2.6" height="29" rx=".8" class="disc"/><rect x="155" y="74" width="1.6" height="5" rx=".5" class="ln thin1"/></g>`,
        fixed:'',
-       top:`<defs><radialGradient id="sgl"><stop offset="0" stop-color="#fffbe8"/><stop offset=".35" stop-color="#fbbf24" stop-opacity=".8"/><stop offset="1" stop-color="#ea580c" stop-opacity="0"/></radialGradient></defs><g class="sparks"><circle cx="165" cy="91" r="6" class="cglow"/><line x1="165" y1="91" x2="161.3" y2="90.1" class="sk" style="--dx:-26.9px;--dy:-4.2px;animation-duration:0.42s;animation-delay:-0.03s"/><line x1="165" y1="91" x2="164.2" y2="93.6" class="sk" style="--dx:-7.2px;--dy:25.1px;animation-duration:0.44s;animation-delay:-0.50s"/><line x1="165" y1="91" x2="163.0" y2="94.4" class="sk" style="--dx:-13.9px;--dy:31.2px;animation-duration:0.43s;animation-delay:-0.59s"/><line x1="165" y1="91" x2="162.3" y2="91.7" class="sk" style="--dx:-20.5px;--dy:8.3px;animation-duration:0.41s;animation-delay:-0.49s"/><line x1="165" y1="91" x2="161.8" y2="93.1" class="sk" style="--dx:-22.7px;--dy:19.7px;animation-duration:0.34s;animation-delay:-0.04s"/><line x1="165" y1="91" x2="161.5" y2="89.2" class="sk" style="--dx:-21.1px;--dy:-6.9px;animation-duration:0.45s;animation-delay:-0.18s"/><line x1="165" y1="91" x2="161.6" y2="92.7" class="sk" style="--dx:-18.3px;--dy:14.4px;animation-duration:0.57s;animation-delay:-0.44s"/><line x1="165" y1="91" x2="160.6" y2="91.4" class="sk" style="--dx:-18.0px;--dy:6.5px;animation-duration:0.36s;animation-delay:-0.29s"/><line x1="165" y1="91" x2="160.9" y2="93.2" class="sk" style="--dx:-26.2px;--dy:19.5px;animation-duration:0.41s;animation-delay:-0.42s"/><line x1="165" y1="91" x2="161.0" y2="93.8" class="sk" style="--dx:-20.0px;--dy:20.7px;animation-duration:0.45s;animation-delay:-0.40s"/><line x1="165" y1="91" x2="161.0" y2="88.9" class="sk" style="--dx:-24.5px;--dy:-4.8px;animation-duration:0.40s;animation-delay:-0.23s"/><line x1="165" y1="91" x2="164.2" y2="93.7" class="sk" style="--dx:-6.9px;--dy:26.3px;animation-duration:0.34s;animation-delay:-0.46s"/><line x1="165" y1="91" x2="163.6" y2="93.2" class="sk" style="--dx:-12.3px;--dy:26.7px;animation-duration:0.45s;animation-delay:-0.33s"/><line x1="165" y1="91" x2="161.6" y2="92.1" class="sk" style="--dx:-30.1px;--dy:13.2px;animation-duration:0.42s;animation-delay:-0.53s"/><line x1="165" y1="91" x2="163.7" y2="93.8" class="sk" style="--dx:-8.3px;--dy:20.7px;animation-duration:0.46s;animation-delay:-0.35s"/><line x1="165" y1="91" x2="161.1" y2="90.3" class="sk" style="--dx:-23.2px;--dy:0.1px;animation-duration:0.59s;animation-delay:-0.41s"/><line x1="165" y1="91" x2="161.0" y2="93.5" class="sk" style="--dx:-24.0px;--dy:17.2px;animation-duration:0.54s;animation-delay:-0.52s"/><line x1="165" y1="91" x2="162.2" y2="94.0" class="sk" style="--dx:-15.7px;--dy:19.7px;animation-duration:0.34s;animation-delay:-0.04s"/></g>`},
+       top:`<defs><radialGradient id="sgl"><stop offset="0" stop-color="#fffbe8"/><stop offset=".35" stop-color="#fbbf24" stop-opacity=".8"/><stop offset="1" stop-color="#ea580c" stop-opacity="0"/></radialGradient></defs><g class="sparks"><ellipse cx="165.3" cy="77" rx="3.2" ry="15.5" class="cglow"/><line x1="165.3" y1="71.7" x2="161.6" y2="70.8" class="sk" style="--dx:-26.9px;--dy:-4.2px;animation-duration:0.42s;animation-delay:-0.03s"/><line x1="165.3" y1="68.5" x2="164.5" y2="71.1" class="sk" style="--dx:-7.2px;--dy:25.1px;animation-duration:0.44s;animation-delay:-0.50s"/><line x1="165.4" y1="75.5" x2="163.4" y2="78.9" class="sk" style="--dx:-13.9px;--dy:31.2px;animation-duration:0.43s;animation-delay:-0.59s"/><line x1="165.3" y1="69.7" x2="162.6" y2="70.4" class="sk" style="--dx:-20.5px;--dy:8.3px;animation-duration:0.41s;animation-delay:-0.49s"/><line x1="165.3" y1="67.6" x2="162.1" y2="69.7" class="sk" style="--dx:-22.7px;--dy:19.7px;animation-duration:0.34s;animation-delay:-0.04s"/><line x1="165.4" y1="75.6" x2="161.9" y2="73.8" class="sk" style="--dx:-21.1px;--dy:-6.9px;animation-duration:0.45s;animation-delay:-0.18s"/><line x1="165.6" y1="88.0" x2="162.2" y2="89.7" class="sk" style="--dx:-18.3px;--dy:14.4px;animation-duration:0.57s;animation-delay:-0.44s"/><line x1="165.6" y1="85.2" x2="161.2" y2="85.6" class="sk" style="--dx:-18.0px;--dy:6.5px;animation-duration:0.36s;animation-delay:-0.29s"/><line x1="165.6" y1="84.4" x2="161.5" y2="86.6" class="sk" style="--dx:-26.2px;--dy:19.5px;animation-duration:0.41s;animation-delay:-0.42s"/><line x1="165.3" y1="71.3" x2="161.3" y2="74.1" class="sk" style="--dx:-20.0px;--dy:20.7px;animation-duration:0.45s;animation-delay:-0.40s"/><line x1="165.5" y1="78.9" x2="161.5" y2="76.8" class="sk" style="--dx:-24.5px;--dy:-4.8px;animation-duration:0.40s;animation-delay:-0.23s"/><line x1="165.4" y1="72.6" x2="164.6" y2="75.3" class="sk" style="--dx:-6.9px;--dy:26.3px;animation-duration:0.34s;animation-delay:-0.46s"/><line x1="165.3" y1="70.1" x2="163.9" y2="72.3" class="sk" style="--dx:-12.3px;--dy:26.7px;animation-duration:0.45s;animation-delay:-0.33s"/><line x1="165.3" y1="68.5" x2="161.9" y2="69.6" class="sk" style="--dx:-30.1px;--dy:13.2px;animation-duration:0.42s;animation-delay:-0.53s"/><line x1="165.3" y1="71.1" x2="164.0" y2="73.9" class="sk" style="--dx:-8.3px;--dy:20.7px;animation-duration:0.46s;animation-delay:-0.35s"/><line x1="165.7" y1="88.3" x2="161.8" y2="87.6" class="sk" style="--dx:-23.2px;--dy:0.1px;animation-duration:0.59s;animation-delay:-0.41s"/><line x1="165.6" y1="85.9" x2="161.6" y2="88.4" class="sk" style="--dx:-24.0px;--dy:17.2px;animation-duration:0.54s;animation-delay:-0.52s"/><line x1="165.6" y1="85.4" x2="162.8" y2="88.4" class="sk" style="--dx:-15.7px;--dy:19.7px;animation-duration:0.34s;animation-delay:-0.04s"/></g>`},
   inspect:{dx:5.8,tool:`<rect x="134" y="71" width="16" height="11" rx="2.5" class="acc thin2 prop"/><path d="M150 76.5 h9" class="ln thin2"/>
        <g transform="rotate(10 96 100)"><rect x="88" y="94" width="16" height="12" rx="1.5" class="ln thin1"/></g>`,fixed:'',
        top:`<g class="rdo"><circle cx="165" cy="76.5" r="3" class="tip"/></g>`}
@@ -1880,7 +1880,7 @@ const OV_PROPS={   /* tool = 몸과 함께 움직이는 공구, fixed = 판 위�
 function ovFigure(k){const P=OV_PROPS[k];return `<svg viewBox="50 10 164 152" class="wk"><g class="plate hull"><clipPath id="hc_${k}"><path d="M164 22 L214 22 L214 162 L206 162 Q170 158 166 128 Z"/></clipPath><g clip-path="url(#hc_${k})"><rect x="150" y="10" width="70" height="98" class="hb"/><rect x="150" y="108" width="70" height="60" class="hr"/><path d="M150 107.5 H220" class="hw"/><path d="M150 60 H220 M150 138 H220 M190 22 V162" class="hs"/></g><path d="M164 22 L166 128 Q170 158 206 162 L214 162" class="ho"/><path d="M162 22 H216 M166 22 v-7 M178 22 v-7 M190 22 v-7 M202 22 v-7 M214 22 v-7 M164 15 H216" class="hrail"/></g>${P.fixed}<g transform="translate(${P.dx||0} 0)"><g class="bod b-${k}">${P.tool}${ovWorker(OV_POSES[k])}</g></g>${P.top||''}</svg>`}
 
 /* OVERVIEW 단계: 0 빈 화면 → 1~4 사람 네 컷 → 5 "이걸 ONBI가 대신합니다" → 6~9 칸마다 ONBI 화면으로 와이프 (9 = 마지막 배치) */
-const OV=document.querySelector('.ov'),OVC=OV?[...OV.querySelectorAll('.oc')]:[],OV_MAX=9;let ovB=0,ovT=-1;
+const OV=document.querySelector('.ov'),OVC=OV?[...OV.querySelectorAll('.oc')]:[],OV_MAX=4;let ovB=0,ovT=-1;
 const OVA=OV?[...OV.querySelectorAll('.oarrow')]:[],OTH=OV?OV.querySelector('.othr'):null,OSL=[0.484,0.492];/* 슬래그 중심 (그림 비율) */
 function ovPt(k){const g=OV.querySelector('.ovgrid'),gr=g.getBoundingClientRect(),sc=gr.width/g.offsetWidth,r=OVC[k].querySelector('.oscreen').getBoundingClientRect();
   return [(r.left-gr.left+r.width*OSL[0])/sc,(r.top-gr.top+r.height*OSL[1])/sc]}
@@ -1902,15 +1902,16 @@ function ov3run(){if(!O3)return;ov3set(0);const tool=O3.querySelector('.tool'),d
 OV&&OV.querySelectorAll('.wkbox').forEach(b=>{b.innerHTML=ovFigure(b.dataset.pose);
   b.querySelectorAll('.wo,.ln,.acc').forEach(e=>{if(!e.classList.contains('prop')||e.tagName!=='text'){e.setAttribute('pathLength','1');e.classList.add('pl')}})});
 const OVP=OV?OV.querySelector('.oprob'):null;let ovPk=-1;
-function ovProb(){if(!OVP)return;const k=ovB>=1&&ovB<=4?ovB-1:-1;OVP.classList.toggle('on',k>=0);if(k<0){ovPk=-1;return}
+function ovProb(){if(!OVP)return;const k=-1;OVP.classList.toggle('on',k>=0);if(k<0){ovPk=-1;return}
   const c=OVC[k],lb=c.querySelector(':scope > b'),txt=c.querySelector('.otag').textContent,sp=OVP.querySelector('span');
   if(ovPk<0){OVP.style.transition='none';void OVP.offsetWidth}OVP.style.left=(c.offsetLeft+c.offsetWidth/2)+'px';OVP.style.top=(c.offsetTop+lb.offsetTop+lb.offsetHeight+18+68)+'px';if(ovPk<0){void OVP.offsetWidth;OVP.style.transition=''}
   if(ovPk<0){sp.textContent=txt}else if(ovPk!==k){sp.classList.add('sw');setTimeout(()=>{sp.textContent=txt;sp.classList.remove('sw')},350)}ovPk=k}
 function ovSet(n,inst){if(!OV)return;const pT=ovT;ovB=Math.max(-1,Math.min(OV_MAX,n));OV.classList.toggle('pho',ovB<0);
-  OVC.forEach((c,k)=>{c.classList.toggle('h',ovB>=k+1);c.classList.toggle('w',ovB>=5);c.style.setProperty('--d',(0.12+k*0.47).toFixed(2)+'s')});
-  ovProb();if(ovB<5)OV.classList.remove('sc');else if(ovB===5&&!inst)OV.classList.add('sc');OV.classList.toggle('ws',ovB>=5);OV.classList.toggle('fin',ovB>=6);
+  /* → 한 번에 한 단계: 위 작업자(작게)와 아래 ONBI 화면이 같이 나온다 (사람 네 단계 → ONBI 네 단계로 두 번 설명하지 않음) */
+  OVC.forEach((c,k)=>{c.classList.toggle('h',ovB>=k+1);c.classList.toggle('w',ovB>=k+1)});
+  OV.classList.remove('sc');OV.classList.toggle('ws',ovB>=0);OV.classList.toggle('fin',ovB>=1);
   /* 6~9: 슬래그 하나가 ① → ② → ③ → ④ 로 넘어간다 */
-  ovT=ovB>=6?Math.min(3,ovB-6):-1;
+  ovT=ovB>=1?Math.min(3,ovB-1):-1;
   OVC.forEach((c,k)=>c.classList.toggle('t',k<=ovT));OVA.forEach((a,k)=>a.classList.toggle('lit',k<ovT));
   ovThr(ovT,!inst&&ovT===pT+1&&pT>=0);
   if(ovT>=2){if(pT<2&&!inst)ov3run();else ov3set(1)}else ov3set(0)}
