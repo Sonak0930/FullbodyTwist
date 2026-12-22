@@ -80,5 +80,5 @@
 | 02_fl_ground.jpg | 2 OVERVIEW ③ | 02_fl_raw.jpg 위 용접선 띠에 그라인더 결(호 모양 긁힘)을 합성한 그림 | 직접 만듦 |
 | fonts/nanum_pen_script_sub.woff2 | 2 OVERVIEW ② | Nanum Pen Script(OFL) 중 "용접 슬래그" 글자만 남긴 부분 폰트 | Google Fonts |
 | 09_s6end_sync.mp4 / .jpg | STEP 6 결론 (PPT) | 왼쪽 태블릿 선 그림 + 오른쪽 실물 영상 나란히 (14초) | STEP 6 스레드 미리보기 v3 |
-| 02_fl_grinder3d.webp / 02_fl_probe3d.webp | 2 OVERVIEW ③④ | 직접 만든 3D 모델(three.js, scripts/overview_tools_3d.html ?k=grinder / ?k=probe, 1640×2000, 접점 = (987,700)). 장갑 낀 손과 팔이 화면 밖까지 이어짐. 디스크 면은 flap disc 사진(Winkelschleifer Schruppscheibe.jpg, CC BY-SA 4.0) 일부 | 직접 만듦 |
+| 02_fl_grinder3d.webp / 02_fl_probe3d.webp | 2 OVERVIEW ③④ | 직접 만든 3D 모델(three.js, scripts/overview_tools_3d.html, 손 = WebXR generic-hand right/left.glb (@webxr-input-profiles/assets, MIT) 관절을 쥐는 자세로 굽힘 ?k=grinder / ?k=probe, 1640×2000, 접점 = (987,700)). 장갑 낀 손과 팔이 화면 밖까지 이어짐. 디스크 면은 flap disc 사진(Winkelschleifer Schruppscheibe.jpg, CC BY-SA 4.0) 일부 | 직접 만듦 |
 | 02_fl_paint2.jpg | 2 OVERVIEW ④ | 판 모양(흰 선 사이)을 따라 매끄럽게 칠한 면, 02_fl_ground.jpg와 같은 영역 | 직접 만듦 |

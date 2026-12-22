@@ -234,11 +234,11 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 .ovfl .fl .fi{filter:contrast(1.2) saturate(.85) sepia(.3)}.ovfl .fl .fp{filter:contrast(1.15) saturate(.9) sepia(.2)}
 .ovfl .fl,.ovfl svg,.ovfl canvas,.ovfl .fg{position:absolute;inset:0}
 .ovfl .fg{mix-blend-mode:screen}
-.ovfl .fsh{position:absolute;inset:0;background:linear-gradient(#04070c90,#04070c10 20%,transparent 30%,transparent 70%,#04070cd0 94%)}
+.ovfl .fsh{position:absolute;inset:0;background:linear-gradient(#04070c90,#04070c10 20%,transparent 30%,transparent 70%,#04070cd0 94%),radial-gradient(ellipse 62% 70% at 60% 50%,transparent 55%,rgba(2,4,8,.55) 85%,rgba(2,4,8,.82) 100%)}
 .ovfl .fgr{position:absolute;left:0;top:0;width:1640px;transform-origin:0 0;opacity:0;will-change:transform}
 .ovfl .fins{position:absolute;inset:0;opacity:0}.ovfl .fins svg{position:absolute;inset:0}
 .ovfl .fprb{position:absolute;left:-10px;top:-220px;width:1640px;filter:brightness(.9);transform-origin:987px 700px}
-.ovfl .fgau{position:absolute;left:330px;top:400px;width:220px;transform:rotate(7deg);filter:brightness(.62) drop-shadow(0 20px 20px rgba(0,0,0,.8))}.ovfl .fgau img{width:220px;display:block}
+.ovfl .fgau{position:absolute;left:330px;top:250px;width:220px;transform:rotate(7deg);filter:brightness(.62) drop-shadow(0 20px 20px rgba(0,0,0,.8))}.ovfl .fgau img{width:220px;display:block}
 .ovfl .fgau .lcd{position:absolute;left:54px;top:56px;width:110px;height:50px;padding-right:8px!important;display:flex;align-items:baseline;justify-content:flex-end;gap:6px;padding-right:12px;box-sizing:border-box;font-family:Consolas,"DejaVu Sans Mono",monospace;color:#1d261d}
 .ovfl .fgau .lcd b{font-size:31px;line-height:50px;font-weight:700}.ovfl .fgau .lcd i{font-style:normal;font-size:14px}
 .ovfl .fcr{position:absolute;right:80px;top:44px;font-size:12px;color:#5b6b78}
@@ -2100,7 +2100,7 @@ function oflR(t,up){if(!OFL)return;const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x
     gr.style.opacity=1;gr.style.transform=`translate(${WX-987+jx+off*560}px,${ty-700+jy+off*700}px)`;
     const fl=t>8.6&&t<11.9?0.72+0.2*rnd():0.7;gr.style.filter=`brightness(${(fl+0.15).toFixed(2)}) sepia(${t>8.6&&t<11.9?.2:0})`}else gr.style.opacity=0;
   const sp=gy!=null&&t>8.6&&t<11.9;
-  if(sp&&dt>0){for(let i=0;i<Math.round(1500*dt);i++){const a=Math.PI*(0.5+rnd()*0.42),v=380+rnd()*1100;oflParts.push({x:WX-4+rnd()*8,y:gy+rnd()*6,vx:Math.cos(a)*v,vy:Math.sin(a)*v*0.85,l:0.18+rnd()*0.55,a:0,b:rnd()<0.3?0.08+rnd()*0.15:9,w:1+rnd()*1.8,d:0})}
+  if(sp&&dt>0){for(let i=0;i<Math.round(1500*dt);i++){const a=Math.PI*(0.98+rnd()*0.42),v=380+rnd()*1100;oflParts.push({x:WX-4+rnd()*8,y:gy+rnd()*6,vx:Math.cos(a)*v,vy:Math.sin(a)*v*0.85,l:0.18+rnd()*0.55,a:0,b:rnd()<0.3?0.08+rnd()*0.15:9,w:1+rnd()*1.8,d:0})}
     for(let i=0;i<Math.round(40*dt);i++)oflParts.push({x:WX+rnd()*40-20,y:gy+rnd()*30,vx:-30-rnd()*60,vy:-20-rnd()*50,l:1.6+rnd()*1.4,a:0,d:1,r:6+rnd()*16})}
   if(t<8.3||t>=12.6)oflParts=[];
   oflParts=oflParts.filter(p=>{p.a+=dt;const f=1-p.a/p.l;if(f<=0)return false;

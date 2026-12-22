@@ -2,7 +2,8 @@
 <script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import * as SU from 'three/addons/utils/SkeletonUtils.js';
+const HG={r:await new GLTFLoader().loadAsync('right.glb'),l:await new GLTFLoader().loadAsync('left.glb')};
 const Q=new URLSearchParams(location.search),KIND=Q.get('k')||'grinder',W=+(Q.get('w')||1640),H=+(Q.get('h')||2000),CX=+(Q.get('cx')||987),CY=+(Q.get('cy')||700);
 const R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.setSize(W,H);R.setClearColor(0,0);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;document.body.appendChild(R.domElement);
@@ -26,18 +27,26 @@ const glove=new THREE.MeshStandardMaterial({map:noiseTex([128,112,92],30,5),roug
 const gloveCuff=new THREE.MeshStandardMaterial({map:noiseTex([70,74,82],20,4),roughness:.95});
 const sleeve=new THREE.MeshStandardMaterial({map:noiseTex([46,58,78],22,6),roughness:1});
 // glove gripping a cylinder along axis (a->b) at center c, radius rr. side = which way the back of the hand faces
-function gripHand(c,axis,rr,up,armDir,armLen=2600){const g=new THREE.Group();S.add(g);
-  axis=axis.clone().normalize();up=up.clone().sub(axis.clone().multiplyScalar(up.dot(axis))).normalize();const side=axis.clone().cross(up);
-  // back of hand: rounded box above the handle
-  const bk=add(new RoundedBoxGeometry(84,22,78,4,10),glove,g);const m=new THREE.Matrix4().makeBasis(axis,up,side);bk.quaternion.setFromRotationMatrix(m);bk.position.copy(c).addScaledVector(up,rr+8).addScaledVector(side,14);for(let i=0;i<4;i++){const kn=add(new THREE.SphereGeometry(11,16,12),glove,g);kn.position.copy(c).addScaledVector(axis,(i-1.5)*21).addScaledVector(up,rr+12).addScaledVector(side,-22)}
-  // four fingers wrapping around
-  for(let i=0;i<4;i++){const off=(i-1.5)*22;const pts=[];for(let k=0;k<=12;k++){const a=-Math.PI*0.25-k/12*Math.PI*1.2;pts.push(c.clone().addScaledVector(axis,off).addScaledVector(up,Math.cos(a)*(rr+9)).addScaledVector(side,Math.sin(a)*(rr+9)))}
-    const cv=new THREE.CatmullRomCurve3(pts);add(new THREE.TubeGeometry(cv,24,10.5-Math.abs(i-1.5)*.6,12,false),glove,g);const tip=add(new THREE.SphereGeometry(10.5,16,12),glove,g);tip.position.copy(pts[pts.length-1])}
-  // thumb
-  {const p0=c.clone().addScaledVector(axis,-40).addScaledVector(up,rr+6).addScaledVector(side,-30),p1=c.clone().addScaledVector(axis,-5).addScaledVector(up,rr*0.2).addScaledVector(side,-(rr+12));capsule(p0,p1,12,glove,g)}
-  // wrist + cuff + sleeve going off screen
-  const w0=c.clone().addScaledVector(up,rr+8).addScaledVector(side,30).addScaledVector(armDir,30),w1=w0.clone().addScaledVector(armDir,110);tube(w0,w1,30,glove,g,36);tube(w1,w1.clone().addScaledVector(armDir,40),40,gloveCuff,g,42);const bb=w1.clone().addScaledVector(armDir,160);tube(bb,bb.clone().addScaledVector(armDir,22),47.5,band,g,48);
-  const s1=w1.clone().addScaledVector(armDir,armLen);tube(w1.clone().addScaledVector(armDir,30),s1,46,sleeve,g,56);
+// real hand mesh (WebXR generic-hand, MIT): bones are flat, so bend chains about each joint
+function bend(chain,k,axis,deg){const piv=chain[k].position.clone(),q=new THREE.Quaternion().setFromAxisAngle(axis.clone().normalize(),THREE.MathUtils.degToRad(deg));for(let j=k;j<chain.length;j++){const b=chain[j];b.position.sub(piv).applyQuaternion(q).add(piv);b.quaternion.premultiply(q)}}
+function gripHand(side,c,axis,rr,armDir,armLen=2600,curl=[72,88,55]){
+  const src=HG[side].scene,h=SU.clone(src);const B={};h.traverse(o=>{if(o.isBone)B[o.name]=o;if(o.isMesh){o.material=glove;o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false}});
+  const sx=side==='r'?1:-1,Z=V(0,0,1);
+  for(const f of ['index','middle','ring','pinky']){const ch=['metacarpal','phalanx-proximal','phalanx-intermediate','phalanx-distal','tip'].map(n=>B[f+'-finger-'+n]);bend(ch,1,Z,-sx*curl[0]);bend(ch,2,Z,-sx*curl[1]);bend(ch,3,Z,-sx*curl[2])}
+  const th=['metacarpal','phalanx-proximal','phalanx-distal','tip'].map(n=>B['thumb-'+n]);const ta=V(sx,0,0.3);bend(th,0,ta,-25);bend(th,1,ta,-35);bend(th,2,ta,-30);
+  // local frame: +Y = toward wrist/forearm, palm = -X*sx, handle along local Z at (sx*-0.02,-0.065)
+  const Y=armDir.clone().normalize();let Zw=axis.clone().normalize();Zw.sub(Y.clone().multiplyScalar(Zw.dot(Y))).normalize();let X=Y.clone().cross(Zw);
+  // back of hand (+X*sx) should face up (toward camera)
+  if(X.z*sx<0){Zw.negate();X=Y.clone().cross(Zw)}
+  const m=new THREE.Matrix4().makeBasis(X,Y,Zw);const g=new THREE.Group();g.add(h);S.add(g);
+  const k=1150;h.scale.setScalar(k);h.position.set(-sx*-0.02*k*-1,0.065*k,-0.02*k);
+  h.position.set(sx*0.02*k,0.065*k,-0.02*k);
+  g.quaternion.setFromRotationMatrix(m);g.position.copy(c);
+  // forearm from the wrist cut outward
+  const w0=c.clone().addScaledVector(Y,0.065*k+0.10*k).addScaledVector(X,sx*0.04*k*0+sx*0.0*k);
+  const wc=c.clone().addScaledVector(Y,(0.065+0.095)*k).addScaledVector(X,sx*(0.02+0.035)*k);
+  tube(wc.clone().addScaledVector(Y,-20),wc.clone().addScaledVector(Y,40),38,gloveCuff,null,40);
+  tube(wc.clone().addScaledVector(Y,30),wc.clone().addScaledVector(Y,armLen),47,sleeve,null,58);
   return g}
 const cam=new THREE.PerspectiveCamera(24,W/H,10,20000);
 if(KIND==='grinder'){
@@ -49,8 +58,8 @@ if(KIND==='grinder'){
   const disc=add(discG,dm);disc.position.copy(C);disc.quaternion.setFromUnitVectors(V(0,1,0),n);disc.rotation.y+=0;
   // guard: half shell on the body side (+x)
   const gq=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),n);
-  const gd=add(new THREE.CylinderGeometry(70,70,22,64,1,true,-Math.PI*0.62,Math.PI*1.24),M(0x9aa0a6,.45,.8));gd.material.side=THREE.DoubleSide;gd.position.copy(C).addScaledVector(n,12);gd.quaternion.copy(gq);
-  const gt=add(new THREE.CircleGeometry(70,64,-Math.PI*0.62+Math.PI/2,Math.PI*1.24),M(0x8d939a,.45,.8));gt.material.side=THREE.DoubleSide;gt.position.copy(C).addScaledVector(n,23);gt.quaternion.setFromUnitVectors(V(0,0,1),n);
+  const gd=add(new THREE.CylinderGeometry(70,70,22,64,1,true,-Math.PI*0.62,Math.PI*1.24),M(0x8a9096,.6,.7));gd.material.side=THREE.DoubleSide;gd.position.copy(C).addScaledVector(n,12);gd.quaternion.copy(gq);
+  const gt=add(new THREE.CircleGeometry(70,64,-Math.PI*0.62+Math.PI/2,Math.PI*1.24),M(0x7d838a,.6,.7));gt.material.side=THREE.DoubleSide;gt.position.copy(C).addScaledVector(n,23);gt.quaternion.setFromUnitVectors(V(0,0,1),n);
   // fix guard orientation to face body side (+x,-y)
   // gear head
   const head=add(new RoundedBoxGeometry(78,62,52,4,10),M(0xb8bcc0,.35,.85));head.position.copy(C).addScaledVector(n,52);head.quaternion.copy(gq);
@@ -62,17 +71,17 @@ if(KIND==='grinder'){
   // cord
   {const pts=[tail,tail.clone().addScaledVector(bd,120).add(V(0,0,-30)),tail.clone().addScaledVector(bd,500).add(V(200,-300,-60)),tail.clone().addScaledVector(bd,1400).add(V(500,-1100,-60))];add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),80,7,10,false),M(0x111111,.6,0))}
   // side handle (pointing down-left toward the viewer)
-  const sh0=C.clone().addScaledVector(n,52),shd=V(-0.25,-1,0.25).normalize();const sh1=sh0.clone().addScaledVector(shd,150);tube(sh0.clone().addScaledVector(shd,30),sh1,15,M(0x161718,.75,.05),null,17);
+  const sh0=C.clone().addScaledVector(n,52),shd=V(-0.25,-1,0.25).normalize();const sh1=sh0.clone().addScaledVector(shd,185);tube(sh0.clone().addScaledVector(shd,30),sh1,15,M(0x161718,.75,.05),null,17);
   // hands
-  gripHand(b0.clone().addScaledVector(bd,175),bd,36,V(0,0.3,1),V(0.35,-1,0.5).normalize());
-  gripHand(sh0.clone().addScaledVector(shd,105),shd,16,V(0.4,0.2,1),V(-0.15,-1,0.55).normalize());
+  gripHand('r',b0.clone().addScaledVector(bd,175),bd,36,V(0.35,-1,0.5).normalize());
+  gripHand('l',sh0.clone().addScaledVector(shd,150),shd,16,V(-0.15,-1,0.55).normalize());
 }else{
   // probe: head vertical, sensor face down on the plate (hidden)
   const hr=24;tube(V(0,0,0),V(0,0,9),hr+1,M(0xa31c22,.35,.6));tube(V(0,0,9),V(0,0,46),hr,M(0xc3c6c9,.3,.85));
   const cap=add(new THREE.CylinderGeometry(hr-1,hr,3,48),M(0xd0d3d6,.28,.9));cap.position.set(0,0,47.5);cap.rotation.x=Math.PI/2;
   const hd=V(0.62,-0.78,0.25).normalize();const h0=V(0,0,34).addScaledVector(hd,hr-6),h1=h0.clone().addScaledVector(hd,135);capsule(h0,h1,15,M(0xbfc2c5,.3,.85));
   {const e=h1.clone().addScaledVector(hd,14);const pts=[e,e.clone().addScaledVector(hd,60).add(V(0,0,-10)),e.clone().add(V(-200,-260,-30)),e.clone().add(V(-700,-480,-40))];add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),60,4.5,10,false),M(0x101010,.55,0))}
-  gripHand(h0.clone().addScaledVector(hd,80),hd,15,V(0,0.25,1),V(0.3,-1,0.55).normalize());
+  gripHand('r',h0.clone().addScaledVector(hd,80),hd,15,V(0.3,-1,0.55).normalize());
 }
 // first-person camera: above and behind the hands, looking at the contact point
 cam.position.set(140,-900,2300);cam.up.set(0,1,0);cam.lookAt(0,0,0);cam.updateMatrixWorld();
