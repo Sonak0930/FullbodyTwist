@@ -175,7 +175,6 @@ clr.append(a)
 shade.line.fill.background()
 s.shapes.add_picture(str(M / "00_samsung_logo.png"), Inches(0.5), Inches(0.38), width=Inches(1.95))  # 삼성 로고 (왼쪽 위)
 s.shapes.add_picture(str(M / "00_onbi_logo_cover.png"), Inches(11.85), Inches(0.32), width=Inches(0.95))  # ONBI 로고 (오른쪽 위, 투명 배경)
-text(s, "● ONBI", 0.65, 4.2, 6, 0.4, 18, ACC, bold=True)
 text(s, "선박 표면처리·도장\nAI 오케스트레이션 시스템 Walkthrough", 0.65, 4.6, 12, 1.5, 38, INK, bold=True)
 text(s, "팀 온몸비틀기 · 김민규 · 박재홍 · 배성우 · 차재민", 0.65, 6.6, 12, 0.4, 15, INK)
 
@@ -352,7 +351,7 @@ from lxml import etree
 LOOP = ("06_rail_unit_travel", "08_tools_grid", "09_sim_real_pair", "09_real_so101_arm", "09_sim_so101_arm", "09_s2r_real_run")
 NS = {"p": "http://schemas.openxmlformats.org/presentationml/2006/main", "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
       "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships"}
-BY_HASH = {hashlib.sha1(f.read_bytes()).hexdigest(): f.stem for f in M.glob("*.mp4")}
+BY_HASH = {hashlib.sha1(f.read_bytes()).hexdigest(): f.stem for f in (DOCS / "video").glob("*.mp4")}
 
 
 def mp4_ms(blob):
