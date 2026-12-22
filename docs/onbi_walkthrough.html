@@ -767,7 +767,7 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
  function execT(t){const e=io(ph(t,7.8,9.7)),s=lerp(S0,KF,e),cx=lerp(C0[0],KF*QC[0]+TF[0],e),cy=lerp(C0[1],KF*QC[1]+TF[1],e);return[s,cx-s*QC[0],cy-s*QC[1]]}
  function frame(t){
   const lb=Math.min(io(ph(t,0,.9)),1-io(ph(t,9.4,10.2)))*64;lbs.forEach(l=>l.style.height=lb+'px');
-  intro.style.opacity=1-ph(t,0,.5);const o0=1-ph(t,0,.35);mk.style.opacity=facts.style.opacity=spot.style.opacity=beam.style.opacity=o0;if(hint)hint.style.opacity=o0;
+  intro.style.opacity=1-ph(t,0,.5);const o0=t>0?0:1;/* 다음 영상으로 넘어가는 순간 조명·지시선·글자는 바로 사라짐 (민규) */mk.style.opacity=facts.style.opacity=spot.style.opacity=beam.style.opacity=o0;if(hint)hint.style.opacity=o0;
   caps.forEach(c=>{const a=+c.dataset.a,b=+c.dataset.b;c.style.opacity=Math.min(ph(t,a,a+.35),1-ph(t,b-.35,b))});
   cell.setAttribute('stroke-dashoffset',100-100*io(ph(t,5.0,5.7)));cell.style.opacity=1-ph(t,6.2,6.6);
   mids.forEach(m=>m.setAttribute('opacity',ph(t,5.5,5.8)*(1-ph(t,7.0,7.5))));unit.setAttribute('opacity',ph(t,5.6,5.9)*(1-ph(t,6.3,6.6)));
