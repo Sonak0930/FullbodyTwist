@@ -302,8 +302,9 @@ export function AttemptMotorPanel({
           </p>
           <div className="amp-grid5">
             {MOTORS.map((mi) => {
-              const vs = series[mi].filter((v): v is number => v != null);
-              const mx = vs.length ? (kind === "volt" ? Math.min(...vs) : Math.max(...vs)) : null;
+              // 최고·마지막은 줄이기 전 전체 기록으로 구한다 (줄인 점으로 구하면 위 표의 최고값보다 낮게 나올 수 있다)
+              const vs = sel.map((f) => val(f, kind, mi)).filter((v): v is number => v != null);
+              const mx = vs.length ? vs.reduce((m, v) => (kind === "volt" ? Math.min(m, v) : Math.max(m, v))) : null;
               const last = vs.length ? vs[vs.length - 1] : null;
               return (
                 <div key={mi} className={`amp-tile ${noReply[mi] ? "dead" : ""}`}>
