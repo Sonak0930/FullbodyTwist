@@ -1825,7 +1825,14 @@ window.s8work=(()=>{const w=document.querySelector('#s8follow .wk'),st=[...w.que
  /* now=true: 애니메이션·소리 없이 그 장면의 끝 상태 */
  /* 작업 기록(2·3): 실제 대시보드에 작업 #33 DB 를 띄워 녹화한 영상 한 편. 2 = 첫 장면, 3 = 재생 (→ 누르면 바로 다음 장면) */
  const wkv=$('.wkv');
- function set(n,now){stop();k=n;const p=n-1,smooth=[wk,vs,vq,cur,md];smooth.forEach(e=>e.style.transition=now?'none':'');
+ /* 관제 화면 그림은 화면에 그려지는 폭(가로 픽셀)에 가장 가까운 크기를 골라 쓴다. 3200 px 원본을 브라우저가 3배 줄이면 글씨·가는 선이 뭉개져서,
+    미리 라이브러리로 정확한 크기에 맞춰 줄이고 살짝 선명하게 한 그림(img/12_monitoring*_w폭.jpg)을 쓴다. 칸으로 확대할 때(장면 1~)는 선체를 2400 px 그림으로 바꾼다 */
+ const VARS=[900,1000,1100,1200,1320,1440,1600,1800,2000,2400],monImg=mon.querySelector('image'),menuImg=$('.side .m');
+ const setA=(el,a,v)=>{if(el.getAttribute(a)!==v)el.setAttribute(a,v)};
+ function applyRes(){const w=st.getBoundingClientRect().width*devicePixelRatio;if(!w)return;const W=VARS.reduce((a,b)=>Math.abs(b-w)<Math.abs(a-w)?b:a);
+  setA(monImg,'href',k===0?`img/12_monitoring_hull_w${W}.jpg`:'img/12_monitoring_hull_sharp.jpg');setA(menuImg,'src',`img/12_monitoring_w${W}.jpg`);setA(qside,'src',`img/12_side_qa_w${W}.jpg`)}
+ let rsz=0;addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(applyRes,150)});
+ function set(n,now){stop();k=n;applyRes();const p=n-1,smooth=[wk,vs,vq,cur,md];smooth.forEach(e=>e.style.transition=now?'none':'');
   zoom(n>=1?1:0,now);ring.classList.toggle('on',n===1);uid.classList.toggle('on',n===1);
   wk.classList.toggle('on',n>=2);
   if(n<2)s8work.reset();else s8work.stop();
