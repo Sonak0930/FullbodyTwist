@@ -40,13 +40,15 @@ try {
   const errors = [];
   const dash = await ctx.newPage();
   dash.on("pageerror", (e) => errors.push(`대시보드 → ${e.message}`));
-  await dash.goto(`http://localhost:${webPort}/index.html`);
+  // 커밋을 바꾼 뒤 처음 띄운 vite 는 의존성 미리 묶기로 첫 화면이 30초를 넘길 수 있다 (PC 12-22 1회차 실패)
+  const GOTO = { timeout: 120_000 };
+  await dash.goto(`http://localhost:${webPort}/index.html`, GOTO);
   // 따로 연 태블릿 화면. 실물 Kamvas 처럼 다른 크롬 프로필(다른 브라우저 문맥)이라 BroadcastChannel 이 안 닿고 중계로만 주고받는다
   const kctx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
   await kctx.route((url) => BLOCK.test(url.pathname + url.search), (r) => r.abort());
   const tab = await kctx.newPage();
   tab.on("pageerror", (e) => errors.push(`태블릿 → ${e.message}`));
-  await tab.goto(`http://localhost:${webPort}/tablet.html`);
+  await tab.goto(`http://localhost:${webPort}/tablet.html`, GOTO);
 
   const kcs = async () => {
     for (let i = 0; i < 200; i++) {
@@ -239,7 +241,7 @@ try {
     const ch = new BroadcastChannel("hull-ai-tablet-sync");
     ch.onmessage = (e) => { if (e.data?.type === "plate_frame") window.__plates.push(e.data.dataUrl); };
   });
-  await dash2.goto(`http://localhost:${webPort}/index.html`);
+  await dash2.goto(`http://localhost:${webPort}/index.html`, GOTO);
   // 따라잡기 직전 판 그림과 그 뒤 판 그림을 비교한다: Kamvas 에서 그은 띠만큼 바뀌어야 한다
   let n0 = -1;
   for (let i = 0; i < 300 && n0 < 0; i++) {
