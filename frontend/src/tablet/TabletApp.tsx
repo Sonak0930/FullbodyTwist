@@ -3,7 +3,6 @@ import { RobotLink } from "./RobotLink";
 import { retouchedTileUrl } from "../features/surface/infrastructure/retouchTile";
 import {
   DEFAULT_FASTAPI_URL,
-  FastAPIClient,
   createRobotWebSocket,
   deriveWsUrl,
   normalizeToolId,
@@ -47,6 +46,7 @@ import {
   plateToTabletMm,
   type TabletSyncBus,
   type WorkQuadrant,
+  type TabletSyncMessage,
 } from "../shared/infrastructure/tabletSync";
 import { SCREEN_AREA_MM, screenToContentMm } from "../shared/domain/workCell";
 
@@ -339,7 +339,8 @@ function slotStyle(range: [number, number, number, number], g: StageGeometry) {
   };
 }
 
-const OWN_RENDER_TOOLS = new Set(["03_power_wire_brush"]);
+/** 펜 작업 뒤 이만큼 지나도 3D 판 그림이 안 오면 태블릿이 자기 그림을 보인다 (대시보드 탭이 가려지면 Chrome이 그리기를 멈춤, R29) */
+const PLATE_FRAME_STALE_MS = 1500;
 
 export function TabletApp() {
   const params = new URLSearchParams(window.location.search);
@@ -381,11 +382,24 @@ export function TabletApp() {
   const [labelBoxes, setLabelBoxes] = useState<LabelBox[] | null>(null);
   const [pathOverlay, setPathOverlay] = useState<PathOverlay | null>(null);
   /** EXECUTION CELL 3D 판에 보이는 그림 (대시보드가 보냄). 있으면 판·작업·분진·라벨·경로를 직접 그리지 않고 이걸 그대로 띄운다 */
-  const [plateFrame, setPlateFrame] = useState<string | null>(null);
-  // 와이어 브러시는 예전처럼 태블릿이 자기 렌더러로 그린 자국을 보인다 (3D 판 그림을 쓰면 자국이 이상했음, 2026-12-15).
-  // 그라인더는 3D 판 그림으로 되돌림: 3D 쪽 그라인더 표현을 고친다.
-  // 태블릿 작업층은 판 그림을 띄우는 동안에도 계속 그려 두므로 바꿔 보여도 빠진 자국이 없다
-  const showPlateFrame = Boolean(plateFrame) && !OWN_RENDER_TOOLS.has(activeToolId);
+  // 어느 작업 영역(칸·구역)의 그림인지도 같이 둔다: 영역이 바뀐 뒤 옛 영역 그림을 띄우면 시뮬레이터와 다른 판이 보인다
+  const [plateFrame, setPlateFrame] = useState<{ url: string; tileId: string; quadrant: WorkQuadrant; from?: string } | null>(null);
+  const plateSrcRef = useRef<{ id: string; at: number; live: boolean } | null>(null); // 판 그림을 받는 대시보드 창 (R39)
+  // 공구와 상관없이 늘 3D 판 그림을 띄운다: 칠한 자국·단계가 시뮬레이터와 항상 같게 (2026-12-21. 예전에는 와이어 브러시만 태블릿이 따로 그려 달라 보였다).
+  // 태블릿 작업층은 판 그림을 띄우는 동안에도 계속 그려 두므로 판 그림이 아직 없을 때(처음 연결·영역 바뀜 직후)는 그걸 보인다.
+  // 펜 작업 뒤 판 그림이 PLATE_FRAME_STALE_MS 넘게 안 오면(대시보드 탭이 멈춤) 태블릿 그림을 보인다
+  const plateFrameMsRef = useRef(0);
+  const ownWorkMsRef = useRef(0);
+  const [plateFrameStale, setPlateFrameStale] = useState(false);
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const own = ownWorkMsRef.current;
+      const stale = own > plateFrameMsRef.current && performance.now() - own > PLATE_FRAME_STALE_MS;
+      setPlateFrameStale((prev) => (prev === stale ? prev : stale));
+    }, 500);
+    return () => window.clearInterval(id);
+  }, []);
+  const showPlateFrame = Boolean(plateFrame && plateFrame.tileId === tileId && plateFrame.quadrant === quadrant) && !plateFrameStale;
   const estopRef = useRef<boolean>(false);
   estopRef.current = estopActive;
 
@@ -672,8 +686,13 @@ export function TabletApp() {
     [getFullCanvas, getFullDustCanvas, refreshDisplayCanvas, emitSparks, emitNeedleFx]
   );
 
+  // 이 태블릿이 그은 획 번호와 아직 대시보드 작업층에 안 들어간 내 획 (postWorkStroke 참고, R34)
+  const tabletIdRef = useRef(Math.random().toString(36).slice(2));
+  const strokeSeqRef = useRef(0);
+  const myStrokesRef = useRef<Array<{ seq: number; toolId: string; x0: number; y0: number; x1: number; y1: number; quadrant?: WorkQuadrant; pressure?: number }>>([]);
   const clearWorkCanvas = useCallback(
     (broadcast = false) => {
+      myStrokesRef.current = [];
       const full = getFullCanvas();
       const fctx = full.getContext("2d");
       if (fctx) {
@@ -798,6 +817,10 @@ export function TabletApp() {
           if (fctx) {
             fctx.clearRect(0, 0, full.width, full.height);
             fctx.drawImage(snapImg, 0, 0, full.width, full.height);
+            // 대시보드가 아직 못 칠한 내 획은 다시 칠한다 (applied 없는 옛 대시보드면 전부 칠한 것으로 봄)
+            const done = msg.applied ? (msg.applied[tabletIdRef.current] ?? 0) : strokeSeqRef.current;
+            myStrokesRef.current = myStrokesRef.current.filter((k) => k.seq > done);
+            for (const k of myStrokesRef.current) paintStrokeLocal(k.toolId, k.x0, k.y0, k.x1, k.y1, k.quadrant ?? quadrantRef.current, k.pressure);
             refreshDisplayCanvas(quadrantRef.current);
           }
           // 분진은 따로 받아 분진 레이어에 (작업 레이어에 섞이면 진공으로 못 빨아들임)
@@ -819,6 +842,23 @@ export function TabletApp() {
         setActiveToolId(msg.toolId);
         if (msg.insp) setActiveInsp(msg.insp);
         lastRemotePtRef.current = null;
+      } else if (msg.type === "work_request") {
+        // 대시보드가 따라잡으려 함 (R37). 나를 아는 대시보드면 못 칠한 내 획만 다시 보내고, 모르면(새로 열림) 작업층 전체를 보낸다
+        if (msg.tileId !== tileIdRef.current || !strokeSeqRef.current) return;
+        const me = tabletIdRef.current;
+        const done = msg.applied[me];
+        if (done !== undefined) {
+          for (const k of myStrokesRef.current) {
+            if (k.seq <= done) continue;
+            syncBusRef.current?.post({ type: "work_stroke", source: "tablet", toolId: k.toolId, x0: k.x0, y0: k.y0, x1: k.x1, y1: k.y1, contact: true, quadrant: k.quadrant, pressure: k.pressure, tabletId: me, seq: k.seq });
+          }
+        } else {
+          try {
+            syncBusRef.current?.post({ type: "tablet_work", source: "tablet", tileId: tileIdRef.current, tabletId: me, seq: strokeSeqRef.current, dataUrl: getFullCanvas().toDataURL("image/png") });
+          } catch {
+            // 그림을 못 꺼냄 (다른 출처 그림이 섞임 등): 다음 요청 때 다시
+          }
+        }
       } else if (msg.type === "clear_work") {
         clearWorkCanvas(false);
       } else if (msg.type === "defect_chips") {
@@ -828,7 +868,20 @@ export function TabletApp() {
           if (c.count > 0 && tx >= 0 && tx <= KV_WORK_W && ty >= 0 && ty <= KV_WORK_H) emitChips(tx, ty, c.cls, c.count);
         }
       } else if (msg.type === "plate_frame") {
-        if (msg.tileId === tileIdRef.current || !tileIdRef.current) setPlateFrame(msg.dataUrl);
+        // 지금 보여 주는 칸·구역의 그림만 받는다 (영역이 바뀌는 사이에 온 옛 영역 그림은 버림)
+        if ((msg.tileId === tileIdRef.current || !tileIdRef.current) && msg.quadrant === quadrantRef.current) {
+          // 대시보드 창이 여럿이면(실행용 + 평소 창) 각자 3D 판을 그려 보내 그림이 번갈아 바뀌며 깜빡였다 (R39).
+          // 한 창 것만 띄운다: 실물 실행 중인 창이 먼저, 지금 띄우는 창이 2초 넘게 안 보내면 다른 창으로 넘어간다
+          const from = (msg as { _src?: string })._src ?? "";
+          const now = performance.now();
+          const cur = plateSrcRef.current;
+          const take = !cur || cur.id === from || now - cur.at > 2000 || (Boolean(msg.live) && !cur.live);
+          if (!take) return;
+          plateSrcRef.current = { id: from, at: now, live: Boolean(msg.live) };
+          plateFrameMsRef.current = now;
+          setPlateFrameStale(false);
+          setPlateFrame({ url: msg.dataUrl, tileId: msg.tileId, quadrant: msg.quadrant, from });
+        }
       } else if (msg.type === "label_overlay") {
         setLabelBoxes(msg.boxes);
       } else if (msg.type === "path_overlay") {
@@ -865,7 +918,7 @@ export function TabletApp() {
     };
   }, [clearWorkCanvas, getFullCanvas, paintStrokeLocal, refreshDisplayCanvas, emitChips]);
 
-  // Direct external FastAPI WebSocket + optional /tablet_scene polling
+  // 로봇 서버 WebSocket (펜 위치·접촉). 판·구역은 대시보드(VESSEL LOCATOR)에서만 받는다: /tablet_scene 물어보기는 뺐다 (R25)
   useEffect(() => {
     if (!apiEnabled) {
       setWsConnected(false);
@@ -918,28 +971,9 @@ export function TabletApp() {
       }
     );
 
-    const client = new FastAPIClient(fastapiUrl);
-    const pollId = window.setInterval(async () => {
-      const sc = await client.getTabletScene();
-      if (!sc) return;
-      if (sc.tile_id && sc.tile_id !== tileIdRef.current) {
-        setTileId(sc.tile_id);
-        setCustomSurfaceUrl(sc.surface_url ?? null);
-        clearWorkCanvas(false);
-      } else if (sc.surface_url) {
-        setCustomSurfaceUrl(sc.surface_url);
-      }
-      if (sc.tool_id && sc.tool_id !== activeToolRef.current) {
-        toolByRef.current = "poll";
-        setActiveToolId(sc.tool_id);
-      }
-      if (sc.rot180 !== undefined) setRot180(sc.rot180);
-      if (sc.clear_trail) clearWorkCanvas(false);
-    }, 2500);
 
     return () => {
       closeWs();
-      window.clearInterval(pollId);
     };
   }, [apiEnabled, fastapiUrl, wsUrl, clearWorkCanvas, paintStrokeLocal]);
 
@@ -965,14 +999,24 @@ export function TabletApp() {
     if (pt) penDown(pt, penPressure(e));
   }
 
+  // 이 태블릿이 그은 획에 번호를 붙여 보낸다. 대시보드는 판 작업층(work_snapshot)을 보낼 때 어느 번호까지 칠했는지(applied)를 같이 보낸다.
+  // 그 작업층으로 덮은 뒤 아직 대시보드가 못 칠한 내 획은 다시 칠한다: 늦게 온 옛 작업층이 방금 그은 획을 지우지 않게 (R34)
+  function postWorkStroke(m: Extract<TabletSyncMessage, { type: "work_stroke" }>) {
+    const seq = ++strokeSeqRef.current;
+    myStrokesRef.current.push({ seq, toolId: m.toolId, x0: m.x0, y0: m.y0, x1: m.x1, y1: m.y1, quadrant: m.quadrant, pressure: m.pressure });
+    if (myStrokesRef.current.length > 4000) myStrokesRef.current.splice(0, 1000);
+    syncBusRef.current?.post({ ...m, tabletId: tabletIdRef.current, seq });
+  }
+
   function penDown(pt: [number, number], pressure?: number) {
+    ownWorkMsRef.current = performance.now();
     drawingRef.current = true;
     lastPenPtRef.current = pt;
     setCursorMm(pt);
     setCursorContact(true);
     penPressureRef.current = pressure;
     paintStrokeLocal(activeToolRef.current, pt[0], pt[1], pt[0], pt[1], quadrantRef.current, pressure);
-    syncBusRef.current?.post({
+    postWorkStroke({
       type: "work_stroke",
       source: "tablet",
       toolId: activeToolRef.current,
@@ -992,17 +1036,17 @@ export function TabletApp() {
     return e.pointerType === "pen" && e.pressure > 0 ? e.pressure : undefined;
   }
 
-  /** 그라인더를 한 자리에 대고 있으면 머문 시간만큼 계속 깎이게 DWELL_MS마다 제자리 획을 넣는다 */
+  /** 그라인더·스프레이를 한 자리에 대고 있으면 머문 시간만큼 계속 깎이거나 쌓이게 DWELL_MS마다 제자리 획을 넣는다 */
   function startDwell() {
     stopDwell();
-    if (!TOOL_TILT_DEG[activeToolRef.current]) return;
+    if (!TOOL_TILT_DEG[activeToolRef.current] && activeToolRef.current !== "07_airless_spray_gun") return;
     dwellTimerRef.current = window.setInterval(() => {
       const pt = lastPenPtRef.current;
       if (!drawingRef.current || !pt || estopRef.current) return;
       if (performance.now() - lastPenMoveMsRef.current < DWELL_MS) return;
       const p = penPressureRef.current;
       paintStrokeLocal(activeToolRef.current, pt[0], pt[1], pt[0], pt[1], quadrantRef.current, p);
-      syncBusRef.current?.post({
+      postWorkStroke({
         type: "work_stroke", source: "tablet", toolId: activeToolRef.current,
         x0: pt[0], y0: pt[1], x1: pt[0], y1: pt[1], contact: true, quadrant: quadrantRef.current, pressure: p,
       });
@@ -1021,6 +1065,7 @@ export function TabletApp() {
   }
 
   function penMove(pt: [number, number], pressure?: number) {
+    ownWorkMsRef.current = performance.now();
     if (estopRef.current || !drawingRef.current) return;
     const [x0, y0] = lastPenPtRef.current ?? pt;
     penPressureRef.current = pressure;
@@ -1030,7 +1075,7 @@ export function TabletApp() {
     lastPenMoveMsRef.current = performance.now();
     setCursorMm(pt);
     setCursorContact(true);
-    syncBusRef.current?.post({
+    postWorkStroke({
       type: "work_stroke",
       source: "tablet",
       toolId: activeToolRef.current,
@@ -1078,7 +1123,7 @@ export function TabletApp() {
     const [sx, sy] = rot180Ref.current ? [KV_WORK_W - bx, KV_WORK_H - by] : [bx, by]; // 화면 자리
     const [x, y] = toContent(sx, sy); // 그림 좌표. 칸 판정도 같은 좌표 (칸도 같은 비율로 줄여 놓음)
     const inWork = x >= 0 && x <= KV_WORK_W && y >= 0 && y <= KV_WORK_H;
-    // 작업판과 공구 칸 사이가 2(≈1.7mm)뿐이라, 가장자리 작업이 조금만 넘쳐도 칸을 누른 것이 된다.
+    // 작업판과 공구 칸 사이가 12(≈10mm). 예전에는 2(≈1.7mm)뿐이라, 가장자리 작업이 조금만 넘쳐도 칸을 누른 것이 된다.
     // 판 둘레 EDGE 안쪽에 새로 닿으면 작업 접촉으로 보고 판 안으로 당긴다. 팔은 칸 가운데를 누르므로 칸 누름은 그대로 들어온다.
     const EDGE = 8; // ponytail: 고정 여유, 칸 누름이 가장자리에서 빗나가면 줄이거나 칸 판정을 가운데 원으로 바꾼다
     const nearWork = x >= -EDGE && x <= KV_WORK_W + EDGE && y >= -EDGE && y <= KV_WORK_H + EDGE;
@@ -1102,13 +1147,16 @@ export function TabletApp() {
     penUp();
   }
 
+  /** 펜이 칸 가운데 쪽(가장자리에서 SLOT_INSET 안쪽)에 새로 닿았을 때만 그 칸을 누른 것으로 본다.
+   *  팔은 저장된 자세(버튼 지도)로 칸 가운데를 누르므로 들어오고, 작업판 가장자리 작업이 밀려 칸 모서리를 스친 것은 걸러진다. */
+  const SLOT_INSET = 6; // 그림 좌표 (≈5 mm). 칸 36×34 → 판정 24×22
   function tapSlot(x: number, y: number) {
     for (const slot of TOOL_RACK_SLOTS) {
       if (slot.toolId === INSPECTOR_TOOL_ID) continue;
       const [x0, y0, x1, y1] = slot.range;
-      if (y < y0 || y > y1) continue;
-      if (x >= x0 && x <= x1) return handleSelectTool(slot.toolId, "pen");
-      if (x >= KV_WORK_W - x1 && x <= KV_WORK_W - x0) {
+      if (y < y0 + SLOT_INSET || y > y1 - SLOT_INSET) continue;
+      if (x >= x0 + SLOT_INSET && x <= x1 - SLOT_INSET) return handleSelectTool(slot.toolId, "pen");
+      if (x >= KV_WORK_W - x1 + SLOT_INSET && x <= KV_WORK_W - x0 - SLOT_INSET) {
         const insp = REVOLVER_SLOTS[slot.slotNo - 1];
         if (insp) return handleSelectInsp(insp.id);
         if (slot.slotNo === 7) return handleSelectTool("pen_v41", "pen");
@@ -1212,7 +1260,8 @@ export function TabletApp() {
   const solar = computeSolarLighting(timeHour, shipSide);
 
   return (
-    <div className={`tablet-viewport ${isEmbed ? "embed" : ""}`}>
+    // data-work-area / data-tool: 태블릿이 보여 주는 작업 영역·공구. 시뮬레이터와 같아야 한다 (workArea.e2e.mjs)
+    <div className={`tablet-viewport ${isEmbed ? "embed" : ""}`} data-work-area={`${tileId}/${quadrant}`} data-tool={activeToolId}>
       <div className={`tablet-stage ${isEmbed ? "embed" : ""} ${rot180 ? "rot180" : ""}`}>
         {/* 위쪽 제어바 없음: 실물 Kamvas에는 팔이 누르는 화면(작업판·공구 칸·검사 장비 칸)만 띄운다.
             칸·초기화·연결은 대시보드가 맡고, 뒤집기는 주소 ?rot=180, 전체화면은 F11 */}
@@ -1290,13 +1339,16 @@ export function TabletApp() {
           </div>
           {/* EXECUTION CELL과 같은 그림: 3D 판에 입힌 그림을 그대로 (햇빛 색도 3D 쪽 그림을 따름) */}
           {showPlateFrame ? (
-            <img src={plateFrame!} alt="" className="tablet-mirror-img" draggable={false} />
+            <img src={plateFrame!.url} alt="" className="tablet-mirror-img" draggable={false} data-plate-area={`${plateFrame!.tileId}/${plateFrame!.quadrant}`} data-plate-from={plateFrame!.from ?? ""} />
           ) : (
             <div className="tablet-sun-tint" style={{ background: solar.tintColor }} />
           )}
           {/* 대시보드에 끼운 화면에서는 오른쪽 "현재 선박 작업 위치" 카드에 같은 표시가 있다 */}
           {quadrant !== "full" && !isEmbed && (
             <span className="tablet-quad-badge">{workCellId(tileId, quadrant)} (2×)</span>
+          )}
+          {plateFrame && plateFrameStale && (
+            <span className="tablet-frame-stale-badge">3D 판 그림이 안 옴 → 태블릿 그림</span>
           )}
           {estopActive && (
             <div className="tablet-estop-badge">
@@ -1426,13 +1478,13 @@ export function TabletApp() {
 
         {/* 좌우 수납 패널: 칸 자리는 실물 좌표(세로 2~150 mm)라 작업면보다 짧다.
             패널 틀을 작업면 높이(0~200 mm)에 맞춰 위아래 선이 나란히 보이게 한다 */}
-        <div className="tablet-rack-panel" style={slotStyle([-78, 0, -2, 200], stageGeo)}>
+        <div className="tablet-rack-panel" style={slotStyle([-88, 0, -12, 200], stageGeo)}>
           <span>INSPECTION</span>
         </div>
-        <div className="tablet-rack-panel" style={slotStyle([302, 0, 378, 200], stageGeo)}>
+        <div className="tablet-rack-panel" style={slotStyle([312, 0, 388, 200], stageGeo)}>
           <span>TOOL RACK</span>
         </div>
-        {/* 공구 8칸(오른쪽, bx 302..378, by 2..150 mm) + 검사 장비·펜(왼쪽, 뒤집은 자리) */}
+        {/* 공구 8칸(오른쪽, bx 312..388, by 2..150 mm) + 검사 장비·펜(왼쪽, 뒤집은 자리) */}
         {TOOL_RACK_SLOTS.map((slot) => {
           if (slot.toolId === INSPECTOR_TOOL_ID) return null; // 실제 칸이 없는 자리표시
           // 왼쪽: 같은 자리를 작업판 가운데 기준으로 뒤집은 칸. 검사 장비 6종 + 빈 칸 2개

@@ -37,6 +37,11 @@ def status():
     }
 
 
+#: 시연 DB 의 끝난 작업 진행률 (값이 더 안 바뀜). 작업이 수백 개면 /progress 한 번에 몇 초가 걸려
+#  화면의 8초 제한에 걸리므로 한 번 계산한 것은 다시 쓴다. 실제 DB 는 늦게 들어온 기록이 있을 수 있어 매번 계산한다
+_demo_progress_cache: dict = {}
+
+
 @router.get("/progress")
 def progress(date: str | None = None, run_id: int | None = None, cell_id: str | None = None):
     """작업(격자 칸)별 진행률.
@@ -49,11 +54,16 @@ def progress(date: str | None = None, run_id: int | None = None, cell_id: str | 
     avgs: dict = {}                         # 출처(fake/real)별 평균은 한 번만 계산
     out = []
     for r in runs:
-        if r["source"] not in avgs:
-            avgs[r["source"]] = db.work_averages(r["source"])
-        prog = db.run_progress(r["run_id"], avgs[r["source"]])
+        key = (str(db.db_path()), r["run_id"], r["started_at"], r["ended_at"], r["result"]) if db.is_demo() and r["ended_at"] else None
+        prog = _demo_progress_cache.get(key) if key else None
+        if prog is None:
+            if r["source"] not in avgs:
+                avgs[r["source"]] = db.work_averages(r["source"])
+            prog = db.run_progress(r["run_id"], avgs[r["source"]])
+            if key:
+                _demo_progress_cache[key] = prog
         out.append({
-            "run_id": r["run_id"], "cell_id": r["cell_id"], "started_at": r["started_at"],
+            "run_id": r["run_id"], "cell_id": r["cell_id"], "unit_id": r.get("unit_id"), "started_at": r["started_at"],
             "ended_at": r["ended_at"], "result": r["result"], "source": r["source"], **prog,
         })
     done = [o for o in out if o["ended_at"] and o["result"] != db.RESULT_CUT]   # 기록 끊김은 결과를 몰라서 통과율에서 뺀다

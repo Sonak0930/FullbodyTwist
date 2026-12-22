@@ -12,7 +12,7 @@ max_attempts번(기본 5) 해도 기준을 넘으면 일시 중단(paused)하고
 결과: output/<칸ID>/<시각>/        (칸을 모르면 output/_no_tile/<시각>_<이미지이름>/)
   result.json, paths.json, before.jpg, after.jpg, annotated.jpg, path.jpg   전체 요약
   depth.png (16비트 mm), depth_view.jpg   깊이 지도 (실제 카메라가 없으면 칸 목록의 3D 정보로 만든 시뮬레이션 깊이)
-  <단계>_round<회차>/  before.jpg, path.jpg, paths.json, after.jpg, inspect.json  회차별 기록
+  <순서>_<단계>_round<회차>/ (예: 01_B1_slag_round1)  before.jpg, path.jpg, paths.json, after.jpg, inspect.json  회차별 기록
   review_request.json   일시 중단 시 관리자 확인 요청
 output/<칸ID>/runs.jsonl  그 칸의 실행 이력 (한 줄 = 한 번 실행)
 """
@@ -32,19 +32,21 @@ from .nodes.decision import DecisionNode, STAGES, FLOW_ID, MEASURED, PHASE
 from .nodes.gate import GateNode
 from .nodes.planning import PlanningNode
 from .nodes.joints import detect_joints
-from .nodes.control import ControlNode, is_mirrored, work_box, work_strokes
+from .nodes.control import ControlNode, is_mirrored, work_box, work_cell_id, work_strokes
 from .nodes.control.node import rack_table
 from .nodes.inspection import InspectionNode, Gauge
 from .depth import tile_depth, save_depth
 from .backend_link import NullLink
 
+STAGE_NO = {st: i for i, (st, *_) in enumerate(STAGES, 1)}   # B1_slag → 1 … E4_judge → 10
+
 OUT = Path(__file__).resolve().parent / 'output'
 COLORS = {'excess_weld': (0, 165, 255), 'slag': (255, 0, 255), 'spatter': (0, 255, 255),
           'damaged_primer': (255, 128, 0), 'rust': (0, 0, 255), 'weld': (0, 200, 0), 'oil': (0, 128, 128),
           'low_dft': (255, 255, 0), 'pinhole': (0, 0, 200)}
-STAGE_COLORS = {'1_slag': (255, 0, 255), '2_spatter': (0, 255, 255), '3_bead': (0, 165, 255),
-                '5_primer_rust': (0, 0, 255), '6_blast': (200, 200, 200), '7_dust': (180, 180, 120),
-                '8_contam': (0, 128, 128), '9_coat': (0, 200, 0), '10_qc': (255, 255, 0)}
+STAGE_COLORS = {'B1_slag': (255, 0, 255), 'B2_spatter': (0, 255, 255), 'B3_bead': (0, 165, 255),
+                'B5_primer_rust': (0, 0, 255), 'B6_blast': (200, 200, 200), 'C1_dust': (180, 180, 120),
+                'C2_oil_salt': (0, 128, 128), 'D1_coat': (0, 200, 0), 'E4_judge': (255, 255, 0)}
 
 
 TILE_RE = re.compile(r'([PS])-c(\d+)-r(\d+)')
@@ -125,7 +127,7 @@ def simulate_work(img, boxes):
 class Supervisor:
     def __init__(self, detector=None, decision=None, gate=None, planner=None, control=None, max_attempts=5,
                  pass_pct=10.0, tiles=DEFAULT_TILES, capture_after=None, on_review=None, sim_depth=True, gauge=None,
-                 backend=None, wait_review=False, demo=None, log=print):
+                 backend=None, wait_review=False, demo=None, quadrant='full', log=print):
         self.detect = detector or DetectionNode()
         self.decide = decision or DecisionNode()
         self.gate = gate or GateNode()
@@ -142,6 +144,7 @@ class Supervisor:
         self.log = log
         self.wait_review = wait_review       # 확인 요청을 낸 뒤 관리자 답을 기다렸다가 이어서 진행 (백엔드 필요). 끄면 예전처럼 멈추고 끝냄
         self.bk = backend or NullLink()      # 백엔드(FastAPI /ingest)로 노드 기록 보내기 (backend_link.BackendLink)
+        self.quadrant = quadrant or 'full'   # 대시보드에서 고른 구역 (run.py --quadrant). 기록에 작업 단위 이름(unit_id)으로 남긴다
         self.demo = demo                     # 녹화용 시연: 단계마다 작업 1개·재작업 없이, 모두 합쳐 demo 개 하고 끝 (None = 끄기)
 
     def _ev(self, run, kind, **kw):
@@ -184,13 +187,14 @@ class Supervisor:
         run_id = f"{tile['id']}_{out.name}" if tile else out.name
         mirror = is_mirrored(tile['id'] if tile else Path(image_path).stem)   # paths.json 화면 획(strokes_mm)을 팔과 같은 방향으로
         img = imread(image_path)
-        run = RunLog(run_id, str(image_path), tile=tile)
+        run = RunLog(run_id, str(image_path), tile=tile, quadrant=self.quadrant,
+                     unit_id=work_cell_id(tile['id'], self.quadrant) if tile else None)
         self.measure.reset(tile)
         if hasattr(self.detect, 'set_tile'):
             self.detect.set_tile(tile['id'] if tile else None)  # 정답 모드는 이 칸의 라벨을 탐지 결과로 쓴다
-        self.bk.start(tile, detector=getattr(self.detect, 'label', None))
+        self.bk.start(tile, detector=getattr(self.detect, 'label', None), unit_id=run.unit_id)
         self._ev(run, 'detector', mode=getattr(self.detect, 'label', type(self.detect).__name__))
-        self._ev(run, 'tile', id=tile['id'] if tile else '없음', source=tile['source'] if tile else '-',
+        self._ev(run, 'tile', id=tile['id'] if tile else '없음', unit=run.unit_id or '-', source=tile['source'] if tile else '-',
                  **({'block': tile.get('block'), 'reach': tile.get('reach')} if tile and tile.get('catalog') else {}))
 
         depth_src = 'arg' if depth is not None else None
@@ -212,6 +216,12 @@ class Supervisor:
         self.plan.joints = detect_joints(img)                  # 이음부 띠: 블라스팅·분진·스프레이 범위 (웹과 같은 색 규칙)
         if self.plan.joints:
             self._ev(run, 'joints', bands=len(self.plan.joints['bands']), patches=len(self.plan.joints['patches']))
+            zone = self.plan.grey_zone()                       # 도막 두께 측정점·핀홀은 회색 칠할 곳 안에서만
+            reg = getattr(self.detect, 'region', None)         # 구역(작업 단위 P-U…)만 작업하면 그 구역 안으로 (밖은 팔이 안 감)
+            if reg:
+                rx0, ry0, rx1, ry1 = reg[0] * 300, reg[1] * 200, reg[2] * 300, reg[3] * 200
+                zone = [(max(r[0], rx0), max(r[1], ry0), min(r[2], rx1), min(r[3], ry1)) for r in zone]
+            self.measure.set_zone(zone)
         self.bk.detected(dets, {st: (None if st in MEASURED else sum(len(t.targets) for t in self.decide(st, dets)))
                                 for st, *_ in STAGES}, img)       # 단계별 결함 수 (아래 initial 과 같은 셈)
 
@@ -269,7 +279,8 @@ class Supervisor:
                         summary['result'] = 'skip (시연: 직선 없음)'
                         break
                 all_plans += plans
-                rd = out / f'{stage}_round{round_}'                 # 회차별 기록
+                # 회차별 기록. 앞 번호 = 단계 순서 (대시보드 vite /supervisor-runs 가 이 번호로 정렬)
+                rd = out / f'{STAGE_NO[stage]:02d}_{stage}_round{round_}'
                 rd.mkdir()
                 imwrite(rd / 'before.jpg', current)
                 imwrite(rd / 'path.jpg', draw_paths(current, plans, skip_blast=False))
@@ -280,13 +291,16 @@ class Supervisor:
                     if arm is not None:
                         arm.progress = lambda k, f=rd / 'paths.json', j=i - 1: _mark(f, j, done_points=k)
                     r = self.control(p)
-                    if r.ok and hasattr(self.detect, 'worked'):
+                    if getattr(r, 'skipped', False):                # 공구 칸 없음(물 세척): 완료가 아니라 건너뜀
+                        summary.setdefault('skipped', []).append(p.task.action)
+                    if r.ok and not getattr(r, 'skipped', False) and hasattr(self.detect, 'worked'):
                         self.detect.worked(p.task.targets)          # 정답 모드: 작업한 대상은 다음 재인식에서 빠짐
                     self.bk.work(stage, round_, i, p, r)
                     _mark(rd / 'paths.json', i - 1, done=bool(r.ok))   # 대시보드가 끝난 작업의 라벨을 하나씩 지움
                     self._ev(run, 'work', stage=stage, task=p.task.id, tool=p.task.tool, path=p.task.path_type,
                              points=len(p.waypoints), length=p.length, ok=r.ok, sec=r.duration_s,
-                             **({'note': r.note} if r.note else {}))
+                             **({'note': r.note} if r.note else {}),
+                             **({'skipped': True} if getattr(r, 'skipped', False) else {}))
                     if self._arm_stopped():
                         break
                 if self._arm_stopped():                              # 정지·비상 정지: 남은 단계를 헛돌지 않고 끝냄
@@ -329,8 +343,10 @@ class Supervisor:
                     for t in tasks:
                         t.status = 'done'
                     summary['result'] = 'done' if not left else f'done ({len(left)}/{initial} 남음, {pct}%)'
+                    if summary.get('skipped'):
+                        summary['result'] += ' · 건너뜀: ' + ', '.join(sorted(set(summary['skipped'])))
                     break
-                if stage == '9_coat':                              # 한 층 끝 → 경화 후 다음 층 (D1a 점선)
+                if stage == 'D1_coat':                              # 한 층 끝 → 경화 후 다음 층 (D1a 점선)
                     self._ev(run, 'cure', stage=stage, coats=self.measure.state['coats'], hours=self.measure.c['cure_h'])
                 for t in tasks:
                     t.status = 'failed' if round_ == limit else 'done'

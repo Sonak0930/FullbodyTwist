@@ -241,6 +241,13 @@ export class BackendError extends Error {
 
 type Params = Record<string, string | number | boolean | null | undefined>;
 
+/** DEMO 모드면 백엔드 요청에 ?source=demo 를 붙여 시연 DB 를 읽는다 (backend/main.py DataSourceMiddleware) */
+let demoSource = false;
+export const setBackendDemo = (on: boolean) => {
+  demoSource = on;
+};
+export const isBackendDemo = () => demoSource;
+
 export class BackendClient {
   readonly baseUrl: string;
 
@@ -253,6 +260,7 @@ export class BackendClient {
     for (const [k, v] of Object.entries(params ?? {})) {
       if (v !== null && v !== undefined && v !== "") qs.set(k, String(v));
     }
+    if (demoSource) qs.set("source", "demo");
     const q = qs.toString();
     return `${this.baseUrl}/${path.replace(/^\/+/, "")}${q ? `?${q}` : ""}`;
   }

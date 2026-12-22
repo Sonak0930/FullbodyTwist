@@ -11,6 +11,7 @@ import type { BackendClient, BProgressRun } from "../api/backendClient";
 import type { CellInfo } from "../hullCellStatus";
 import type { CellAttemptData } from "../cellAttemptTypes";
 import { applyHandoffs, demoCellAttempts, liveCellAttempts, requestHandoff, setHandoffStatus, useHandoffs } from "../cellAttempts";
+import { demoScenarioClient, demoScenarioRuns, scenarioTick, TICK_MS } from "../api/demoScenario";
 import { CellFlowView } from "./CellFlowView";
 import { StageCardList } from "./StageCardList";
 import { StageNowPanel } from "./StageNowPanel";
@@ -39,7 +40,21 @@ export function CellDetailView({
   // 데이터: DEMO 는 칸 상태로 만든 예시, LIVE 는 /results·/steps·/reviews (실패하면 예시로)
   const [live, setLive] = useState<CellAttemptData | null>(null);
   useEffect(() => {
-    if (demo || !client) {
+    // DEMO: 시나리오 한 개를 재생한다 (LIVE 와 같은 경로, 2초마다 다시 그림). 다른 칸은 예시로 남는다
+    if (demo) {
+      let alive = true;
+      const pull = () =>
+        liveCellAttempts(demoScenarioClient, cellId, demoScenarioRuns(scenarioTick()))
+          .then((d) => alive && setLive(d))
+          .catch(() => alive && setLive(null));
+      pull();
+      const timer = window.setInterval(pull, TICK_MS);
+      return () => {
+        alive = false;
+        window.clearInterval(timer);
+      };
+    }
+    if (!client) {
       setLive(null);
       return;
     }

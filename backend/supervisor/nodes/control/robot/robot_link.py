@@ -69,6 +69,7 @@ class RobotLink(RobotLinkTools):
         # 시뮬레이터 관절 슬라이더 → 실물 (따라 움직이기). 버스 쓰기는 전부 _loop 스레드에서만 함
         self.follow, self.follow_req, self.follow_msg = False, None, ""
         self.goal_q, self.goal_t, self.cmd_raw = None, 0.0, None
+        self.clamped = []             # 마지막 목표에서 보정 범위 끝에 잘린 관절
         self.hold, self._over_n, self.load_peak = None, {}, {}   # 과부하로 멈춘 이유 / 연속 과부하 횟수 / 관절별 최대 부하 %
         self.released_by = None       # real_run/calibrate 가 포트를 가져감
         self.push_t = 0.0
@@ -137,6 +138,13 @@ class RobotLink(RobotLinkTools):
                 self.ser, self.bus, self.ids = ser, bus, ids
                 self.status, self.source, self.port = "connected", "serial", dev
                 self.msg = f"서보 {len(ids)}개 응답 (ID {','.join(map(str, ids))})" + ("" if self.calib_file else " · 캘리브레이션 파일 없음: 각도는 0점 미보정")
+                # 다른 프로그램(real_run·점검 스크립트)이 토크를 켠 채 포트를 돌려주면 서보는 힘을 주고 있는데 화면은 '꺼짐'이었음 →
+                # 토크가 다 켜져 있으면 지금 자세 그대로 '따라 움직이기'를 켜서 화면과 실물을 맞춘다
+                torq = [bus.read(i, ADDR_TORQUE, 1) for i in ids]
+                if self.calib_file and not self.estop and len(ids) >= len(JOINT_NAMES) and all(t and t[0] == 1 for t in torq):
+                    self.follow_req = "on"
+                else:
+                    self.follow_msg = "따라 움직이기 꺼짐 (서보 토크 꺼짐)"
                 return True
             ser.close()
             self.status, self.msg = "searching", f"{dev} 는 열렸지만 서보가 답하지 않아요 (서보 전원·케이블 확인)"
@@ -226,16 +234,19 @@ class RobotLink(RobotLinkTools):
         return True
 
     def _goal_raw(self, q):
-        cmd, out = self.conv.map.to_robot(q), {}
+        cmd, out, cut = self.conv.map.to_robot(q), {}, []
         for sid in self.ids:
             n = SERVO_NAMES[sid - 1]
             if n not in JOINT_NAMES:
                 continue
-            r = self.conv.raw(n, cmd[f"{n}.pos"])
+            r0 = r = self.conv.raw(n, cmd[f"{n}.pos"])
             c = (self.conv.calib or {}).get(n)
             if c and n != "wrist_roll":
                 r = min(max(r, c["range_min"] + 10), c["range_max"] - 10)      # 끝 범위에서 10칸 안쪽
             out[sid] = min(max(r, 0), 4095)
+            if abs(out[sid] - r0) > 1:
+                cut.append(n)
+        self.clamped = cut                                                    # goal_set 이 응답에 알림 (범위 끝에서 잘린 관절)
         return out
 
     def _follow_step(self, regs):
@@ -337,6 +348,9 @@ class RobotLink(RobotLinkTools):
         if deep and (self.last is None or self.last.get("q") is None or deep > self._below_tablet(self.last["q"]) + 0.1):
             return {"ok": False, "follow": True, "floor_mm": round(deep, 1)}     # 태블릿 속으로 더 들어가는 목표는 버림 (빠져나오는 쪽은 받음)
         self.goal_q, self.goal_t = q, time.monotonic()
+        self._goal_raw(q)
+        if self.clamped:                                  # 보정 범위 끝에서 잘려 목표까지 못 감 (예전엔 ok 만 줘서 안 움직여도 몰랐음)
+            return {"ok": True, "follow": True, "clamped": self.clamped}
         return {"ok": True, "follow": True}
 
     def _ingest_regs(self, regs):

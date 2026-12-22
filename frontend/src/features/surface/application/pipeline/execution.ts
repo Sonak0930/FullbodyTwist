@@ -369,8 +369,11 @@ function eraseContamAlongStroke(
   if (toolId === WIPER_TOOL_ID) consumeWipe(Math.hypot(px1 - px0, py1 - py0));
   const bandR = TOOL_BAND_R_MM[toolId] ?? LOOSE_TOOL_R_MM[toolId] ?? 0;
   const segLen = Math.hypot(px1 - px0, py1 - py0);
+  // 제자리 콕 누르기(점 작업: 스패터·비드 점 연삭 등)는 길이 0이라 예전엔 아무것도 안 떨어졌다 → 실물 7차 블라스트 빈자리(R41).
+  // 길이 0 = 그 자리를 한 번 지나간 것으로 본다
+  const passLen = segLen < 0.05 ? 2 * Math.max(0.5, bandR) : segLen;
   // 한 점 위를 한 번 지나가는 동안(띠 지름만큼 이동) 합쳐서 (1 − 제거 배율)만큼 남도록 이동 거리에 비례해 뗀다
-  const perSeg = (f: number) => (f >= 1 ? 1 : f <= 0 ? 0 : 1 - Math.pow(1 - f, Math.min(1, segLen / (2 * Math.max(0.5, bandR)))));
+  const perSeg = (f: number) => (f >= 1 ? 1 : f <= 0 ? 0 : 1 - Math.pow(1 - f, Math.min(1, passLen / (2 * Math.max(0.5, bandR)))));
   const rates: Partial<Record<ContamType, number>> = {};
   for (const t of CONTAM_TYPES) {
     const f = t === "dust" || t === "salt" ? LOOSE_REMOVAL[toolId]?.[t] ?? 0 : removalFactor(t, toolId);

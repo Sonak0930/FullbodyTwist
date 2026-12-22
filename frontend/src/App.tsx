@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BarChart3, Bot, MessageSquare, OctagonAlert, RotateCcw, Settings, ShieldAlert, Ship, Tablet } from "lucide-react";
 import type { AppSettings } from "./app/settings";
 import { DEFAULT_FASTAPI_URL, DEFAULT_OLLAMA_URL, deriveWsUrl } from "./shared/infrastructure/apiClient";
@@ -6,6 +6,8 @@ import { describeEvent, fetchEstopLog, sendEstop } from "./shared/infrastructure
 import { RobotSimView } from "./features/robot";
 import { ReviewInbox } from "./features/review-inbox";
 import { TelemetryView, useTelemetry } from "./features/telemetry";
+import { setBackendDemo } from "./features/telemetry/api/backendClient";
+import { progressRunsCache } from "./features/telemetry/hullCellStatus";
 import { QaReportView } from "./features/qa-report";
 import { SettingsDrawer } from "./app/SettingsDrawer";
 
@@ -113,6 +115,13 @@ export function App() {
     autoRefresh: settings.autoRefresh,
   });
   const { progress, results } = telemetry;
+
+  // DEMO 면 백엔드 요청이 시연 DB 를 읽는다. 자식 화면이 첫 요청을 보내기 전에 켜야 해서 렌더 중에 설정한다
+  const demoMode = settings.dataSource === "demo";
+  useMemo(() => {
+    setBackendDemo(demoMode);
+    progressRunsCache.runs = null; // 다른 DB 의 기록이 잠깐 칠해지지 않게
+  }, [demoMode]);
 
   const env = progress?.environment;
   const gatePass = env?.gate_ok;

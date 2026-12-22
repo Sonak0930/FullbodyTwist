@@ -46,7 +46,7 @@ def make(stop_at, again_at=None):
 
 def run(arm):
     way = [(0.3, 0.5, False), (0.3, 0.5, True), (0.6, 0.5, True), (0.6, 0.5, False)]
-    return arm.execute(PlannedTask(Task(0, '3_bead', 'grind_bead', 'disc_grinder', 'line', []), way))
+    return arm.execute(PlannedTask(Task(0, 'B3_bead', 'grind_bead', 'disc_grinder', 'line', []), way))
 
 
 def main():

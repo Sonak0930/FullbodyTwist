@@ -157,7 +157,35 @@ def detect_joints(img_bgr, lug_boxes=()):
         if inside((a + c) / 2, (b + d) / 2, bands):
             continue
         patches.append((max(0, a - 3), max(0, b - 3), min(PLATE_W, c + 3), min(PLATE_H, d + 3)))
-    return dict(bands=bands, patches=patches, all=bands + patches)
+    alls = bands + patches
+    return dict(bands=bands, patches=patches, all=alls, grey=[grey_rect(cell, r, alls) for r in alls])
+
+
+def grey_rect(cell, r, others=(), min_frac=0.5):
+    """회색 도막 범위: 사각형 안에서 맨 강판(칸 종류 2)이 있는 줄·열까지만. 흰 테두리 띠를 뺀 안쪽.
+    판 끝이거나 다른 띠로 이어지는 변은 그대로 둔다 (inset_rect 와 같은 규칙). 맨 강판을 못 찾으면 inset_rect.
+    (2026-12-21: 렌더한 칸의 흰 띠가 12 mm 안팎이라 2 mm 테두리만 빼면 스프레이가 흰 띠를 다 덮었음)
+    min_frac 0.25 → 0.5: 띠 가장자리 흐린 열(맨 강판 25~50 %)까지 넣어 세로 띠를 8 mm 더 칠했음 (실물 3차)"""
+    x0, y0, x1, y1 = r
+    c0, c1 = int(x0 // CELL_MM), int(np.ceil(x1 / CELL_MM))
+    r0, r1 = int(y0 // CELL_MM), int(np.ceil(y1 / CELL_MM))
+    sub = cell[r0:r1, c0:c1] == 2
+    if sub.size == 0 or not sub.any():
+        return inset_rect(r, others)
+    rows = np.where(sub.mean(axis=1) > min_frac * sub.mean(axis=1).max())[0]
+    cols = np.where(sub.mean(axis=0) > min_frac * sub.mean(axis=0).max())[0]
+    gx0, gx1 = (c0 + cols[0]) * CELL_MM, (c0 + cols[-1] + 1) * CELL_MM
+    gy0, gy1 = (r0 + rows[0]) * CELL_MM, (r0 + rows[-1] + 1) * CELL_MM
+    lock = [_at_edge(x0, PLATE_W) or _in_other(r, others, x0, (y0 + y1) / 2),
+            _at_edge(y0, PLATE_H) or _in_other(r, others, (x0 + x1) / 2, y0),
+            _at_edge(x1, PLATE_W) or _in_other(r, others, x1, (y0 + y1) / 2),
+            _at_edge(y1, PLATE_H) or _in_other(r, others, (x0 + x1) / 2, y1)]
+    return (float(x0 if lock[0] else max(x0, gx0)), float(y0 if lock[1] else max(y0, gy0)),
+            float(x1 if lock[2] else min(x1, gx1)), float(y1 if lock[3] else min(y1, gy1)))
+
+
+def _in_other(r, others, x, y):
+    return any(o != r and o[0] < x < o[2] and o[1] < y < o[3] for o in others)
 
 
 def _at_edge(v, mx):
@@ -176,13 +204,14 @@ def inset_rect(r, others=(), rim=JOINT_RIM_MM):
             y1 if _at_edge(y1, PLATE_H) or in_other(mx, y1) else y1 - rim)
 
 
-def rect_raster(r, pitch, offset_frac=0.0, min_len=0.0):
-    """사각형을 긴 쪽 방향 줄로 빠짐없이 훑는 래스터. 첫 줄·끝 줄이 가장자리에 온다. [((x, y), (x, y)), ...] mm"""
+def rect_raster(r, pitch, offset_frac=0.0, min_len=0.0, across=False):
+    """사각형을 긴 쪽 방향 줄로 빠짐없이 훑는 래스터. 첫 줄·끝 줄이 가장자리에 온다. [((x, y), (x, y)), ...] mm
+    across=True: 짧은 쪽 방향 줄 (띠를 가로질러 긋고 띠를 따라 옮겨 감)"""
     x0, y0, x1, y1 = r
     w, h = x1 - x0, y1 - y0
     if w <= 0 or h <= 0:
         return []
-    horiz = w >= h
+    horiz = (w >= h) != across
     fit = lambda c, size: max(min_len / 2, min(size - min_len / 2, c))   # 늘린 줄이 판 밖으로 안 나가게 (웹과 같음)
     if horiz and w < min_len:
         c = fit((x0 + x1) / 2, PLATE_W); x0, x1 = c - min_len / 2, c + min_len / 2

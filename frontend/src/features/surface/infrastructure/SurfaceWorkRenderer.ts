@@ -1052,7 +1052,6 @@ const SPRAY_COAT = 2;
  * 미스트(오버스프레이)는 분무 폭 바깥 조금까지만 점으로 날린다.
  */
 const SPRAY_MIST_REACH = 1.12;
-const SPRAY_TURN_DEG_PER_PLATE_MM = 3;
 
 interface DftMap {
   w: number;
@@ -1090,6 +1089,10 @@ interface PassChain {
   uy: number;
   /** 스프레이 부채꼴 축 각도 (rad) */
   axis: number;
+  /** 이번 번 시작점 (px). 축을 정하기 전(pending)에는 시작점에서 SPRAY_AXIS_TRUST_PLATE_MM 갈 때까지 칠하지 않는다 */
+  sx: number;
+  sy: number;
+  pending: boolean;
   /** 지나온 경로 길이 (px) */
   dist: number;
   amt: Float32Array;
@@ -1103,7 +1106,7 @@ function passChainFor(canvas: HTMLCanvasElement | OffscreenCanvas): PassChain {
   const n = canvas.width * canvas.height;
   let c = passChains.get(canvas);
   if (!c || c.amt.length !== n) {
-    c = { id: 0, toolId: "", x: NaN, y: NaN, ux: 1, uy: 0, axis: 0, dist: 0, amt: new Float32Array(n), stamp: new Int32Array(n), at: new Float32Array(n) };
+    c = { id: 0, toolId: "", x: NaN, y: NaN, ux: 1, uy: 0, axis: 0, sx: NaN, sy: NaN, pending: true, dist: 0, amt: new Float32Array(n), stamp: new Int32Array(n), at: new Float32Array(n) };
     passChains.set(canvas, c);
   }
   return c;
@@ -1285,10 +1288,13 @@ export function clearDft(canvas: HTMLCanvasElement): void {
 /**
  * T8 에어리스 스프레이: 플랫 팬 노즐의 분무 자국(가늘고 긴 타원)을 경로를 따라 쓸어 칠한다.
  * - 자국: 폭 = SPRAY_FAN 반폭 × 2 (약 40 cm), 단면 cos² (가운데 두껍고 끝으로 얇게) → 50 % 겹침이면 두께가 고름.
- * - 부채꼴 방향: 진행 방향에 직각. 손목이 지나간 거리만큼만 돌아(1 판mm당 3°) 코너에서 바깥 끝이 부채꼴로 쓸고 지나간다.
+ * - 부채꼴 방향: 진행 방향에 직각. 번을 시작해 8 판mm 간 방향으로 정하고 그 번 안에서는 고정 (앞 8 mm는 칠하지 않음).
  *   (래스터 끝 되돌기에서 작업 칸 밖으로 나간 분무는 공정의 작업 칸 clip이 잘라 낸다)
  * - 한 번 지나가는 동안 같은 자리는 가장 큰 분무량만 받는다(경로상 분무 폭 2배 안쪽 거리).
  */
+/** 새 번의 첫 마디가 이보다 길어야 그 진행 방향으로 팬 축을 정한다 (판 mm) */
+const SPRAY_AXIS_TRUST_PLATE_MM = 8;
+
 function applySprayFanSweep(
   ctx: CanvasRenderingContext2D,
   x0: number, y0: number, x1: number, y1: number,
@@ -1298,25 +1304,48 @@ function applySprayFanSweep(
   const cw = ctx.canvas.width, ch = ctx.canvas.height;
   const dx = x1 - x0, dy = y1 - y0;
   const len = Math.hypot(dx, dy);
-  if (len < 0.4) return; // 멈추면 트리거 오프
+  if (len < 0.4) {
+    // 한 자리에 머문 분무: 태블릿이 머문 시간마다(DWELL_MS) 제자리 획을 보내면 그 자리에 조금씩 쌓인다
+    applySprayDwell(ctx, x1, y1, baseSurface, clipRectsMm);
+    return;
+  }
   const platePx = cw / 300;
   const halfW = SPRAY_FAN.halfWidthPlateMm * platePx;
   const reach = halfW * SPRAY_MIST_REACH;
-  const travelAxis = Math.atan2(dy, dx) + Math.PI / 2;
 
   const chain = passChainFor(ctx.canvas);
-  if (!joinPass(chain, "07_airless_spray_gun", x0, y0)) chain.axis = travelAxis;
+  // 새 번은 시작점에서 SPRAY_AXIS_TRUST_PLATE_MM 나아간 뒤에 그 방향으로 팬 축을 정하고 칠하기 시작한다.
+  // 예전에는 첫 마디(펜이 내려앉으며 옆으로 조금 밀린 1 mm) 방향으로 바로 축을 정해, 획 끝마다 40 cm 부채꼴이
+  // 엉뚱한 방향으로 쓸려 흰 띠·빨강까지 가시처럼 뻗었음 (2026-12-21 외판 실물 5차)
+  if (!joinPass(chain, "07_airless_spray_gun", x0, y0)) {
+    chain.sx = x0;
+    chain.sy = y0;
+    chain.pending = true;
+  }
+  if (chain.pending) {
+    const gx = x1 - chain.sx, gy = y1 - chain.sy;
+    chain.x = x1;
+    chain.y = y1;
+    if (Math.hypot(gx, gy) < SPRAY_AXIS_TRUST_PLATE_MM * platePx) {
+      chain.dist += len;
+      return;
+    }
+    chain.axis = Math.atan2(gy, gx) + Math.PI / 2;
+    chain.pending = false;
+    // 기다린 앞부분(시작점 → 지금)을 정한 축으로 한 번에 칠한다 (띠 가장자리 쪽이 비지 않게)
+    chain.x = chain.sx;
+    chain.y = chain.sy;
+    chain.dist = 0;
+    applySprayFanSweep(ctx, chain.sx, chain.sy, x1, y1, baseSurface, clipRectsMm);
+    return;
+  }
   const distHere = chain.dist;
   chain.dist += len;
   const samePassPx = reach * 2;
-  // 축 회전: 목표(진행 방향 직각)까지 가장 가까운 쪽(±π/2 안)으로, 지나간 거리만큼만
-  let diff = travelAxis - chain.axis;
-  diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-  if (diff > Math.PI / 2) diff -= Math.PI;
-  else if (diff < -Math.PI / 2) diff += Math.PI;
-  const maxTurn = ((len / platePx) * SPRAY_TURN_DEG_PER_PLATE_MM * Math.PI) / 180;
-  const turn = Math.max(-maxTurn, Math.min(maxTurn, diff));
-  const a0 = chain.axis, a1 = chain.axis + turn;
+  // 축: 한 번 안에서는 고정. 손목을 지나간 거리만큼 돌리던 것(1 판mm당 3°)은 실물 펜의 작은 흔들림·획 끝 굽음에도
+  // 40 cm 부채꼴 끝이 와이퍼처럼 쓸려 흰 띠·빨강까지 쐐기 모양으로 칠했음 (2026-12-21 외판 실물 5차).
+  // 래스터 되돌기(180°)는 축이 그대로라 고정해도 같다
+  const a0 = chain.axis, a1 = chain.axis;
   chain.axis = a1;
   chain.x = x1;
   chain.y = y1;
@@ -1339,7 +1368,7 @@ function applySprayFanSweep(
   // 이 마디에서 각 픽셀이 받는 분무량(최대값)을 먼저 모은다: 얇은 타원을 촘촘히 옮겨 찍는다
   const segAmt = new Float32Array(bw * bh);
   // 찍는 간격: 진행 방향·회전 끝 모두 0.5 px 이하 (빈틈 없이). 실제 두께(몇 cm → 판 0.3 mm)는 1 px보다 얇아 선으로 찍는다
-  const nStamp = Math.max(1, Math.ceil(Math.max(len / 0.5, (Math.abs(turn) * reach) / 0.5)));
+  const nStamp = Math.max(1, Math.ceil(len / 0.5));
   const steps = Math.ceil(reach / 0.5);
   for (let k = 0; k <= nStamp; k++) {
     const f = k / nStamp;
@@ -1383,6 +1412,66 @@ function applySprayFanSweep(
       const peel = (valueNoise(px * 0.32, py * 0.32) - 0.5) * 6 + (valueNoise(px * 0.06, py * 0.06) - 0.5) * 3;
       const shade = peel + beadRelief(beadMask, cw, ch, px, py);
       depositDft(m, d, li * 4, gi, px, py, SPRAY_COAT, COATS[SPRAY_COAT]!.passUm * inc, shade, baseData, heat);
+    }
+  }
+  ctx.putImageData(img, minX, minY);
+  if (heat) heat.ctx.putImageData(heat.img, minX, minY);
+}
+
+/** 머문 분무 한 번에 쌓이는 양: 한 번 지나갈 때(passUm)의 이 비율. DWELL_MS 100이면 1초에 한 번 지나간 만큼 */
+const SPRAY_DWELL_FRAC = 0.1;
+
+/**
+ * T8 스프레이를 움직이지 않고 대고 있을 때: 분무 폭 원 안에 cos² 단면으로 SPRAY_DWELL_FRAC씩 쌓는다.
+ * 지나가는 분무와 달리 같은 번 중복 막기(passIncrement)를 거치지 않아, 머문 시간만큼 두꺼워지고 짙어진다.
+ */
+function applySprayDwell(
+  ctx: CanvasRenderingContext2D,
+  cx: number, cy: number,
+  baseSurface: BaseSurfaceData | null | undefined,
+  clipRectsMm: Array<[number, number, number, number]> | undefined
+): void {
+  const cw = ctx.canvas.width, ch = ctx.canvas.height;
+  const platePx = cw / 300;
+  const rFan = SPRAY_FAN.halfWidthPlateMm * platePx;
+  // 머문 분무도 부채꼴(가늘고 긴 타원) 모양: 축은 직전 번의 팬 축. 예전 원(반지름 = 팬 반폭 20 mm)은 실물 팔이
+  // 획 끝에서 잠깐 멈출 때마다 흰 띠를 넘어 빨강까지 칠했음 (2026-12-21 외판 실물 4차)
+  const chain = passChainFor(ctx.canvas);
+  const ax = chain.axis;
+  const ux = Math.cos(ax), uy = Math.sin(ax);
+  const rt = Math.max(SPRAY_FAN.halfThickPlateMm * platePx * 3, 2 * platePx);
+  // 축을 아직 못 정한 번(내려앉은 채 머묾)은 방향을 모르니 작은 원(반지름 rt)만
+  const r = chain.pending ? rt : rFan;
+  const minX = Math.max(0, Math.floor(cx - r - 1));
+  const maxX = Math.min(cw - 1, Math.ceil(cx + r + 1));
+  const minY = Math.max(0, Math.floor(cy - r - 1));
+  const maxY = Math.min(ch - 1, Math.ceil(cy + r + 1));
+  if (maxX < minX || maxY < minY) return;
+  const bw = maxX - minX + 1, bh = maxY - minY + 1;
+  const img = ctx.getImageData(minX, minY, bw, bh);
+  const d = img.data;
+  const clips = clipRectsMm && clipRectsMm.length ? clipRectsMm.map(([a, b, c, e]) => [a * platePx, b * platePx, c * platePx, e * platePx]) : null;
+  const hasBase = Boolean(baseSurface && baseSurface.width === cw && baseSurface.height === ch);
+  const beadMask = hasBase ? baseSurface!.beadMask ?? null : null;
+  const baseData = hasBase ? baseSurface!.data : null;
+  const m = dftMapFor(ctx.canvas);
+  const heat = heatBegin(m, minX, minY, bw, bh);
+  for (let py = minY; py <= maxY; py++) {
+    for (let px = minX; px <= maxX; px++) {
+      const ddx = px + 0.5 - cx, ddy = py + 0.5 - cy;
+      const along = (ddx * ux + ddy * uy) / r, across = (-ddx * uy + ddy * ux) / rt;
+      const as = Math.hypot(along, across);
+      if (as >= 1) continue;
+      if (clips) {
+        let inside = false;
+        for (const c of clips) if (px >= c[0] && px < c[2] && py >= c[1] && py < c[3]) { inside = true; break; }
+        if (!inside) continue;
+      }
+      const prof = Math.cos(as * (Math.PI / 2)) ** 2 * (0.94 + 0.12 * valueNoise(px * 0.09, py * 0.09));
+      const li = (py - minY) * bw + (px - minX);
+      const peel = (valueNoise(px * 0.32, py * 0.32) - 0.5) * 6 + (valueNoise(px * 0.06, py * 0.06) - 0.5) * 3;
+      const shade = peel + beadRelief(beadMask, cw, ch, px, py);
+      depositDft(m, d, li * 4, py * cw + px, px, py, SPRAY_COAT, COATS[SPRAY_COAT]!.passUm * SPRAY_DWELL_FRAC * prof, shade, baseData, heat);
     }
   }
   ctx.putImageData(img, minX, minY);

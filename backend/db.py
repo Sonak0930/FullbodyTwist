@@ -3,6 +3,7 @@
 recorder.py(쓰기)와 main.py(읽기 + /ingest·/reviews 쓰기)가 같이 쓴다. SQL 은 전부 이 파일에만 둔다.
 """
 import contextlib
+import contextvars
 import json
 import re
 import sqlite3
@@ -38,10 +39,21 @@ SCAN_STAGE = "A_scan"                            # 환경인식(검출) 사진�
 # 예전 9단계 이름 → 새 이름. ingest 는 옛 이름도 받아서 바꿔 저장하고, init_db 는 옛 기록을 바꿔 둔다
 LEGACY_STAGES = {"0_scan": "A_scan", "1_slag": "B1_slag", "2_spatter": "B2_spatter", "3_bead": "B3_bead",
                  "4_edge": "B4_edge", "5_primer_rust": "B5_primer_rust", "6_blast": "B6_blast",
-                 "7_dust": "C1_dust", "8_salt": "C2_oil_salt", "9_primer": "D1_coat"}
-TOOLS = ("치핑 해머(니들 스케일러)", "스크레이퍼", "디스크 그라인더", "에지 툴", "파워 브러시", "디스크 샌더",
-         "블라스트 노즐", "진공 흡입 노즐", "에어 블로", "용제 와이핑", "붓·롤러", "에어리스 스프레이",
-         "검사 카메라", "조도 측정기", "도막 두께계")
+                 "7_dust": "C1_dust", "8_salt": "C2_oil_salt", "9_primer": "D1_coat",
+                 "8_contam": "C2_oil_salt", "9_coat": "D1_coat", "10_qc": "E4_judge"}   # 12-21 전 수퍼바이저 이름
+# 공구 이름 = 태블릿 칸 번호 + 이름 ('T2 니들 스케일러'). 흐름도·대시보드·태블릿과 같은 이름 (backend/supervisor/contract.json
+#   tool_names, R4 2026-12-21 민규 결정) + 팔이 쥐지 않는 검사 장비
+def _tool_labels() -> tuple:
+    c = json.loads((config.BASE_DIR / "supervisor" / "contract.json").read_text(encoding="utf-8"))["tool_names"]
+    return tuple(f"T{n} {v}" for n, v in sorted(((int(k), v) for k, v in c.items() if not k.startswith("_"))))
+
+
+TOOLS = _tool_labels() + ("검사 카메라", "조도 측정기", "도막 두께계")
+# 12-21 전 공구 이름 → 새 이름. ingest 는 옛 이름도 받아서 바꿔 저장하고, init_db 는 옛 기록을 바꿔 둔다
+LEGACY_TOOLS = {"치핑 해머(니들 스케일러)": "T2 니들 스케일러", "스크레이퍼": "T3 그라인더", "디스크 그라인더": "T3 그라인더",
+                "에지 툴": "T3 그라인더", "파워 브러시": "T4 와이어 브러시", "디스크 샌더": "T3 그라인더",
+                "블라스트 노즐": "T5 블라스트 노즐", "진공 흡입 노즐": "T6 진공·에어 노즐", "에어 블로": "T6 진공·에어 노즐",
+                "용제 와이핑": "T1 탈지 와이퍼", "붓·롤러": "T7 스트라이프 롤러", "에어리스 스프레이": "T8 에어리스 스프레이"}
 DEFECT_TYPES = ("슬래그", "스패터", "비드 돌출", "녹·도막 손상",                 # 공정 단계(B4·B6·C1·C2 등)는 NULL
                 "미도장부·오염", "도막 두께 미달", "도장 결함")
 NODES = ("칸확인", "검출", "작업판단", "환경검사", "작업", "검사", "관리자확인", "종료")
@@ -61,11 +73,39 @@ def now_iso(dt: datetime | None = None) -> str:
     return (dt or datetime.now()).isoformat(timespec="milliseconds")
 
 
+# 이 요청이 시연 DB(DEMO)를 읽는지. main.py 의 DataSourceMiddleware 가 요청마다 켠다 (?source=demo).
+#   기록기·ingest·가짜 세계처럼 요청 밖에서 쓰는 코드는 꺼진 채라서 항상 실제 DB(config.DB_PATH)를 쓴다
+_use_demo: contextvars.ContextVar[bool] = contextvars.ContextVar("use_demo_db", default=False)
+
+
+def use_demo(flag: bool) -> contextvars.Token:
+    return _use_demo.set(flag)
+
+
+def reset_demo(token: contextvars.Token) -> None:
+    _use_demo.reset(token)
+
+
+def is_demo() -> bool:
+    return _use_demo.get()
+
+
+def db_path():
+    return config.DEMO_DB_PATH if _use_demo.get() else config.DB_PATH
+
+
+def image_dir():
+    return config.DEMO_IMAGE_DIR if _use_demo.get() else config.IMAGE_DIR
+
+
 # DB 연결을 열고, with 블록이 끝나면 저장(commit) 후 반드시 닫는다
 @contextlib.contextmanager
 def connect():
-    config.DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(config.DB_PATH, timeout=5)
+    path = db_path()
+    if _use_demo.get() and not path.exists():   # 시연 DB 가 없을 때 빈 파일을 새로 만들지 않는다
+        raise FileNotFoundError(f"시연 DB 가 없어요: {path}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(path, timeout=5)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")   # 기록기 쓰기 + API 읽기를 동시에
     conn.execute("PRAGMA foreign_keys=ON")    # 없는 run_id 를 가리키는 줄은 저장 거부
@@ -125,6 +165,8 @@ def init_db() -> None:
             c.execute("ALTER TABLE images ADD COLUMN src TEXT")
         if "data" in cols("images"):
             print("[db] 경고: 이 DB 는 사진을 DB 안에 저장하는 예전 방식이다. python tools/migrate_checks.py 로 이전하면 파일+경로 방식이 된다")
+        if "unit_id" not in cols("runs"):                        # 작업 단위(구역) 칸 (예전 DB 에 추가, R2)
+            c.execute("ALTER TABLE runs ADD COLUMN unit_id TEXT")
         if "retry_count" not in cols("reviews"):                 # 재작업 횟수 칸 (예전 DB 에 추가)
             c.execute("ALTER TABLE reviews ADD COLUMN retry_count INTEGER")
         for k in ("volt_each", "current_each"):                  # 모터별 전압·전류 칸 (예전 DB 에 추가)
@@ -132,9 +174,31 @@ def init_db() -> None:
                 c.execute(f"ALTER TABLE robot_states ADD COLUMN {k} TEXT")
         c.execute("UPDATE reviews SET status='waiting' WHERE status='pending'")   # 예전 DB: pending → waiting
         _migrate_stage_names(c)
+        _migrate_tool_names(c)
         old_runs = c.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='runs'").fetchone()
         if old_runs and "ck_runs_result" not in old_runs[0]:
             print("[db] 경고: 이 DB 에는 CHECK 제약이 없다 (예전 DB). python tools/migrate_checks.py 로 이전하면 적용된다")
+
+
+# 공구 이름을 'T2 니들 스케일러' 로 바꾼다 (R4). steps 표의 CHECK 에 옛 공구 목록이 박혀 있으면 표를 새 스키마로 다시 만들어 옮긴다
+# (CHECK 는 표를 만들 때만 정해져서). steps 를 가리키는 표는 없어서 steps 만 바꿔치기하면 된다
+def _migrate_tool_names(c) -> None:
+    sql = (c.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='steps'").fetchone() or [""])[0]
+    if "ck_steps_tool" in sql and f"'{TOOLS[0]}'" not in sql:
+        new = re.search(r"CREATE TABLE IF NOT EXISTS steps \(.*?\n\);",
+                        render_schema((config.BASE_DIR / "schema.sql").read_text(encoding="utf-8")), re.S)[0]
+        cols = [r[1] for r in c.execute("PRAGMA table_info(steps)")]
+        case = "CASE tool " + " ".join(f"WHEN '{o}' THEN '{n}'" for o, n in LEGACY_TOOLS.items()) + " ELSE tool END"
+        sel = ", ".join(case if col == "tool" else col for col in cols)
+        c.execute("ALTER TABLE steps RENAME TO steps_old_tools")
+        c.execute(new)
+        c.execute(f"INSERT INTO steps ({', '.join(cols)}) SELECT {sel} FROM steps_old_tools")
+        c.execute("DROP TABLE steps_old_tools")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_steps_run ON steps(run_id, seq)")
+        print("[db] 공구 이름을 'T2 니들 스케일러' 형식으로 바꿨다 (steps 표 다시 만듦)")
+    else:
+        for o, n in LEGACY_TOOLS.items():
+            c.execute("UPDATE steps SET tool=? WHERE tool=?", (n, o))
 
 
 # 옛 9단계 이름(1_slag …)으로 남은 기록을 새 이름(B1_slag …)으로 바꾼다. 검출 기록의 found_counts 키도
@@ -179,12 +243,12 @@ def _j(v):
 # 새 작업(run)을 "진행중"으로 등록하고 run_id 를 돌려준다
 # 작업 시작했을 때 작업 시작했다고 runs 테이블에 한 줄 적는 함수
 def start_run(source: str, scenario=None, detector=None, motion_model=None,
-              conditions_total=None, started_at=None, cell_id=None) -> int:
+              conditions_total=None, started_at=None, cell_id=None, unit_id=None) -> int:
     with connect() as c:
         cur = c.execute(
-            "INSERT INTO runs(started_at, result, source, cell_id, scenario, detector, motion_model,"
-            " conditions_total) VALUES (?,?,?,?,?,?,?,?)",
-            (started_at or now_iso(), "진행중", source, cell_id, scenario, detector, motion_model,
+            "INSERT INTO runs(started_at, result, source, cell_id, unit_id, scenario, detector, motion_model,"
+            " conditions_total) VALUES (?,?,?,?,?,?,?,?,?)",
+            (started_at or now_iso(), "진행중", source, cell_id, unit_id or cell_id, scenario, detector, motion_model,
              conditions_total))
         return cur.lastrowid
 
@@ -321,7 +385,7 @@ def _image_rel(run_id: int, image_id: int, stage: str, kind: str, attempt, mime:
 
 # 파일 쓰기: 임시 파일에 다 쓴 뒤 이름을 바꿔서, 쓰다 끊겨도 반쪽짜리 사진이 남지 않게 한다
 def _write_image(rel: str, data: bytes) -> None:
-    p = config.IMAGE_DIR / rel
+    p = image_dir() / rel
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_name(p.name + ".tmp")
     tmp.write_bytes(data)
@@ -354,7 +418,7 @@ def add_image(run_id: int, stage: str, kind: str, data: bytes | None = None, att
 
 # 표의 경로 → 실제 파일 위치 (IMAGE_DIR 밖으로 나가는 경로는 거부)
 def image_file(row: dict):
-    base = config.IMAGE_DIR.resolve()
+    base = image_dir().resolve()
     p = (base / row["path"]).resolve()
     return p if base in p.parents else None
 
@@ -406,11 +470,13 @@ def list_estop_events(limit: int = 50, run_id: int | None = None) -> list[dict]:
 
 # ============================================================ 읽기 (main.py)
 
-# 아직 안 끝난(진행중) 작업 중 가장 최근 것의 run_id
+# 지금 작업: 가장 최근 작업이 아직 안 끝났으면 그 run_id. 팔은 하나라 더 새 작업이 시작됐으면 옛 대기 작업
+# (예: 환경대기로 멈춘 2차)은 지금 작업이 아니다. 예전엔 끝난 새 작업을 건너뛰고 옛 대기 작업을 골라
+# 관제 '지금 작업'과 로봇 상태 기록이 그 옛 작업에 붙었다 (외판 실물 7차, R43)
 def open_run_id() -> int | None:
     with connect() as c:
-        r = c.execute("SELECT run_id FROM runs WHERE ended_at IS NULL ORDER BY run_id DESC LIMIT 1").fetchone()
-        return r[0] if r else None
+        r = c.execute("SELECT run_id, ended_at FROM runs ORDER BY run_id DESC LIMIT 1").fetchone()
+        return r[0] if r and r[1] is None else None
 
 
 # 끝났든 안 끝났든 가장 최근 작업의 run_id

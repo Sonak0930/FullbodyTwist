@@ -287,6 +287,22 @@ body,
   z-index: 8;
 }
 
+.tablet-frame-stale-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(248, 113, 113, 0.72);
+  color: #fecaca;
+  font-family: var(--t-mono);
+  font-size: 10px;
+  font-weight: 600;
+  pointer-events: none;
+  z-index: 8;
+}
+
 .tablet-work-canvas {
   position: absolute;
   inset: 0;
