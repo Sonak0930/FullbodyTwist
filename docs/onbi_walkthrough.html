@@ -1699,40 +1699,51 @@ window.s8work=(()=>{const w=document.querySelector('#s8follow .wk'),st=[...w.que
 </section>
 
 <!-- 13 정리 -->
-<section class="slide" data-title="TO-BE ONBI가 가는 길" id="tobe">
+<section class="slide" data-title="ROADMAP ONBI가 가는 길" id="tobe">
 <style>
-#tobe .rail{position:absolute;left:150px;right:150px;top:640px;height:10px;border-radius:5px;background:#1e293b;overflow:hidden}
-#tobe .rail i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,var(--ok),var(--acc) 55%,#a78bfa 100%);background-size:1300px 100%;transition:width 1.5s cubic-bezier(.45,0,.3,1)}
-#tobe .ties{position:absolute;left:150px;right:150px;top:662px;height:3px;background:repeating-linear-gradient(90deg,#334155 0 26px,transparent 26px 40px)}
-#tobe .st{position:absolute;top:225px;width:300px;display:flex;flex-direction:column;align-items:center;transform:translateX(-50%)}
-#tobe .st .c{width:290px;height:290px;border-radius:50%;overflow:hidden;border:5px solid var(--line);background:#000;transition:border-color .6s,box-shadow .6s,transform .6s}
-#tobe .st .c img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) brightness(.35);transition:filter .7s}
-#tobe .st .w{position:absolute;top:455px;font-size:34px;font-weight:800;color:#475569;transition:color .6s}
-#tobe .st .s{position:absolute;top:508px;font-size:22px;color:#475569;white-space:nowrap;transition:color .6s}
-#tobe .pin{position:absolute;top:627px;width:36px;height:36px;border-radius:50%;background:var(--bg);border:6px solid #334155;transform:translateX(-50%);transition:border-color .5s,box-shadow .5s}
-#tobe .st.on .c img{filter:none}#tobe .st.on .s{color:var(--mut)}
-#tobe .st.on.g .c{border-color:var(--ok)}#tobe .st.on.g .w{color:var(--ok)}
-#tobe .st.on.b .c{border-color:var(--acc);box-shadow:0 0 30px rgba(56,189,248,.3)}#tobe .st.on.b .w{color:var(--acc)}
-#tobe .st.on.v .c{border-color:#a78bfa;box-shadow:0 0 50px rgba(167,139,250,.45);transform:scale(1.06)}#tobe .st.on.v .w{color:#c4b5fd}
-#tobe .pin.on.g{border-color:var(--ok)}#tobe .pin.on.b{border-color:var(--acc)}#tobe .pin.on.v{border-color:#a78bfa;box-shadow:0 0 18px #a78bfa}
-#tobe .bt{position:absolute;left:0;top:0;width:96px;height:98px;z-index:5;pointer-events:none;will-change:transform}
+#tobe{--p:#22c55e;--l:#f59e0b;--n:#38bdf8}
+#tobe .road{position:absolute;left:0;top:0;width:1600px;height:900px;pointer-events:none}
+#tobe .road text{font-weight:800;text-anchor:middle;dominant-baseline:central;letter-spacing:.04em;fill:#46566f;transition:fill .6s}
+#tobe .road text.on.p{fill:#86efac}#tobe .road text.on.l{fill:#fcd34d}#tobe .road text.on.n{fill:#7dd3fc}
+#tobe .st{position:absolute;width:400px;display:flex;align-items:center;gap:18px}
+#tobe .st .c{flex:none;width:126px;height:126px;border-radius:50%;overflow:hidden;border:4px solid #22314d;background:#0e1626;transition:border-color .5s,transform .6s cubic-bezier(.2,1.6,.4,1)}
+#tobe .st .c img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) brightness(.35);transition:filter .6s}
+#tobe .st .w{font-size:27px;font-weight:800;line-height:1.25;color:#46566f;white-space:nowrap;transition:color .5s}
+#tobe .st .s{font-size:19px;line-height:1.4;margin-top:4px;color:#3b4a63;white-space:nowrap;transition:color .5s}
+#tobe .st.on .c{transform:scale(1.05)}#tobe .st.on .c img{filter:none}
+#tobe .st.on .w{color:var(--ink)}#tobe .st.on .s{color:var(--mut)}
+#tobe .st.p.on .c{border-color:var(--p)}#tobe .st.l.on .c{border-color:var(--l)}#tobe .st.n.on .c{border-color:var(--n)}
+#tobe .bt{position:absolute;left:0;top:0;width:96px;height:98px;z-index:5;pointer-events:none;transform-origin:50% 100%;will-change:transform}
 #tobe .bt .bb{width:100%;height:100%;transform-origin:50% 100%}
 #tobe .bt svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
 #tobe .bt .arm{transform-box:fill-box}#tobe .bt .al{transform-origin:100% 0%}#tobe .bt .ar{transform-origin:0% 0%}
 #tobe .bt .leg{transform-box:fill-box;transform-origin:50% 0%}
 #tobe .thx{position:absolute;left:0;right:0;top:190px;text-align:center;font-size:110px;font-weight:900;letter-spacing:.06em;color:#fff;opacity:0;transform:translateY(30px) scale(.9);transition:opacity .7s,transform .7s cubic-bezier(.2,1.4,.4,1);text-shadow:0 0 40px rgba(56,189,248,.5);z-index:4;pointer-events:none}
 #tobe .thx small{display:block;font-size:30px;font-weight:700;letter-spacing:.3em;color:var(--acc);margin-top:6px}
-#tobe .dim{position:absolute;inset:0;background:rgba(11,18,32,.88);opacity:0;transition:opacity .7s;z-index:3;pointer-events:none}
+#tobe .dim{position:absolute;inset:0;background:rgba(11,18,32,.96);opacity:0;transition:opacity .7s;z-index:3;pointer-events:none}
 #tobe.ty .dim{opacity:1}#tobe.ty .thx{opacity:1;transform:none}
-#tobe .dust{position:absolute;top:625px;width:14px;height:14px;border-radius:50%;background:#64748b;opacity:0;pointer-events:none}
+#tobe.cut *{transition:none!important}
 </style>
-  <div class="kicker">TO-BE</div>
+  <svg class="road" viewBox="0 0 1600 900" aria-hidden="true">
+    <path class="r0" fill="#1a2537"/><path class="r1" fill="#2b3a52"/>
+    <path class="e0" fill="none" stroke="#2c3b55" stroke-width="3"/><path class="e1" fill="none" stroke="#2c3b55" stroke-width="3"/>
+    <g class="done"></g><g class="dash"></g>
+    <text class="p" x="118" y="770" font-size="36">지나온 길</text>
+    <text class="l" x="1298" y="532" font-size="33">마주한 한계점</text>
+    <text class="n" x="318" y="302" font-size="30">앞으로의 방향성</text>
+    <g class="mk"></g><g class="dust"></g>
+  </svg>
+  <div class="kicker">ROADMAP</div>
   <h2>ONBI가 <em>가는 길</em></h2>
-  <div class="rail"><i></i></div><div class="ties"></div>
-  <div class="st g" style="left:330px"><div class="c"><img src="img/09_exec_cell.jpg" alt="SO-101 팔 한 대와 작업 판"></div><div class="w">지금</div><div class="s">전체 아키텍처 구현 완료</div></div>
-  <div class="st b" style="left:800px"><div class="c"><img src="img/10_dft_map.jpg" alt="도막 두께 검사 지도"></div><div class="w">남은 기간</div><div class="s">오류 수정 · 보고서 · 최종 발표</div></div>
-  <div class="st v" style="left:1270px"><div class="c"><img src="img/04_cine_dock.jpg" alt="도크 전체와 레일 로봇"></div><div class="w">To-Be</div><div class="s">슈퍼바이저 강화학습 · 월드 액션 모델</div></div>
-  <div class="pin g" style="left:330px"></div><div class="pin b" style="left:800px"></div><div class="pin v" style="left:1270px"></div>
+  <div class="st p" style="left:215px;top:600px"><div class="c"><img src="img/09_real_so101_arm.jpg" alt="" style="object-position:50% 45%;transform:scale(1.25);transform-origin:50% 45%"></div><div><div class="w">로봇팔 직접 조립</div><div class="s">SO-101 · 펜 홀더 3D 출력</div></div></div>
+  <div class="st p" style="left:625px;top:600px"><div class="c"><img src="img/arm_w01_after.png" alt="" style="object-position:20% 30%;transform:scale(2.1);transform-origin:20% 30%"></div><div><div class="w">오차 0.83 mm</div><div class="s">보정 전 2.93 mm</div></div></div>
+  <div class="st p" style="left:1035px;top:600px"><div class="c"><img src="img/dash_overview.jpg" alt="" style="object-position:86% 31%;transform:scale(2.1);transform-origin:86% 31%"></div><div><div class="w">하나의 흐름으로 연결</div><div class="s">인식 · 판단 · 작업 · 기록</div></div></div>
+  <div class="st l" style="left:1035px;top:366px"><div class="c"><img src="img/09_s2r_real_run.jpg" alt="" style="object-position:50% 40%;transform:scale(1.05);transform-origin:50% 40%"></div><div><div class="w">강판 대신 태블릿</div><div class="s">실물은 로봇팔뿐</div></div></div>
+  <div class="st l" style="left:625px;top:366px"><div class="c"><img src="img/07_yolo_labels_overlay.jpg" alt="" style="object-position:92% 50%;transform:scale(1.2);transform-origin:92% 50%"></div><div><div class="w">렌더 사진으로만 학습</div><div class="s">현장 사진은 검증 전</div></div></div>
+  <div class="st l" style="left:215px;top:366px"><div class="c"><img src="img/02_flow_4_inspect.jpg" alt="" style="object-position:55% 60%;transform:scale(1.1);transform-origin:55% 60%"></div><div><div class="w">도막 두께는 모의 값</div><div class="s">온습도는 기상청 기록</div></div></div>
+  <div class="st n" style="left:460px;top:147px"><div class="c"><img src="img/tool_T3_grinder.jpg" alt="" style="object-position:30% 50%;transform:scale(1.1);transform-origin:30% 50%"></div><div><div class="w">실제 공구와 계측</div><div class="s">접촉력 · 도막 두께 실측</div></div></div>
+  <div class="st n" style="left:815px;top:147px"><div class="c"><img src="img/02_flow_2_decide.jpg" alt="" style="object-position:12% 60%;transform:scale(1.15);transform-origin:12% 60%"></div><div><div class="w">강화학습 확대</div><div class="s">슈퍼바이저 · 월드 액션 모델</div></div></div>
+  <div class="st n" style="left:1200px;top:147px"><div class="c"><img src="img/04_cine_dock.jpg" alt="" style="object-position:40% 50%;transform:scale(1.1);transform-origin:40% 50%"></div><div><div class="w">로봇 여러 대</div><div class="s">도크 전체를 하나로</div></div></div>
   <div class="dim"></div><div class="thx">감사합니다<small>ONBI · 팀 온몸비틀기</small></div>
   <div class="bt"><div class="bb"><svg viewBox="0 0 55 56" aria-label="ONBI 로봇">
     <g class="arm al"><path d="M14 29.5 Q9.5 31.5 9 37.5 L8.6 40" fill="none" stroke="#c87a5f" stroke-width="3.1" stroke-linecap="round"/><path d="M6.6 39.6 Q8.6 43.4 10.8 39.6" fill="none" stroke="#c87a5f" stroke-width="2.2" stroke-linecap="round"/></g>
@@ -1748,58 +1759,82 @@ window.s8work=(()=>{const w=document.querySelector('#s8follow .wk'),st=[...w.que
     <circle cx="21.5" cy="15.2" r="1.9" fill="#c87a5f"/><circle cx="33.5" cy="15.2" r="1.9" fill="#c87a5f"/>
     <path d="M21.2 19.2 Q27.5 23.4 33.8 19.2" fill="none" stroke="#c87a5f" stroke-width="1.4" stroke-linecap="round"/>
   </svg></div></div>
-  <div class="notes">지금까지 온비의 전체 아키텍처를 구현했습니다. (→) 남은 기간에는 오류를 바로잡으면서 보고서와 최종 발표를 준비할 예정입니다. (→) 시간이 허락한다면 슈퍼바이저에 강화학습이나 월드 액션 모델도 적용해 보려고 합니다. (→) 앞으로도 온비 많이 사랑해 주시면 감사하겠습니다. 들어주셔서 감사합니다.</div>
+  <div class="notes">(자동) 지나온 길입니다. 로봇팔을 직접 조립했고, 보정으로 경로 오차를 2.93 mm 에서 0.83 mm 로 줄였고, 인식·판단·작업·기록을 하나의 흐름으로 연결했습니다. (→) 마주한 한계입니다. 실제로 움직인 것은 로봇팔뿐이고 강판은 태블릿으로 대신했습니다. YOLO 는 렌더링한 사진으로만 학습해 현장 사진 검증과 정량 평가가 남아 있습니다. 도막 두께는 모의 값, 온습도는 기상청 거제 기록입니다. (→) 앞으로의 방향입니다. 실제 공구의 접촉력과 도막 두께를 실제로 재고, 그라인딩에 시뮬레이션으로 먼저 적용한 강화학습을 다른 공정과 슈퍼바이저로 넓히고 월드 액션 모델도 적용해 보려고 합니다. 마지막은 로봇 여러 대가 도크 전체에서 함께 일하는 모습입니다. (→) 들어주셔서 감사합니다.</div>
 <script>
-(()=>{const sec=document.getElementById('tobe'),$=q=>sec.querySelector(q),$$=q=>[...sec.querySelectorAll(q)];
- const ST=$$('.st'),PN=$$('.pin'),fill=$('.rail i'),BT=$('.bt'),BB=$('.bb'),AL=$('.al'),AR=$('.ar'),LG=[$('.lgl'),$('.lgr')];
- const X=[330,800,1270],Y=548,N=4,W=1300,TY={x:800,y:860,s:2.5};let b=0,an=[],tm=[];
- const T=x=>`translate(${x-48}px,${Y}px)`,A=(el,kf,o)=>{const x=el.animate(kf,Object.assign({fill:'forwards'},o));an.push(x);return x};
- function stop(){an.forEach(a=>a.cancel());an=[];tm.forEach(clearTimeout);tm=[]}
- function light(n){ST.forEach((e,i)=>e.classList.toggle('on',i<=n));PN.forEach((e,i)=>e.classList.toggle('on',i<=n));fill.style.width=(X[n]-150)+'px'}
- function idle(){LG.forEach((g,i)=>A(g,[{transform:'rotate(0)'},{transform:`rotate(${i?-6:6}deg)`},{transform:'rotate(0)'}],{duration:1600,delay:i*300,iterations:Infinity,easing:'ease-in-out'}));
-  A(BB,[{transform:'scale(1,1)'},{transform:'scale(1.03,.97)'},{transform:'scale(1,1)'}],{duration:1600,iterations:Infinity,easing:'ease-in-out'})}
- function place(n){stop();sec.classList.toggle('ty',n===3);if(n===3){light(2);BT.style.transform=`translate(${TY.x-48}px,${TY.y-98}px) scale(${TY.s})`;BT.style.transformOrigin='50% 100%';idle();return}BT.style.transformOrigin='';light(n);fill.style.transition='none';fill.offsetWidth;fill.style.transition='';BT.style.transform=T(X[n]);idle()}
- /* 달리기: 레일 위를 통통 튀며 달려 다음 역에 도착 → 브레이크 → 역 사진이 켜짐 */
- function run(f,t){stop();BT.style.transform=T(X[f]);const D=1500,steps=7,k=[];
-  for(let i=0;i<=60;i++){const u=i/60,e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2,ph=Math.abs(Math.sin(u*Math.PI*steps));k.push({transform:`translate(${X[f]-48+(X[t]-X[f])*e}px,${Y-14*ph*(u<.92?1:0)}px)`})}
-  A(BT,k,{duration:D,easing:'linear'});
-  A(BB,[{transform:'rotate(0)'},{transform:'rotate(12deg)',offset:.12},{transform:'rotate(12deg)',offset:.8},{transform:'rotate(-14deg) scale(1.08,.9)',offset:.9},{transform:'rotate(4deg)',offset:.96},{transform:'rotate(0)'}],{duration:D+300});
-  LG.forEach((g,i)=>A(g,[{transform:'rotate(0)'},{transform:`rotate(${i?-35:35}deg)`},{transform:'rotate(0)'},{transform:`rotate(${i?35:-35}deg)`},{transform:'rotate(0)'}],{duration:D/steps*2,iterations:steps/2,delay:0}));
-  A(AL,[{transform:'rotate(0)'},{transform:'rotate(50deg)'},{transform:'rotate(-20deg)'},{transform:'rotate(0)'}],{duration:D/steps*2,iterations:steps/2});
-  A(AR,[{transform:'rotate(0)'},{transform:'rotate(20deg)'},{transform:'rotate(-50deg)'},{transform:'rotate(0)'}],{duration:D/steps*2,iterations:steps/2});
-  for(let i=1;i<6;i++){const d=document.createElement('div');d.className='dust';sec.appendChild(d);const x=X[f]+(X[t]-X[f])*(i/6)-20;
-   const a=d.animate([{left:x+'px',opacity:0,transform:'scale(.4)'},{opacity:.6,offset:.2},{left:(x-30)+'px',opacity:0,transform:'translateY(-14px) scale(1.6)'}],{duration:700,delay:D*(i/6)});a.onfinish=()=>d.remove()}
-  fill.style.width=(X[t]-150)+'px';
-  tm.push(setTimeout(()=>{light(t);
-   if(t===N-1){A(BB,[{transform:'translateY(0)'},{transform:'translateY(-40px) scale(.94,1.08)',offset:.35},{transform:'translateY(0) scale(1.1,.9)',offset:.7},{transform:'translateY(0)'}],{duration:650,delay:250});
-    A(AL,[{transform:'rotate(0)'},{transform:'rotate(80deg)',offset:.35},{transform:'rotate(80deg)',offset:.7},{transform:'rotate(0)'}],{duration:900,delay:250});
-    A(AR,[{transform:'rotate(0)'},{transform:'rotate(-80deg)',offset:.35},{transform:'rotate(-80deg)',offset:.7},{transform:'rotate(0)'}],{duration:900,delay:250})}
-   tm.push(setTimeout(idle,t===N-1?1200:400))},D))}
- /* 감사합니다: 화면이 어두워지며 글자, 로봇이 가운데로 뛰어와 크게 → 꾸벅 인사 → 손 흔들기 */
- function thanks(){stop();sec.classList.add('ty');BT.style.transformOrigin='50% 100%';
-  /* 앞으로 달려 나옴: 발 위치가 화면 아래로 내려오면서 원근처럼 점점 빨리 커짐 + 통통 뛰는 걸음 */
-  const D=1700,steps=8,x0=X[2],y0=Y+98,x1=TY.x,y1=TY.y,k=[];
-  for(let i=0;i<=80;i++){const u=i/80,p=1/(1-.62*u),q=(p-1)/(1/(1-.62)-1),sc=1+(TY.s-1)*q,bob=Math.abs(Math.sin(u*Math.PI*steps))*16*sc*(u<.95?1:0);
-   k.push({transform:`translate(${x0+(x1-x0)*q-48}px,${y0+(y1-y0)*q-98-bob}px) scale(${sc})`})}
-  BT.style.transform=k[80].transform;A(BT,k,{duration:D,delay:250,easing:'linear',fill:'backwards'});
-  LG.forEach((g,i)=>A(g,[{transform:'rotate(0)'},{transform:`rotate(${i?-35:35}deg)`},{transform:'rotate(0)'},{transform:`rotate(${i?35:-35}deg)`},{transform:'rotate(0)'}],{duration:D/steps*2,delay:250,iterations:steps/2}));
-  A(AL,[{transform:'rotate(0)'},{transform:'rotate(50deg)'},{transform:'rotate(-20deg)'},{transform:'rotate(0)'}],{duration:D/steps*2,delay:250,iterations:steps/2});
-  A(AR,[{transform:'rotate(0)'},{transform:'rotate(20deg)'},{transform:'rotate(-50deg)'},{transform:'rotate(0)'}],{duration:D/steps*2,delay:250,iterations:steps/2});
-  A(BB,[{transform:'rotate(0)'},{transform:'rotate(-6deg)',offset:.1},{transform:'rotate(6deg)',offset:.3},{transform:'rotate(-6deg)',offset:.5},{transform:'rotate(6deg)',offset:.7},{transform:'scale(1.12,.86)',offset:.93},{transform:'scale(1,1)'}],{duration:D+250,delay:250});
-  const t=D+700;
-  A(BB,[{transform:'perspective(260px) rotateX(0)'},{transform:'perspective(260px) rotateX(-40deg) translateY(4px)',offset:.35},{transform:'perspective(260px) rotateX(-40deg) translateY(4px)',offset:.65},{transform:'perspective(260px) rotateX(0)'}],{duration:1100,delay:t,easing:'ease-in-out'});
-  A(AL,[{transform:'rotate(0)'},{transform:'rotate(-25deg)',offset:.35},{transform:'rotate(-25deg)',offset:.65},{transform:'rotate(0)'}],{duration:1100,delay:t});
-  A(AR,[{transform:'rotate(0)'},{transform:'rotate(25deg)',offset:.35},{transform:'rotate(25deg)',offset:.65},{transform:'rotate(0)'}],{duration:1100,delay:t});
-  tm.push(setTimeout(()=>{idle();A(AR,[{transform:'rotate(0)'},{transform:'rotate(-130deg)',offset:.2},{transform:'rotate(-105deg)',offset:.35},{transform:'rotate(-130deg)',offset:.5},{transform:'rotate(-105deg)',offset:.65},{transform:'rotate(-130deg)',offset:.8},{transform:'rotate(0)'}],{duration:1800})},t+1300))}
- function set(n,now){const p=b;b=Math.max(0,Math.min(N-1,n));if(!now&&b===p+1&&sec.classList.contains('on')){if(b===3)thanks();else{sec.classList.remove('ty');run(p,b)}}else place(b)}
+(()=>{const sec=document.getElementById('tobe'),$=q=>sec.querySelector(q),$$=q=>[...sec.querySelectorAll(q)],NS='http://www.w3.org/2000/svg';
+ const ST=$$('.st'),TX=$$('.road text'),BT=$('.bt'),BB=$('.bb'),AL=$('.al'),AR=$('.ar'),LG=[$('.lgl'),$('.lgr')],COL=['#22c55e','#f59e0b','#38bdf8'];
+ const mk=(tag,at,p)=>{const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);p.appendChild(e);return e};
+ /* 길 = S자: 아래 줄(→) · 오른쪽 굽이 · 가운데 줄(←) · 왼쪽 굽이 · 위 줄(→). 위로 갈수록 멀어져 좁아진다 */
+ const YS=[770,532,302],XL=230,XR=1370,STEP=4,P=[];
+ (()=>{const add=(x,y)=>P.push({x,y});for(let x=-80;x<XR;x+=STEP)add(x,YS[0]);
+  const arc=(cx,y0,y1,dir)=>{const r=(y0-y1)/2,n=Math.round(Math.PI*r/STEP);for(let i=0;i<n;i++){const a=Math.PI*i/n;add(cx+dir*r*Math.sin(a),(y0+y1)/2+r*Math.cos(a))}};
+  arc(XR,YS[0],YS[1],1);for(let x=XR;x>XL;x-=STEP)add(x,YS[1]);arc(XL,YS[1],YS[2],-1);for(let x=XL;x<=1680;x+=STEP)add(x,YS[2]);
+  let s=0;P.forEach((p,i)=>{if(i)s+=Math.hypot(p.x-P[i-1].x,p.y-P[i-1].y);p.s=s;const a=P[Math.max(0,i-1)],b=P[i+1]||p,d=Math.hypot(b.x-a.x,b.y-a.y)||1;p.nx=-(b.y-a.y)/d;p.ny=(b.x-a.x)/d;p.w=30+13*(p.y-YS[2])/(YS[0]-YS[2])})})();
+ const near=(x,row)=>P.reduce((m,p)=>Math.abs(p.y-YS[row])<1&&Math.abs(p.x-x)<Math.abs(m.x-x)?p:m,{x:1e9}).s;
+ const at=s=>{let lo=0,hi=P.length-1;while(hi-lo>1){const m=lo+hi>>1;P[m].s<=s?lo=m:hi=m}const a=P[lo],b=P[hi],u=Math.max(0,Math.min(1,(s-a.s)/(b.s-a.s||1)));return{x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,w:a.w}};
+ const line=(k,i0,i1)=>{let d='';for(let i=i0;i<=i1;i++){const p=P[i];d+=(d?'L':'M')+(p.x+p.nx*p.w*k).toFixed(1)+' '+(p.y+p.ny*p.w*k).toFixed(1)}return d};
+ const poly=(k0,k1,i0,i1)=>{let d=line(k0,i0,i1);for(let i=i1;i>=i0;i--){const p=P[i];d+='L'+(p.x+p.nx*p.w*k1).toFixed(1)+' '+(p.y+p.ny*p.w*k1).toFixed(1)}return d+'Z'};
+ const L=P.length-1,idx=s=>{let i=P.findIndex(p=>p.s>s);return i<0?L:i};
+ $('.r0').setAttribute('d',poly(1.18,-1.18,0,L));$('.r1').setAttribute('d',poly(1,-1,0,L));$('.e0').setAttribute('d',line(.9,0,L));$('.e1').setAttribute('d',line(-.9,0,L));
+ /* 정류점: 사진 바로 아래 길 위 */
+ const CX=[278,688,1098],SS=[0,1,2].map(r=>[CX,[1098,688,278],[523,878,1263]][r].map(x=>near(x,r)));
+ const bend=(row)=>{const y=(YS[row]+YS[row+1])/2;return P.reduce((m,p)=>(row?p.x<XL:p.x>XR)&&Math.abs(p.y-y)<Math.abs(m.y-y)?p:m,{y:1e9}).s};
+ const REST=[bend(0),bend(1),near(1545,2)],FROM=[0,REST[0],REST[1]],BND=[0,REST[0],REST[1],P[L].s];
+ /* 가운데 점선: 글자·표식 자리는 비움. 지나간 만큼 구간 색으로 켜진다 */
+ const GAP=[[near(20,0),near(216,0)],[near(1370,1)-34,near(1186,1)],[near(230,2)-45,near(440,2)]];
+ const DS=[];for(let s=30;s<P[L].s-20;s+=44){const e=s+24;if(GAP.some(g=>e>g[0]&&s<g[1])||SS.flat().some(c=>e>c-34&&s<c+34))continue;
+  const r=s<REST[0]?0:s<REST[1]?1:2;DS.push({s,r,e:mk('path',{d:line(0,idx(s),idx(e)),fill:'none',stroke:'#4b5d7a','stroke-width':4,'stroke-linecap':'round'},$('.dash'))})}
+ const EDGE=[0,1,2].map(r=>[.9,-.9].map(k=>({k,r,e:mk('path',{fill:'none',stroke:COL[r],'stroke-width':4},$('.done'))})));
+ /* 표식: 지나온 길 = 체크, 한계 = 고깔(로봇이 뛰어넘는다), 앞으로 = 깃발 */
+ const MK=SS.flatMap((row,r)=>row.map(s=>{const p=at(s),k=p.w/43,g=mk('g',{transform:`translate(${p.x} ${p.y}) scale(${k})`},$('.mk'));
+  if(r===0){mk('circle',{r:17,fill:'#0b1220',stroke:'#46566f','stroke-width':5},g);mk('path',{d:'M-7 0L-2 6L8 -6',fill:'none',stroke:'#46566f','stroke-width':4.5,'stroke-linecap':'round','stroke-linejoin':'round'},g)}
+  else if(r===1){mk('path',{d:'M-24 20h48l-4 -8h-40z',fill:'#46566f'},g);mk('path',{d:'M-14 12L-4 -26h8L14 12z',fill:'#46566f'},g);mk('path',{d:'M-10.6 -1L-7.5 -13h15L10.6 -1z',fill:'#e8edf5',opacity:.35},g)}
+  else{mk('ellipse',{cx:0,cy:18,rx:12,ry:4,fill:'#0b1220'},g);mk('path',{d:'M0 18V-30',stroke:'#46566f','stroke-width':5,'stroke-linecap':'round'},g);mk('path',{d:'M2 -30L30 -20L2 -9z',fill:'#46566f'},g)}
+  return {s,r,g}}));
+ const paint=(m,on)=>{if(m.on===on)return;m.on=on;const c=on?COL[m.r]:'#46566f',k=m.g.children;
+  if(m.r===0){k[0].setAttribute('stroke',c);k[1].setAttribute('stroke',c)}else if(m.r===1){k[0].setAttribute('fill',c);k[1].setAttribute('fill',on?'#f97316':c);k[2].setAttribute('opacity',on?1:.35)}else{k[1].setAttribute('stroke',on?'#cbd5e1':c);k[2].setAttribute('fill',c)}};
+ const DU=Array.from({length:6},()=>mk('circle',{r:7,fill:'#94a3b8',opacity:0},$('.dust')));
+ /* 모든 움직임은 (단계, 지난 시간)만으로 정해진다 → 녹화할 때 __tobe.frame(단계, ms) 로 한 장씩 뽑을 수 있다 */
+ const RUN=[5600,5600,5600],THX=250,TD=1700,TY={x:800,y:860,s:2.5},ez=u=>{u=Math.max(0,Math.min(1,u));const a=.12;return u<a?u*u/(2*a*(1-a)):u>1-a?1-(1-u)*(1-u)/(2*a*(1-a)):(u-a/2)/(1-a)};
+ const kf=(u,k)=>{if(u<=k[0][0])return k[0][1];for(let i=1;i<k.length;i++)if(u<=k[i][0]){const v=(u-k[i-1][0])/(k[i][0]-k[i-1][0]),e=v*v*(3-2*v);return k[i-1][1]+(k[i][1]-k[i-1][1])*e}return k[k.length-1][1]};
+ const sc=y=>.8+.2*(y-YS[2])/(YS[0]-YS[2]),rot=(e,d)=>e.style.transform=`rotate(${d}deg)`,HOP=78;
+ const sAt=(n,t)=>FROM[n]+(REST[n]-FROM[n])*ez(t/RUN[n]);
+ function limbs(ph,k){const v=Math.sin(ph*Math.PI);rot(LG[0],35*v*k);rot(LG[1],-35*v*k);rot(AL,(15+35*v)*k);rot(AR,(-15+35*v)*k)}
+ function rest(t){const v=.5-.5*Math.cos(t/800*Math.PI);rot(LG[0],6*v);rot(LG[1],-6*v);rot(AL,0);rot(AR,0);BB.style.transform=`scale(${1+.03*v},${1-.03*v})`}
+ function put(x,y,k){BT.style.transform=`translate(${x-48}px,${y-98}px) scale(${k})`}
+ function world(s,n){ /* 길에 켜진 정도 */
+  EDGE.flat().forEach(o=>{const a=BND[o.r],b=Math.min(s,BND[o.r+1]);o.e.setAttribute('d',b>a+6?line(o.k,idx(a),idx(b)):'')});
+  DS.forEach(d=>d.e.setAttribute('stroke',d.s<s?COL[d.r]:'#4b5d7a'));MK.forEach((m,i)=>{const on=s>=m.s-6;paint(m,on);ST[i].classList.toggle('on',on)});TX.forEach((e,i)=>e.classList.toggle('on',s>GAP[i][0]))}
+ function frame(n,t){sec.classList.toggle('ty',n===3);DU.forEach(d=>d.setAttribute('opacity',0));
+  if(n<3){const s=sAt(n,t),p=at(s),q=at(s+3),D=RUN[n],k=sc(p.y);world(s,n);
+   if(t<D){const ph=(s-FROM[n])/62,f=Math.min(1,t/300,(D-t)/300);let h=Math.abs(Math.sin(ph*Math.PI))*13*f,sq=1;
+    if(n===1)for(const c of SS[1]){const u=(s-c)/HOP;if(Math.abs(u)<1){h=Math.max(h*(Math.abs(u)),74*(1-u*u));sq=1+.08*(1-u*u)}}
+    limbs(ph,f);const dx=(q.x-p.x)/3;put(p.x,p.y+8-h*k,k);BB.style.transform=`rotate(${11*dx*f}deg) scale(${2-sq},${sq})`;
+    DU.forEach((d,i)=>{const age=((t/110+i)%6)*110,ts=t-age;if(ts<200||ts>D-500)return;const o=at(sAt(n,ts)),u=age/660;d.setAttribute('cx',o.x);d.setAttribute('cy',o.y+8-14*u);d.setAttribute('r',(3+8*u)*k);d.setAttribute('opacity',.5*(1-u))})}
+   else{const u=t-D;put(p.x,p.y+8,k);rest(u);
+    if(n===2&&u<900){const v=u/900,h=v<.7?Math.sin(v/.7*Math.PI):0;put(p.x,p.y+8-44*h,k);rot(AL,kf(v,[[0,0],[.3,80],[.7,80],[1,0]]));rot(AR,kf(v,[[0,0],[.3,-80],[.7,-80],[1,0]]));BB.style.transform=`scale(${1-.05*h},${1+.07*h})`}}
+   return}
+  /* 감사합니다: 길 끝에서 앞으로 달려 나오며 커짐 → 꾸벅 인사 → 손 흔들기 */
+  world(REST[2],2);const p0=at(REST[2]),k0=sc(p0.y),u=Math.max(0,Math.min(1,(t-THX)/TD)),g=1/(1-.62*u),q=(g-1)/(1/.38-1),k=k0+(TY.s-k0)*q;
+  if(u<1){const bob=Math.abs(Math.sin(u*Math.PI*8))*16*k*(u<.95?1:0);put(p0.x+(TY.x-p0.x)*q,p0.y+8+(TY.y-p0.y-8)*q-bob,k);limbs(u*8,Math.min(1,u*8,(1-u)*12));BB.style.transform=`rotate(${6*Math.sin(u*Math.PI*8)*Math.min(1,(1-u)*8)}deg)`;return}
+  put(TY.x,TY.y,TY.s);const w=t-THX-TD-450;
+  if(w<0){rest(0);return}
+  if(w<1100){const v=w/1100,b=kf(v,[[0,0],[.35,1],[.65,1],[1,0]]);rot(LG[0],0);rot(LG[1],0);rot(AL,-25*b);rot(AR,25*b);BB.style.transform=`perspective(260px) rotateX(${-40*b}deg) translateY(${4*b}px)`;return}
+  const z=w-1300;rest(Math.max(0,z));if(z>0&&z<1800)rot(AR,kf(z/1800,[[0,0],[.2,-130],[.35,-105],[.5,-130],[.65,-105],[.8,-130],[1,0]]))}
+ let b=0,t0=0,raf=0;const N=4,END=[6600,6600,6600,1e4];
+ const loop=now=>{if(!t0)t0=now;frame(b,now-t0);raf=sec.classList.contains('on')?requestAnimationFrame(loop):0};
+ function set(n,now){const p=b;b=Math.max(0,Math.min(N-1,n));cancelAnimationFrame(raf);sec.classList.toggle('cut',!!now);t0=now?performance.now()-(b===3?THX+TD+1e4:RUN[b]+1000):0;
+  frame(b,now?performance.now()-t0:0);if(now){sec.offsetWidth;requestAnimationFrame(()=>sec.classList.remove('cut'))}raf=requestAnimationFrame(loop)}
  const fwd=k=>['ArrowRight','PageDown',' ','Enter'].includes(k),back=k=>['ArrowLeft','PageUp','Backspace'].includes(k);
- addEventListener('keydown',e=>{const on=sec.classList.contains('on');
-  if(!on){if(fwd(e.key)&&sec.previousElementSibling&&sec.previousElementSibling.classList.contains('on'))set(0,true);return}
+ addEventListener('keydown',e=>{if(!sec.classList.contains('on'))return;
   if(fwd(e.key)&&b<N-1){e.preventDefault();e.stopImmediatePropagation();set(b+1)}else if(back(e.key)&&b>0){e.preventDefault();e.stopImmediatePropagation();set(b-1,true)}},true);
  addEventListener('click',e=>{if(!sec.classList.contains('on'))return;const r=e.clientX>innerWidth/2;if(r&&b<N-1){e.stopImmediatePropagation();set(b+1)}else if(!r&&b>0){e.stopImmediatePropagation();set(b-1,true)}},true);
- window.__tobe=set;place(0)})();
+ /* 장이 열리면 로봇이 길 시작점에서 달려 들어온다 */
+ let was=false;new MutationObserver(()=>{const on=sec.classList.contains('on');if(on&&!was)set(0);was=on}).observe(sec,{attributes:true,attributeFilter:['class']});
+ window.__tobe=set;set.frame=(n,t)=>{cancelAnimationFrame(raf);b=n;frame(n,t)};set.END=END;frame(0,0)})();
 </script>
 </section>
+
 
 </div>
 <div id="bar"></div>
