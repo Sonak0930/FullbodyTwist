@@ -1665,12 +1665,11 @@ const OV_PROPS={   /* tool = 몸과 함께 움직이는 공구, fixed = 판 위�
        <text x="112" y="36" class="q q1">?</text><text x="126" y="48" class="q q2">?</text>`,fixed:''},
   move:{dx:7.2,tool:`<g class="shake"><rect x="128" y="69" width="22" height="13" rx="3" class="acc thin2 prop"/><path d="M150 72 v7" class="ln thin2"/>
        <ellipse cx="155" cy="76" rx="3" ry="11" class="acc thin2 prop"/></g>`,
-       fixed:`<ellipse cx="170" cy="76" rx="5" ry="10" class="grnd"/>`,
-       top:`<g class="sparks"><path d="M164 80 l-9 9" class="spark k1"/><path d="M164 82 l-4 12" class="spark k2"/><path d="M163 70 l-10 -6" class="spark k3"/><path d="M164 78 l-13 3" class="spark k1"/><path d="M163 73 l-12 -1" class="spark k2"/></g>
-       <g class="dustp"><circle cx="160" cy="88" r="3"/><circle cx="156" cy="66" r="2.4"/><circle cx="158" cy="92" r="2"/></g>`},
+       fixed:'',
+       top:`<g class="sparks"><path d="M164 80 l-9 9" class="spark k1"/><path d="M164 82 l-4 12" class="spark k2"/><path d="M163 70 l-10 -6" class="spark k3"/><path d="M164 78 l-13 3" class="spark k1"/><path d="M163 73 l-12 -1" class="spark k2"/></g>`},
   inspect:{dx:5.8,tool:`<rect x="134" y="71" width="16" height="11" rx="2.5" class="acc thin2 prop"/><path d="M150 76.5 h9" class="ln thin2"/>
        <g transform="rotate(10 96 100)"><rect x="88" y="94" width="16" height="12" rx="1.5" class="ln thin1"/></g>`,fixed:'',
-       top:`<g class="rdo"><circle cx="165" cy="76.5" r="3" class="tip"/><rect x="116" y="38" width="40" height="17" rx="3" class="readout"/><text x="136" y="50" class="rtxt">250µm</text><path d="M136 55 L142 66" class="ln thin1"/></g>`}
+       top:`<g class="rdo"><circle cx="165" cy="76.5" r="3" class="tip"/></g>`}
 };
 function ovFigure(k){const P=OV_PROPS[k];return `<svg viewBox="50 10 164 152" class="wk"><g class="plate hull"><clipPath id="hc_${k}"><path d="M164 22 L214 22 L214 162 L206 162 Q170 158 166 128 Z"/></clipPath><g clip-path="url(#hc_${k})"><rect x="150" y="10" width="70" height="98" class="hb"/><rect x="150" y="108" width="70" height="60" class="hr"/><path d="M150 107.5 H220" class="hw"/><path d="M150 60 H220 M150 138 H220 M190 22 V162" class="hs"/></g><path d="M164 22 L166 128 Q170 158 206 162 L214 162" class="ho"/><path d="M162 22 H216 M166 22 v-7 M178 22 v-7 M190 22 v-7 M202 22 v-7 M214 22 v-7 M164 15 H216" class="hrail"/></g>${P.fixed}<g transform="translate(${P.dx||0} 0)"><g class="bod b-${k}">${P.tool}${ovWorker(OV_POSES[k])}</g></g>${P.top||''}</svg>`}
 
