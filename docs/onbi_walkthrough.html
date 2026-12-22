@@ -193,27 +193,27 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 .oscreen .one{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .7s ease}
 .oscreen .one .dim{fill:rgba(5,8,15,.58)}
 .oscreen .one .brk{fill:none;stroke:#fbbf24;stroke-width:7;stroke-linecap:round;filter:drop-shadow(0 0 8px rgba(251,191,36,.8))}
-.oc.t .one{opacity:1;transition-delay:.7s}
+.oc.t .one{opacity:1;transition-delay:.15s}
 .oc.w .oscreen .one.f3,.oc.w .oscreen .one.f4{opacity:1}
 .oscreen .one .mp{fill:none;stroke:#fff;stroke-width:60;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:var(--L,4000);stroke-dashoffset:var(--L,4000)}
 .oscreen .one .pp{fill:none;stroke:rgba(255,255,255,.55);stroke-width:4;stroke-dasharray:10 12;opacity:0;transition:opacity .5s}
 .oc.t .one .pp{opacity:1}
 .oscreen .one .pp2{fill:none;stroke:#fbbf24;stroke-width:5;stroke-linejoin:round;stroke-dasharray:3000;stroke-dashoffset:3000;filter:drop-shadow(0 0 6px rgba(251,191,36,.7))}
-.oc.t .one .pp2{transition:stroke-dashoffset 2.2s ease .9s;stroke-dashoffset:0}.oc.t .one.f3.done .pp{opacity:0;transition:opacity 1s}
+.oc.t .one .pp2{transition:stroke-dashoffset 1.1s ease .2s;stroke-dashoffset:0}.oc.t .one.f3.done .pp{opacity:0;transition:opacity 1s}
 .oscreen .one .tool{opacity:0;transition:opacity .4s}
 .oscreen .one .tool.on{opacity:1}
 .oscreen .one .tg{fill:rgba(251,191,36,.28);filter:blur(6px)}
 .oscreen .one .tc{fill:rgba(14,22,38,.55);stroke:#fbbf24;stroke-width:9}.oscreen .one .tcc{fill:#fbbf24}
 .oscreen .one .dust circle{fill:rgba(226,232,240,.75)}
-.oscreen img.pt{clip-path:inset(0 100% 0 0)!important;transition:clip-path 1.6s cubic-bezier(.65,0,.35,1) .9s!important}
+.oscreen img.pt{clip-path:inset(0 100% 0 0)!important;transition:clip-path 1s cubic-bezier(.65,0,.35,1) .2s!important}
 .oc.t .oscreen img.pt{clip-path:inset(0 0 0 0)!important}
 .oscreen .one .pd{fill:#22c55e;stroke:#fff;stroke-width:4;opacity:0}
 .oscreen .one .rp{fill:none;stroke:#22c55e;stroke-width:5;opacity:0}
-.oc.t .one .pd{animation:pdin .4s ease 2.6s forwards}
-.oc.t .one .rp{animation:ripple 1.6s ease-out 2.7s infinite}.oc.t .one .r2{animation-delay:3.5s}
+.oc.t .one .pd{animation:pdin .4s ease 1.2s forwards}
+.oc.t .one .rp{animation:ripple 1.6s ease-out 1.3s infinite}.oc.t .one .r2{animation-delay:2.1s}
 @keyframes pdin{to{opacity:1}}
 @keyframes ripple{0%{opacity:.9;r:14}100%{opacity:0;r:80}}
-.oscreen .dft{position:absolute;transform:translateY(-50%);white-space:nowrap;font:700 17px/1 Consolas,monospace;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.95);opacity:0;transition:opacity .5s ease 2.9s}
+.oscreen .dft{position:absolute;transform:translateY(-50%);white-space:nowrap;font:700 17px/1 Consolas,monospace;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.95);opacity:0;transition:opacity .5s ease 1.4s}
 .oscreen .dft b{color:#4ade80;margin-left:6px}
 .oc.t .oscreen .dft{opacity:1}
 .oscreen img.pip{left:auto;top:auto;right:6px;bottom:6px;width:36%;height:auto;aspect-ratio:16/9;border-radius:6px;border:1.5px solid rgba(255,255,255,.55);box-shadow:0 4px 14px rgba(0,0,0,.6)}
@@ -259,28 +259,28 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
     <div class="oc" style="--i:0">
       <div class="ohuman"><div class="wkbox" data-pose="see"></div><span class="otag">눈으로 확인 · 사람마다 다름</span></div>
       <div class="oscreen"><img src="img/02_one_raw.jpg" alt="우리가 합성한 선체 표면: 용접선 슬래그"><svg class="one f1" viewBox="0 0 1280 720" preserveAspectRatio="none"><path class="dim" fill-rule="evenodd" d="M0 0H1280V720H0Z M350 287V421H890V287Z"/><path class="brk" d="M350 317V287H380 M860 287H890V317 M890 391V421H860 M380 421H350V391"/></svg></div>
-      <b>① 보고</b><span class="ocap">눈으로 찾던 슬래그를 사진에서 찾고</span>
+      <b>① 보고</b><span class="ocap">사진에서 용접선 슬래그를 찾고</span>
     </div>
     <div class="oarrow" data-k="0">→</div>
     <!-- 2 판단 -->
     <div class="oc" style="--i:1">
       <div class="ohuman"><div class="wkbox" data-pose="decide"></div><span class="otag">숙련공 감각에 의존</span></div>
-      <div class="oscreen"><img src="img/02_one_raw.jpg" alt="같은 오염 위에 정한 공구 경로"><svg class="one f2" viewBox="0 0 1280 720" preserveAspectRatio="none"><path class="dim" fill-rule="evenodd" d="M0 0H1280V720H0Z M350 287V421H890V287Z"/><path class="pp2" d="M340 271 L857 271 L857 307 L340 307 L340 344 L857 344 L857 381 L340 381 L340 417 L857 417 L857 454 L340 454"/><path class="brk" d="M350 317V287H380 M860 287H890V317 M890 391V421H860 M380 421H350V391"/></svg></div>
-      <b>② 판단하고</b><span class="ocap">감으로 정하던 경로를 계산하고</span>
+      <div class="oscreen"><img src="img/02_one_raw.jpg" alt="같은 오염 위에 정한 공구 경로"><svg class="one f2" viewBox="0 0 1280 720" preserveAspectRatio="none"><path class="dim" fill-rule="evenodd" d="M0 0H1280V720H0Z M350 287V421H890V287Z"/><path class="pp2" d="M366 300 L874 300 L874 327 L366 327 L366 354 L874 354 L874 381 L366 381 L366 408 L874 408"/><path class="brk" d="M350 317V287H380 M860 287H890V317 M890 391V421H860 M380 421H350V391"/></svg></div>
+      <b>② 판단하고</b><span class="ocap">공구와 경로를 정하고</span>
     </div>
     <div class="oarrow" data-k="1">→</div>
     <!-- 3 움직이고 -->
     <div class="oc" style="--i:2">
       <div class="ohuman"><div class="wkbox" data-pose="move"></div><span class="otag">분진·소음 · 위험 작업</span></div>
-      <div class="oscreen"><img src="img/02_one_raw.jpg" alt="같은 표면: 오염 제거 전"><svg class="one f3" viewBox="0 0 1280 720" preserveAspectRatio="none"><defs><mask id="ov3m" maskUnits="userSpaceOnUse" x="0" y="0" width="1280" height="720"><path class="mp" d="M340 271 L857 271 L857 307 L340 307 L340 344 L857 344 L857 381 L340 381 L340 417 L857 417 L857 454 L340 454"/></mask></defs><image href="img/02_one_clean.jpg" width="1280" height="720" preserveAspectRatio="none" mask="url(#ov3m)"/><path class="pp" d="M340 271 L857 271 L857 307 L340 307 L340 344 L857 344 L857 381 L340 381 L340 417 L857 417 L857 454 L340 454"/><g class="dust"></g><g class="tool"><circle r="70" class="tg"/><circle r="36" class="tc"/><circle r="12" class="tcc"/></g></svg></div>
-      <b>③ 움직이고</b><span class="ocap">사람이 갈던 자리를 로봇팔이 없애고</span>
+      <div class="oscreen"><img src="img/02_one_raw.jpg" alt="같은 표면: 오염 제거 전"><svg class="one f3" viewBox="0 0 1280 720" preserveAspectRatio="none"><defs><mask id="ov3m" maskUnits="userSpaceOnUse" x="0" y="0" width="1280" height="720"><path class="mp" d="M366 300 L874 300 L874 327 L366 327 L366 354 L874 354 L874 381 L366 381 L366 408 L874 408"/></mask></defs><image href="img/02_one_clean.jpg" width="1280" height="720" preserveAspectRatio="none" mask="url(#ov3m)"/><path class="pp" d="M366 300 L874 300 L874 327 L366 327 L366 354 L874 354 L874 381 L366 381 L366 408 L874 408"/><g class="dust"></g><g class="tool"><circle r="70" class="tg"/><circle r="36" class="tc"/><circle r="12" class="tcc"/></g></svg></div>
+      <b>③ 움직이고</b><span class="ocap">로봇팔이 그 경로대로 없애고</span>
     </div>
     <div class="oarrow" data-k="2">→</div>
     <!-- 4 검사 -->
     <div class="oc" style="--i:3">
       <div class="ohuman"><div class="wkbox" data-pose="inspect"></div><span class="otag">손으로 기록 · 누락</span></div>
       <div class="oscreen"><img src="img/02_one_clean.jpg" alt="같은 표면: 오염 제거 후"><img class="pt" src="img/02_one_paint.jpg" alt="도장 후"><svg class="one f4" viewBox="0 0 1280 720" preserveAspectRatio="none"><g transform="translate(610 354)"><circle class="rp" r="20"/><circle class="rp r2" r="20"/><circle class="pd" r="11"/></g></svg><span class="dft" style="left:22%;top:72%">DFT 285 µm <b>합격</b></span></div>
-      <b>④ 검사</b><span class="ocap">손으로 재던 두께를 자동으로 판정</span>
+      <b>④ 검사</b><span class="ocap">도장 두께로 합격을 판정</span>
     </div>
     <i class="oscan"></i>
     <i class="othr"></i>
@@ -1933,7 +1933,7 @@ const OV_PROPS={   /* tool = 몸과 함께 움직이는 공구, fixed = 판 위�
 function ovFigure(k){const P=OV_PROPS[k];return `<svg viewBox="50 10 164 152" class="wk"><g class="plate hull"><clipPath id="hc_${k}"><path d="M164 22 L214 22 L214 162 L206 162 Q170 158 166 128 Z"/></clipPath><g clip-path="url(#hc_${k})"><rect x="150" y="10" width="70" height="98" class="hb"/><rect x="150" y="108" width="70" height="60" class="hr"/><path d="M150 107.5 H220" class="hw"/><path d="M150 60 H220 M150 138 H220 M190 22 V162" class="hs"/></g><path d="M164 22 L166 128 Q170 158 206 162 L214 162" class="ho"/><path d="M162 22 H216 M166 22 v-7 M178 22 v-7 M190 22 v-7 M202 22 v-7 M214 22 v-7 M164 15 H216" class="hrail"/></g>${P.fixed}<g transform="translate(${P.dx||0} 0)"><g class="bod b-${k}">${P.tool}${ovWorker(OV_POSES[k])}</g></g>${P.top||''}</svg>`}
 
 /* OVERVIEW 단계: 0 빈 화면 → 1~4 사람 네 컷 → 5 "이걸 ONBI가 대신합니다" → 6~9 칸마다 ONBI 화면으로 와이프 (9 = 마지막 배치) */
-const OV=document.querySelector('.ov'),OVC=OV?[...OV.querySelectorAll('.oc')]:[],OV_MAX=4;let ovB=0,ovT=-1;
+const OV=document.querySelector('.ov'),OVC=OV?[...OV.querySelectorAll('.oc')]:[],OV_MAX=5;let ovB=0,ovT=-1;
 const OVA=OV?[...OV.querySelectorAll('.oarrow')]:[],OTH=OV?OV.querySelector('.othr'):null,OSL=[0.484,0.492];/* 슬래그 중심 (그림 비율) */
 function ovPt(k){const g=OV.querySelector('.ovgrid'),gr=g.getBoundingClientRect(),sc=gr.width/g.offsetWidth,r=OVC[k].querySelector('.oscreen').getBoundingClientRect();
   return [(r.left-gr.left+r.width*OSL[0])/sc,(r.top-gr.top+r.height*OSL[1])/sc]}
@@ -1947,7 +1947,7 @@ function ov3pos(t){if(!O3)return;const pp=O3.querySelector('.pp'),mp=O3.querySel
   mp.style.setProperty('--L',L);mp.style.strokeDashoffset=L*(1-t);O3.querySelector('.tool').setAttribute('transform',`translate(${q.x} ${q.y})`);return q}
 function ov3set(t){cancelAnimationFrame(o3raf);if(!O3)return;ov3pos(t);O3.classList.toggle('done',t>=1);O3.querySelector('.tool').classList.remove('on');O3.querySelector('.dust').innerHTML=''}
 function ov3run(){if(!O3)return;ov3set(0);const tool=O3.querySelector('.tool'),dust=O3.querySelector('.dust');let t0=0,last=0;
-  const f=now=>{if(!t0)t0=now+900;const t=Math.max(0,Math.min(1,(now-t0)/3400));if(now>=t0)tool.classList.add('on');const q=ov3pos(t);
+  const f=now=>{if(!t0)t0=now+200;const t=Math.max(0,Math.min(1,(now-t0)/1800));if(now>=t0)tool.classList.add('on');const q=ov3pos(t);
     if(now>=t0&&t<1&&now-last>60){last=now;const c=document.createElementNS('http://www.w3.org/2000/svg','circle');const a=Math.random()*6.28,r=4+Math.random()*6;
       c.setAttribute('cx',q.x);c.setAttribute('cy',q.y);c.setAttribute('r',r);dust.appendChild(c);
       c.animate([{transform:'translate(0,0)',opacity:.9},{transform:`translate(${Math.cos(a)*60}px,${Math.sin(a)*60-20}px)`,opacity:0}],{duration:700,easing:'ease-out'}).onfinish=()=>c.remove()}
@@ -1955,19 +1955,21 @@ function ov3run(){if(!O3)return;ov3set(0);const tool=O3.querySelector('.tool'),d
 OV&&OV.querySelectorAll('.wkbox').forEach(b=>{b.innerHTML=ovFigure(b.dataset.pose);
   b.querySelectorAll('.wo,.ln,.acc').forEach(e=>{if(!e.classList.contains('prop')||e.tagName!=='text'){e.setAttribute('pathLength','1');e.classList.add('pl')}})});
 const OVP=OV?OV.querySelector('.oprob'):null;let ovPk=-1;
-function ovProb(){if(!OVP)return;const k=-1;OVP.classList.toggle('on',k>=0);if(k<0){ovPk=-1;return}
+function ovProb(){if(!OVP)return;const k=ovB>=1&&ovB<=4?ovB-1:-1;OVP.classList.toggle('on',k>=0);if(k<0){ovPk=-1;return}
   const c=OVC[k],lb=c.querySelector(':scope > b'),txt=c.querySelector('.otag').textContent,sp=OVP.querySelector('span');
   if(ovPk<0){OVP.style.transition='none';void OVP.offsetWidth}OVP.style.left=(c.offsetLeft+c.offsetWidth/2)+'px';OVP.style.top=(c.offsetTop+lb.offsetTop+lb.offsetHeight+18+68)+'px';if(ovPk<0){void OVP.offsetWidth;OVP.style.transition=''}
   if(ovPk<0){sp.textContent=txt}else if(ovPk!==k){sp.classList.add('sw');setTimeout(()=>{sp.textContent=txt;sp.classList.remove('sw')},350)}ovPk=k}
-function ovSet(n,inst){if(!OV)return;const pT=ovT;ovB=Math.max(-1,Math.min(OV_MAX,n));OV.classList.toggle('pho',ovB<0);
-  /* → 한 번에 한 단계: 위 작업자(작게)와 아래 ONBI 화면이 같이 나온다 (사람 네 단계 → ONBI 네 단계로 두 번 설명하지 않음) */
-  OVC.forEach((c,k)=>{c.classList.toggle('h',ovB>=k+1);c.classList.toggle('w',ovB>=k+1)});
-  OV.classList.remove('sc');OV.classList.toggle('ws',ovB>=0);OV.classList.toggle('fin',ovB>=1);
-  /* 6~9: 슬래그 하나가 ① → ② → ③ → ④ 로 넘어간다 */
-  ovT=ovB>=1?Math.min(3,ovB-1):-1;
-  OVC.forEach((c,k)=>c.classList.toggle('t',k<=ovT));OVA.forEach((a,k)=>a.classList.toggle('lit',k<ovT));
-  ovThr(ovT,!inst&&ovT===pT+1&&pT>=0);
-  if(ovT>=2){if(pT<2&&!inst)ov3run();else ov3set(1)}else ov3set(0)}
+let ovTm=[];
+function ovSetT(t,anim){const pT=ovT;ovT=t;OVC.forEach((c,k)=>c.classList.toggle('t',k<=ovT));OVA.forEach((a,k)=>a.classList.toggle('lit',k<ovT));
+  if(ovT>=2){if(pT<2&&anim)ov3run(true);else if(!anim||pT>=2)ov3set(1)}else ov3set(0)}
+function ovSet(n,inst){if(!OV)return;ovTm.forEach(clearTimeout);ovTm=[];ovB=Math.max(-1,Math.min(OV_MAX,n));OV.classList.toggle('pho',ovB<0);
+  /* 1~4: 사람이 하는 네 단계를 하나씩 (길게). 5: 스캔선이 지나가며 ONBI 화면으로 바뀌고, ONBI의 네 단계가 한 번에 빠르게 이어짐 (짧게) */
+  OVC.forEach((c,k)=>{c.classList.toggle('h',ovB>=k+1);c.classList.toggle('w',ovB>=5);c.style.setProperty('--d',(0.12+k*0.47).toFixed(2)+'s')});
+  ovProb();if(ovB<5)OV.classList.remove('sc');else if(!inst)OV.classList.add('sc');OV.classList.toggle('ws',ovB>=5);OV.classList.toggle('fin',ovB>=5);
+  ovThr(-1);
+  if(ovB<5){ovSetT(-1,false);return}
+  if(inst){ovSetT(3,false);return}
+  ovSetT(-1,false);[2300,3300,4300,6200].forEach((ms,k)=>ovTm.push(setTimeout(()=>ovSetT(k,true),ms)))}
 function ovStep(d){if(!OV||!OV.classList.contains('on'))return false;const n=ovB+d;if(n<-1||n>OV_MAX)return false;ovSet(n);return true}
 function fit(){const k=Math.min(innerWidth/1600,innerHeight/900);deck.style.transform=`translate(-50%,-50%) scale(${k})`}
 function show(n){const prev=i;i=Math.max(0,Math.min(S.length-1,n));if(S[i]===OV&&prev!==i)ovSet(prev>i?OV_MAX:-1,true);S.forEach((s,k)=>{s.classList.toggle('on',k===i);s.querySelectorAll('video').forEach(v=>{if(k===i){v.currentTime=0;v.play().catch(()=>{})}else v.pause()})});
