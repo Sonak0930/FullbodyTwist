@@ -16,10 +16,11 @@ from pptx.util import Emu, Inches, Pt
 import subprocess, tempfile
 from pptx.shapes.shapetree import SlideShapes
 _PPT_CACHE = Path(tempfile.gettempdir()) / "onbi_ppt_video"
+_KEEP_QUALITY = {"12_step8_follow.mp4"}  # 2560x1440 고화질로 다시 만든 영상은 압축하지 않는다 (약 9 MB)
 _add_movie = SlideShapes.add_movie
 def _small(path):
     path = Path(path)
-    if path.suffix != ".mp4" or path.stat().st_size <= 6_000_000:
+    if path.suffix != ".mp4" or path.stat().st_size <= 6_000_000 or path.name in _KEEP_QUALITY:
         return str(path)
     _PPT_CACHE.mkdir(exist_ok=True)
     out = _PPT_CACHE / f"{path.stem}_{int(path.stat().st_mtime)}.mp4"
