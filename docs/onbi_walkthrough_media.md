@@ -75,8 +75,10 @@
 | 12_exec_cell.mp4 | STEP 8 | 작업 단계 장면 왼쪽 아래 작은 화면: EXECUTION CELL 시뮬레이터에서 SO-101 팔이 태블릿 위 판을 니들 → 그라인더 → 와이어 → 블라스트 → 진공 순서로 작업 (26초, 카메라 고정) | So101Scene 단독 페이지 + Playwright clock 녹화 (12-16) |
 | 13_tobe_rail.mp4 | TO-BE (마지막 장) | 로봇이 레일을 달려 지금 → 다음 → To-Be 역에 도착 → "감사합니다" + 앞으로 달려 나와 인사 (PPT용, 약 13초) | index.html #tobe를 Playwright recordVideo로 녹화 (12-16) |
 | 13_tobe_end.png | TO-BE (마지막 장) | 마지막 "감사합니다" 화면 (PPT 영상 포스터) | 같은 장 스크린샷 (12-16) |
-| 02_fl_grinder.webp | 2 OVERVIEW ③ | 앵글 그라인더를 든 손 사진을 오려 냄(상표 지움). 출처: Mark Hunter, "Makita GA9050 Angle Grinder (4887123577).jpg", Wikimedia Commons, CC BY 2.0 (sha1 일치 확인). 고친 점: 배경 제거, 상표 지움, 좌우 반전 | 실사 오림 |
+| 02_fl_grinder.webp (지금은 안 씀) | 2 OVERVIEW ③ | 앵글 그라인더를 든 손 사진을 오려 냄(상표 지움). 출처: Mark Hunter, "Makita GA9050 Angle Grinder (4887123577).jpg", Wikimedia Commons, CC BY 2.0 (sha1 일치 확인). 고친 점: 배경 제거, 상표 지움, 좌우 반전 | 실사 오림 |
 | 02_fl_probe.webp / 02_fl_gauge.webp | 2 OVERVIEW ④ | Hannes4597, "PhotothermalCoatingThicknessGauges.jpg", Wikimedia Commons, CC0 (sha1 일치 확인)에서 프로브와 본체를 오려 냄, 로고·글자 지움, 화면 숫자는 HTML로 285 µm | 실사 오림 |
 | 02_fl_ground.jpg | 2 OVERVIEW ③ | 02_fl_raw.jpg 위 용접선 띠에 그라인더 결(호 모양 긁힘)을 합성한 그림 | 직접 만듦 |
 | fonts/nanum_pen_script_sub.woff2 | 2 OVERVIEW ② | Nanum Pen Script(OFL) 중 "용접 슬래그" 글자만 남긴 부분 폰트 | Google Fonts |
 | 09_s6end_sync.mp4 / .jpg | STEP 6 결론 (PPT) | 왼쪽 태블릿 선 그림 + 오른쪽 실물 영상 나란히 (14초) | STEP 6 스레드 미리보기 v3 |
+| 02_fl_grinder3d.webp / 02_fl_probe3d.webp | 2 OVERVIEW ③④ | 직접 만든 3D 모델(three.js, scripts/overview_tools_3d.html ?k=grinder / ?k=probe, 1640×2000, 접점 = (987,700)). 장갑 낀 손과 팔이 화면 밖까지 이어짐. 디스크 면은 flap disc 사진(Winkelschleifer Schruppscheibe.jpg, CC BY-SA 4.0) 일부 | 직접 만듦 |
+| 02_fl_paint2.jpg | 2 OVERVIEW ④ | 판 모양(흰 선 사이)을 따라 매끄럽게 칠한 면, 02_fl_ground.jpg와 같은 영역 | 직접 만듦 |
