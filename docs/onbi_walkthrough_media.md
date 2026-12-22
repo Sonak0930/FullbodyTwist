@@ -10,7 +10,7 @@
 | 01_cover_cinematic.mp4 | 1 표지 | 시뮬레이터(kcs_sim) 화면 녹화: 도크 전체를 높이서 잡은 화면에서 카메라가 한 방향으로 천천히 내려오며 레일 기중기 로봇에 다가감, 로봇은 레일로 약 24 m 이동·리프트 하강 후 작업 단위 작업 (16초, 예상 경로·시연 글자·선택 칸 테두리 숨김) | Playwright clock.fastForward(66) + 프레임 캡처, 카메라 sine ease p[-5,190,-245]→p[-40,45,-92] (12-16) |
 | 01_cover_poster.jpg | 1 표지 | 위 영상 첫 장면 (영상 못 틀 때) | 같은 렌더 |
 | 01_cover_yard.jpg | (예비) | 3D 관제 조선소 전경 | ONBI 3D 관제 캡처 (2026-12-15) |
-| 02_field_photo.jpg | 2 개요 첫 화면 | 외업 현장: 도크에서 고소차를 타고 선체를 블라스팅하는 작업자 (민규 선택 A) | U.S. Navy photo by MC2 Allen Michael McNair, DVIDS 3504494 (public domain), 16:9 crop 1600×900 |
+| 02_field_photo.jpg | 2 개요 첫 화면 | 외업 현장: 비계 위에서 선체 외판을 그라인더로 가는 작업자, 크로아티아 Viktor Lenac 조선소 2017-05-11 (민규 선택 E) | U.S. Navy photo by MC2 Michael Feddersen, 170511-N-GL340-010 (public domain), https://commons.wikimedia.org/wiki/File:170511-N-GL340-010_(34446259072).jpg , 16:9 center crop 1600×900 |
 | 02_flow_1_see.jpg | 2 요약 | ① 보고: 결함 모인 부분 확대 + 탐지 박스 | archive/study model 0023 plan.json, 원본 (870,215) 560×315 잘라 확대 |
 | 02_flow_2_decide.jpg | 2 요약 | ② 판단: 같은 확대 부분의 공구 경로·작업 순서 번호 | 같은 0023 plan.json에서 다시 그림 |
 | 02_flow_3_move.jpg, 02_flow_4_inspect.jpg | 2 요약 | 움직임·검사 실제 시뮬레이터 화면 | ONBI 캡처에서 잘라냄 |

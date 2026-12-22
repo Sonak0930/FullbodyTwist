@@ -122,8 +122,10 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 .oc.h .wk .wo2,.oc.h .wk .plate,.oc.h .wk .readout,.oc.h .wk .rtxt,.oc.h .wk .misst,.oc.h .wk .cone{opacity:1}
 @keyframes draw{to{stroke-dashoffset:0}}
 .oc.h .cone{transform-origin:130px 58px;animation:sweep 2.4s ease-in-out infinite alternate}
-@keyframes sweep{from{transform:rotate(-10deg)}to{transform:rotate(12deg)}}
-.oc.h .spot.s1{animation:blink 2.4s 1s infinite}.oc.h .spot.s2{animation:blink 2.4s 2.2s infinite}
+@keyframes sweep{from{transform:rotate(-8deg)}to{transform:rotate(33deg)}}
+.wk .lb2{mix-blend-mode:screen}
+@keyframes glow4{0%,8%{opacity:1}30%,70%{opacity:.25}92%,100%{opacity:1}}
+.oc.h .spot.s1{animation:glow4 4.8s infinite}.oc.h .spot.s2{animation:glow4 4.8s -2.4s infinite}
 @keyframes blink{0%,100%{opacity:0}40%,60%{opacity:1}}
 .oc.h .q1{animation:blink 2s 1.2s infinite}.oc.h .q2{animation:blink 2s 1.8s infinite}
 .oc.h .shake{animation:shake .09s linear infinite}
@@ -226,7 +228,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 
 <!-- 2 요약 -->
 <section class="slide ov" data-title="한 장 요약">
-  <div class="ovpho"><img src="img/02_field_photo.jpg" alt="도크에서 작업자가 선체 외판을 블라스팅하는 외업 현장"><span class="cr">U.S. Navy photo · DVIDS (public domain)</span></div>
+  <div class="ovpho"><img src="img/02_field_photo.jpg" alt="작업자가 비계 위에서 선체 외판을 그라인더로 가는 외업 현장"><span class="cr">U.S. Navy photo · MC2 Michael Feddersen (public domain)</span></div>
   <div class="kicker">OVERVIEW</div>
   <div class="ovt">
     <h2 class="t1">지금은 <em>사람이</em> 선체 표면을 보고, 판단하고, 움직이고, 검사합니다</h2>
@@ -457,6 +459,12 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 #s1cine.fin svg.flow.on{opacity:.22}
 #s1cine .chips{transition:opacity .6s}#s1cine.fin .chips{opacity:.22}
 #s1cine .chips{display:none}
+#s1cine .ptr{position:absolute;left:0;top:0;width:1600px;height:900px;pointer-events:none;z-index:6;opacity:0;transition:opacity .45s ease}
+#s1cine .ptr.on{opacity:1;transition-delay:.25s}
+#s1cine .ptr line{stroke:#fff;stroke-width:2;filter:drop-shadow(0 0 3px rgba(0,0,0,.9))}
+#s1cine .ptr circle{fill:#fff;filter:drop-shadow(0 0 4px rgba(0,0,0,.9))}
+#s1cine .ptr text.s{font-size:24px;font-weight:600;fill:#e2e8f0}
+#s1cine .ptr text{fill:#fff;font-size:34px;font-weight:800;paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:5px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.9))}
 #s1cine .onbi b{display:block;font:800 120px/1 Consolas,monospace;letter-spacing:.25em;color:var(--acc);text-shadow:0 0 40px rgba(56,189,248,.6)}
 #s1cine .onbi span{display:block;margin-top:16px;font-size:30px;font-weight:700;color:#fff}
 #s1cine .fly{position:absolute;left:0;top:0;width:1600px;height:900px;z-index:5;pointer-events:none;display:none}
@@ -491,6 +499,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
     <div class="fly" id="s1fly"><img src="img/04_fly_T1.webp" alt="T1"><img src="img/04_fly_T2.webp" alt="T2"><img src="img/04_fly_T3.webp" alt="T3"><img src="img/04_fly_T4.webp" alt="T4"><img src="img/04_fly_T5.webp" alt="T5"><img src="img/04_fly_T6.webp" alt="T6"><img src="img/04_fly_T7.webp" alt="T7"><img src="img/04_fly_T8.webp" alt="T8"></div>
   </div>
   <div class="dim" id="s1dim"></div>
+  <svg class="ptr" id="s1ptr" viewBox="0 0 1600 900"></svg>
   <svg class="flow" id="s1flow" viewBox="0 0 1600 900">
     <defs><marker id="s1ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#38bdf8"/></marker></defs>
     <g class="nd hd dv" style="transition-delay:0s"><rect x="40" y="160" width="210" height="38" rx="8"/><text x="145.0" y="179">① 현장 장치</text><text class="s" x="145.0" y="194">DEVICE</text></g>
@@ -543,8 +552,8 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
  const CAP=[["","필요한 공구를","",""],
   ["","필요한 개수만큼","",""],
   ["","로봇팔에 부착하고","부품을 사고 3D로 출력해 직접 조립한 실물 SO-101",""],
-  ["","기중기에 달아","새 레일 없이 · 기존 도크 레일을 그대로 활용",""],
-  ["","동작할 환경을 만들어주자!","LNG 운반선 · 골리앗·지브 크레인 · 운반차 · 통로","외판 2,316칸"],
+  ["","기중기에 달아","",""],
+  ["","동작할 환경을 만들어주자!","",""],
   ["","시스템 전체를 직접 설계","현장 장치 → 백엔드 (Supervisor 6단계) → 프론트엔드 4화면",""],
   ["","","",""]];
  /* 공구 8개가 태블릿 거치대 칸으로 날아가 꽂힘: FR = 그림 속 공구 자리(x,y,w,h), FT = 공구 교체 영상 첫 장면에서 꽂힐 자리(중심 x,y, 너비). T1은 팔이 들고 있는 자리 */
@@ -562,20 +571,35 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
  function pose(el,s,q,p){el.style.transform=`translate(${q[0]-s*p[0]}px,${q[1]-s*p[1]}px) scale(${s})`}
  const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
  function only(i){L.forEach((l,k)=>{l.classList.remove('fade');l.style.opacity=k===i?1:0;l.style.zIndex=k===i?1:0})}
- function seek(v,t){try{v.pause();const d=v.duration||0;v.currentTime=t<0?Math.max(0,d-0.04):t}catch(e){}}
+ function seek(v,t){try{v.pause();const d=v.duration||0,x=t<0?Math.max(0,d-0.04):t;if(Math.abs(v.currentTime-x)>0.06)v.currentTime=x}catch(e){}}
  function rest(n){/* n번 장면의 끝 상태 */cancelAnimationFrame(raf);tok++;flyBox.style.display='none';
   if(n===0){only(0);pose(L[0],S0,C,A0)}else if(n===1){only(0);pose(L[0],1,[0,0],[0,0])}
   else if(n===2){only(1);seek(V1,-1)}else if(n===3){only(2);seek(V2,SPLIT)}else{only(3);seek(V2,-1);if(V3.paused&&!V3.ended)V3.play().catch(()=>{})}
   if(n<2)seek(V1,0);if(n<3)seek(V2,0);if(n<4)seek(V3,0);
   real.classList.toggle('on',n===2);sec.classList.toggle('lb',n===1);L[1].classList.toggle('dk',n===2);dim.classList.toggle('on',n>=5);flow.classList.toggle('on',n>=5);onbi.classList.toggle('on',n>=6);sec.classList.toggle('fin',n>=6);
-  chips.forEach((c,k)=>{c.classList.toggle('on',k<n);c.classList.toggle('now',k===n-1&&n<6)});setCap(n)}
+  chips.forEach((c,k)=>{c.classList.toggle('on',k<n);c.classList.toggle('now',k===n-1&&n<6)});setCap(n);ptrSet(n)}
+ /* 장면 속 대상을 점·선으로 가리키는 설명. 3: 레일(멈춘 장면), 4: 도크 영상 V3를 따라감 — TR = 25fps 영상을 2프레임마다 추적한 대상 좌표 */
+ const ptr=document.getElementById('s1ptr'),NS='http://www.w3.org/2000/svg';
+ const TR={hull:[616,386,616,386,616,386,616,386,616,386,616,386,616,386,616,386,616,386,616,386,616,386,616,386,616,386,616,386,616,386,616,386,616,386,616,386,616,386,616,386,617,386,617,386,617,386,617,386,617,387,617,387,617,387,617,387,617,387,617,387,617,387,617,387,618,387,618,387,618,387,618,387,618,387,618,387,618,388,618,388,618,388,619,388,619,388,619,388,619,388,619,388,619,388,620,388,620,388,620,388,620,389,620,389,620,389,620,389,621,389,621,389,621,389,621,389,621,390,621,390,622,390,622,390,622,390,622,390,623,390,623,390,623,390,623,390,623,391,623,391,624,391,624,391,624,391,624,391,625,391,625,391,625,391,625,391,626,391,626,392,626,392,626,392,626,392,627,392,627,392,627,392,627,392,628,393,628,393,628,393,628,393,629,393,629,393,629,393,630,393,630,394,630,394,630,394,631,394,631,394,631,394,631,394,632,394,632,394,632,395,632,395,633,395,633,395,633,395,634,395,634,395,634,396,634,396,635,396,635,396,635,396,636,396,636,396,636,396,636,397,637,397,637,397,637,397,638,397,638,397,639,397,639,397,639,397,640,397,640,398,640,398,640,398,641,398,641,398,641,398,642,398,642,398,642,399,643,399,643,399,643,399,644,399,644,399,644,399,645,399,645,399,645,400,645,400,646,400,646,400,647,400,647,400,647,400,648,400,648,400,648,401,648,401,649,401,649,401,649,401,650,401,650,401,650,401,651,401,651,401,651,401,652,402,652,402,652,402,652,402,653,402,653,402,653,402,653,402,654,402,654,402,654,402,655,402,655,402,655,402,655,403,655,403,656,403,656,403,656,403,656,403,657,403,657,403,657,403,658,403,658,403,658,403,658,403,658,404,658,404,659,404,659,404,659,404,659,404,660,404,660,404,660,404,660,404,660,404,661,404,661,404,661,404,661,404,661,404,662,404,662,404,662,405,662,405,662,405,662,405,662,405,663,405,663,405,663,405,663,405,663,405,663,405,663,405,664,405,664,405,664,405,664,405,664,405,664,405,664,405,664,405,664,405,664,405,665,405,665,405,665,405,665,405,665,405,665,405,665,405,665,405,665,405,665,405,665,405,665,405,665,405,665,405,665,405,665,405,665,405],gol:[1095,240,1095,240,1095,240,1095,240,1095,240,1095,240,1095,240,1095,240,1095,240,1095,240,1095,240,1095,240,1095,240,1095,240,1095,240,1095,240,1095,240,1095,240,1095,240,1096,240,1096,239,1096,239,1096,239,1096,239,1097,239,1097,239,1097,239,1097,239,1097,239,1097,239,1098,239,1098,239,1098,239,1098,239,1098,239,1098,239,1099,239,1099,238,1099,238,1099,238,1099,238,1100,238,1100,238,1100,238,1100,238,1100,238,1101,237,1101,237,1101,237,1101,237,1102,237,1102,237,1102,237,1102,237,1103,237,1103,236,1103,236,1103,236,1104,236,1104,236,1105,236,1105,236,1105,236,1105,236,1106,235,1106,235,1106,235,1107,235,1107,235,1107,234,1107,234,1108,234,1108,234,1109,234,1109,234,1109,234,1109,234,1109,234,1110,233,1110,233,1110,233,1111,233,1111,233,1112,233,1112,233,1112,232,1113,232,1113,232,1113,232,1114,232,1114,231,1114,231,1114,231,1115,231,1115,231,1115,230,1116,230,1116,230,1116,230,1117,230,1117,229,1117,229,1117,229,1118,229,1118,228,1119,228,1119,228,1119,228,1120,228,1120,227,1121,227,1121,227,1121,227,1122,227,1122,226,1122,226,1123,226,1123,226,1123,226,1124,225,1124,225,1124,225,1125,225,1125,225,1125,224,1125,224,1125,224,1126,224,1126,223,1126,223,1127,223,1127,223,1128,223,1128,222,1128,222,1129,222,1129,222,1129,222,1130,222,1130,221,1130,221,1131,221,1131,221,1131,221,1131,220,1132,220,1132,220,1132,220,1133,220,1133,219,1133,219,1133,219,1134,219,1134,218,1134,218,1135,218,1135,218,1135,218,1135,218,1136,217,1136,217,1136,217,1136,217,1137,217,1137,217,1137,216,1138,216,1138,216,1138,216,1138,216,1139,215,1139,215,1139,215,1139,215,1139,215,1140,215,1140,215,1140,215,1141,214,1141,214,1141,214,1141,214,1141,214,1142,214,1142,214,1142,214,1142,214,1143,213,1143,213,1143,213,1143,213,1143,213,1144,213,1144,213,1144,212,1144,212,1144,212,1144,212,1145,212,1145,212,1145,212,1145,212,1145,212,1145,212,1145,212,1146,211,1146,211,1146,211,1146,211,1146,211,1146,211,1147,211,1147,211,1147,211,1147,211,1147,211,1147,210,1147,210,1147,210,1148,210,1148,210,1148,210,1148,210,1148,210,1148,210,1148,210,1148,210,1148,210,1148,210,1148,210,1148,210,1148,210,1148,210,1148,210,1148,210,1148,210,1149,209,1149,209,1149,209,1149,209,1149,209,1149,209,1149,209,1149,209,1149,209,1149,209,1149,209,1149,209,1149,209,1149,209],jib:[540,465,540,465,540,465,540,465,540,465,540,465,540,465,540,465,540,465,540,465,540,465,540,465,540,465,540,465,540,465,540,465,541,465,541,465,541,465,541,465,541,466,541,466,541,466,541,466,541,466,541,466,541,466,541,466,541,466,541,466,542,466,542,466,542,466,542,466,542,467,542,467,542,467,542,467,542,467,543,467,543,467,543,467,543,467,543,467,543,468,543,468,544,468,544,468,544,468,544,468,544,468,544,468,545,468,545,468,545,469,545,469,545,469,545,469,546,469,546,469,546,469,546,470,546,470,547,470,547,470,547,470,547,470,548,470,548,471,548,471,548,471,549,471,549,471,549,471,549,472,549,472,549,472,550,472,550,472,550,473,550,473,551,473,551,473,551,473,552,473,552,474,552,474,552,474,553,474,553,474,553,475,553,475,554,475,554,475,554,475,555,475,555,476,555,476,556,476,556,476,556,476,556,476,557,477,557,477,557,477,558,477,558,477,558,478,559,478,559,478,559,478,560,478,560,478,560,479,560,479,561,479,561,479,562,479,562,480,562,480,563,480,563,480,563,480,563,481,564,481,564,481,564,481,565,481,565,482,565,482,566,482,566,482,567,482,567,483,567,483,567,483,568,483,568,483,569,483,569,484,569,484,570,484,570,484,570,484,570,485,571,485,571,485,572,485,572,485,572,486,572,486,573,486,573,486,573,486,573,487,574,487,574,487,575,487,575,487,575,487,575,488,576,488,576,488,576,488,577,488,577,488,577,489,578,489,578,489,578,489,579,489,579,489,579,490,579,490,580,490,580,490,580,490,581,490,581,490,581,491,581,491,582,491,582,491,582,491,583,491,583,491,583,492,583,492,584,492,584,492,584,492,584,492,585,492,585,492,585,492,585,493,586,493,586,493,586,493,586,493,587,493,587,493,587,493,588,493,588,493,588,493,588,494,588,494,588,494,589,494,589,494,589,494,589,494,589,494,590,494,590,494,590,494,590,494,590,495,590,495,590,495,591,495,591,495,591,495,591,495,591,495,591,495,591,495,591,495,592,495,592,495,592,495,592,495,592,495,592,495,592,495,592,495,592,495,592,496,592,496,592,496,592,496,592,496,592,496,592,496,592,496,592,496,592,496,592,496,592,496],road:[1200,668,1200,668,1200,668,1200,668,1200,668,1200,668,1200,668,1200,668,1200,668,1201,668,1201,668,1201,668,1202,668,1203,668,1202,668,1201,668,1201,667,1200,667,1200,667,1201,667,1201,667,1201,667,1202,667,1202,667,1201,667,1201,666,1200,666,1200,666,1201,666,1201,666,1201,666,1201,665,1200,665,1200,665,1201,665,1203,665,1203,665,1202,665,1202,664,1202,664,1203,664,1203,664,1203,664,1203,663,1203,663,1204,663,1205,663,1205,663,1205,662,1205,662,1206,662,1207,662,1207,662,1208,661,1208,661,1208,661,1209,661,1209,660,1209,660,1209,660,1209,659,1210,659,1210,659,1211,659,1211,658,1211,658,1211,658,1211,657,1212,657,1212,657,1212,657,1213,656,1212,656,1213,656,1214,655,1214,655,1215,655,1215,654,1216,654,1216,654,1217,653,1218,653,1217,653,1218,652,1219,652,1218,652,1219,651,1219,651,1219,651,1219,650,1219,650,1220,650,1220,649,1220,649,1221,648,1221,648,1222,648,1222,647,1222,647,1223,647,1224,646,1224,646,1226,645,1226,645,1226,645,1227,644,1227,644,1227,643,1227,643,1226,643,1227,642,1227,642,1227,641,1228,641,1228,641,1229,640,1229,640,1230,639,1231,639,1231,639,1231,638,1232,638,1231,637,1231,637,1232,637,1232,636,1232,636,1233,635,1233,635,1233,634,1234,634,1234,634,1234,633,1235,633,1235,632,1236,632,1236,632,1236,631,1237,631,1237,630,1237,630,1238,630,1238,629,1238,629,1239,629,1239,628,1239,628,1240,627,1240,627,1240,627,1240,626,1240,626,1241,625,1241,625,1241,624,1242,624,1242,624,1242,623,1242,623,1243,623,1243,622,1243,622,1244,621,1244,621,1244,621,1245,620,1248,620,1248,620,1248,619,1249,619,1246,619,1249,618,1249,618,1249,617,1250,617,1250,617,1247,617,1248,616,1248,616,1248,616,1248,615,1248,615,1249,615,1249,614,1249,614,1249,614,1249,614,1250,613,1250,613,1250,613,1251,612,1251,612,1251,612,1251,612,1251,611,1251,611,1251,611,1252,611,1252,610,1252,610,1253,610,1253,610,1253,609,1254,609,1254,609,1254,609,1254,609,1254,608,1254,608,1253,608,1254,608,1254,608,1255,607,1255,607,1254,607,1255,607,1255,607,1255,606,1256,606,1256,606,1255,606,1255,606,1257,606,1258,606,1258,605,1258,605,1258,605,1256,605,1256,605,1256,605,1257,605,1258,604,1258,604,1259,604,1257,604,1257,604,1257,604,1256,604,1256,604,1256,604,1256,604,1256,604,1256,604,1256,604,1256,604,1256,604,1256,604,1256,604,1256,604,1256,604]};
+ const P3=[{x:950,y:830,dx:290,dy:-95,t:'기존 도크 레일 그대로'}],
+  P4=[{k:'hull',oy:25,dx:180,dy:200,t:'외판 2,316칸',s:'렌더링 27.8시간 · RTX 3050'},{k:'gol',dx:90,dy:-70,t:'골리앗 크레인'},{k:'jib',dx:-330,dy:130,t:'지브 크레인'},{k:'road',dx:60,dy:85,t:'차량·보행 통로'}];
+ let praf=0,PG=[];
+ function mk(list){ptr.innerHTML='';PG=list.map(o=>{const g=document.createElementNS(NS,'g'),e=n=>{const x=document.createElementNS(NS,n);g.appendChild(x);return x};
+   const l=e('line'),a=e('circle'),b=e('circle'),t=e('text'),u=e('text');a.setAttribute('r',7);b.setAttribute('r',4);u.setAttribute('class','s');
+   t.textContent=o.t;u.textContent=o.s||'';if(o.dx<0){t.setAttribute('text-anchor','end');u.setAttribute('text-anchor','end')}ptr.appendChild(g);return {o,l,a,b,t,u}})}
+ function place(q,x,y){const o=q.o,tx=x+o.dx,ty=y+o.dy,bx=o.dx<0?tx+10:tx-10;q.a.setAttribute('cx',x);q.a.setAttribute('cy',y);q.b.setAttribute('cx',bx);q.b.setAttribute('cy',ty-11);
+  q.l.setAttribute('x1',x);q.l.setAttribute('y1',y);q.l.setAttribute('x2',bx);q.l.setAttribute('y2',ty-11);const X=o.dx<0?tx-4:tx+4;q.t.setAttribute('x',X);q.t.setAttribute('y',ty);q.u.setAttribute('x',X);q.u.setAttribute('y',ty+32)}
+ function ptrSet(n){cancelAnimationFrame(praf);ptr.classList.toggle('on',n===3||n===4);
+  if(n===3){mk(P3);place(PG[0],P3[0].x,P3[0].y)}
+  if(n===4){mk(P4);const f=()=>{PG.forEach(q=>{const A=TR[q.o.k],m=A.length/2-1,k=Math.min(m,Math.max(0,(V3.currentTime||0)*12.5)),i=Math.floor(k),j=Math.min(i+1,m),u=k-i;
+    place(q,A[2*i]+(A[2*j]-A[2*i])*u,A[2*i+1]+(A[2*j+1]-A[2*i+1])*u+(q.o.oy||0))});praf=requestAnimationFrame(f)};f()}}
  function setCap(n){const c=CAP[n];cap.querySelector('.n').textContent=c[0];cap.querySelector('.n').style.display=c[0]?'':'none';cap.querySelector('h3').style.marginTop=c[0]?'':'0';cap.querySelector('h3').textContent=c[1];cap.querySelector('p').textContent=c[2];cap.querySelector('p').style.display=c[2]?'':'none';
   const bg=cap.querySelector('.big');bg.textContent=c[3];bg.style.display=c[3]?'':'none';cap.style.display=c[1]?'':'none'}
  function xfade(from,to){/* to 층을 위에 올려 0.7초 동안 나타나게 */L.forEach(l=>l.style.zIndex=0);from.style.zIndex=1;to.style.zIndex=2;to.classList.add('fade');to.style.opacity=0;void to.offsetWidth;to.style.opacity=1}
  function playTo(v,stop,n){const my=tok;v.play().catch(()=>{});const lim=performance.now()+((v.duration||10)+3)*1000;
   const f=()=>{if(my!==tok)return;const end=stop>0?v.currentTime>=stop:(v.ended||v.currentTime>=(v.duration||1e9)-0.05);
    if(end||performance.now()>lim){v.pause();done(n);return}raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
- function anim(n){/* n-1 → n */cancelAnimationFrame(raf);rest(n-1);sec.classList.remove('lb');real.classList.remove('on');L[1].classList.remove('dk');tok++;cap.classList.add('out');const my=tok;
+ function anim(n){/* n-1 → n */cancelAnimationFrame(raf);rest(n-1);sec.classList.remove('lb');real.classList.remove('on');ptrSet(-1);L[1].classList.remove('dk');tok++;cap.classList.add('out');const my=tok;
   if(n===1){t0=performance.now();const f=now=>{if(my!==tok)return;const e=ease(Math.min(1,(now-t0)/DUR));const s=Math.pow(S0,1-e);pose(L[0],s,[C[0]+(A0[0]-C[0])*(S0-s)/(S0-1),C[1]+(A0[1]-C[1])*(S0-s)/(S0-1)],A0);
     if(e<1)raf=requestAnimationFrame(f);else done(n)};raf=requestAnimationFrame(f);return}
   if(n===2){seek(V1,0);fly(my,()=>playTo(V1,0,n));return}
@@ -612,11 +636,13 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 #s2cine .lb.t{top:0}#s2cine .lb.b{bottom:0}
 #s2cine .intro{position:absolute;left:80px;top:64px;z-index:6}
 #s2cine .mk{position:absolute;left:1076.5px;top:519.5px;z-index:6}
-#s2cine .mk i{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border:3px solid var(--warn);border-radius:50%;animation:s2p 1.6s ease-out infinite}
-#s2cine .mk i+i{animation-delay:.8s}
+#s2cine .mk i{position:absolute;left:0;top:0;box-sizing:border-box;border:2px solid var(--warn);border-radius:1px;animation:s2q 1.8s ease-out infinite}
+#s2cine .mk i+i{animation-delay:.9s}
+@keyframes s2q{from{width:11px;height:8px;margin:-4px 0 0 -5.5px;opacity:1}to{width:99px;height:70px;margin:-35px 0 0 -49.5px;opacity:0}}
 @keyframes s2p{from{transform:scale(.5);opacity:1}to{transform:scale(2.6);opacity:0}}
-#s2cine .mk b{position:absolute;left:22px;top:-58px;white-space:nowrap;font-family:Consolas,monospace;font-size:22px;color:var(--warn);background:rgba(5,8,15,.85);border:1px solid var(--warn);border-radius:6px;padding:3px 10px}
-#s2cine .mk b::after{content:"";position:absolute;left:-14px;top:36px;width:16px;height:2px;background:var(--warn);transform:rotate(-55deg);transform-origin:right}
+#s2cine .mk b{position:absolute;left:96px;top:-112px;white-space:nowrap;font-family:Consolas,monospace;font-size:28px;font-weight:700;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.95),0 0 2px #000}
+#s2cine .mk svg{position:absolute;left:0;top:0;overflow:visible}
+#s2cine .mk svg line{stroke:#fff;stroke-width:2;filter:drop-shadow(0 0 3px rgba(0,0,0,.9))}#s2cine .mk svg circle{fill:#fff;filter:drop-shadow(0 0 3px rgba(0,0,0,.9))}
 #s2cine .hint{position:absolute;left:0;right:0;bottom:70px;text-align:center;font-size:21px;color:var(--mut);z-index:6}
 #s2cine .hint kbd{font-family:Consolas,monospace;border:1px solid var(--line);border-radius:4px;padding:0 6px;color:var(--ink)}
 #s2cine .facts{position:absolute;left:80px;bottom:110px;display:flex;gap:14px;z-index:6}
@@ -643,7 +669,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
     <div class="kicker">STEP 2 · 선박과 작업 단위 고르기</div>
     <h2>LNG 운반선 외판에서 <em>작업 단위</em>를 고릅니다</h2>
   </div>
-  <div class="mk"><i></i><i></i><b>P-U050-07</b></div>
+  <div class="mk"><i></i><i></i><svg width="1" height="1"><line x1="6" y1="-5" x2="86" y2="-120"/><circle cx="86" cy="-120" r="4"/></svg><b>P-U050-07</b></div>
   <div class="facts">
     <span class="chip"><b>외판</b>한 현측 164열 × 32줄 작업 단위</span><span class="chip"><b>작업 단위</b>1.49 × 1.05 m</span><span class="chip"><b>강판</b>실제 두께 반영</span>
   </div>
@@ -1658,7 +1684,10 @@ const OV_POSES={
        armB:[[80,64],[88,90],[104,98]],armF:[[90,64],[114,70],[138,76]]}
 };
 const OV_PROPS={   /* tool = 몸과 함께 움직이는 공구, fixed = 판 위에 고정 */
-  see:{tool:`<g class="cone"><path d="M130 58 L160 30 L160 98 Z" class="light"/></g>
+  see:{tool:`<defs><radialGradient id="lgB" cx="132" cy="58" r="52" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fffbe8" stop-opacity=".6"/><stop offset=".45" stop-color="#fde68a" stop-opacity=".22"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient>
+       <radialGradient id="lgP"><stop offset="0" stop-color="#fffbe8" stop-opacity=".75"/><stop offset=".45" stop-color="#fde68a" stop-opacity=".35"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient>
+       <filter id="lgF" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
+       <g class="cone"><path d="M132 56 L176 40 Q183 58 176 76 L132 60 Z" fill="url(#lgB)" filter="url(#lgF)" class="lb2"/><ellipse cx="181" cy="58" rx="9" ry="16" fill="url(#lgP)" filter="url(#lgF)" class="lb2"/><circle cx="132.5" cy="58" r="2.6" fill="#fffbe8" filter="url(#lgF)"/></g>
        <rect x="118" y="55" width="14" height="8" rx="2" transform="rotate(-12 125 59)" class="acc thin2 prop"/>`,
        fixed:`<circle cx="181" cy="52" r="4" class="spot s1"/><circle cx="173" cy="88" r="3.5" class="spot s2"/>`},
   decide:{tool:`<g transform="rotate(-18 106 80)"><rect x="95" y="64" width="24" height="31" rx="2.5" class="acc thin2 prop"/><path d="M101 64 h12" class="acc thin2"/>

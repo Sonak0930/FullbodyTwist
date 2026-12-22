@@ -179,11 +179,11 @@ text(s, "선박 표면처리·도장\nAI 오케스트레이션 시스템 Walkthr
 text(s, "팀 온몸비틀기 · 김민규 · 박재홍 · 배성우 · 차재민", 0.65, 6.6, 12, 0.4, 15, INK)
 
 # 2 요약 앞: 외업 현장 사진 (HTML은 개요 장의 첫 화면, → 로 개요 시작) ----------------------
-s = new(None, None, "지금 외업 현장: 작업자가 도크에서 고소차를 타고 선체 외판을 직접 블라스팅합니다. 다음 장부터 이 일을 ONBI가 어떻게 대신하는지 봅니다. (U.S. Navy photo, DVIDS 3504494, public domain)", 2)
+s = new(None, None, "지금 외업 현장: 작업자가 비계 위에서 선체 외판을 직접 그라인더로 갈아냅니다. 다음 장부터 이 일을 ONBI가 어떻게 대신하는지 봅니다. (U.S. Navy photo by MC2 Michael Feddersen, 170511-N-GL340-010, Viktor Lenac 조선소, public domain)", 2)
 p = s.shapes.add_picture(str(M / "02_field_photo.jpg"), 0, 0, prs.slide_width, prs.slide_height)
 s.shapes._spTree.remove(p._element)
 s.shapes._spTree.insert(2, p._element)
-text(s, "U.S. Navy photo · DVIDS (public domain)", 9.4, 7.05, 3.8, 0.3, 10, INK)
+text(s, "U.S. Navy photo · MC2 Michael Feddersen (public domain)", 9.4, 7.05, 3.8, 0.3, 10, INK)
 
 # 2 요약 ---------------------------------------------------------------
 s = new(None, None, "사람이 선체 표면을 보고·판단·움직이고·검사하는 모습과 단계마다의 현재 문제 → '이걸 ONBI가 대신합니다' → 같은 네 동작의 실제 시뮬레이터 화면으로 넘어가는 영상입니다. 아래 8단계가 오늘 발표 순서입니다.", 2)
