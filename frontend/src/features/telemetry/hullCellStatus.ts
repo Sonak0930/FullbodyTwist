@@ -13,7 +13,7 @@
  */
 import { useEffect, useState } from "react";
 import { stageName, type BProgressRun } from "./api/backendClient";
-import { DEMO_CELL, scenarioDone, scenarioTick } from "./api/demoScenario";
+import { DEMO_CELL, scenarioWork } from "./api/demoScenario";
 
 export type CellState = "done" | "repeat" | "problem" | "active";
 
@@ -158,7 +158,9 @@ export function useDemoHullCells(enabled: boolean): Map<string, CellInfo> {
     const build = () => {
       const m = new Map<string, CellInfo>();
       for (let i = 0; i < idx && i < order.length; i++) m.set(order[i], demoOutcome(i));
-      if (idx < order.length) {
+      const scene = scenarioWork();
+      // 시나리오가 도는 동안은 '작업 중' 칸이 시나리오 칸 하나뿐이게, 배경 진행 칸은 띄우지 않는다
+      if (scene.ended && idx < order.length) {
         // 몇몇 칸은 앞서 한 번 실패한 뒤 다시 하는 중
         const again = hash(idx, 5) < 0.35;
         m.set(order[idx], {
@@ -174,11 +176,13 @@ export function useDemoHullCells(enabled: boolean): Map<string, CellInfo> {
         });
       }
       // 시나리오 칸(DEMO_CELL)은 재생 시나리오 상태로 고정한다 (나머지 칸은 배경 예시). 스윕보다 우선
+      const { result } = scene;
+      const task = scene.work?.label ?? DEMO_TASKS[0];
       m.set(
         DEMO_CELL,
-        scenarioDone(scenarioTick())
-          ? { state: "done", runs: 1, result: "통과", task: DEMO_TASKS[4], passes: 1, fails: 0, rework: 0 }
-          : { state: "active", runs: 1, pct: 40, result: "진행중", task: DEMO_TASKS[0], passes: 0, fails: 0, rework: 0 }
+        result === "통과" || result === "중단"
+          ? { state: "done", runs: 1, result, task, passes: result === "통과" ? 1 : 0, fails: result === "통과" ? 0 : 1, rework: 0 }
+          : { state: "active", runs: 1, pct: 40, result, task, passes: 0, fails: 0, rework: 0 }
       );
       return m;
     };

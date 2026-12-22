@@ -224,6 +224,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 .oc.dn .oscreen{opacity:.55;transition:opacity .6s}.oc .oscreen{transition:opacity .6s}
 .ovfoot{margin-top:auto;opacity:0;transition:opacity .8s ease .4s}
 .ov.fin .ovfoot{opacity:1}
+@font-face{font-family:"Nanum Pen Script";src:url(fonts/nanum_pen_script_sub.woff2) format("woff2")}
 /* OVERVIEW 사람 네 단계 = 1인칭 손전등 장면 (민규 B안, 12-22): 어둠 속 같은 슬래그 판을 손전등으로 보고 → 분필 표시 → 그라인더 → 도장·측정. 5에서 불이 켜지며 ONBI 카드로 */
 .ovfl{position:absolute;inset:0;z-index:0;overflow:hidden;background:#04070c;opacity:0;transition:opacity .7s ease;pointer-events:none}
 .ov.flon .ovfl{opacity:1}.ov.flout .ovfl{opacity:0;transition:opacity .7s ease 1s}
@@ -234,6 +235,12 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 .ovfl .fl,.ovfl svg,.ovfl canvas,.ovfl .fg{position:absolute;inset:0}
 .ovfl .fg{mix-blend-mode:screen}
 .ovfl .fsh{position:absolute;inset:0;background:linear-gradient(#04070cd8,#04070c40 24%,transparent 40%,transparent 66%,#04070cf2 92%)}
+.ovfl .fgr{position:absolute;left:0;top:0;width:680px;transform-origin:0 0;opacity:0;will-change:transform}
+.ovfl .fins{position:absolute;inset:0;opacity:0}.ovfl .fins svg{position:absolute;inset:0}
+.ovfl .fprw{position:absolute;left:914px;top:359px;width:340px;filter:brightness(.85) drop-shadow(0 14px 12px rgba(0,0,0,.7));transform-origin:63px 121px}.ovfl .fprw img{width:340px;display:block;transform:scaleX(-1)}
+.ovfl .fgau{position:absolute;left:1330px;top:330px;width:220px;transform:rotate(-5deg);filter:brightness(.62) drop-shadow(0 20px 20px rgba(0,0,0,.8))}.ovfl .fgau img{width:220px;display:block}
+.ovfl .fgau .lcd{position:absolute;left:54px;top:56px;width:110px;height:50px;padding-right:8px!important;display:flex;align-items:baseline;justify-content:flex-end;gap:6px;padding-right:12px;box-sizing:border-box;font-family:Consolas,"DejaVu Sans Mono",monospace;color:#1d261d}
+.ovfl .fgau .lcd b{font-size:31px;line-height:50px;font-weight:700}.ovfl .fgau .lcd i{font-style:normal;font-size:14px}
 .ovfl .fst{position:absolute;left:80px;right:80px;bottom:120px;display:flex}.ovfl .fst b{flex:1;font-size:26px;color:#5b7286;text-shadow:0 2px 10px #000;transition:color .4s}.ovfl .fst b.on{color:var(--acc)}
 .ovfl .fpb{position:absolute;bottom:56px;padding:8px 18px;border-radius:22px;border:1px solid #c0393f;background:rgba(60,10,14,.8);font-weight:700;font-size:22px;white-space:nowrap;transform:translateX(-30px);opacity:0;transition:left .5s cubic-bezier(.65,0,.35,1),opacity .4s}.ovfl .fpb i{font-style:normal;color:#ff6b6b;margin-right:8px}
 .ov .kicker,.ov .ovt{position:relative;z-index:1}.ov .ovt h2{text-shadow:0 2px 18px #000}
@@ -263,9 +270,18 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
 <!-- 2 요약 -->
 <section class="slide ov" data-title="한 장 요약">
   <div class="ovfl"><div class="fi fd" style="background-image:url(img/02_fl_raw.jpg)"></div>
-    <div class="fl"><div class="fi" style="background-image:url(img/02_fl_raw.jpg)"></div><div class="fi fc" style="background-image:url(img/02_fl_clean.jpg)"></div><div class="fi fp" style="background-image:url(img/02_fl_paint.jpg)"></div></div>
-    <svg width="1600" height="900" viewBox="0 0 1600 900"><g transform="translate(967 470) scale(1.15) translate(-1050 -470)" fill="none" stroke="#f4f1e8" stroke-linecap="round"><path d="M985 300 C 930 310 925 430 975 470 C 1030 510 1130 480 1135 400 C 1140 320 1060 290 990 305" stroke-width="5" opacity=".9" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><path d="M1005 560 C 960 575 965 650 1010 665 C 1070 680 1120 640 1105 590 C 1095 560 1050 550 1010 562" stroke-width="5" opacity=".9" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><path d="M1160 330 l40 -30 M1160 600 l40 30" stroke-width="4" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><g class="fpr"></g></g></svg>
-    <div class="fg"></div><canvas width="1600" height="900"></canvas><div class="fsh"></div>
+    <div class="fl"><div class="fi" style="background-image:url(img/02_fl_raw.jpg)"></div><div class="fi fc" style="background-image:url(img/02_fl_ground.jpg)"></div><div class="fi fp" style="background-image:url(img/02_fl_paint.jpg)"></div></div>
+    <svg width="1600" height="900" viewBox="0 0 1600 900"><defs><mask id="ovchm" maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="900"><rect width="1600" height="900" fill="#fff"/><rect class="fer" x="815" y="0" width="275" height="0" fill="#000"/></mask>
+      <filter id="ovchk" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -2.2 1.6" result="a"/><feComposite in="SourceGraphic" in2="a" operator="in" result="c"/><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="1" seed="9" result="w"/><feDisplacementMap in="c" in2="w" scale="3"/></filter>
+      <clipPath id="ovtxc"><rect class="ftxr" x="380" y="270" width="0" height="170"/></clipPath></defs>
+      <g mask="url(#ovchm)"><g transform="translate(967 470) scale(1.15) translate(-1050 -470)" fill="none" stroke="#f4f1e8" stroke-linecap="round" filter="url(#ovchk)"><path d="M985 300 C 930 310 925 430 975 470 C 1030 510 1130 480 1135 400 C 1140 320 1060 290 990 305" stroke-width="5" opacity=".9" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><path d="M1005 560 C 960 575 965 650 1010 665 C 1070 680 1120 640 1105 590 C 1095 560 1050 550 1010 562" stroke-width="5" opacity=".9" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></g></g>
+      <g class="fnote" filter="url(#ovchk)"><path d="M752 372 C 785 360 808 368 828 384" fill="none" stroke="#f4f1e8" stroke-width="4" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+      <text x="390" y="398" clip-path="url(#ovtxc)" style="font-family:'Nanum Pen Script',cursive;font-size:104px;fill:#f4f1e8;letter-spacing:2px" transform="rotate(-3 560 370)">용접 슬래그</text></g>
+      <g transform="translate(967 470) scale(1.15) translate(-1050 -470)" fill="none"><g class="fpr"></g></g></svg>
+    <div class="fg"></div><img class="fgr" src="img/02_fl_grinder.webp" alt=""><canvas width="1600" height="900"></canvas><div class="fsh"></div>
+    <div class="fins"><svg width="1600" height="900"><path class="fcab" d="M1246 428 C 1300 432 1330 300 1398 272 C 1420 264 1438 300 1440 336" fill="none" stroke="#0d0e10" stroke-width="10" stroke-linecap="round"/><path d="M1246 425 C 1300 429 1330 297 1398 269" fill="none" stroke="#3a3d44" stroke-width="2" stroke-linecap="round"/></svg>
+      <div class="fprw"><img src="img/02_fl_probe.webp" alt=""></div>
+      <div class="fgau"><img src="img/02_fl_gauge.webp" alt=""><div class="lcd"><b>0</b><i>µm</i></div></div></div>
     <div class="fst"><b>① 보고</b><b>② 판단하고</b><b>③ 움직이고</b><b>④ 검사</b></div><div class="fpb"><i>현재 문제</i><span></span></div></div>
   <div class="ovpho"><img src="img/02_field_photo.jpg" alt="작업자가 비계 위에서 선체 외판을 그라인더로 가는 외업 현장"><span class="cr">U.S. Navy photo · MC2 Michael Feddersen (public domain)</span></div>
   <div class="kicker">OVERVIEW</div>
@@ -305,7 +321,7 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
     <i class="oscan"></i>
     <i class="othr"></i>
   </div>
-  <div class="notes">(클릭 또는 → 로 한 단계씩, ← 뒤로. 다섯 번 넘기면 ONBI 장면, 한 번 더 넘기면 다음 장) 어두운 선체 앞에서 작업자의 손전등 시점으로 시작합니다. 같은 용접선 슬래그(우리가 합성한 선체 표면 P-c10-r03)를 손전등으로 찾아 눈으로 보고(①), 분필로 표시해 감으로 판단하고(②), 그라인더 불꽃 속에서 직접 갈고(③), 칠한 뒤 몇 군데 재서 손으로 적습니다(④). 단계마다 아래에 현재 문제가 뜹니다. (5번째 →) 불이 켜지며 판 전체가 보이고, 스캔선이 지나가며 같은 슬래그를 ONBI가 사진에서 찾고, 경로를 정하고, 로봇팔로 없애고, 도장 두께로 합격을 판정하는 네 단계가 몇 초 만에 이어집니다.</div>
+  <div class="notes">(클릭 또는 → 로 한 단계씩, ← 뒤로. 다섯 번 넘기면 ONBI 장면, 한 번 더 넘기면 다음 장) 어두운 선체 앞에서 작업자의 손전등 시점으로 시작합니다. 같은 용접선 슬래그(우리가 합성한 선체 표면 P-c10-r03)를 손전등으로 찾아 눈으로 보고(①), 분필로 동그라미를 치고 "용접 슬래그"라고 적어 감으로 판단하고(②, 동그라미 속 어두운 덩어리가 슬래그, 주변 작은 점이 스패터), 그라인더로 불꽃과 분진 속에서 용접선을 따라 직접 갈고(③, 갈린 자리는 금속 결), 칠한 뒤 도막 두께 측정기 프로브를 대서 285 µm를 읽고 손으로 적습니다(④). 그라인더와 측정기는 공개 사진을 오려 쓴 것이고 상표는 지웠습니다. 단계마다 아래에 현재 문제가 뜹니다. (5번째 →) 불이 켜지며 판 전체가 보이고, 스캔선이 지나가며 같은 슬래그를 ONBI가 사진에서 찾고, 경로를 정하고, 로봇팔로 없애고, 도장 두께로 합격을 판정하는 네 단계가 몇 초 만에 이어집니다.</div>
 </section>
 
 <!-- 3 배경 WHY: 이미 있는 외판 자동화 로봇 → 서로 지휘하는 쪽이 없다 → ONBI 지휘 계층. → / 클릭으로 3단계. 이 장의 CSS·JS는 이 section 안에만 있다 -->
@@ -540,6 +556,16 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
 #s1cine .oC span{margin-top:14px}
 #s1cine .tlab i{position:absolute;top:706px;transform:translateX(-50%);font-style:normal;white-space:nowrap;font:700 26px "Noto Sans KR",sans-serif;color:#f1f5f9;text-shadow:0 2px 10px rgba(0,0,0,.9);opacity:0;transition:opacity .5s ease}
 #s1cine.lb .tlab i{opacity:1}#s1cine.lb .tlab i:nth-child(n){transition-delay:calc(var(--k,0)*60ms)}
+/* 펜 홀더 설계(왼쪽): 실물 사진(.real)이 켜질 때 함께 나타나고, 선 하나로 실물의 펜 홀더를 가리킴 */
+#s1cine .dsg{position:absolute;inset:0;z-index:4;pointer-events:none}
+#s1cine .dsg::before{content:"";position:absolute;left:-60px;top:110px;width:860px;height:680px;background:radial-gradient(closest-side,rgba(5,8,15,.94),rgba(5,8,15,.8) 55%,rgba(5,8,15,0));opacity:0;transition:opacity .6s}
+#s1cine .dsg img{position:absolute;left:215px;top:165px;height:550px;opacity:0;transform:translateX(-50px);transition:opacity .6s,transform .9s cubic-bezier(.2,1,.3,1);filter:drop-shadow(0 18px 26px rgba(0,0,0,.6))}
+#s1cine .dsg svg{position:absolute;inset:0;width:1600px;height:900px}
+#s1cine .dsg line{stroke:#fff;stroke-width:2;stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 0 3px rgba(0,0,0,.9))}
+#s1cine .dsg circle{fill:#fff;opacity:0;transition:opacity .3s}
+#s1cine .real.on~.dsg::before,#s1cine .real.on~.dsg img{opacity:1;transform:none}
+#s1cine .real.on~.dsg line{stroke-dashoffset:0;transition:stroke-dashoffset .7s ease 1.3s}
+#s1cine .real.on~.dsg circle{opacity:1;transition-delay:1.2s}#s1cine .real.on~.dsg circle+circle{transition-delay:1.9s}
 /* 자막: 상자 없이 큰 흰 글자 + 그림자 */
 #s1cine .cap{background:none!important;border:none!important;backdrop-filter:none!important;padding:0!important;left:80px!important;bottom:52px!important}
 #s1cine .cap h3{font-size:58px;text-shadow:0 2px 4px rgba(0,0,0,.9),0 0 24px rgba(0,0,0,.85),0 0 48px rgba(0,0,0,.6)}
@@ -592,6 +618,7 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
     <span class="chip">DB · API <b>직접 설계</b></span>
   </div>
   <div class="real" id="s1real"><img src="img/04_real_so101_cut.webp" alt="실물 SO-101 로봇팔과 태블릿"><span class="rt">실물 · 직접 조립</span><i class="tg" style="left:28.5%;top:40%">서보 모터 · 구매</i><i class="tg" style="left:21%;top:53%">몸체 · 3D 출력</i><i class="tg" style="left:44%;top:30%">펜 홀더 · 직접 설계 · 출력</i></div>
+  <div class="dsg"><img src="img/04_pen_holder_design.webp" alt="직접 설계한 펜 홀더 3D 모델"><svg viewBox="0 0 1600 900"><line pathLength="1" x1="484" y1="388" x2="1072" y2="350"/><circle cx="484" cy="388" r="6"/><circle cx="1072" cy="350" r="6"/></svg></div>
   <div class="cap" id="s1cap"><span class="n"></span><h3></h3><p></p><span class="big"></span></div>
   <div class="onbi oC" id="s1onbi"><img src="img/04_onbi_emblem_dark.webp" alt="ONBI 엠블럼"><b>ONBI</b><span>이 모든 것을 하나로 묶은 시스템</span></div>
   <div class="notes">공구 하나부터 시작해 → 를 누를 때마다 장면이 이어집니다. 필요한 공구들(→ 누르면 공구들이 태블릿 거치대 칸으로 날아가 꽂힘) → SO-101 팔이 거치대에서 T7 롤러를 끼움(시뮬레이터 실제 공구 교체) → 부품을 사고 3D 출력해 직접 조립한 실물 SO-101과 태블릿 사진이 옆에 나타남 → 같은 팔을 붐 끝에 단 레일 로봇으로 카메라가 빠짐 → 레일 로봇이 서 있는 도크와 LNG 운반선까지, 전부 우리가 직접 만들었습니다. 마지막으로 현장 장치(IoT 센서 9종·LeRobot 로봇팔) → 백엔드 서버(Supervisor 6단계·기록 받기·work.db 표 8개·FastAPI 18개·리포트 LLM) → 프론트엔드(알림함·관제·로그·3D 관제·QA 리포트)로 이어지는 시스템 전체를 도크 위에 겹쳐 보여 줍니다. 그 전체가 ONBI입니다. ← 는 한 단계 뒤, R 은 처음부터.</div>
@@ -1228,29 +1255,30 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
   <svg viewBox="0 0 1440 650"></svg>
 <script>
 /* STEP 6 ③ 캘리브레이션. 자료 = calib_data/학습기록/*.json 의 reg (3점 맞추기) 실측 전부: 전 = 12-08~12-10 36번, 후 = 12-11 11번.
-   [밀림 x, 밀림 y mm, 회전 °] = 태블릿이 읽은 자리의 중심. 팔을 기준으로 태블릿이 놓인 자리로 뒤집어 태블릿 하나를 실제 비율(1.15 px = 1 mm)로 그림.
+   [밀림 x, 밀림 y mm, 회전 °] = 태블릿이 읽은 자리의 중심. 팔을 기준으로 태블릿이 놓인 자리로 뒤집어 태블릿 하나를 실제 비율(0.8 px = 1 mm)로 그림.
    팔 = 시뮬레이터의 SO-101 모델(so101_parts.json)을 같은 비율로 위에서 본 그림 (img/09_s6cal_arm.webp, 300 × 420 mm). 펜촉이 작업 영역 (150, 60) 에 닿는 관절 각도, 초록 펜 홀더는 단순하게 그린 모양.
+   태블릿 = 시뮬레이터의 Kamvas 22 Plus 모델(본체 546 × 323 mm, 작업 영역 300 × 200 mm)을 팔과 같은 각도로 본 그림 (img/09_s6cal_tablet.webp, 560 × 350 mm).
    숫자 = 그 가운데 가장 멀리 떨어진 두 번의 거리: 26 / 0.7 mm. 들어오면 고정 전, → 한 번마다 설계도, 메이커센터, 실물, 고정 후, 그다음 → 는 다음 장 (← 는 한 장면씩 되돌림). 태블릿은 계속 움직임. __s6cal(t초) = 녹화용 (다섯 장면을 이어서, 약 4.5초에 다 나옴. 둘째 값 = 태블릿이 흔들리는 시각) */
 (()=>{const A=[[153.81,96.73,1.49],[154.19,96.6,1.66],[154.02,96.75,1.47],[153.99,96.44,1.75],[153.65,96.38,1.7],[156.3,94.78,0.78],[154.92,90.94,3.68],[156.17,88.6,1.33],[156.06,88.63,1.16],[156.27,88.5,1.25],[156.22,88.75,1.47],[144.85,80.29,-0.7],[147.12,105.34,-0.7],[147.03,105.18,-0.71],[147.09,105.36,-0.69],[147.22,105.26,-0.76],[147.06,105.49,-0.67],[146.95,105.89,-0.53],[146.97,105.91,-0.56],[146.58,105.33,-0.64],[147.07,105.82,-0.58],[146.87,105.86,-0.53],[146.87,105.66,-0.62],[146.9,105.7,-0.54],[146.8,105.83,-0.65],[138.19,102.9,-0.28],[138.43,102.91,-0.3],[138.52,103.0,-0.34],[138.47,102.97,-0.29],[138.31,102.87,-0.33],[138.27,102.8,-0.33],[138.48,103.0,-0.27],[138.38,103.17,-0.32],[138.27,102.92,-0.36],[138.38,103.45,-0.23],[137.94,100.77,-0.1]],B=[[151.12,89.55,-0.18],[151.25,89.8,-0.06],[151.19,89.68,-0.31],[151.74,89.89,-0.0],[151.24,89.59,-0.36],[151.21,89.61,-0.22],[151.16,89.61,-0.23],[151.51,89.63,-0.36],[151.27,89.82,-0.13],[151.22,89.53,-0.15],[151.16,89.45,-0.05]];
- const sec=document.getElementById('s6cal'),V=sec.querySelector('svg'),K=1.15,CY=391,cl=v=>Math.max(0,Math.min(1,v)),ez=v=>{v=cl(v);return v*v*(3-2*v)};
+ const sec=document.getElementById('s6cal'),V=sec.querySelector('svg'),K=.8,CY=355,cl=v=>Math.max(0,Math.min(1,v)),ez=v=>{v=cl(v);return v*v*(3-2*v)};
  const E=(n,at,p=V,tx)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',n);for(const k in at)e.setAttribute(k,at[k]);if(tx!==undefined)e.textContent=tx;p.append(e);return e},op=(e,v)=>e.setAttribute('opacity',cl(v));
  const T=(p,x,y,s,t,c,w)=>E('text',{x,y,'font-size':s,class:c||'','text-anchor':'middle','font-weight':w||500},p,t);
  const at=([x,y,r])=>`translate(225 ${CY}) scale(${K}) rotate(${-r}) translate(${-x} ${-y})`;
  /* 전·후: 팔은 그대로, 태블릿 자리만 잰 대로 겹쳐 그림 */
- const side=(x0,P,c,cls,t,n,s)=>{const g=E('g',{transform:`translate(${x0} 0)`});T(g,225,26,28,t,'',800);
-  const q=P.filter((p,i)=>!i||P===B||Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1])>1.5),cur=E('rect',{width:300,height:200,rx:7,fill:c,'fill-opacity':.1,stroke:c,'stroke-width':3},g);
+ const side=(x0,P,cls,t,n,s)=>{const g=E('g',{transform:`translate(${x0} 0)`});T(g,225,26,28,t,'',800);
+  const q=P.filter((p,i)=>!i||P===B||Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1])>1.5),cur=E('image',{href:'img/09_s6cal_tablet.webp',x:-130,y:-75,width:560,height:350},g);
   E('image',{href:'img/09_s6cal_arm.webp',x:225-150*K,y:CY-(304+88.33)*K,width:300*K,height:420*K},g);
   const e=E('g',{},g);T(e,225,580,42,n,cls,800);T(e,225,610,20,s,'m');return{g,q,cur,e}};
- const L=side(0,A,'#f87171','b','고정 전','최대 26 mm 움직임','사흘 동안 36번 잰 태블릿 자리'),R=side(990,B,'#22c55e','g','고정 후','0.7 mm 안에 그대로','다시 11번 잰 태블릿 자리');
+ const L=side(-14,A,'b','고정 전','최대 26 mm 움직임','사흘 동안 36번 잰 태블릿 자리'),R=side(1004,B,'g','고정 후','0.7 mm 안에 그대로','다시 11번 잰 태블릿 자리');
  /* 가운데: 고정대 설계 → 메이커센터 → 실물 */
  const M=E('g',{transform:'translate(495 0)'});T(M,225,26,28,'팔과 태블릿을 한 판에',"",800);
  const pl=E('g',{transform:'translate(0 40)'},M),plate=E('path',{d:'M135 90H315V200L375 262V440Q375 450 365 450H85Q75 450 75 440V262L135 200Z',fill:'#22c55e','fill-opacity':0,stroke:'#22c55e','stroke-width':4,'stroke-linejoin':'round',pathLength:1,'stroke-dasharray':1},pl);
  const tb=E('g',{},pl);E('rect',{x:5,y:222,width:440,height:232,rx:8,fill:'#8ea0bd','fill-opacity':.14,stroke:'#8ea0bd','stroke-width':3},tb);T(tb,225,346,22,'태블릿','m');E('rect',{x:182,y:112,width:86,height:72,rx:8,fill:'#c3cede'},tb);T(tb,225,156,20,'로봇팔','',700).setAttribute('style','fill:#0b1220');
  const cp=E('clipPath',{id:'s6calcp'},M);E('rect',{x:5,y:152,width:440,height:330,rx:14},cp);
  const mk=E('image',{href:'img/09_s2r_makercenter.jpg',x:5,y:152,width:440,height:330,preserveAspectRatio:'xMidYMid slice','clip-path':'url(#s6calcp)'},M),real=E('image',{href:'img/04_real_so101_cut.webp',x:-10,y:144,width:470,height:336},M);
- const c1=T(M,225,580,24,'고정대 설계 · 배성우','',700),c2=T(M,225,580,24,'거제메이커센터에서 제작','',700),c3=T(M,225,580,24,'레이저 커팅 고정대','',700);
+ const c1=T(M,225,580,24,'고정대 설계','',700),c2=T(M,225,580,24,'거제메이커센터에서 제작','',700),c3=T(M,225,580,24,'레이저 커팅 고정대','',700);
  const ar=x=>E('path',{d:`M${x} 330h36m-12-10l12 10l-12 10`,fill:'none',stroke:'#8ea0bd','stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round'}),a1=ar(454),a2=ar(950);
- const cr=[[60,50],[240,60],[150,155]].map(([x,y])=>E('path',{d:'M-11 0H11M0-11V11',stroke:'#38bdf8','stroke-width':4,'stroke-linecap':'round',transform:`translate(${990+225+(x-150)*K} ${CY+(y-88.33)*K})`}));
+ const cr=[[60,50],[240,60],[150,155]].map(([x,y])=>E('path',{d:'M-11 0H11M0-11V11',stroke:'#38bdf8','stroke-width':4.5,'stroke-linecap':'round',style:'filter:drop-shadow(0 0 2px #04101f) drop-shadow(0 0 3px #04101f)',transform:`translate(${1004+225+(x-150)*K} ${CY+(y-88.33)*K})`}));
  const ln=T(V,720,646,22,'남은 밀림은 세 점을 찍어 맞추고, 높이는 20곳을 재서 맞춥니다','m');
  /* 태블릿 하나가 잰 자리들을 차례로 오감 (전은 1.5 mm 넘게 바뀐 자리만). 장에 있는 동안 계속 움직임 */
  const run=(o,s,d,t,w)=>{const n=o.q.length,u=w/.32,i=Math.floor(u),f=ez((u-i)/.8),k=v=>{v%=2*n-2;return v<n?v:2*n-2-v},a=o.q[k(i)],b=o.q[k(i+1)];op(o.g,(t-s+.3)/.3);o.cur.setAttribute('transform',at(a.map((v,m)=>v+(b[m]-v)*f)));op(o.e,(t-s-d)/.4)};
@@ -2047,7 +2075,7 @@ function ovProb(){if(!OVP)return;const k=ovB>=1&&ovB<=4?ovB-1:-1;OVP.classList.t
 
 /* 손전등 장면: 장면 시간 t(0~15.2)는 단계마다 BT[k]부터 흐르고 다음 단계 시작 전에서 멈춤. up = 5단계에서 불이 켜지는 정도 */
 const OFL=OV?OV.querySelector('.ovfl'):null;let oflRaf=0,oflParts=[],oflLast=-1,oflSeed=7;
-const OFB=[0.3,4.3,8.3,12.3],OFC=[4.2,8.2,12.25,15.15],OFP=['눈으로 확인 · 사람마다 다름','숙련공 감각에 의존','분진·소음 · 위험 작업','손으로 기록 · 누락'];
+const OFB=[0.3,4.3,8.3,12.3],OFC=[4.2,8.2,12.25,16.6],OFP=['눈으로 확인 · 사람마다 다름','숙련공 감각에 의존','분진·소음 · 위험 작업','손으로 기록 · 누락'];
 function oflR(t,up){if(!OFL)return;const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>{x=cl(x);return x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2},WX=967,OX=1160,OY=496;
   const lit=OFL.querySelector('.fl'),fc=OFL.querySelector('.fc'),fp=OFL.querySelector('.fp'),fg=OFL.querySelector('.fg'),C=[...OFL.querySelectorAll('svg path')],pr=OFL.querySelector('.fpr'),cv=OFL.querySelector('canvas'),cx=cv.getContext('2d');
   let x,y,on=1;if(t<0.3){x=120;y=760;on=0}else if(t<3){const u=ease((t-0.3)/2.4);x=120+(WX-10-120)*u;y=760+(470-760)*u;on=cl((t-0.3)/0.5)}else{x=WX-10+Math.sin(t*0.9)*6;y=470+Math.sin(t*0.7)*5}
@@ -2057,23 +2085,41 @@ function oflR(t,up){if(!OFL)return;const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x
   lit.style.webkitMaskImage=up>0?`linear-gradient(rgba(0,0,0,${up}),rgba(0,0,0,${up})),${m}`:m;lit.style.opacity=on;
   OFL.querySelector('.fd').style.filter=`brightness(${.07+up*.6}) saturate(.3)`;
   fg.style.background=`radial-gradient(ellipse ${r*1.4}px ${r*1.2}px at ${x}px ${y}px,rgba(255,215,160,${.07*on}),transparent 70%),linear-gradient(${(Math.atan2(y-900,x-150)*180/Math.PI+90).toFixed(1)}deg,rgba(255,235,200,${.10*on}),transparent 60%)`;
-  C[0].style.strokeDashoffset=1-cl((t-4.9)/1.0);C[1].style.strokeDashoffset=1-cl((t-6.0)/0.9);C[2].style.strokeDashoffset=1-cl((t-7.0)/0.5);
-  OFL.querySelector('svg').style.opacity=t>=14?1:1-cl((t-12.3)/0.8);C.forEach(c=>c.style.opacity=t>=13.1?0:'');
+  C[0].style.strokeDashoffset=1-cl((t-4.8)/0.9);C[2].style.strokeDashoffset=1-cl((t-5.75)/0.3);C[1].style.strokeDashoffset=1-cl((t-7.45)/0.6);
+  {const u=cl((t-6.05)/1.3),k=Math.floor(u*6),f=u*6-k,w=[0,62,124,152,214,276,330];OFL.querySelector('.ftxr').setAttribute('width',(w[Math.min(6,k)]+(w[Math.min(6,k+1)]-w[Math.min(6,k)])*Math.min(1,f*1.3))*1.15+(u>=1?60:0))}
+  OFL.querySelector('.fnote').style.opacity=1-cl((t-11.4)/0.9);OFL.querySelector('.fer').setAttribute('height',gy!=null?Math.max(0,gy-0):(t>=12.3?900:0));
+  OFL.querySelector('svg').style.opacity=t>=14?1:1-cl((t-12.3)/0.8);C.forEach((c,i)=>c.style.opacity=t>=13.1&&i<3?0:'');
   const cy=gy==null?(t>=12.3?760:160):gy,fy=t<12.3?160:160+cl((t-12.6)/2.0)*600;
   const band=yy=>`linear-gradient(90deg,transparent ${WX-135+OX}px,#000 ${WX-105+OX}px,#000 ${WX+105+OX}px,transparent ${WX+135+OX}px),linear-gradient(#000 ${yy-30+OY}px,transparent ${yy+10+OY}px)`;
   for(const [e,yy] of [[fc,cy],[fp,fy]]){e.style.webkitMaskImage=band(yy);e.style.webkitMaskComposite='source-in';e.style.maskComposite='intersect'}
   cx.clearRect(0,0,1600,900);const dt=oflLast<0||t<oflLast?0:Math.min(.1,t-oflLast);oflLast=t;const rnd=()=>(oflSeed=(oflSeed*16807)%2147483647)/2147483647;
-  if(gy!=null&&t>8.6&&t<11.9&&dt>0){for(let i=0;i<Math.round(24*dt*25);i++){const a=Math.PI*(0.75+rnd()*0.55),v=500+rnd()*900;oflParts.push({x:WX,y:gy,vx:Math.cos(a)*v,vy:-Math.abs(Math.sin(a))*v*0.6+rnd()*200,l:0.25+rnd()*0.5,a:0})}}
-  if(t<8.3||t>=12.3)oflParts=[];cx.globalCompositeOperation='lighter';
-  oflParts=oflParts.filter(p=>{p.a+=dt;p.vy+=1400*dt;const ox=p.x,oy=p.y;p.x+=p.vx*dt;p.y+=p.vy*dt;const f=1-p.a/p.l;if(f<=0)return false;
-    cx.strokeStyle=`rgba(255,${180+60*f|0},${90*f|0},${f})`;cx.lineWidth=2.2;cx.beginPath();cx.moveTo(ox,oy);cx.lineTo(p.x,p.y);cx.stroke();return true});
-  if(gy!=null&&t>8.6&&t<11.9){const g=cx.createRadialGradient(WX,gy,0,WX,gy,90);g.addColorStop(0,'rgba(255,240,200,.95)');g.addColorStop(.25,'rgba(255,170,70,.45)');g.addColorStop(1,'rgba(255,120,30,0)');cx.fillStyle=g;cx.fillRect(WX-100,gy-100,200,200)}
-  pr.innerHTML=t>=14&&up<=0?[[1050,330],[1050,470],[1050,610]].map((p,i)=>{const u=cl((t-14-i*0.35)/0.35);return u>0?`<circle cx="${p[0]}" cy="${p[1]}" r="${8+u*26}" stroke="#fde68a" stroke-width="3" opacity="${1-u*0.6}"/><circle cx="${p[0]}" cy="${p[1]}" r="6" fill="#fde68a" stroke="none"/>`:''}).join(''):''}
+  /* ③ 실제 그라인더 사진(좌우 반전, 접점 = 디스크 왼쪽 아래 가장자리)이 용접선을 따라 한 방향으로 내려감 + 손떨림 */
+  const gr=OFL.querySelector('.fgr');if(gy!=null||(t>=12.3&&t<12.9)){const gin=ease((t-8.3)/0.35),gout=ease((t-11.95)/0.5),off=(1-gin)+gout,ty=gy!=null?gy:740;
+    const jx=Math.sin(t*53)*1.6+Math.sin(t*31)*1.1,jy=Math.cos(t*47)*1.4+Math.sin(t*23)*0.9,rot=-6+Math.sin(t*2.1)*1.2;
+    gr.style.opacity=1;gr.style.transform=`translate(${WX-178+jx+off*520}px,${ty-255+jy+off*420}px) rotate(${rot}deg) scaleX(-1) translateX(-680px)`;
+    const fl=t>8.6&&t<11.9?0.72+0.2*rnd():0.7;gr.style.filter=`brightness(${fl.toFixed(2)}) sepia(${t>8.6&&t<11.9?.25:0}) drop-shadow(-10px 22px 18px rgba(0,0,0,.75))`}else gr.style.opacity=0;
+  const sp=gy!=null&&t>8.6&&t<11.9;
+  if(sp&&dt>0){for(let i=0;i<Math.round(1500*dt);i++){const a=Math.PI*(0.5+rnd()*0.42),v=380+rnd()*1100;oflParts.push({x:WX-4+rnd()*8,y:gy+rnd()*6,vx:Math.cos(a)*v,vy:Math.sin(a)*v*0.85,l:0.18+rnd()*0.55,a:0,b:rnd()<0.3?0.08+rnd()*0.15:9,w:1+rnd()*1.8,d:0})}
+    for(let i=0;i<Math.round(40*dt);i++)oflParts.push({x:WX+rnd()*40-20,y:gy+rnd()*30,vx:-30-rnd()*60,vy:-20-rnd()*50,l:1.6+rnd()*1.4,a:0,d:1,r:6+rnd()*16})}
+  if(t<8.3||t>=12.6)oflParts=[];
+  oflParts=oflParts.filter(p=>{p.a+=dt;const f=1-p.a/p.l;if(f<=0)return false;
+    if(p.d){p.x+=p.vx*dt;p.y+=p.vy*dt;cx.globalCompositeOperation='source-over';cx.fillStyle=`rgba(190,175,150,${(0.10*Math.min(1,p.a*3)*f).toFixed(3)})`;cx.beginPath();cx.arc(p.x,p.y,p.r*(1+p.a),0,6.283);cx.fill();return true}
+    cx.globalCompositeOperation='lighter';const ox=p.x,oy=p.y;const k=Math.exp(-2.2*dt);p.vx*=k;p.vy*=k;if(p.a>p.b){p.vy=-p.vy*0.35;p.vx*=0.6+rnd()*0.5;p.b=9}
+    p.x+=p.vx*dt;p.y+=p.vy*dt;const age=p.a/p.l,G=age<.15?250:250-age*130|0,B=age<.1?220:Math.max(0,150-age*260)|0;
+    cx.strokeStyle=`rgba(255,${G},${B},${f.toFixed(3)})`;cx.lineWidth=p.w*(0.5+f*0.6);cx.beginPath();cx.moveTo(ox-(p.x-ox)*0.6,oy-(p.y-oy)*0.6);cx.lineTo(p.x,p.y);cx.stroke();return true});
+  if(sp){const fk=0.8+0.35*rnd(),g=cx.createRadialGradient(WX,gy,0,WX,gy,120*fk);g.addColorStop(0,'rgba(255,250,225,1)');g.addColorStop(.12,'rgba(255,210,130,.8)');g.addColorStop(.4,'rgba(255,140,50,.25)');g.addColorStop(1,'rgba(255,110,30,0)');cx.globalCompositeOperation='lighter';cx.fillStyle=g;cx.fillRect(WX-140,gy-140,280,280);
+    const g2=cx.createRadialGradient(WX,gy,0,WX,gy,520);g2.addColorStop(0,`rgba(255,150,60,${(0.16*fk).toFixed(3)})`);g2.addColorStop(1,'rgba(255,120,40,0)');cx.fillStyle=g2;cx.fillRect(WX-520,gy-520,1040,1040)}
+  cx.globalCompositeOperation='source-over';
+  /* ④ 도막 두께 측정기 사진: 프로브를 칠한 면에 대고 누르면 285 µm */
+  pr.innerHTML='';const ins=OFL.querySelector('.fins'),iu=ease((t-14.3)/0.75),prs=cl((t-15.05)/0.15)-cl((t-15.35)/0.25)*0.5;
+  ins.style.opacity=t<14.3?0:cl((t-14.3)/0.35);ins.style.transform=`translate(${(1-iu)*320}px,${(1-iu)*360}px)`;
+  OFL.querySelector('.fprw').style.transform=`scale(${1-prs*0.04}) translateY(${prs*6}px)`;
+  OFL.querySelector('.lcd b').textContent=t<15.15?'---':String(Math.round(285*ease((t-15.15)/0.6)))}
 function oflHud(k){if(!OFL)return;OFL.querySelectorAll('.fst b').forEach((b,i)=>b.classList.toggle('on',i===k));const pb=OFL.querySelector('.fpb');pb.style.opacity=k>=0?1:0;
   if(k>=0){pb.querySelector('span').textContent=OFP[k];pb.style.left=(80+k*360)+'px'}}
 function oflPlay(k){cancelAnimationFrame(oflRaf);if(!OFL)return;oflLast=-1;oflParts=[];oflHud(k);if(k<0){oflR(0,0);return}
   const t0=performance.now(),s=k===0?0:OFB[k];const f=now=>{const t=Math.min(OFC[k],s+(now-t0)/1000);oflR(t,0);oflRaf=requestAnimationFrame(f)};oflRaf=requestAnimationFrame(f)}
-function oflUp(){cancelAnimationFrame(oflRaf);if(!OFL)return;oflHud(-1);const t0=performance.now();const f=now=>{const u=Math.min(1,(now-t0)/900);oflR(15.15,u*u*(3-2*u));if(u<1)oflRaf=requestAnimationFrame(f)};oflRaf=requestAnimationFrame(f)}
+function oflUp(){cancelAnimationFrame(oflRaf);if(!OFL)return;oflHud(-1);const t0=performance.now();const f=now=>{const u=Math.min(1,(now-t0)/900);oflR(16.6,u*u*(3-2*u));if(u<1)oflRaf=requestAnimationFrame(f)};oflRaf=requestAnimationFrame(f)}
 window.__ovfl=(t,up)=>{cancelAnimationFrame(oflRaf);let k=-1;OFB.forEach((b,i)=>{if(t>=b)k=i});oflHud(up>0?-1:k);oflR(t,up||0)};
 let ovTm=[];
 function ovSetT(t,anim){const pT=ovT;ovT=t;OVC.forEach((c,k)=>c.classList.toggle('t',k<=ovT));OVA.forEach((a,k)=>a.classList.toggle('lit',k<ovT));
