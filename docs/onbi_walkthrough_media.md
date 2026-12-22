@@ -41,7 +41,7 @@
 | 05_hull_unit_close.jpg | 5 칸 고르기 | 줌 영상 끝 장면, 떠오르는 작업 단위 판 그림 | 같은 렌더 끝 프레임 |
 | 05_exec_cell_tablet.jpg | 5 칸 고르기 | 모사 실험 EXECUTION CELL 전체 확대 (SO-101 팔 + 태블릿, P-U050-07) | ONBI 캡처 |
 | 05_tablet_plate_flat.jpg | 5 칸 고르기 | 위 그림의 태블릿 판을 펴 놓은 것 (전환 때 판이 태블릿에 딱 맞게 내려앉도록) | 05_exec_cell_tablet.jpg 원근 보정 |
-| 05_step2_cinematic.mp4 | 5 칸 고르기 (PPT) | HTML 시네마틱 전환 전체 녹화 12초 | index.html 5장 녹화 |
+| 05_step2_cinematic.mp4 | STEP 2 (PPT) | HTML 시네마틱 전체 녹화 16.5초 (조명 0.9초 두 번 깜빡임, 선체 위 주황 타원 빛 없음) | index.html STEP 2 장 녹화 (12-22) |
 | 06_rail_station_path_3d.jpg | (예비) | 칸 격자·작업 단위·다음 경로 | ONBI 3D 관제 캡처 |
 | 06_rail_robot.jpg | (예비) | 레일 로봇 전체 (스테이션 S7/21) | ONBI 3D 관제 캡처 |
 | 06_rail_head.jpg | (예비) | 작업 헤드 근접 | ONBI 3D 관제 캡처 |
@@ -73,10 +73,11 @@
 | s8_closed·slag·temp·load·volt·resid·spatter·sum·att.jpg, s8_slag_tall·att_tall.jpg | STEP 8 | 칸 작업 장면. 실제 대시보드 캡처(1920×1080)와 패널을 길게 이어 붙인 2장을 HTML 이 커서·클릭·스크롤 애니메이션으로 보여 준다 (영상 아님): 슬래그 회차 상세 → 모터 그래프 탭 → 스패터 진행 요약·회차 상세. 작업 표면은 P-c25-r03 예전 기록 사진, 공정 데이터는 가짜, 모터 그래프는 목업 | 임시 백엔드(8081) 대시보드를 Edge 헤드리스로 캡처 (12-16) |
 | 12_step8_follow.mp4 / .jpg | STEP 8 (PPT) | HTML STEP 8 장면 녹화 (관제·로그 → 끝난 칸 → 작업 #33 실제 기록 영상 → 알림함 재작업 → Q&A, 71초) | Playwright recordVideo of index.html#12 with window.__s8(n) (12-16) |
 | 12_exec_cell.mp4 | STEP 8 | 작업 단계 장면 왼쪽 아래 작은 화면: EXECUTION CELL 시뮬레이터에서 SO-101 팔이 태블릿 위 판을 니들 → 그라인더 → 와이어 → 블라스트 → 진공 순서로 작업 (26초, 카메라 고정) | So101Scene 단독 페이지 + Playwright clock 녹화 (12-16) |
-| 13_tobe_rail.mp4 | TO-BE (마지막 장) | 로봇이 레일을 달려 지금 → 다음 → To-Be 역에 도착 → "감사합니다" + 앞으로 달려 나와 인사 (PPT용, 약 13초) | index.html #tobe를 Playwright recordVideo로 녹화 (12-16) |
-| 13_tobe_end.png | TO-BE (마지막 장) | 마지막 "감사합니다" 화면 (PPT 영상 포스터) | 같은 장 스크린샷 (12-16) |
+| 13_tobe_rail.mp4 | 로드맵 (마지막 장) | S자 길: 지나온 길(자동) → 한계점 → 기대 효과 → 실물 모형 시험 → 실제 선체 → 조선소 생산관리(스마트 조선소 도착) → "감사합니다" (PPT용, 36.9초, 1600×900) | index.html #tobe 녹화, 로드맵 스레드 v3 (12-22) |
+| 13_tobe_end.png | 로드맵 (마지막 장) | 마지막 "감사합니다" 화면 (PPT 영상 포스터) | 같은 장 스크린샷 v3 (12-22) |
 | 02_fl_grinder.webp | 2 OVERVIEW ③ | 앵글 그라인더를 든 손 사진을 오려 냄(상표 지움). 출처: Wikimedia Commons Makita GA9050 사진 묶음(CC BY 2.0), 작가 이름은 발표 전 확인 | 실사 오림 |
 | 02_fl_probe.webp / 02_fl_gauge.webp | 2 OVERVIEW ④ | Wikimedia Commons "PhotothermalCoatingThicknessGauges.jpg"(CC0)에서 프로브와 본체를 오려 냄, 로고·글자 지움, 화면 숫자는 HTML로 285 µm | 실사 오림 |
 | 02_fl_ground.jpg | 2 OVERVIEW ③ | 02_fl_raw.jpg 위 용접선 띠에 그라인더 결(호 모양 긁힘)을 합성한 그림 | 직접 만듦 |
 | fonts/nanum_pen_script_sub.woff2 | 2 OVERVIEW ② | Nanum Pen Script(OFL) 중 "용접 슬래그" 글자만 남긴 부분 폰트 | Google Fonts |
-| 09_s6end_sync.mp4 / .jpg | STEP 6 결론 (PPT) | 왼쪽 태블릿 선 그림 + 오른쪽 실물 영상 나란히 (14초) | STEP 6 스레드 미리보기 v3 |
+| 09_s6end_slide.png | STEP 6 결론 (PPT) | HTML 장 스크린샷: 같은 W01 지그재그 학습 전 2.93 mm(빨강) / 학습 후 0.83 mm(초록), 실제 크기. 오른쪽에 09_s2r_real_run.mp4를 얹음 | index.html #s6end 스크린샷 (12-22) |
+| 09_s6rl.mp4 / 09_s6rl_end.jpg | STEP 6 ④ 강화학습 (PPT) | 방식 → 1차의 한계 → 2차 세 장면 (20.6초) | index.html #s6rl을 window.__s6rl(t)로 녹화, 강화학습 스레드 v6 (12-22) |
