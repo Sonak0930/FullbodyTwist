@@ -76,8 +76,8 @@
 | s8_closed·slag·temp·load·volt·resid·spatter·sum·att.jpg, s8_slag_tall·att_tall.jpg | STEP 8 | 칸 작업 장면. 실제 대시보드 캡처(1920×1080)와 패널을 길게 이어 붙인 2장을 HTML 이 커서·클릭·스크롤 애니메이션으로 보여 준다 (영상 아님): 슬래그 회차 상세 → 모터 그래프 탭 → 스패터 진행 요약·회차 상세. 작업 표면은 P-c25-r03 예전 기록 사진, 공정 데이터는 가짜, 모터 그래프는 목업 | 임시 백엔드(8081) 대시보드를 Edge 헤드리스로 캡처 (12-16) |
 | 12_step8_follow.mp4 / .jpg | STEP 8 (PPT) | HTML STEP 8 장면 녹화, 알림함 창 전(0~31.4초)은 프레임 단위 2배 해상도(3200×1800) 캡처로 다시 만들어 2560×1440 으로 인코딩, 그 뒤는 기존 영상 (관제·로그 → 끝난 칸 → 작업 #33 실제 기록 영상 → 알림함 재작업 → Q&A, 71초) | Playwright recordVideo of index.html#12 with window.__s8(n) (12-16) |
 | 12_exec_cell.mp4 | STEP 8 | 작업 단계 장면 왼쪽 아래 작은 화면: EXECUTION CELL 시뮬레이터에서 SO-101 팔이 태블릿 위 판을 니들 → 그라인더 → 와이어 → 블라스트 → 진공 순서로 작업 (26초, 카메라 고정) | So101Scene 단독 페이지 + Playwright clock 녹화 (12-16) |
-| 13_tobe_rail.mp4 | 로드맵 (마지막 장) | S자 길: 지나온 길(자동) → 한계점 → 기대 효과 → 실물 모형 시험 → 실제 선체 → 조선소 생산관리(스마트 AI 조선소 도착) → "감사합니다" (PPT용, 36.9초, 1600×900) | index.html #tobe 녹화, 로드맵 스레드 v5 스마트 AI 조선소 (12-22) |
-| 13_tobe_end.png | 로드맵 (마지막 장) | 마지막 "감사합니다" 화면 (PPT 영상 포스터) | 같은 장 스크린샷 v5 스마트 AI 조선소 (12-22) |
+| 13_tobe_rail.mp4 | 로드맵 (마지막 장) | S자 길: 지나온 길(자동) → 한계점 → 실물 모형 시험 → 실제 선체 → 조선소 생산관리(스마트 AI 조선소 도착) → "감사합니다" (PPT용, 30.1초, 1600×900) | index.html #tobe 녹화, 로드맵 스레드 v6 기대 효과 장면 삭제 (12-22) |
+| 13_tobe_end.png | 로드맵 (마지막 장) | 마지막 "감사합니다" 화면 (PPT 영상 포스터) | 같은 장 스크린샷 v6 기대 효과 장면 삭제 (12-22) |
 | 13_tobe_block.jpg | 로드맵 "실물 모형 시험" | 도크 위로 들어 올리는 실제 선체 블록 (USS John F. Kennedy CVN 79 선미, 2017-06-22, 우리 시험 사진 아님) | U.S. Navy photo/Released, 170622-N-N2201-140, https://www.dvidshub.net/image/3512386 , DVIDS 이용 조건 적용 (public domain 표시는 확인 못 함), 정사각 crop 480×480 |
 | 13_tobe_lng.jpg | 로드맵 "실제 선체" | 실제 LNG 운반선 Norman Lady, Cove Point 입항 | U.S. Coast Guard photo by CWO Donnie Brzuska (public domain), https://www.dvidshub.net/image/1074290 , 정사각 crop 480×480 |
 | 02_fl_ground.jpg | 2 OVERVIEW ③ | 02_fl_raw.jpg 위 용접선 띠에 그라인더 결(호 모양 긁힘)을 합성한 그림 | 직접 만듦 |
