@@ -41,6 +41,8 @@ TAP_EXTRA_MM = 2.5     # 닿은 뒤 더 누르는 깊이 (12-15 실물 16칸 시
 TAP_CENTER_TOL_MM = 1.5   # 떠 있는 펜이 칸 가운데에서 이 안이면 그대로 누름
 TAP_CENTER_TRIES = 3      # 가운데 맞추기 반복
 TAP_CENTER_MAX_MM = 15.0  # 한 번에 읽은 차이가 이보다 크면 잘못 읽은 것으로 보고 안 옮김
+TAUGHT_PRESS_S = 0.6       # 버튼 지도 누르기: 칸 위 → 누름 자세 시간 (s)
+TAUGHT_LIFT_S = 0.4        # 누름 → 칸 위
 TAP_CLEARANCE_MM = 30.0   # 누를 때만 손목 여유를 40 → 30 (패널 쪽 실제 면이 지도보다 낮음)
 
 
@@ -139,6 +141,7 @@ class ArmController:
         self.aim = None          # 점 하나 (bx, by) → 보낼 자리 (실물 도구 칸 누르기, real_run 이 reg 로 채움)
         self.contact = None      # 실물: pen_contact(url). 있으면 tap 이 닿을 때까지 내려감, 없으면 정해진 깊이
         self.hover_pos = None    # 실물: pen_position(url). 있으면 tap 이 누르기 전에 펜을 칸 가운데로 맞춤
+        self.button_map = {}     # 실물: button_map.load(). 칸 key → 저장된 누름 자세. 있으면 tap_button 이 바로 누름
 
     # ---------------- 확인 ----------------
     def _clearance_ok(self, q):
@@ -303,7 +306,7 @@ class ArmController:
         def hold():
             return go('tool_tap', True, lambda: [(self.t + (k + 1) / c.rate_hz, self.q.copy()) for k in range(max(1, int(TAP_HOLD_S * c.rate_hz)))])
 
-        h, touched, error = c.hover_mm, None, None
+        h, touched, error, q_lift, q_press = c.hover_mm, None, None, None, None
         try:
             c.min_clearance_mm = min(old_clear, TAP_CLEARANCE_MM)
             r = go('tool_change', False, lambda: self._joint_move(self.q, self.solve(bx, by, c.lift_mm, self.q, outside=True), self.t))
@@ -313,6 +316,7 @@ class ArmController:
                 h = -c.press_mm
                 r = line('tool_tap', True, c.hover_mm, h, c.approach_speed * 2)
                 if r['ok']:
+                    q_press = self.q.copy()
                     r = hold()
             elif r['ok']:                                 # 실물: 펜이 닿을 때까지 1 mm 씩
                 for _ in range(TAP_CENTER_TRIES if target and self.hover_pos else 0):
@@ -338,6 +342,7 @@ class ArmController:
                         r = line('tool_tap', True, h, h - TAP_EXTRA_MM, 5.0)
                         h -= TAP_EXTRA_MM
                         if r['ok']:
+                            q_press = self.q.copy()       # 버튼 지도용: 닿은 높이 + TAP_EXTRA_MM 자세
                             r = hold()
                         break
                     if h <= TAP_FLOOR_MM:
@@ -348,13 +353,66 @@ class ArmController:
             error = error or r.get('error')
             if not self.halted:                           # 정지면 그 자리에 둠
                 r = line('tool', False, h, c.lift_mm, c.descend_speed)
+                if r['ok'] and q_press is not None:
+                    q_lift = self.q.copy()                # 버튼 지도용: 누른 자리 바로 위 이동 높이 자세
                 if r['ok'] and home:
                     r = go('tool', False, lambda: self._joint_move(self.q, HOME, self.t))
                 error = error or r.get('error')
         finally:
             c.min_clearance_mm = old_clear
         return {'ok': error is None, 'action': f'tap {name}', 'moved': total[0] > 0, 'duration_s': round(total[0], 2),
-                'draw_mm': 0.0, 'contact_mm': touched, 'error': error}
+                'draw_mm': 0.0, 'contact_mm': touched, 'error': error,
+                **({'q_lift': [float(v) for v in q_lift], 'q_press': [float(v) for v in q_press]} if q_lift is not None else {})}
+
+    def tap_button(self, key, bx, by, name='tool', target=None):
+        """공구 칸 key 누르기. 버튼 지도에 있으면 저장된 자세로 바로, 없거나 그 자세로 안 닿으면 tap (느린 찾기)"""
+        e = self.button_map.get(key)
+        if not e:
+            return self.tap(bx, by, name, target=target)
+        r = self.tap_taught(e, name)
+        if r['ok'] or not r.get('retry'):
+            return r
+        slow = self.tap(bx, by, name, target=target)
+        return {**slow, 'duration_s': round(slow['duration_s'] + r['duration_s'], 2), 'taught_error': r['error']}
+
+    def tap_taught(self, entry, name='tool', home=False):
+        """버튼 지도(button_map.json)에 저장된 관절 자세로 칸을 누름: 칸 위(q_lift) → 누름(q_press) → 버팀 → 칸 위.
+        닿기 찾기·가운데 맞추기·IK 를 건너뜀 (저장할 때 실물로 눌러 본 자세라 IK 손목 여유 검사도 거치지 않음).
+        실물에서 누른 동안 펜이 안 읽히면 ok=False, retry=True → 부르는 쪽이 tap() (느린 찾기)으로 다시 누름."""
+        c, total = self.cfg, [0.0]
+        q_lift, q_press = np.array(entry['q_lift'], float), np.array(entry['q_press'], float)
+
+        def go(label, pen, make):
+            def mk():
+                p = Plan(); p.add(f'{label}:{name}', pen, make()); return p
+            r = self._run(mk, label)
+            total[0] += float(r.get('duration_s') or 0)
+            return r
+
+        def press_move(q0, q1, s):          # 짧은 관절 이동을 s 초 최소 저크로 (닿는 순간이 느리게)
+            n = max(2, int(s * c.rate_hz))
+            return [(self.t + s * k / n, q0 + (q1 - q0) * (10 * u**3 - 15 * u**4 + 6 * u**5)) for k in range(1, n + 1) for u in [k / n]]
+
+        error, seen = None, None
+        r = go('tool_change', False, lambda: self._joint_move(self.q, q_lift, self.t))
+        if r['ok']:
+            r = go('tool_tap', True, lambda: press_move(self.q, q_press, TAUGHT_PRESS_S))
+        if r['ok']:
+            r = go('tool_tap', True, lambda: [(self.t + (k + 1) / c.rate_hz, self.q.copy()) for k in range(max(1, int(TAP_HOLD_S * c.rate_hz)))])
+            if r['ok'] and self.contact is not None:
+                seen = self.contact()
+                if seen is None:
+                    error = '펜 리더 신호 없음 (pen_hid.py 켜기)'
+                elif not seen:
+                    error = '저장된 자세로 눌렀는데 펜이 안 닿음 (태블릿이 움직였으면 button_map 다시 재기)'
+        error = error or r.get('error')
+        if not self.halted:
+            r2 = go('tool', False, lambda: press_move(self.q, q_lift, TAUGHT_LIFT_S))
+            if r2['ok'] and home:
+                r2 = go('tool', False, lambda: self._joint_move(self.q, HOME, self.t))
+            error = error or r2.get('error')
+        return {'ok': error is None, 'action': f'tap {name}', 'moved': total[0] > 0, 'duration_s': round(total[0], 2),
+                'draw_mm': 0.0, 'taught': True, 'error': error, 'retry': seen is False and not self.halted}
 
     # ---------------- 실행 ----------------
     def execute(self, plan: Plan):

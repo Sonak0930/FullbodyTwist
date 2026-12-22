@@ -1078,7 +1078,7 @@ export function TabletApp() {
     const [sx, sy] = rot180Ref.current ? [KV_WORK_W - bx, KV_WORK_H - by] : [bx, by]; // 화면 자리
     const [x, y] = toContent(sx, sy); // 그림 좌표. 칸 판정도 같은 좌표 (칸도 같은 비율로 줄여 놓음)
     const inWork = x >= 0 && x <= KV_WORK_W && y >= 0 && y <= KV_WORK_H;
-    // 작업판과 공구 칸 사이가 2(≈1.7mm)뿐이라, 가장자리 작업이 조금만 넘쳐도 칸을 누른 것이 된다.
+    // 작업판과 공구 칸 사이가 12(≈10mm). 예전에는 2(≈1.7mm)뿐이라, 가장자리 작업이 조금만 넘쳐도 칸을 누른 것이 된다.
     // 판 둘레 EDGE 안쪽에 새로 닿으면 작업 접촉으로 보고 판 안으로 당긴다. 팔은 칸 가운데를 누르므로 칸 누름은 그대로 들어온다.
     const EDGE = 8; // ponytail: 고정 여유, 칸 누름이 가장자리에서 빗나가면 줄이거나 칸 판정을 가운데 원으로 바꾼다
     const nearWork = x >= -EDGE && x <= KV_WORK_W + EDGE && y >= -EDGE && y <= KV_WORK_H + EDGE;
@@ -1102,13 +1102,16 @@ export function TabletApp() {
     penUp();
   }
 
+  /** 펜이 칸 가운데 쪽(가장자리에서 SLOT_INSET 안쪽)에 새로 닿았을 때만 그 칸을 누른 것으로 본다.
+   *  팔은 저장된 자세(버튼 지도)로 칸 가운데를 누르므로 들어오고, 작업판 가장자리 작업이 밀려 칸 모서리를 스친 것은 걸러진다. */
+  const SLOT_INSET = 6; // 그림 좌표 (≈5 mm). 칸 36×34 → 판정 24×22
   function tapSlot(x: number, y: number) {
     for (const slot of TOOL_RACK_SLOTS) {
       if (slot.toolId === INSPECTOR_TOOL_ID) continue;
       const [x0, y0, x1, y1] = slot.range;
-      if (y < y0 || y > y1) continue;
-      if (x >= x0 && x <= x1) return handleSelectTool(slot.toolId, "pen");
-      if (x >= KV_WORK_W - x1 && x <= KV_WORK_W - x0) {
+      if (y < y0 + SLOT_INSET || y > y1 - SLOT_INSET) continue;
+      if (x >= x0 + SLOT_INSET && x <= x1 - SLOT_INSET) return handleSelectTool(slot.toolId, "pen");
+      if (x >= KV_WORK_W - x1 + SLOT_INSET && x <= KV_WORK_W - x0 - SLOT_INSET) {
         const insp = REVOLVER_SLOTS[slot.slotNo - 1];
         if (insp) return handleSelectInsp(insp.id);
         if (slot.slotNo === 7) return handleSelectTool("pen_v41", "pen");
@@ -1426,13 +1429,13 @@ export function TabletApp() {
 
         {/* 좌우 수납 패널: 칸 자리는 실물 좌표(세로 2~150 mm)라 작업면보다 짧다.
             패널 틀을 작업면 높이(0~200 mm)에 맞춰 위아래 선이 나란히 보이게 한다 */}
-        <div className="tablet-rack-panel" style={slotStyle([-78, 0, -2, 200], stageGeo)}>
+        <div className="tablet-rack-panel" style={slotStyle([-88, 0, -12, 200], stageGeo)}>
           <span>INSPECTION</span>
         </div>
-        <div className="tablet-rack-panel" style={slotStyle([302, 0, 378, 200], stageGeo)}>
+        <div className="tablet-rack-panel" style={slotStyle([312, 0, 388, 200], stageGeo)}>
           <span>TOOL RACK</span>
         </div>
-        {/* 공구 8칸(오른쪽, bx 302..378, by 2..150 mm) + 검사 장비·펜(왼쪽, 뒤집은 자리) */}
+        {/* 공구 8칸(오른쪽, bx 312..388, by 2..150 mm) + 검사 장비·펜(왼쪽, 뒤집은 자리) */}
         {TOOL_RACK_SLOTS.map((slot) => {
           if (slot.toolId === INSPECTOR_TOOL_ID) return null; // 실제 칸이 없는 자리표시
           // 왼쪽: 같은 자리를 작업판 가운데 기준으로 뒤집은 칸. 검사 장비 6종 + 빈 칸 2개
