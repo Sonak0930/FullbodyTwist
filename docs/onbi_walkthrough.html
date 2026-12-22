@@ -680,6 +680,11 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
 @keyframes s2p{from{transform:scale(.5);opacity:1}to{transform:scale(2.6);opacity:0}}
 #s2cine .mk svg text{font-family:Consolas,"DejaVu Sans Mono",monospace;font-size:28px;font-weight:700;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.6);stroke-width:4px;filter:drop-shadow(0 2px 5px rgba(0,0,0,.95))}
 /* 시선 모으기: 작업 단위 주변만 원래 밝기·색, 나머지 배·바닥·다른 노란 네모는 어둡고 흐린 색으로 (배 윤곽은 보이게) */
+#s2cine .cone{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;backdrop-filter:brightness(.5) saturate(.15);-webkit-backdrop-filter:brightness(.5) saturate(.15);--c:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900'%3E%3Cfilter id='b' x='-10%25' y='-10%25' width='120%25' height='120%25'%3E%3CfeGaussianBlur stdDeviation='14'/%3E%3C/filter%3E%3Cpath filter='url%28%23b%29' fill='%23000' d='M1064 -40L1089 -40L1172 620L981 620Z'/%3E%3C/svg%3E");-webkit-mask-image:var(--c);mask-image:var(--c)}
+/* 조명 켜짐: 오래된 조명처럼 몇 번 깜빡인 뒤 계속 켜짐 (빛줄기는 켜짐, .cone은 꺼졌을 때 빛줄기 자리를 다시 어둡게) */
+@keyframes s2on{0%,6%{opacity:0}7%,10%{opacity:1}11%,26%{opacity:0}27%,29%{opacity:.8}30%,38%{opacity:0}39%,45%{opacity:1}46%,52%{opacity:.15}53%,100%{opacity:1}}
+@keyframes s2off{0%,6%{opacity:1}7%,10%{opacity:0}11%,26%{opacity:1}27%,29%{opacity:.2}30%,38%{opacity:1}39%,45%{opacity:0}46%,52%{opacity:.85}53%,100%{opacity:0}}
+#s2cine.fl .beam>*{animation:s2on 1.7s linear .5s both}#s2cine.fl .cone{animation:s2off 1.7s linear .5s both}
 #s2cine .beam{position:absolute;inset:0;width:1600px;height:900px;z-index:5;pointer-events:none;mix-blend-mode:screen}
 #s2cine .spot{position:absolute;inset:0;z-index:5;pointer-events:none;backdrop-filter:brightness(.5) saturate(.15);-webkit-backdrop-filter:brightness(.5) saturate(.15);--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900'%3E%3Cfilter id='b' x='-10%25' y='-10%25' width='120%25' height='120%25'%3E%3CfeGaussianBlur stdDeviation='14'/%3E%3C/filter%3E%3Cpath filter='url%28%23b%29' fill-rule='evenodd' fill='%23000' d='M-100 -100H1700V1000H-100Z M1064 -40L1089 -40L1172 620L981 620Z'/%3E%3C/svg%3E");-webkit-mask-image:var(--m);mask-image:var(--m)}
 #s2cine .mk svg{position:absolute;left:0;top:0;overflow:visible}
@@ -711,6 +716,7 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
     <h2>LNG 운반선 외판에서 <em>작업 단위</em>를 고릅니다</h2>
   </div>
   <div class="spot"></div>
+  <div class="cone"></div>
   <svg class="beam" viewBox="0 0 1600 900"><defs>
     <linearGradient id="s2bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf8a" stop-opacity=".02"/><stop offset=".5" stop-color="#ffc27a" stop-opacity=".13"/><stop offset="1" stop-color="#ffb35c" stop-opacity=".24"/></linearGradient>
     <radialGradient id="s2pool"><stop offset="0" stop-color="#ffc98a" stop-opacity=".5"/><stop offset=".5" stop-color="#ffb35c" stop-opacity=".2"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/></radialGradient>
@@ -748,7 +754,7 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
 <div class="notes">처음에는 LNG 운반선 한 척의 옆모습입니다 (컨테이너선이 아니라 멤브레인형 LNG 운반선). 화면을 누르면 시뮬레이터 카메라가 좌현 외판의 작업 단위 하나로 들어가고, 작업 단위 P-U050-07이 떠올라 모사 실험 탭의 태블릿 위 판으로 바뀝니다. 실제 화면에서도 3D 관제에서 외판을 누르면 같은 이름의 작업 단위가 골라지고 태블릿에 그 판이 뜹니다. 선저 쪽은 레일 로봇이 닿지 않아 이번 경로에서 뺐습니다. R 다시 보기, ← 처음 장면.</div>
 <script>
 (()=>{const sec=document.getElementById('s2cine'),$=q=>sec.querySelector(q),$$=q=>[...sec.querySelectorAll(q)];
- const v=$('video.hull'),ex=$('.exec'),pl=$('.plate'),cell=$('.cell'),mids=$$('.mid'),unit=$('.unit'),lbs=$$('.lb'),intro=$('.intro'),mk=$('.mk'),spot=$('.spot'),beam=$('.beam'),facts=$('.facts'),hint=$('.hint'),caps=$$('.cap span'),fin=$('.fin'),rp=$('.replay');
+ const v=$('video.hull'),ex=$('.exec'),pl=$('.plate'),cell=$('.cell'),mids=$$('.mid'),unit=$('.unit'),lbs=$$('.lb'),intro=$('.intro'),mk=$('.mk'),spot=$('.spot'),beam=$('.beam'),cone=$('.cone'),facts=$('.facts'),hint=$('.hint'),caps=$$('.cap span'),fin=$('.fin'),rp=$('.replay');
  /* 좌표: 마지막 영상 프레임의 작업 단위 (482,450)-(800,675). 실행 셀 그림(1439×1008)에서 태블릿 판 네 모서리 */
  const U=[[482,450],[800,450],[800,675],[482,675]],PW=1191,PH=840,Q=[[454.6,680.6],[814,448],[1136.6,546],[830,859]],QC=[809,633],pa=sec.querySelector('.plate .pa'),pb=sec.querySelector('.plate .pb');
  const S0=1.68,C0=[800,470],KF=.68,TF=[62,170],END=10.4;
@@ -781,7 +787,7 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
  function skip(){cancelAnimationFrame(raf);v.pause();frame(END);st=2}
  /* 덱이 이 장에 들어올 때 영상을 재생시키므로, 그때는 멈추고 처음 장면으로 */
  v.addEventListener('play',()=>{if(!mine){v.pause();try{v.currentTime=0}catch(e){}}});
- let wasOn=sec.classList.contains('on');new MutationObserver(()=>{const on=sec.classList.contains('on');if(on!==wasOn){wasOn=on;reset()}}).observe(sec,{attributes:true,attributeFilter:['class']});
+ let wasOn=sec.classList.contains('on');if(wasOn)sec.classList.add('fl');new MutationObserver(()=>{const on=sec.classList.contains('on');if(on!==wasOn){wasOn=on;reset();sec.classList.remove('fl');if(on){void sec.offsetWidth;sec.classList.add('fl')}}}).observe(sec,{attributes:true,attributeFilter:['class']});
  addEventListener('keydown',e=>{if(!sec.classList.contains('on'))return;const fwd=['ArrowRight','PageDown',' ','Enter'].includes(e.key),back=['ArrowLeft','PageUp','Backspace'].includes(e.key);
   if(fwd&&st<2){e.preventDefault();e.stopImmediatePropagation();st===0?go():skip()}
   else if(back&&st>0){e.preventDefault();e.stopImmediatePropagation();reset()}
