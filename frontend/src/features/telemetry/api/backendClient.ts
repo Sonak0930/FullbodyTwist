@@ -4,6 +4,7 @@
  * - BackendClient: /status, /progress, /results, /reviews, /env/*, /robot/history, /images, /qa, /report
  * (3D 관제 탭 관절 칸은 이 파일을 안 쓴다. 기존 WS /ws/robot 연결이 관절 각·모터 온도·부하를 받는다)
  */
+import { demoBackend } from "./demoScenario";
 import { STAGES } from "../stages";
 
 // ------------------------------------------------------------ 단계 이름
@@ -292,16 +293,19 @@ export class BackendClient {
   }
 
   get<T>(path: string, params?: Params, timeoutMs?: number): Promise<T> {
-    return this.send<T>(path, { method: "GET" }, params, timeoutMs);
+    const real = () => this.send<T>(path, { method: "GET" }, params, timeoutMs);
+    return demoSource ? demoBackend<T>("GET", path, params ?? {}, null, real) : real();
   }
 
   post<T>(path: string, body: unknown, timeoutMs?: number): Promise<T> {
-    return this.send<T>(
-      path,
-      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) },
-      undefined,
-      timeoutMs
-    );
+    const real = () =>
+      this.send<T>(
+        path,
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) },
+        undefined,
+        timeoutMs
+      );
+    return demoSource ? demoBackend<T>("POST", path, {}, body, real) : real();
   }
 
   /** /images 목록의 url("/images/12") → 브라우저가 쓸 주소 */

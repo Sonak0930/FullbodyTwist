@@ -116,7 +116,7 @@ export function HullStatus3D({ client, current, onOpenCell, footer, pinPreview =
         })
         .catch(() => alive && setRuns((r) => r ?? []));
     void pull();
-    const id = window.setInterval(pull, 4000);
+    const id = window.setInterval(pull, isBackendDemo() ? 2000 : 4000);
     return () => {
       alive = false;
       window.clearInterval(id);

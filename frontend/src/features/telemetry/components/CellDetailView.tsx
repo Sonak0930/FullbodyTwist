@@ -7,11 +7,11 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Workflow } from "lucide-react";
-import type { BackendClient, BProgressRun } from "../api/backendClient";
+import { isBackendDemo, type BackendClient, type BProgressRun } from "../api/backendClient";
 import type { CellInfo } from "../hullCellStatus";
 import type { CellAttemptData } from "../cellAttemptTypes";
 import { applyHandoffs, demoCellAttempts, liveCellAttempts, requestHandoff, setHandoffStatus, useHandoffs } from "../cellAttempts";
-import { demoScenarioClient, demoScenarioRuns, scenarioTick, TICK_MS } from "../api/demoScenario";
+import { demoScenarioClient, demoScenarioRuns, TICK_MS } from "../api/demoScenario";
 import { CellFlowView } from "./CellFlowView";
 import { StageCardList } from "./StageCardList";
 import { StageNowPanel } from "./StageNowPanel";
@@ -44,7 +44,7 @@ export function CellDetailView({
     if (demo) {
       let alive = true;
       const pull = () =>
-        liveCellAttempts(demoScenarioClient, cellId, demoScenarioRuns(scenarioTick()))
+        liveCellAttempts(demoScenarioClient, cellId, demoScenarioRuns())
           .then((d) => alive && setLive(d))
           .catch(() => alive && setLive(null));
       pull();
@@ -59,11 +59,18 @@ export function CellDetailView({
       return;
     }
     let alive = true;
-    liveCellAttempts(client, cellId, runs)
-      .then((d) => alive && setLive(d))
-      .catch(() => alive && setLive(null));
+    const pull = async () => {
+      // DEMO 는 재생이 흘러가므로 작업 목록까지 새로 받아 다시 그린다
+      const list = isBackendDemo() ? (await client.get<{ runs: BProgressRun[] }>("/progress")).runs : runs;
+      const d = await liveCellAttempts(client, cellId, list);
+      if (alive) setLive(d);
+    };
+    const run = () => void pull().catch(() => alive && setLive(null));
+    run();
+    const timer = isBackendDemo() ? window.setInterval(run, TICK_MS) : 0;
     return () => {
       alive = false;
+      window.clearInterval(timer);
     };
     // runs 가 몇 초마다 새로 와도 칸이 같으면 다시 부르지 않는다
     // eslint-disable-next-line react-hooks/exhaustive-deps
