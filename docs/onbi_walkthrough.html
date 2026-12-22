@@ -2151,8 +2151,7 @@ function oflR(t,up){if(!OFL)return;const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x
   cx.globalCompositeOperation='source-over';
   /* ④ 도막 두께 측정기 사진: 프로브를 칠한 면에 대고 누르면 285 µm */
   pr.innerHTML='';const ins=OFL.querySelector('.fins'),iu=ease((t-14.3)/0.75),prs=cl((t-15.05)/0.15)-cl((t-15.35)/0.25)*0.5;
-  ins.style.opacity=t<14.3?0:cl((t-14.3)/0.35);ins.style.transform=`translate(${(1-iu)*320}px,${(1-iu)*360}px)`;
-  OFL.querySelector('.fisp').style.transform=`scale(${1-prs*0.04}) translateY(${prs*6}px)`;
+  ins.style.opacity=t<14.3?0:cl((t-14.3)/0.35);ins.style.transform=`translate(${(1-iu)*320}px,${(1-iu)*360+prs*6}px) translate(1030px,467px) scale(${1.04-prs*0.04}) translate(-1030px,-467px)`;
   OFL.querySelector('.lcd b').textContent=t<15.15?'---':String(Math.round(285*ease((t-15.15)/0.6)))}
 function oflHud(k){if(!OFL)return;OFL.querySelectorAll('.fst b').forEach((b,i)=>b.classList.toggle('on',i===k));const pb=OFL.querySelector('.fpb');pb.style.opacity=k>=0?1:0;
   if(k>=0){pb.querySelector('span').textContent=OFP[k];pb.style.left=(80+k*360)+'px'}}

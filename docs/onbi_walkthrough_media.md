@@ -86,5 +86,5 @@
 | 09_s6rl.mp4 / 09_s6rl_end.jpg | STEP 6 ④ 강화학습 (PPT) | 방식 → 1차의 한계 → 2차 세 장면 (20.6초) | index.html #s6rl을 window.__s6rl(t)로 녹화, 강화학습 스레드 v6 (12-22) |
 | 02_fl_paint2.jpg | 2 OVERVIEW ④ | 판 모양(흰 선 사이)을 따라 매끄럽게 칠한 면, 02_fl_ground.jpg와 같은 영역 | 직접 만듦 |
 | 02_fl_grinder_photo.webp | 2 OVERVIEW ③ | 그라인더를 쥔 손(위·뒤에서 본 1인칭 방향)을 오려 냄, 팔은 화면 밖 어둠으로 이어지게 늘림. 출처: Sid Mbog, "Aiguisage d'une machette à la meule.jpg", Wikimedia Commons, CC BY-SA 4.0 (sha1 564421178c…). 고친 이미지도 CC BY-SA 4.0 | Wikimedia Commons (12-22) |
-| 02_fl_inspect.webp | 2 OVERVIEW ④ | 1인칭으로 측정기 본체를 들고 프로브를 대는 두 손을 오려 냄, 로고 지움, 화면 숫자 지움(HTML이 285 µm 표시), 소매를 화면 밖까지 이음. 출처: Grey and red fairy, "Ultraschallschichtdickenmessung.jpg", Wikimedia Commons, CC BY-SA 4.0 (sha1 84045af4fc…). 고친 이미지도 CC BY-SA 4.0 | Wikimedia Commons (12-22) |
+| 02_fl_inspect.webp | 2 OVERVIEW ④ | 1인칭으로 측정기 본체를 들고 프로브를 대는 두 손을 오려 냄, 로고 지움, 화면 숫자 지움(HTML이 285 µm 표시), 두 팔 소매는 같은 사진에 찍힌 실제 검은 니트 소매를 늘이고 돌려 화면 밖까지 이음(그린 도형 없음). 출처: Grey and red fairy, "Ultraschallschichtdickenmessung.jpg", Wikimedia Commons, CC BY-SA 4.0 (sha1 84045af4fc…). 고친 이미지도 CC BY-SA 4.0 | Wikimedia Commons (12-22) |
 | 09_s6res.mp4 / 09_s6res_end.jpg | STEP 6 ① 잔차 학습 (PPT) | 회차별 도형 자동 재생 전체 화면 녹화 8.1초 (최종 결과는 ③ 캘리브레이션으로 옮김, v8) | index.html #s6res를 window.__s6res(t)로 녹화, STEP 6 그래프 스레드 v7 (12-22) |
