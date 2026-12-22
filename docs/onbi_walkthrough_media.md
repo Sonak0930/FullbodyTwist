@@ -7,26 +7,28 @@
 |---|---|---|---|
 | 00_onbi_logo_cover.png | 1 표지 | ONBI 로고 (오른쪽 위, 투명 배경, 부제 글씨 삭제, 짙은 남색은 흰색으로 바꿔 어두운 영상 위에서 보이게) | 민규 제공 이미지 가공 |
 | 00_samsung_logo.png / .svg | 1 표지 | 삼성 로고 (왼쪽 위) | Wikimedia Commons "Samsung old logo before year 2015.svg" (cairosvg로 PNG 변환) |
-| 01_cover_cinematic.mp4 | 1 표지 | 시뮬레이터(kcs_sim) 화면 녹화: 도크 전체를 높이서 잡은 화면에서 카메라가 한 방향으로 천천히 내려오며 레일 기중기 로봇에 다가감, 로봇은 레일로 약 24 m 이동·리프트 하강 후 작업 단위 작업 (16초, 예상 경로·시연 글자·선택 칸 테두리 숨김) | Playwright clock.fastForward(66) + 프레임 캡처, 카메라 sine ease p[-5,190,-245]→p[-40,45,-92] (12-16) |
-| 01_cover_poster.jpg | 1 표지 | 위 영상 첫 장면 (영상 못 틀 때) | 같은 렌더 |
+| 01_cover_cinematic.mp4 | 1 표지 | 시뮬레이터(kcs_sim) 화면 녹화: 도크 바닥 높이 2.2 m에서 선수 쪽을 보고 카메라가 앞으로만 천천히 약 21 m 나아감, 로봇은 레일로 22 m 다가와 리프트를 올리고 붐을 뻗어 작업. 예상 경로, 이음선 점선, 개구부 둘레 선은 숨김 (촬영 스크립트 project-files onbi_walkthrough/cover_depth/film.js) | Playwright 프레임 캡처, 카메라 앞으로만 이동 (12-22) |
+| 01_cover_poster.jpg | 1 표지 | 위 영상 첫 장면 (도크 바닥 시점, 영상 못 틀 때) | 같은 렌더 |
 | 01_cover_yard.jpg | (예비) | 3D 관제 조선소 전경 | ONBI 3D 관제 캡처 (2026-12-15) |
 | 02_field_photo.jpg | 2 개요 첫 화면 | 외업 현장: 비계 위에서 선체 외판을 그라인더로 가는 작업자, 크로아티아 Viktor Lenac 조선소 2017-05-11 (민규 선택 E) | U.S. Navy photo by MC2 Michael Feddersen, 170511-N-GL340-010 (public domain), https://commons.wikimedia.org/wiki/File:170511-N-GL340-010_(34446259072).jpg , 16:9 center crop 1600×900 |
 | 02_flow_1_see.jpg | 2 요약 | ① 보고: 결함 모인 부분 확대 + 탐지 박스 | archive/study model 0023 plan.json, 원본 (870,215) 560×315 잘라 확대 |
 | 02_flow_2_decide.jpg | 2 요약 | ② 판단: 같은 확대 부분의 공구 경로·작업 순서 번호 | 같은 0023 plan.json에서 다시 그림 |
 | 02_flow_3_move.jpg, 02_flow_4_inspect.jpg | 2 요약 | 움직임·검사 실제 시뮬레이터 화면 | ONBI 캡처에서 잘라냄 |
 | 02_one_raw.jpg, 02_one_clean.jpg, 02_one_paint.jpg | 2 요약 | 결함 하나 따라가기: 같은 확대 부분 원본 / 큰 슬래그 하나 제거 후 / 도장 후 (③·④ 칸) | 0023 원본에서 잘라냄, 슬래그 자리는 주변 강판 무늬로 채움, 도장은 색 입힘 |
-| 02_overview_human_to_onbi.mp4 | 2 요약 (PPT) | 사람 → ONBI 전환 애니메이션 녹화 15초 | index.html 2장 녹화 |
+| 02_fl_raw.jpg, 02_fl_clean.jpg, 02_fl_paint.jpg | 2 요약 (사람 네 단계, 손전등 장면) | 우리가 합성한 선체 표면 P-c10-r03 원본 1200×800: 처리 전 · 세정 후 · 도장 후 | 팀 합성 데이터 (_onbi_overview_src/images/before·cleaned·final) |
+| 02_overview_human_to_onbi.mp4 | 2 요약 (PPT) | 손전등 시점 사람 네 단계 → 불이 켜지며 ONBI 네 단계, 약 26초 | index.html 2장: 사람 부분은 window.__ovfl(t) 로 프레임 녹화, ONBI 부분은 실시간 녹화 |
 | 02_overview_final.jpg | 2 요약 (PPT) | 위 영상 마지막 장면 | 같은 녹화 |
 | 03_robot_envirobot.jpg | 3 WHY | 워터젯 자석 크롤러 (표면처리) | CMU NREC "Paint Stripping" 페이지 사진 (nrec.ri.cmu.edu) |
 | 03_robot_ambpr.jpg | 3 WHY | 고소차 블라스트·도장 로봇 AMBPR | Damen Shiprepair "DSDu takes delivery of five AMBPR robots" (2025-02, damen.com) |
 | 03_robot_hhi_spray.jpg | 3 WHY | HHI 선저 자동 도장 스프레이 헤드 | Marine Link "HHI automatic painting" (2014-09) |
-| 03_robot_aicip.jpg | 3 WHY | HD현대중공업 AI CIP 도막 검사 협약 (위쪽 잘라 씀) | 헤럴드경제 2026-10-30, 사진 HD현대중공업 |
+| 03_robot_sparrow.jpg | 3 WHY | 검사: 강판에 붙은 자석 등반형 두께 측정 로봇 Sparrow (img/sparrow_thickness_robot.webp를 정사각형으로 잘라 씀) | Enjikalayil Abdulkader 외, "Sparrow", J. Mar. Sci. Eng. 2020, 8(6), 469, CC BY 4.0 |
 | 03_why_no_conductor.png | 3 WHY (PPT) | 끊긴 공정 사슬 단계 (둥근 사진 4장, 점선 ✕) | index.html 3장 2단계 캡처 |
 | 03_why_onbi_conductor.png | 3 WHY (PPT) | ONBI 띠 + 선으로 이어진 마지막 상태 (영상 포스터) | index.html 3장 3단계 캡처 |
 | 03_why_onbi_hop.mp4 | PPT 3 WHY | 로봇 캐릭터가 사진 4장을 징검다리처럼 건너며 공정을 잇고 ONBI 띠·선이 나타남 | HTML WHY 3단계 녹화 (12-16) |
 | 04_cine_tools.jpg | 4 STEP 1 줌아웃 ① | 가상 공구 T1~T8 한 줄 (3200×1800, 첫 장면은 T7 끝 확대) | ONBI 시뮬레이터 공구 모델을 따로 렌더 (2026-12-15) |
 | 04_fly_T1.webp ~ 04_fly_T8.webp | 4 STEP 1 공구 → 거치대 전환 | 공구 하나씩 투명 배경 그림 (너비 360). 공구 그림에서 태블릿 거치대 칸으로 날아가 꽂힘, T1은 팔이 든 자리로 | 공구 렌더에서 잘라냄 (2026-12-15) |
 | 04_real_so101_cut.webp | 4 STEP 1 로봇팔 장면 | 실물 SO-101(직접 조립)과 태블릿, 민규 사진에서 배경 제거 (rembg birefnet + 태블릿 다각형) | 민규 제공 사진 (2026-12-16) |
+| 04_pen_holder_design.webp | 4 STEP 1 로봇팔 장면 (왼쪽) | 직접 설계한 펜 홀더 3D 모델 렌더. 출력용 STL(A_Angle_v42f, B_PenFlange_v42h, P_Cap_v41, PW517 v2)을 Fusion 조립 화면과 같은 자세로 맞춤 | docs/fabrication/pen_tool/stl |
 | 04_onbi_emblem_dark.webp | 4 STEP 1 마지막 ONBI 장면 | ONBI 공식 로고 엠블럼, 어두운 배경용(흰색·하늘색)으로 바꿈 | 00_onbi_logo.png에서 만듦 (2026-12-16) |
 | 00_onbi_logo.png | (원본) | ONBI 공식 로고 원본 (흰 배경) | 민규 제공 (2026-12-16) |
 | 04_cine_atc.mp4 / .webm · 04_cine_atc_end.jpg | 4 STEP 1 ② | 시뮬레이터 실제 공구 교체(ATC): SO-101이 T1을 반납하고 T7 롤러를 끼움 (3.5초) / 끝 장면 | So101Scene 헤드리스 렌더 (가상 시계로 한 장씩) |
@@ -60,15 +62,21 @@
 | 09_s2r_w01_before_after.png | 9 실행 | W01 지그재그 보정 전후 | Sim-to-Real 실험보고서 1215 그림 1 |
 | 10_dft_look_vs_map.jpg | (미사용, Step 7 삭제) | 보이는 도장 vs DFT 지도 | 12-14 캡처 |
 | 10_dft_map.jpg | (미사용, Step 7 삭제) | 칸 위 DFT 지도 | 12-14 캡처 |
+| 11_db_process.mp4 / .jpg | STEP 7 | 강판 한 장(P-U050-07)이 표면처리 → 청소 → 도장 → 검사를 거치는 영상 (30.6초, 오른쪽 DB 표와 같은 시각으로 움직임) | So101Scene 헤드리스 녹화 (12-22), 스크립트는 프로젝트 파일 step7_db/scripts |
 | 11_db_blast.webm | 10 STEP 7 | 왼쪽 작업 영상 (08_tool_T5_blast.mp4의 webm, 헤드리스 녹화용) | ffmpeg VP9 (12-15) |
-| 11_db_record.mp4 / .jpg | PPT STEP 7 | HTML STEP 7 클릭 연출 녹화 (이벤트 → 표 7개 → CHECK 거부 → 67개) | Playwright recordVideo, 본문만 crop (12-15) |
+| 11_db_record.mp4 / .jpg | PPT STEP 7 | HTML STEP 7 녹화 (공정 4개 → 표 8개, 실제 작업 33번 기록 → 습도 120 % CHECK 거부) | window.__s7 프레임 녹화, 본문만 crop (12-22) |
 | 11_backend_db_flow.png | (예비) | 슈퍼바이저 → FastAPI → DB → 화면 | 발표자료 핵심 정리 그림 |
 | 12_monitoring.jpg | STEP 8 | 관제·로그 탭 (LIVE, 3D 선체 진행·작업 시간) | 192.168.0.54:5174 대시보드 캡처(LIVE) 2026-12-16, 1600×900 @2 (Edge 헤드리스) |
 | 12_qa_report.jpg | STEP 8 | QA 리포트 탭 (DEMO 예시 답 + 작업 보고서 생성, 민규 결정) | 192.168.0.54:5174 대시보드 캡처 2026-12-16 |
 | 12_side_qa.jpg | STEP 8 | QA 리포트 탭이 선택된 왼쪽 메뉴 | 192.168.0.54:5174 QA 리포트 탭(LIVE) @2 캡처의 왼쪽 메뉴 (12-16) |
 | 12_monitoring_hull.jpg | STEP 8 | 흩어진 완료 칸 3개를 지운 관제 화면 (완료 칸은 HTML 이 연속으로 그림) | 12_monitoring.jpg 편집 (12-16) |
 | s8_closed·slag·temp·load·volt·resid·spatter·sum·att.jpg, s8_slag_tall·att_tall.jpg | STEP 8 | 칸 작업 장면. 실제 대시보드 캡처(1920×1080)와 패널을 길게 이어 붙인 2장을 HTML 이 커서·클릭·스크롤 애니메이션으로 보여 준다 (영상 아님): 슬래그 회차 상세 → 모터 그래프 탭 → 스패터 진행 요약·회차 상세. 작업 표면은 P-c25-r03 예전 기록 사진, 공정 데이터는 가짜, 모터 그래프는 목업 | 임시 백엔드(8081) 대시보드를 Edge 헤드리스로 캡처 (12-16) |
-| 12_step8_follow.mp4 / .jpg | STEP 8 (PPT) | HTML STEP 8 장면 녹화 (관제 화면 → 칸 줌인 → 작업 단계 영상 + 왼쪽 아래 EXECUTION CELL → 질문 → 답·전후 사진 → 보고서, 45초) | Playwright recordVideo of index.html#12 with window.__s8(n) (12-16) |
+| 12_step8_follow.mp4 / .jpg | STEP 8 (PPT) | HTML STEP 8 장면 녹화 (관제·로그 → 끝난 칸 → 작업 #33 실제 기록 영상 → 알림함 재작업 → Q&A, 71초) | Playwright recordVideo of index.html#12 with window.__s8(n) (12-16) |
 | 12_exec_cell.mp4 | STEP 8 | 작업 단계 장면 왼쪽 아래 작은 화면: EXECUTION CELL 시뮬레이터에서 SO-101 팔이 태블릿 위 판을 니들 → 그라인더 → 와이어 → 블라스트 → 진공 순서로 작업 (26초, 카메라 고정) | So101Scene 단독 페이지 + Playwright clock 녹화 (12-16) |
 | 13_tobe_rail.mp4 | TO-BE (마지막 장) | 로봇이 레일을 달려 지금 → 다음 → To-Be 역에 도착 → "감사합니다" + 앞으로 달려 나와 인사 (PPT용, 약 13초) | index.html #tobe를 Playwright recordVideo로 녹화 (12-16) |
 | 13_tobe_end.png | TO-BE (마지막 장) | 마지막 "감사합니다" 화면 (PPT 영상 포스터) | 같은 장 스크린샷 (12-16) |
+| 02_fl_grinder.webp | 2 OVERVIEW ③ | 앵글 그라인더를 든 손 사진을 오려 냄(상표 지움). 출처: Wikimedia Commons Makita GA9050 사진 묶음(CC BY 2.0), 작가 이름은 발표 전 확인 | 실사 오림 |
+| 02_fl_probe.webp / 02_fl_gauge.webp | 2 OVERVIEW ④ | Wikimedia Commons "PhotothermalCoatingThicknessGauges.jpg"(CC0)에서 프로브와 본체를 오려 냄, 로고·글자 지움, 화면 숫자는 HTML로 285 µm | 실사 오림 |
+| 02_fl_ground.jpg | 2 OVERVIEW ③ | 02_fl_raw.jpg 위 용접선 띠에 그라인더 결(호 모양 긁힘)을 합성한 그림 | 직접 만듦 |
+| fonts/nanum_pen_script_sub.woff2 | 2 OVERVIEW ② | Nanum Pen Script(OFL) 중 "용접 슬래그" 글자만 남긴 부분 폰트 | Google Fonts |
+| 09_s6end_sync.mp4 / .jpg | STEP 6 결론 (PPT) | 왼쪽 태블릿 선 그림 + 오른쪽 실물 영상 나란히 (14초) | STEP 6 스레드 미리보기 v3 |

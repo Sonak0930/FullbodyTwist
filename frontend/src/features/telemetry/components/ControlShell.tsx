@@ -6,6 +6,8 @@
  * 예전 화면으로 되돌리려면 TelemetryView 의 USE_CONTROL_SHELL 을 false 로.
  */
 import { progressRunsCache } from "../hullCellStatus";
+import { DEMO_CELL, scenarioWork } from "../api/demoScenario";
+import { isBackendDemo } from "../api/backendClient";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ArrowLeft, ClipboardCheck, OctagonAlert, RadioTower, X } from "lucide-react";
 import {
@@ -529,7 +531,7 @@ function OpsView({
                 >
                   {live ? (
                     <>
-                      <i className="dot" /> 작업 중 <b>{run!.cell_id}</b>
+                      <i className="dot" /> {isBackendDemo() && run!.cell_id === DEMO_CELL && scenarioWork().result === "확인대기" ? "확인 대기" : "작업 중"} <b>{run!.cell_id}</b>
                       {step?.stage && <> · {stageName(step.stage)}</>}
                       {pct != null && <> · {Math.round(pct)}%</>}
                       <span className="go">자세히 ›</span>

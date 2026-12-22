@@ -57,6 +57,7 @@ import {
   subscribeDetectionSetting,
 } from "../../surface/infrastructure/tileDetections";
 import { isMirroredTile, mirrorBoxMm } from "../../surface/infrastructure/retouchTile";
+import { holdScenario, restartScenario, scenarioFlow, scenarioWork } from "../../telemetry/api/demoScenario";
 import { INSP_SHORT_NAMES, SHORT_TOOL_NAMES } from "../../tooling/domain/toolCatalog";
 import {
   END_EFFECTOR_CATALOG,
@@ -944,6 +945,94 @@ export function RobotSimView({
     }
   }
 
+  // 작업 한 건의 3D 동작을 보여 주는 최대 시간. 결함이 많으면 몇 분씩 걸려 다른 화면이 멈춘 것처럼 보였다
+  const WORK_SHOW_MS = 12000;
+
+  // 녹화용 시연: 실물 팔 없이, 녹화 시나리오의 '작업' 기록마다 같은 단계의 3D 동작을 재생한다
+  const [replay, setReplay] = useState(false);
+  const speedRef = useRef(pipelineSpeed);
+  speedRef.current = pipelineSpeed;
+
+  async function handleStartReplay() {
+    if (emergencyStopRef.current) return;
+    handleStopFullPipeline();
+    await loadDemoTile("P-c25-r03", "q3");
+    restartScenario();
+    setReplay(true);
+  }
+
+  useEffect(() => {
+    if (!replay) return;
+    if (emergencyStop) {
+      setReplay(false);
+      return;
+    }
+    let playing = 0; // 지금 보여 주는 작업 기록 번호 (0 = 없음)
+    let played = 0;
+    let started = false;
+    let since = 0;
+    const timer = window.setInterval(() => {
+      const scene = sceneRef.current;
+      if (!scene) return;
+      if (playing) {
+        const running = scene.isPipelineRunning();
+        started ||= running;
+        // 동작이 끝났거나 보여 줄 시간이 지나면 시계를 다시 돌린다 (창이 가려져 3D 가 멈춰도 기록은 이어진다)
+        if ((started && !running) || Date.now() - since > WORK_SHOW_MS) {
+          if (running) scene.stopFullPipeline();
+          playing = 0;
+          holdScenario(false);
+        }
+        return;
+      }
+      const { work, ended } = scenarioWork();
+      if (work && work.id !== played) {
+        played = playing = work.id;
+        started = false;
+        since = Date.now();
+        holdScenario(true);
+        scene.startFullPipeline(speedRef.current, (web) => web.filter((s) => s.key === work.key), `녹화 재생 · ${work.label}`);
+        return;
+      }
+      if (ended) setReplay(false);
+    }, 300);
+    return () => {
+      window.clearInterval(timer);
+      holdScenario(false);
+    };
+  }, [replay, emergencyStop]);
+
+  // DEMO 는 화면을 열면 바로 녹화를 재생한다: 3D 관제·모사 실험·관제·로그·알림함이 처음부터 같은 시점을 본다
+  const startReplayRef = useRef(handleStartReplay);
+  startReplayRef.current = handleStartReplay;
+  useEffect(() => {
+    if (dataSource !== "demo") {
+      setReplay(false);
+      return;
+    }
+    const id = window.setTimeout(() => void startReplayRef.current(), 1500); // 3D 장면이 뜰 시간
+    return () => window.clearTimeout(id);
+  }, [dataSource]);
+
+  // 3D 관제(선박 화면)에도 지금 작업 대상을 적는다
+  const [sceneNote, setSceneNote] = useState("");
+  const [flow, setFlow] = useState<ReturnType<typeof scenarioFlow> | null>(null);
+  useEffect(() => {
+    if (dataSource !== "demo") {
+      setSceneNote("");
+      setFlow(null);
+      return;
+    }
+    const id = window.setInterval(() => {
+      const { work, result } = scenarioWork();
+      const state = result === "확인대기" ? "관리자 확인 대기" : result === "진행중" ? "작업 중" : result;
+      setSceneNote(`P-c25-r03 · ${work?.label ?? "검출 중"} · ${state}`);
+      const next = scenarioFlow();
+      setFlow((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [dataSource]);
+
   /** 시연용 판을 불러와 표면·결함·작업 구역을 맞춘다 (좌현 판이면 라벨 좌우 반전) */
   async function loadDemoTile(tileId: string, unit: Exclude<WorkQuadrant, "full">) {
     setManualMode(false);
@@ -1078,7 +1167,7 @@ export function RobotSimView({
               <button
                 type="button"
                 className={`mc-run-btn ${pipelineStatus?.running ? "running" : ""}`}
-                disabled={emergencyStop || (supervisorBusy && !realRunning)}
+                disabled={emergencyStop || replay || (supervisorBusy && !realRunning)}
                 title={
                   realRunning
                     ? "실물 팔 정지 (지금 동작을 그 자리에서 멈춤, 토크는 유지)"
@@ -1099,22 +1188,39 @@ export function RobotSimView({
                 {pipelineStatus?.running ? <Square size={14} /> : <Play size={16} />}
                 {realRunning ? "실물 작업 중 · 정지" : pipelineStatus?.running ? "정지" : supervisorBusy ? "수퍼바이저 판단 중…" : "작업 시작"}
               </button>
-              {!realRunning && !supervisorBusy && !pipelineStatus?.running && (
+              {!realRunning && !supervisorBusy && (replay || !pipelineStatus?.running) && (
                 <button
                   type="button"
                   className="mc-run-btn"
                   disabled={emergencyStop}
-                  title="녹화용 짧은 시연: 단계마다 작업 1개씩 3개만 하고 끝 (실물 팔)"
-                  onClick={() => { sceneRef.current?.setWorkPaused(false); void handleStartFullPipeline(3); }}
+                  title="녹화해 둔 시나리오와 작업 동작을 처음부터 재생 (실물 팔은 움직이지 않음)"
+                  onClick={() => {
+                    sceneRef.current?.setWorkPaused(false);
+                    if (!replay) return void handleStartReplay();
+                    setReplay(false);
+                    handleStopFullPipeline();
+                  }}
                 >
-                  <Play size={16} />
-                  녹화용 시연
+                  {replay ? <Square size={14} /> : <Play size={16} />}
+                  {replay ? "재생 끝내기" : "녹화용 시연"}
                 </button>
               )}
             </div>
       {estopSlot}
     </>
   );
+  // 유분 시연처럼 따로 돌리는 동작이 있으면 그 상태를 보인다
+  const shownFlow = replay || !pipelineStatus?.running ? flow : null;
+  const shipNote =
+    view === "ship" && sceneNote ? (
+      <div
+        role="status"
+        style={{ position: "fixed", left: "50%", bottom: 24, transform: "translateX(-50%)", zIndex: 40, padding: "0.5rem 0.9rem", borderRadius: 8, background: "var(--panel-alt)", border: "1px solid #facc15", color: "var(--text)", fontWeight: 700 }}
+      >
+        {/* 배 화면의 칸 이름(P-U…)은 작업 구역 표기라 함께 적는다 */}
+        {sceneNote} (3D 표기 {workCellId(activeShipTile?.id ?? "P-c25-r03", quadrant)})
+      </div>
+    ) : null;
 
   // 실물 팔 포트·공구 추적 줄: 작업 시작·비상정지 줄 바로 아래
   useEffect(() => {
@@ -1720,6 +1826,7 @@ export function RobotSimView({
           <div className="mc-inspector-body">
               <div className="mc-inspector-stack">
                 {/* 첫 줄: DEMO/LIVE · 환경. 관제 상태(대기/실행…)는 작업 버튼·공정 막대와 겹쳐 뺐다 */}
+                {shipNote}
                 {statusSlot && <div className="mc-status-row">{statusSlot}</div>}
                 {/* 현재 선박 작업 위치: 셀 번호 + 구역 (tl/tr/bl/br) */}
                 <section className={`mc-loc-card compact loc-v-${locVariant}`}>
@@ -1758,7 +1865,9 @@ export function RobotSimView({
                   <div className="mc-section-head">
                     <span>공정 흐름</span>
                     <code>
-                      {pipelineStatus?.completed
+                      {shownFlow
+                        ? shownFlow.header
+                        : pipelineStatus?.completed
                         ? "완료"
                         : pipelineStatus?.running && pipelineStatus.node
                           ? `${pipelineStatus.node} · ${pipelineStatus.overallPct}%`
@@ -1767,13 +1876,15 @@ export function RobotSimView({
                   </div>
                   <div className="pflow-subhead">
                     <span className="pflow-defects" title="제거한 결함 / 제거할 결함">
-                      {pipelineStatus?.running || pipelineStatus?.completed
+                      {shownFlow
+                        ? shownFlow.sub
+                        : pipelineStatus?.running || pipelineStatus?.completed
                         ? `결함 ${pipelineStatus.removedCount}/${pipelineStatus.totalRemovable}`
                         : "작업 시작 전"}
                     </span>
                     {pipelineSpeedSeg}
                   </div>
-                  <ProcessFlow status={pipelineStatus} />
+                  <ProcessFlow status={pipelineStatus} override={shownFlow?.nodes} />
                 </section>
               </div>
           </div>
