@@ -70,6 +70,7 @@
 | 12_qa_report.jpg | STEP 8 | QA 리포트 탭 (DEMO 예시 답 + 작업 보고서 생성, 민규 결정) | 192.168.0.54:5174 대시보드 캡처 2026-12-16 |
 | 12_side_qa.jpg | STEP 8 | QA 리포트 탭이 선택된 왼쪽 메뉴 | 192.168.0.54:5174 QA 리포트 탭(LIVE) @2 캡처의 왼쪽 메뉴 (12-16) |
 | 12_monitoring_hull.jpg | STEP 8 | 흩어진 완료 칸 3개를 지운 관제 화면 (완료 칸은 HTML 이 연속으로 그림) | 12_monitoring.jpg 편집 (12-16) |
+| 12_monitoring_hull_sharp.jpg · 12_monitoring_sharp.jpg | STEP 8 | HTML 이 실제로 쓰는 관제 화면(선체 · 왼쪽 메뉴). 원본(12_monitoring_hull.jpg · 12_monitoring.jpg, 3200×1800)을 UnsharpMask(radius 2.0, 130%)로 미리 선명하게 한 것. 브라우저가 3배 가까이 줄여 그리면 가는 선이 흐려져서 줄어든 뒤 모습을 맞춤 (확대 줌인 때는 같은 해상도라 영향 없음) | PIL 가공 (12-22) |
 | s8_closed·slag·temp·load·volt·resid·spatter·sum·att.jpg, s8_slag_tall·att_tall.jpg | STEP 8 | 칸 작업 장면. 실제 대시보드 캡처(1920×1080)와 패널을 길게 이어 붙인 2장을 HTML 이 커서·클릭·스크롤 애니메이션으로 보여 준다 (영상 아님): 슬래그 회차 상세 → 모터 그래프 탭 → 스패터 진행 요약·회차 상세. 작업 표면은 P-c25-r03 예전 기록 사진, 공정 데이터는 가짜, 모터 그래프는 목업 | 임시 백엔드(8081) 대시보드를 Edge 헤드리스로 캡처 (12-16) |
 | 12_step8_follow.mp4 / .jpg | STEP 8 (PPT) | HTML STEP 8 장면 녹화, 알림함 창 전(0~31.4초)은 프레임 단위 2배 해상도(3200×1800) 캡처로 다시 만들어 2560×1440 으로 인코딩, 그 뒤는 기존 영상 (관제·로그 → 끝난 칸 → 작업 #33 실제 기록 영상 → 알림함 재작업 → Q&A, 71초) | Playwright recordVideo of index.html#12 with window.__s8(n) (12-16) |
 | 12_exec_cell.mp4 | STEP 8 | 작업 단계 장면 왼쪽 아래 작은 화면: EXECUTION CELL 시뮬레이터에서 SO-101 팔이 태블릿 위 판을 니들 → 그라인더 → 와이어 → 블라스트 → 진공 순서로 작업 (26초, 카메라 고정) | So101Scene 단독 페이지 + Playwright clock 녹화 (12-16) |
