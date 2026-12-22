@@ -67,11 +67,12 @@ function parseModules(s?: string): Array<{ id: string; note?: string; plain?: bo
   return out;
 }
 
-export function buildFlowNodes(status: PipelineStatus | null): FlowNode[] {
+export function buildFlowNodes(status: PipelineStatus | null, override?: Record<string, NodeState>): FlowNode[] {
   const stages = status?.stages ?? [];
   const known = new Set(PROCESS_SPECS.map((s) => s.node));
   const stateOf = (list: typeof stages): { state: NodeState; sub?: [number, number] } => {
-    if (!list.length) return { state: status?.completed ? "done" : "idle" };
+    // 녹화 재생은 단계 하나만 돌리므로, 그 밖의 단계를 완료로 칠하지 않는다
+    if (!list.length) return { state: status?.completed && !status.scenarioLabel?.startsWith("녹화 재생") ? "done" : "idle" };
     const done = list.filter((s) => s.done).length;
     const state: NodeState = list.some((s) => s.active) ? "active" : done === list.length ? "done" : "idle";
     return { state, sub: list.length > 1 ? [list.length, done] : undefined };
@@ -90,6 +91,8 @@ export function buildFlowNodes(status: PipelineStatus | null): FlowNode[] {
     nodes.push({
       key: spec.node, code: spec.node, title: SHORT[spec.node] ?? spec.name, phase: spec.phase,
       spec, gate: GATES.has(spec.node), ...st,
+      // 녹화 재생: 3D 동작이 아니라 시나리오 기록을 따른다
+      ...(override && { state: override[spec.node] ?? "idle" }),
     });
   }
   return nodes;
@@ -104,10 +107,10 @@ const TOP = 26;
 /** 사용자가 직접 스크롤한 뒤 자동 따라가기를 멈추는 시간 */
 const FOLLOW_PAUSE_MS = 8000;
 
-export function ProcessFlow({ status }: { status: PipelineStatus | null }) {
+export function ProcessFlow({ status, override }: { status: PipelineStatus | null; override?: Record<string, NodeState> }) {
   const [picked, setPicked] = useState<string | null>(null);
-  const nodes = useMemo(() => buildFlowNodes(status), [status]);
-  const completed = !!status?.completed;
+  const nodes = useMemo(() => buildFlowNodes(status, override), [status, override]);
+  const completed = !!status?.completed && !status.scenarioLabel?.startsWith("녹화 재생");
   const n = nodes.length;
   const pos = nodes.map((_, i) => ({ x: i % 2 === 0 ? XL : XR, y: TOP + i * ROW }));
   const H = TOP + Math.max(0, n - 1) * ROW + R + 30;
