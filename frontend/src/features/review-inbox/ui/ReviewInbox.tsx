@@ -10,7 +10,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { Bell, ChevronDown, MessageCircleQuestion, X } from "lucide-react";
+import { Bell, MessageCircleQuestion, X } from "lucide-react";
 import { BackendClient, stageName } from "../../telemetry";
 import { demoScenarioClient } from "../../telemetry/api/demoScenario";
 import { askAboutReview, reviewThreadId, useQaSession } from "../../qa-report";
@@ -19,18 +19,6 @@ import "./review-inbox.css";
 
 const POLL_MS = 3000;
 const OVERDUE_MIN = 10; // 이 시간(분)을 넘기면 "오래 방치"로 표시
-// 알림 센터 배경의 반짝이는 별 (패널 안 위치: %, 크기: px, 깜빡임 시작 지연: s)
-const STARS = [
-  { x: 7, y: 9, s: 2, d: 0 },
-  { x: 88, y: 6, s: 1.5, d: 1.2 },
-  { x: 62, y: 15, s: 1, d: 2.4 },
-  { x: 17, y: 30, s: 1.5, d: 0.6 },
-  { x: 93, y: 36, s: 2, d: 1.8 },
-  { x: 41, y: 24, s: 1, d: 3 },
-  { x: 76, y: 52, s: 1.5, d: 2.7 },
-  { x: 9, y: 66, s: 1, d: 0.9 },
-  { x: 84, y: 82, s: 1.5, d: 1.5 },
-];
 const SEEN_KEY = "ri_seen_v1";
 
 interface Review {
@@ -76,7 +64,6 @@ export function ReviewInbox({ baseUrl, demo = false }: { baseUrl: string; demo?:
   const [items, setItems] = useState<Review[]>([]);
   const [err, setErr] = useState("");
   const [open, setOpen] = useState(false);
-  const [expanded, setExpanded] = useState<number | null>(null);
   const [seen, setSeen] = useState<Set<number>>(() => (demo ? new Set() : readSeen()));
   const [now, setNow] = useState(Date.now());
   const [who, setWho] = useState("");
@@ -129,7 +116,6 @@ export function ReviewInbox({ baseUrl, demo = false }: { baseUrl: string; demo?:
     if (!demo) writeSeen(next);
     setMsg(null);
     setOpen(true);
-    setExpanded(null);
   }, [items, seen, demo]);
 
   async function answer(r: Review, ans: Answer, label: string, note?: string) {
@@ -229,17 +215,17 @@ export function ReviewInbox({ baseUrl, demo = false }: { baseUrl: string; demo?:
         </div>
       )}
 
-      {/* 대시보드 오른쪽 알림 패널 */}
+      {/* 화면 가운데 팝업: 둥근 모서리 · 리퀴드 글래스 (색은 기존 패널 색 그대로) */}
       {open && (
-        <div className="ri-backdrop ri-center" onClick={() => setOpen(false)}>
-          <div className="ri-drawer ri-glass" role="dialog" aria-modal="true" aria-label="ONBI 알림 센터" onClick={(e) => e.stopPropagation()}>
-            {STARS.map((st, i) => (
-              <span key={i} className="ri-star" aria-hidden="true" style={{ left: `${st.x}%`, top: `${st.y}%`, width: st.s, height: st.s, animationDelay: `${st.d}s` }} />
-            ))}
-            <div className="ri-drawer-head"><strong><Bell size={18} /> 알림 센터</strong><button type="button" className="ri-x" onClick={() => setOpen(false)} aria-label="알림 센터 닫기"><X size={18} /></button></div>
-            <div className="ri-drawer-label">{shown.length ? `확인 요청 ${shown.length}건` : "ONBI 알림"}</div>
-            <div className="ri-drawer-list">
-            {demo && expanded !== null && <p className="ri-muted">DEMO 시연이에요. 답은 화면 재생에만 반영되고 로봇은 움직이지 않아요.</p>}
+        <div className="ri-backdrop" onClick={() => setOpen(false)}>
+          <div className="ri-modal ri-liquid" role="dialog" aria-label="관리자 확인 요청" onClick={(e) => e.stopPropagation()}>
+            <div className="ri-panel-head">
+              <strong className="ri-modal-title">로봇이 멈추고 기다려요 · 확인 요청 {shown.length}건</strong>
+              <button type="button" className="ri-x" onClick={() => setOpen(false)} aria-label="닫기">
+                <X size={18} />
+              </button>
+            </div>
+            {demo && <p className="ri-muted">DEMO 시연이에요. 답은 화면 재생에만 반영되고 로봇은 움직이지 않아요.</p>}
             {err && <p className="ri-err">상태를 못 받았어요: {err}</p>}
             {msg && <p className={msg.ok ? "ri-ok" : "ri-err"}>{msg.text}</p>}
             {news.map((r) => (
@@ -262,7 +248,7 @@ export function ReviewInbox({ baseUrl, demo = false }: { baseUrl: string; demo?:
               <p className="ri-muted">확인할 요청이 없어요.</p>
             ) : (
               <>
-                {expanded !== null && <input className="ri-who" type="text" placeholder="답하는 사람" value={who} onChange={(e) => setWho(e.target.value)} />}
+                <input className="ri-who" type="text" placeholder="답하는 사람" value={who} onChange={(e) => setWho(e.target.value)} />
                 <div className="ri-list">
                   {shown.map((r) => {
                     const m = waitedMin(r, now);
@@ -270,19 +256,13 @@ export function ReviewInbox({ baseUrl, demo = false }: { baseUrl: string; demo?:
                     const thread = qa.threads.find((t) => t.id === reviewThreadId(r.review_id));
                     const askBusy = thread?.pending != null;
                     return (
-                      <div key={r.review_id} className={`ri-item ri-glass-card ${late ? "ri-tone-warn overdue" : "ri-tone-red"} ${expanded === r.review_id ? "ri-item-expanded" : ""}`}>
-                        <button type="button" className="ri-card-summary" aria-expanded={expanded === r.review_id}
-                          onClick={() => {
-                            setExpanded(expanded === r.review_id ? null : r.review_id);
-                          }}>
-                          <span className="ri-card-top"><strong>확인 요청 {r.review_id}번</strong><time>{new Date(r.requested_at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false })}</time></span>
-                          <span className="ri-card-source"><Bell size={12} /> ONBI · 로봇 확인 요청</span>
-                          <span>{r.cell_id ?? `작업 ${r.run_id}`} · {stageName(r.stage)}</span>
-                          <span>{r.attempt}회 작업 후 {r.reason || "관리자 확인 필요"}</span>
-                          <ChevronDown className="ri-card-chevron" size={15} />
-                        </button>
-                        {expanded === r.review_id && <>
-                        <div className="ri-item-head"><span className={`ri-wait ${late ? "late" : ""}`}>{late ? "⚠ " : ""}{waitedText(m)}</span></div>
+                      <div key={r.review_id} className={`ri-item ${late ? "overdue" : ""}`}>
+                        <div className="ri-item-head">
+                          <strong>
+                            {r.review_id}번 · {title(r)}
+                          </strong>
+                          <span className={`ri-wait ${late ? "late" : ""}`}>{late ? "⚠ " : ""}{waitedText(m)}</span>
+                        </div>
                         <div className="ri-muted">
                           처음 {r.found_count ?? "-"} → 남음 {r.left_count ?? "-"}
                           {r.left_pct != null ? ` (${r.left_pct.toFixed(1)}% > 기준 ${r.pass_percentage}%)` : ""}
@@ -373,14 +353,12 @@ export function ReviewInbox({ baseUrl, demo = false }: { baseUrl: string; demo?:
                             )}
                           </div>
                         )}
-                        </>}
                       </div>
                     );
                   })}
                 </div>
               </>
             )}
-            </div>
           </div>
         </div>
       )}
