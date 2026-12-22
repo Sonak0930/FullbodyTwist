@@ -230,17 +230,18 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 .ov.flon .ovfl{opacity:1}.ov.flout .ovfl{opacity:0;transition:opacity .7s ease 1s}
 .ov .oc,.ov.ws .oc{padding-top:0;transition:none}.ov .oc b,.ov:not(.ws) .oc b{transform:none}.ov .ovgrid,.ov.ws .ovgrid{margin-top:170px;transition:opacity .6s ease}
 .ovfl .fi{position:absolute;left:-1160px;top:-496px;width:2760px;height:1840px;background-size:100% 100%}
-.ovfl .fd{filter:brightness(.07) saturate(.3)}
+.ovfl .fd{filter:brightness(.24) saturate(.4)}
 .ovfl .fl .fi{filter:contrast(1.2) saturate(.85) sepia(.3)}.ovfl .fl .fp{filter:contrast(1.15) saturate(.9) sepia(.2)}
 .ovfl .fl,.ovfl svg,.ovfl canvas,.ovfl .fg{position:absolute;inset:0}
 .ovfl .fg{mix-blend-mode:screen}
-.ovfl .fsh{position:absolute;inset:0;background:linear-gradient(#04070cd8,#04070c40 24%,transparent 40%,transparent 66%,#04070cf2 92%)}
-.ovfl .fgr{position:absolute;left:0;top:0;width:680px;transform-origin:0 0;opacity:0;will-change:transform}
+.ovfl .fsh{position:absolute;inset:0;background:linear-gradient(#04070c90,#04070c10 20%,transparent 30%,transparent 70%,#04070cd0 94%)}
+.ovfl .fgr{position:absolute;left:0;top:0;width:1640px;transform-origin:0 0;opacity:0;will-change:transform}
 .ovfl .fins{position:absolute;inset:0;opacity:0}.ovfl .fins svg{position:absolute;inset:0}
-.ovfl .fprw{position:absolute;left:914px;top:359px;width:340px;filter:brightness(.85) drop-shadow(0 14px 12px rgba(0,0,0,.7));transform-origin:63px 121px}.ovfl .fprw img{width:340px;display:block;transform:scaleX(-1)}
-.ovfl .fgau{position:absolute;left:1330px;top:330px;width:220px;transform:rotate(-5deg);filter:brightness(.62) drop-shadow(0 20px 20px rgba(0,0,0,.8))}.ovfl .fgau img{width:220px;display:block}
+.ovfl .fprb{position:absolute;left:-10px;top:-220px;width:1640px;filter:brightness(.9);transform-origin:987px 700px}
+.ovfl .fgau{position:absolute;left:330px;top:400px;width:220px;transform:rotate(7deg);filter:brightness(.62) drop-shadow(0 20px 20px rgba(0,0,0,.8))}.ovfl .fgau img{width:220px;display:block}
 .ovfl .fgau .lcd{position:absolute;left:54px;top:56px;width:110px;height:50px;padding-right:8px!important;display:flex;align-items:baseline;justify-content:flex-end;gap:6px;padding-right:12px;box-sizing:border-box;font-family:Consolas,"DejaVu Sans Mono",monospace;color:#1d261d}
 .ovfl .fgau .lcd b{font-size:31px;line-height:50px;font-weight:700}.ovfl .fgau .lcd i{font-style:normal;font-size:14px}
+.ovfl .fcr{position:absolute;right:80px;top:44px;font-size:12px;color:#5b6b78}
 .ovfl .fst{position:absolute;left:80px;right:80px;bottom:120px;display:flex}.ovfl .fst b{flex:1;font-size:26px;color:#5b7286;text-shadow:0 2px 10px #000;transition:color .4s}.ovfl .fst b.on{color:var(--acc)}
 .ovfl .fpb{position:absolute;bottom:56px;padding:8px 18px;border-radius:22px;border:1px solid #c0393f;background:rgba(60,10,14,.8);font-weight:700;font-size:22px;white-space:nowrap;transform:translateX(-30px);opacity:0;transition:left .5s cubic-bezier(.65,0,.35,1),opacity .4s}.ovfl .fpb i{font-style:normal;color:#ff6b6b;margin-right:8px}
 .ov .kicker,.ov .ovt{position:relative;z-index:1}.ov .ovt h2{text-shadow:0 2px 18px #000}
@@ -270,19 +271,19 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
 <!-- 2 요약 -->
 <section class="slide ov" data-title="한 장 요약">
   <div class="ovfl"><div class="fi fd" style="background-image:url(img/02_fl_raw.jpg)"></div>
-    <div class="fl"><div class="fi" style="background-image:url(img/02_fl_raw.jpg)"></div><div class="fi fc" style="background-image:url(img/02_fl_ground.jpg)"></div><div class="fi fp" style="background-image:url(img/02_fl_paint.jpg)"></div></div>
+    <div class="fl"><div class="fi" style="background-image:url(img/02_fl_raw.jpg)"></div><div class="fi fc" style="background-image:url(img/02_fl_ground.jpg)"></div><div class="fi fp" style="background-image:url(img/02_fl_paint2.jpg)"></div></div>
     <svg width="1600" height="900" viewBox="0 0 1600 900"><defs><mask id="ovchm" maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="900"><rect width="1600" height="900" fill="#fff"/><rect class="fer" x="815" y="0" width="275" height="0" fill="#000"/></mask>
       <filter id="ovchk" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -2.2 1.6" result="a"/><feComposite in="SourceGraphic" in2="a" operator="in" result="c"/><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="1" seed="9" result="w"/><feDisplacementMap in="c" in2="w" scale="3"/></filter>
-      <clipPath id="ovtxc"><rect class="ftxr" x="380" y="270" width="0" height="170"/></clipPath></defs>
+      <clipPath id="ovtxc"><rect class="ftxr" x="770" y="172" width="0" height="120"/></clipPath></defs>
       <g mask="url(#ovchm)"><g transform="translate(967 470) scale(1.15) translate(-1050 -470)" fill="none" stroke="#f4f1e8" stroke-linecap="round" filter="url(#ovchk)"><path d="M985 300 C 930 310 925 430 975 470 C 1030 510 1130 480 1135 400 C 1140 320 1060 290 990 305" stroke-width="5" opacity=".9" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><path d="M1005 560 C 960 575 965 650 1010 665 C 1070 680 1120 640 1105 590 C 1095 560 1050 550 1010 562" stroke-width="5" opacity=".9" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></g></g>
-      <g class="fnote" filter="url(#ovchk)"><path d="M752 372 C 785 360 808 368 828 384" fill="none" stroke="#f4f1e8" stroke-width="4" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
-      <text x="390" y="398" clip-path="url(#ovtxc)" style="font-family:'Nanum Pen Script',cursive;font-size:104px;fill:#f4f1e8;letter-spacing:2px" transform="rotate(-3 560 370)">용접 슬래그</text></g>
+      <g class="fnote" filter="url(#ovchk)"><path d="M1004 268 C 1012 274 1014 280 1010 288" fill="none" stroke="#f4f1e8" stroke-width="4" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+      <text x="780" y="262" clip-path="url(#ovtxc)" style="font-family:'Nanum Pen Script',cursive;font-size:82px;fill:#fffdf6;stroke:#fffdf6;stroke-width:1.6px;letter-spacing:2px" transform="rotate(-3 930 234)">용접 슬래그</text></g>
       <g transform="translate(967 470) scale(1.15) translate(-1050 -470)" fill="none"><g class="fpr"></g></g></svg>
-    <div class="fg"></div><img class="fgr" src="img/02_fl_grinder.webp" alt=""><canvas width="1600" height="900"></canvas><div class="fsh"></div>
-    <div class="fins"><svg width="1600" height="900"><path class="fcab" d="M1246 428 C 1300 432 1330 300 1398 272 C 1420 264 1438 300 1440 336" fill="none" stroke="#0d0e10" stroke-width="10" stroke-linecap="round"/><path d="M1246 425 C 1300 429 1330 297 1398 269" fill="none" stroke="#3a3d44" stroke-width="2" stroke-linecap="round"/></svg>
-      <div class="fprw"><img src="img/02_fl_probe.webp" alt=""></div>
+    <div class="fg"></div><img class="fgr" src="img/02_fl_grinder3d.webp" alt=""><canvas width="1600" height="900"></canvas><div class="fsh"></div>
+    <div class="fins">
+      <img class="fprb" src="img/02_fl_probe3d.webp" alt="">
       <div class="fgau"><img src="img/02_fl_gauge.webp" alt=""><div class="lcd"><b>0</b><i>µm</i></div></div></div>
-    <div class="fst"><b>① 보고</b><b>② 판단하고</b><b>③ 움직이고</b><b>④ 검사</b></div><div class="fpb"><i>현재 문제</i><span></span></div></div>
+    <div class="fst"><b>① 보고</b><b>② 판단하고</b><b>③ 움직이고</b><b>④ 검사</b></div><div class="fpb"><i>현재 문제</i><span></span></div><div class="fcr">그라인더 사진 Mark Hunter, CC BY 2.0 · 측정기 사진 Hannes4597, CC0 (Wikimedia Commons, 배경 제거·상표 지움)</div></div>
   <div class="ovpho"><img src="img/02_field_photo.jpg" alt="작업자가 비계 위에서 선체 외판을 그라인더로 가는 외업 현장"><span class="cr">U.S. Navy photo · MC2 Michael Feddersen (public domain)</span></div>
   <div class="kicker">OVERVIEW</div>
   <div class="ovt">
@@ -321,7 +322,7 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
     <i class="oscan"></i>
     <i class="othr"></i>
   </div>
-  <div class="notes">(클릭 또는 → 로 한 단계씩, ← 뒤로. 다섯 번 넘기면 ONBI 장면, 한 번 더 넘기면 다음 장) 어두운 선체 앞에서 작업자의 손전등 시점으로 시작합니다. 같은 용접선 슬래그(우리가 합성한 선체 표면 P-c10-r03)를 손전등으로 찾아 눈으로 보고(①), 분필로 동그라미를 치고 "용접 슬래그"라고 적어 감으로 판단하고(②, 동그라미 속 어두운 덩어리가 슬래그, 주변 작은 점이 스패터), 그라인더로 불꽃과 분진 속에서 용접선을 따라 직접 갈고(③, 갈린 자리는 금속 결), 칠한 뒤 도막 두께 측정기 프로브를 대서 285 µm를 읽고 손으로 적습니다(④). 그라인더와 측정기는 공개 사진을 오려 쓴 것이고 상표는 지웠습니다. 단계마다 아래에 현재 문제가 뜹니다. (5번째 →) 불이 켜지며 판 전체가 보이고, 스캔선이 지나가며 같은 슬래그를 ONBI가 사진에서 찾고, 경로를 정하고, 로봇팔로 없애고, 도장 두께로 합격을 판정하는 네 단계가 몇 초 만에 이어집니다.</div>
+  <div class="notes">(클릭 또는 → 로 한 단계씩, ← 뒤로. 다섯 번 넘기면 ONBI 장면, 한 번 더 넘기면 다음 장) 어두운 선체 앞에서 작업자의 손전등 시점으로 시작합니다. 같은 용접선 슬래그(우리가 합성한 선체 표면 P-c10-r03)를 손전등으로 찾아 눈으로 보고(①), 분필로 동그라미를 치고 "용접 슬래그"라고 적어 감으로 판단하고(②, 동그라미 속 어두운 덩어리가 슬래그, 주변 작은 점이 스패터), 그라인더로 불꽃과 분진 속에서 용접선을 따라 직접 갈고(③, 갈린 자리는 금속 결), 칠한 뒤 도막 두께 측정기 프로브를 대서 285 µm를 읽고 손으로 적습니다(④). 그라인더 사진은 Mark Hunter "Makita GA9050 Angle Grinder (4887123577)" (Wikimedia Commons, CC BY 2.0), 측정기 사진은 Hannes4597 "PhotothermalCoatingThicknessGauges" (Wikimedia Commons, CC0)이고, 둘 다 배경을 지우고 상표를 지웠습니다(화면 오른쪽 아래에 출처 표기). 단계마다 아래에 현재 문제가 뜹니다. (5번째 →) 불이 켜지며 판 전체가 보이고, 스캔선이 지나가며 같은 슬래그를 ONBI가 사진에서 찾고, 경로를 정하고, 로봇팔로 없애고, 도장 두께로 합격을 판정하는 네 단계가 몇 초 만에 이어집니다.</div>
 </section>
 
 <!-- 3 배경 WHY: 이미 있는 외판 자동화 로봇 → 서로 지휘하는 쪽이 없다 → ONBI 지휘 계층. → / 클릭으로 3단계. 이 장의 CSS·JS는 이 section 안에만 있다 -->
@@ -2081,23 +2082,23 @@ function oflR(t,up){if(!OFL)return;const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x
   let x,y,on=1;if(t<0.3){x=120;y=760;on=0}else if(t<3){const u=ease((t-0.3)/2.4);x=120+(WX-10-120)*u;y=760+(470-760)*u;on=cl((t-0.3)/0.5)}else{x=WX-10+Math.sin(t*0.9)*6;y=470+Math.sin(t*0.7)*5}
   let gy=null;if(t>=8.3&&t<12.3){const u=cl((t-8.6)/3.4);gy=180+u*560;const v=cl((t-8.3)/.6);y=y*(1-v)+gy*v;x=WX}
   if(t>=12.3){const u=ease((t-12.3)/1.2);y=720*(1-u)+470*u;x=WX}
-  const r=360,m=`radial-gradient(ellipse ${r*1.1}px ${r}px at ${x}px ${y}px,#000 35%,rgba(0,0,0,.55) 62%,rgba(0,0,0,.12) 85%,transparent 100%)`;
+  const r=470,m=`radial-gradient(ellipse ${r*1.12}px ${r}px at ${x}px ${y}px,#000 28%,rgba(0,0,0,.72) 52%,rgba(0,0,0,.32) 78%,transparent 100%)`;
   lit.style.webkitMaskImage=up>0?`linear-gradient(rgba(0,0,0,${up}),rgba(0,0,0,${up})),${m}`:m;lit.style.opacity=on;
-  OFL.querySelector('.fd').style.filter=`brightness(${.07+up*.6}) saturate(.3)`;
+  OFL.querySelector('.fd').style.filter=`brightness(${.24+up*.43}) saturate(.4)`;{const sv=OFL.querySelector('svg'),am=Math.max(.32,up);sv.style.webkitMaskImage=`linear-gradient(rgba(0,0,0,${am}),rgba(0,0,0,${am})),${m}`}
   fg.style.background=`radial-gradient(ellipse ${r*1.4}px ${r*1.2}px at ${x}px ${y}px,rgba(255,215,160,${.07*on}),transparent 70%),linear-gradient(${(Math.atan2(y-900,x-150)*180/Math.PI+90).toFixed(1)}deg,rgba(255,235,200,${.10*on}),transparent 60%)`;
   C[0].style.strokeDashoffset=1-cl((t-4.8)/0.9);C[2].style.strokeDashoffset=1-cl((t-5.75)/0.3);C[1].style.strokeDashoffset=1-cl((t-7.45)/0.6);
-  {const u=cl((t-6.05)/1.3),k=Math.floor(u*6),f=u*6-k,w=[0,62,124,152,214,276,330];OFL.querySelector('.ftxr').setAttribute('width',(w[Math.min(6,k)]+(w[Math.min(6,k+1)]-w[Math.min(6,k)])*Math.min(1,f*1.3))*1.15+(u>=1?60:0))}
+  {const u=cl((t-6.05)/1.3),k=Math.floor(u*6),f=u*6-k,w=[0,62,124,152,214,276,330];OFL.querySelector('.ftxr').setAttribute('width',(w[Math.min(6,k)]+(w[Math.min(6,k+1)]-w[Math.min(6,k)])*Math.min(1,f*1.3))*0.89+(u>=1?50:0))}
   OFL.querySelector('.fnote').style.opacity=1-cl((t-11.4)/0.9);OFL.querySelector('.fer').setAttribute('height',gy!=null?Math.max(0,gy-0):(t>=12.3?900:0));
   OFL.querySelector('svg').style.opacity=t>=14?1:1-cl((t-12.3)/0.8);C.forEach((c,i)=>c.style.opacity=t>=13.1&&i<3?0:'');
   const cy=gy==null?(t>=12.3?760:160):gy,fy=t<12.3?160:160+cl((t-12.6)/2.0)*600;
-  const band=yy=>`linear-gradient(90deg,transparent ${WX-135+OX}px,#000 ${WX-105+OX}px,#000 ${WX+105+OX}px,transparent ${WX+135+OX}px),linear-gradient(#000 ${yy-30+OY}px,transparent ${yy+10+OY}px)`;
-  for(const [e,yy] of [[fc,cy],[fp,fy]]){e.style.webkitMaskImage=band(yy);e.style.webkitMaskComposite='source-in';e.style.maskComposite='intersect'}
+  const band=yy=>`linear-gradient(#000 ${yy-60+OY}px,transparent ${yy+20+OY}px)`;
+  for(const [e,yy] of [[fc,cy],[fp,fy]]){e.style.webkitMaskImage=band(yy)}
   cx.clearRect(0,0,1600,900);const dt=oflLast<0||t<oflLast?0:Math.min(.1,t-oflLast);oflLast=t;const rnd=()=>(oflSeed=(oflSeed*16807)%2147483647)/2147483647;
   /* ③ 실제 그라인더 사진(좌우 반전, 접점 = 디스크 왼쪽 아래 가장자리)이 용접선을 따라 한 방향으로 내려감 + 손떨림 */
   const gr=OFL.querySelector('.fgr');if(gy!=null||(t>=12.3&&t<12.9)){const gin=ease((t-8.3)/0.35),gout=ease((t-11.95)/0.5),off=(1-gin)+gout,ty=gy!=null?gy:740;
     const jx=Math.sin(t*53)*1.6+Math.sin(t*31)*1.1,jy=Math.cos(t*47)*1.4+Math.sin(t*23)*0.9,rot=-6+Math.sin(t*2.1)*1.2;
-    gr.style.opacity=1;gr.style.transform=`translate(${WX-178+jx+off*520}px,${ty-255+jy+off*420}px) rotate(${rot}deg) scaleX(-1) translateX(-680px)`;
-    const fl=t>8.6&&t<11.9?0.72+0.2*rnd():0.7;gr.style.filter=`brightness(${fl.toFixed(2)}) sepia(${t>8.6&&t<11.9?.25:0}) drop-shadow(-10px 22px 18px rgba(0,0,0,.75))`}else gr.style.opacity=0;
+    gr.style.opacity=1;gr.style.transform=`translate(${WX-987+jx+off*560}px,${ty-700+jy+off*700}px)`;
+    const fl=t>8.6&&t<11.9?0.72+0.2*rnd():0.7;gr.style.filter=`brightness(${(fl+0.15).toFixed(2)}) sepia(${t>8.6&&t<11.9?.2:0})`}else gr.style.opacity=0;
   const sp=gy!=null&&t>8.6&&t<11.9;
   if(sp&&dt>0){for(let i=0;i<Math.round(1500*dt);i++){const a=Math.PI*(0.5+rnd()*0.42),v=380+rnd()*1100;oflParts.push({x:WX-4+rnd()*8,y:gy+rnd()*6,vx:Math.cos(a)*v,vy:Math.sin(a)*v*0.85,l:0.18+rnd()*0.55,a:0,b:rnd()<0.3?0.08+rnd()*0.15:9,w:1+rnd()*1.8,d:0})}
     for(let i=0;i<Math.round(40*dt);i++)oflParts.push({x:WX+rnd()*40-20,y:gy+rnd()*30,vx:-30-rnd()*60,vy:-20-rnd()*50,l:1.6+rnd()*1.4,a:0,d:1,r:6+rnd()*16})}
@@ -2113,7 +2114,7 @@ function oflR(t,up){if(!OFL)return;const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x
   /* ④ 도막 두께 측정기 사진: 프로브를 칠한 면에 대고 누르면 285 µm */
   pr.innerHTML='';const ins=OFL.querySelector('.fins'),iu=ease((t-14.3)/0.75),prs=cl((t-15.05)/0.15)-cl((t-15.35)/0.25)*0.5;
   ins.style.opacity=t<14.3?0:cl((t-14.3)/0.35);ins.style.transform=`translate(${(1-iu)*320}px,${(1-iu)*360}px)`;
-  OFL.querySelector('.fprw').style.transform=`scale(${1-prs*0.04}) translateY(${prs*6}px)`;
+  OFL.querySelector('.fprb').style.transform=`scale(${1-prs*0.04}) translateY(${prs*6}px)`;
   OFL.querySelector('.lcd b').textContent=t<15.15?'---':String(Math.round(285*ease((t-15.15)/0.6)))}
 function oflHud(k){if(!OFL)return;OFL.querySelectorAll('.fst b').forEach((b,i)=>b.classList.toggle('on',i===k));const pb=OFL.querySelector('.fpb');pb.style.opacity=k>=0?1:0;
   if(k>=0){pb.querySelector('span').textContent=OFP[k];pb.style.left=(80+k*360)+'px'}}

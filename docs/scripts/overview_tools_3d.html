@@ -1,0 +1,81 @@
+<!doctype html><html><body style="margin:0;background:transparent">
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+const Q=new URLSearchParams(location.search),KIND=Q.get('k')||'grinder',W=+(Q.get('w')||1640),H=+(Q.get('h')||2000),CX=+(Q.get('cx')||987),CY=+(Q.get('cy')||700);
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.setSize(W,H);R.setClearColor(0,0);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;document.body.appendChild(R.domElement);
+const S=new THREE.Scene();
+// plate = XY plane at z=0 (shadow catcher only). screen up = +y. units mm
+const plate=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000),new THREE.ShadowMaterial({opacity:.42}));plate.receiveShadow=true;S.add(plate);
+const hemi=new THREE.HemisphereLight(0xdfe6ee,0x30281f,0.9);hemi.position.set(0,0,1);S.add(hemi);
+const key=new THREE.DirectionalLight(0xfff3e2,2.6);key.position.set(-500,-700,1400);key.castShadow=true;key.shadow.mapSize.set(4096,4096);
+Object.assign(key.shadow.camera,{left:-900,right:900,top:900,bottom:-900,near:10,far:4000});key.shadow.radius=6;key.shadow.bias=-0.0004;S.add(key);
+const rim=new THREE.DirectionalLight(0xbcd2ff,0.8);rim.position.set(600,500,500);S.add(rim);
+const M=(c,r,m)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const add=(g,mat,p)=>{const o=new THREE.Mesh(g,mat);o.castShadow=true;o.receiveShadow=true;(p||S).add(o);return o};
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+// cylinder between two points
+function tube(a,b,r1,mat,p,r2,seg=32){const d=b.clone().sub(a),L=d.length();const g=new THREE.CylinderGeometry(r2??r1,r1,L,seg,1);const o=add(g,mat,p);o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o}
+function capsule(a,b,r,mat,p){const d=b.clone().sub(a),L=d.length();const o=add(new THREE.CapsuleGeometry(r,L,8,24),mat,p);o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(V(0,1,0),d.clone().normalize());return o}
+const tx=new THREE.TextureLoader();
+// fabric/leather noise texture
+function noiseTex(base,amp,sc){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');const im=x.createImageData(256,256);for(let i=0;i<im.data.length;i+=4){const n=(Math.random()-.5)*amp;im.data[i]=base[0]+n;im.data[i+1]=base[1]+n;im.data[i+2]=base[2]+n;im.data[i+3]=255}x.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(sc,sc);t.colorSpace=THREE.SRGBColorSpace;return t}
+const glove=new THREE.MeshStandardMaterial({map:noiseTex([128,112,92],30,5),roughness:.92,metalness:0});const band=new THREE.MeshStandardMaterial({color:0xd8d86a,roughness:.5,metalness:.1,emissive:0x222200});
+const gloveCuff=new THREE.MeshStandardMaterial({map:noiseTex([70,74,82],20,4),roughness:.95});
+const sleeve=new THREE.MeshStandardMaterial({map:noiseTex([46,58,78],22,6),roughness:1});
+// glove gripping a cylinder along axis (a->b) at center c, radius rr. side = which way the back of the hand faces
+function gripHand(c,axis,rr,up,armDir,armLen=2600){const g=new THREE.Group();S.add(g);
+  axis=axis.clone().normalize();up=up.clone().sub(axis.clone().multiplyScalar(up.dot(axis))).normalize();const side=axis.clone().cross(up);
+  // back of hand: rounded box above the handle
+  const bk=add(new RoundedBoxGeometry(84,22,78,4,10),glove,g);const m=new THREE.Matrix4().makeBasis(axis,up,side);bk.quaternion.setFromRotationMatrix(m);bk.position.copy(c).addScaledVector(up,rr+8).addScaledVector(side,14);for(let i=0;i<4;i++){const kn=add(new THREE.SphereGeometry(11,16,12),glove,g);kn.position.copy(c).addScaledVector(axis,(i-1.5)*21).addScaledVector(up,rr+12).addScaledVector(side,-22)}
+  // four fingers wrapping around
+  for(let i=0;i<4;i++){const off=(i-1.5)*22;const pts=[];for(let k=0;k<=12;k++){const a=-Math.PI*0.25-k/12*Math.PI*1.2;pts.push(c.clone().addScaledVector(axis,off).addScaledVector(up,Math.cos(a)*(rr+9)).addScaledVector(side,Math.sin(a)*(rr+9)))}
+    const cv=new THREE.CatmullRomCurve3(pts);add(new THREE.TubeGeometry(cv,24,10.5-Math.abs(i-1.5)*.6,12,false),glove,g);const tip=add(new THREE.SphereGeometry(10.5,16,12),glove,g);tip.position.copy(pts[pts.length-1])}
+  // thumb
+  {const p0=c.clone().addScaledVector(axis,-40).addScaledVector(up,rr+6).addScaledVector(side,-30),p1=c.clone().addScaledVector(axis,-5).addScaledVector(up,rr*0.2).addScaledVector(side,-(rr+12));capsule(p0,p1,12,glove,g)}
+  // wrist + cuff + sleeve going off screen
+  const w0=c.clone().addScaledVector(up,rr+8).addScaledVector(side,30).addScaledVector(armDir,30),w1=w0.clone().addScaledVector(armDir,110);tube(w0,w1,30,glove,g,36);tube(w1,w1.clone().addScaledVector(armDir,40),40,gloveCuff,g,42);const bb=w1.clone().addScaledVector(armDir,160);tube(bb,bb.clone().addScaledVector(armDir,22),47.5,band,g,48);
+  const s1=w1.clone().addScaledVector(armDir,armLen);tube(w1.clone().addScaledVector(armDir,30),s1,46,sleeve,g,56);
+  return g}
+const cam=new THREE.PerspectiveCamera(24,W/H,10,20000);
+if(KIND==='grinder'){
+  const tilt=THREE.MathUtils.degToRad(14);
+  const n=V(Math.sin(tilt),0,Math.cos(tilt)); // disc normal (spindle up)
+  const C=V(62*Math.cos(tilt),0,62*Math.sin(tilt)+3);
+  const flap=tx.load('flap.jpg');flap.colorSpace=THREE.SRGBColorSpace;
+  const discG=new THREE.CylinderGeometry(62,62,7,96);const dm=[M(0x2b3a52,.8,.2),new THREE.MeshStandardMaterial({map:flap,roughness:.85,metalness:.1}),M(0x1a1a1a,.8,.2)];
+  const disc=add(discG,dm);disc.position.copy(C);disc.quaternion.setFromUnitVectors(V(0,1,0),n);disc.rotation.y+=0;
+  // guard: half shell on the body side (+x)
+  const gq=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),n);
+  const gd=add(new THREE.CylinderGeometry(70,70,22,64,1,true,-Math.PI*0.62,Math.PI*1.24),M(0x9aa0a6,.45,.8));gd.material.side=THREE.DoubleSide;gd.position.copy(C).addScaledVector(n,12);gd.quaternion.copy(gq);
+  const gt=add(new THREE.CircleGeometry(70,64,-Math.PI*0.62+Math.PI/2,Math.PI*1.24),M(0x8d939a,.45,.8));gt.material.side=THREE.DoubleSide;gt.position.copy(C).addScaledVector(n,23);gt.quaternion.setFromUnitVectors(V(0,0,1),n);
+  // fix guard orientation to face body side (+x,-y)
+  // gear head
+  const head=add(new RoundedBoxGeometry(78,62,52,4,10),M(0xb8bcc0,.35,.85));head.position.copy(C).addScaledVector(n,52);head.quaternion.copy(gq);
+  // body axis
+  const bd=V(0.72,-0.66,0.22).normalize();const b0=C.clone().addScaledVector(n,52).addScaledVector(bd,30),b1=b0.clone().addScaledVector(bd,250);
+  tube(b0,b1,36,M(0x2e3134,.55,.15),null,33);
+  for(let i=0;i<6;i++){const p=b0.clone().addScaledVector(bd,70+i*14);tube(p,p.clone().addScaledVector(bd,6),37.5,M(0x151617,.7,.1))}
+  const tail=b1.clone().addScaledVector(bd,50);tube(b1,tail,30,M(0x151617,.7,.1),null,22);
+  // cord
+  {const pts=[tail,tail.clone().addScaledVector(bd,120).add(V(0,0,-30)),tail.clone().addScaledVector(bd,500).add(V(200,-300,-60)),tail.clone().addScaledVector(bd,1400).add(V(500,-1100,-60))];add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),80,7,10,false),M(0x111111,.6,0))}
+  // side handle (pointing down-left toward the viewer)
+  const sh0=C.clone().addScaledVector(n,52),shd=V(-0.25,-1,0.25).normalize();const sh1=sh0.clone().addScaledVector(shd,150);tube(sh0.clone().addScaledVector(shd,30),sh1,15,M(0x161718,.75,.05),null,17);
+  // hands
+  gripHand(b0.clone().addScaledVector(bd,175),bd,36,V(0,0.3,1),V(0.35,-1,0.5).normalize());
+  gripHand(sh0.clone().addScaledVector(shd,105),shd,16,V(0.4,0.2,1),V(-0.15,-1,0.55).normalize());
+}else{
+  // probe: head vertical, sensor face down on the plate (hidden)
+  const hr=24;tube(V(0,0,0),V(0,0,9),hr+1,M(0xa31c22,.35,.6));tube(V(0,0,9),V(0,0,46),hr,M(0xc3c6c9,.3,.85));
+  const cap=add(new THREE.CylinderGeometry(hr-1,hr,3,48),M(0xd0d3d6,.28,.9));cap.position.set(0,0,47.5);cap.rotation.x=Math.PI/2;
+  const hd=V(0.62,-0.78,0.25).normalize();const h0=V(0,0,34).addScaledVector(hd,hr-6),h1=h0.clone().addScaledVector(hd,135);capsule(h0,h1,15,M(0xbfc2c5,.3,.85));
+  {const e=h1.clone().addScaledVector(hd,14);const pts=[e,e.clone().addScaledVector(hd,60).add(V(0,0,-10)),e.clone().add(V(-200,-260,-30)),e.clone().add(V(-700,-480,-40))];add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),60,4.5,10,false),M(0x101010,.55,0))}
+  gripHand(h0.clone().addScaledVector(hd,80),hd,15,V(0,0.25,1),V(0.3,-1,0.55).normalize());
+}
+// first-person camera: above and behind the hands, looking at the contact point
+cam.position.set(140,-900,2300);cam.up.set(0,1,0);cam.lookAt(0,0,0);cam.updateMatrixWorld();
+const p=V(0,0,0).project(cam);const px=(p.x+1)/2*W,py=(1-p.y)/2*H;cam.setViewOffset(W,H,px-CX,py-CY,W,H);
+R.render(S,cam);window.__done=true;
+</script></body></html>
