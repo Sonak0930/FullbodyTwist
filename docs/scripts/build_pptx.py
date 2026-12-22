@@ -193,7 +193,7 @@ shade.line.fill.background()
 s.shapes.add_picture(str(M / "00_samsung_logo.png"), Inches(0.5), Inches(0.38), width=Inches(1.95))  # 삼성 로고 (왼쪽 위)
 s.shapes.add_picture(str(M / "00_onbi_logo_cover.png"), Inches(11.85), Inches(0.32), width=Inches(0.95))  # ONBI 로고 (오른쪽 위, 투명 배경)
 text(s, "선박 표면처리·도장\nAI 오케스트레이션 시스템 Walkthrough", 0.65, 4.6, 12, 1.5, 38, INK, bold=True)
-text(s, "팀 온몸비틀기 · 김민규 · 박재홍 · 배성우 · 차재민", 0.65, 6.6, 12, 0.4, 15, INK)
+text(s, "팀 온몸비틀기 · 김민규 · 박재홍 · 차재민", 0.65, 6.6, 12, 0.4, 15, INK)
 
 # 2 요약 앞: 외업 현장 사진 (HTML은 개요 장의 첫 화면, → 로 개요 시작) ----------------------
 s = new(None, None, "지금 외업 현장: 작업자가 비계 위에서 선체 외판을 직접 그라인더로 갈아냅니다. 다음 장부터 이 일을 ONBI가 어떻게 대신하는지 봅니다. (U.S. Navy photo by MC2 Michael Feddersen, 170511-N-GL340-010, Viktor Lenac 조선소, public domain)", 2)
