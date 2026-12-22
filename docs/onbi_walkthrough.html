@@ -1255,20 +1255,21 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
   <svg viewBox="0 0 1440 650"></svg>
 <script>
 /* STEP 6 ③ 캘리브레이션. 자료 = calib_data/학습기록/*.json 의 reg (3점 맞추기) 실측 전부: 전 = 12-08~12-10 36번, 후 = 12-11 11번.
-   [밀림 x, 밀림 y mm, 회전 °] = 태블릿이 읽은 자리의 중심. 팔을 기준으로 태블릿이 놓인 자리로 뒤집어 태블릿 하나를 실제 비율(1.15 px = 1 mm)로 그림.
+   [밀림 x, 밀림 y mm, 회전 °] = 태블릿이 읽은 자리의 중심. 팔을 기준으로 태블릿이 놓인 자리로 뒤집어 태블릿 하나를 실제 비율(0.8 px = 1 mm)로 그림.
    팔 = 시뮬레이터의 SO-101 모델(so101_parts.json)을 같은 비율로 위에서 본 그림 (img/09_s6cal_arm.webp, 300 × 420 mm). 펜촉이 작업 영역 (150, 60) 에 닿는 관절 각도, 초록 펜 홀더는 단순하게 그린 모양.
+   태블릿 = 시뮬레이터의 Kamvas 22 Plus 모델(본체 546 × 323 mm, 작업 영역 300 × 200 mm)을 팔과 같은 각도로 본 그림 (img/09_s6cal_tablet.webp, 560 × 350 mm).
    숫자 = 그 가운데 가장 멀리 떨어진 두 번의 거리: 26 / 0.7 mm. 들어오면 고정 전, → 한 번마다 설계도, 메이커센터, 실물, 고정 후, 그다음 → 는 다음 장 (← 는 한 장면씩 되돌림). 태블릿은 계속 움직임. __s6cal(t초) = 녹화용 (다섯 장면을 이어서, 약 4.5초에 다 나옴. 둘째 값 = 태블릿이 흔들리는 시각) */
 (()=>{const A=[[153.81,96.73,1.49],[154.19,96.6,1.66],[154.02,96.75,1.47],[153.99,96.44,1.75],[153.65,96.38,1.7],[156.3,94.78,0.78],[154.92,90.94,3.68],[156.17,88.6,1.33],[156.06,88.63,1.16],[156.27,88.5,1.25],[156.22,88.75,1.47],[144.85,80.29,-0.7],[147.12,105.34,-0.7],[147.03,105.18,-0.71],[147.09,105.36,-0.69],[147.22,105.26,-0.76],[147.06,105.49,-0.67],[146.95,105.89,-0.53],[146.97,105.91,-0.56],[146.58,105.33,-0.64],[147.07,105.82,-0.58],[146.87,105.86,-0.53],[146.87,105.66,-0.62],[146.9,105.7,-0.54],[146.8,105.83,-0.65],[138.19,102.9,-0.28],[138.43,102.91,-0.3],[138.52,103.0,-0.34],[138.47,102.97,-0.29],[138.31,102.87,-0.33],[138.27,102.8,-0.33],[138.48,103.0,-0.27],[138.38,103.17,-0.32],[138.27,102.92,-0.36],[138.38,103.45,-0.23],[137.94,100.77,-0.1]],B=[[151.12,89.55,-0.18],[151.25,89.8,-0.06],[151.19,89.68,-0.31],[151.74,89.89,-0.0],[151.24,89.59,-0.36],[151.21,89.61,-0.22],[151.16,89.61,-0.23],[151.51,89.63,-0.36],[151.27,89.82,-0.13],[151.22,89.53,-0.15],[151.16,89.45,-0.05]];
- const sec=document.getElementById('s6cal'),V=sec.querySelector('svg'),K=1.15,CY=391,cl=v=>Math.max(0,Math.min(1,v)),ez=v=>{v=cl(v);return v*v*(3-2*v)};
+ const sec=document.getElementById('s6cal'),V=sec.querySelector('svg'),K=.8,CY=355,cl=v=>Math.max(0,Math.min(1,v)),ez=v=>{v=cl(v);return v*v*(3-2*v)};
  const E=(n,at,p=V,tx)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',n);for(const k in at)e.setAttribute(k,at[k]);if(tx!==undefined)e.textContent=tx;p.append(e);return e},op=(e,v)=>e.setAttribute('opacity',cl(v));
  const T=(p,x,y,s,t,c,w)=>E('text',{x,y,'font-size':s,class:c||'','text-anchor':'middle','font-weight':w||500},p,t);
  const at=([x,y,r])=>`translate(225 ${CY}) scale(${K}) rotate(${-r}) translate(${-x} ${-y})`;
  /* 전·후: 팔은 그대로, 태블릿 자리만 잰 대로 겹쳐 그림 */
- const side=(x0,P,c,cls,t,n,s)=>{const g=E('g',{transform:`translate(${x0} 0)`});T(g,225,26,28,t,'',800);
-  const q=P.filter((p,i)=>!i||P===B||Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1])>1.5),cur=E('rect',{width:300,height:200,rx:7,fill:c,'fill-opacity':.1,stroke:c,'stroke-width':3},g);
+ const side=(x0,P,cls,t,n,s)=>{const g=E('g',{transform:`translate(${x0} 0)`});T(g,225,26,28,t,'',800);
+  const q=P.filter((p,i)=>!i||P===B||Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1])>1.5),cur=E('image',{href:'img/09_s6cal_tablet.webp',x:-130,y:-75,width:560,height:350},g);
   E('image',{href:'img/09_s6cal_arm.webp',x:225-150*K,y:CY-(304+88.33)*K,width:300*K,height:420*K},g);
   const e=E('g',{},g);T(e,225,580,42,n,cls,800);T(e,225,610,20,s,'m');return{g,q,cur,e}};
- const L=side(0,A,'#f87171','b','고정 전','최대 26 mm 움직임','사흘 동안 36번 잰 태블릿 자리'),R=side(990,B,'#22c55e','g','고정 후','0.7 mm 안에 그대로','다시 11번 잰 태블릿 자리');
+ const L=side(-14,A,'b','고정 전','최대 26 mm 움직임','사흘 동안 36번 잰 태블릿 자리'),R=side(1004,B,'g','고정 후','0.7 mm 안에 그대로','다시 11번 잰 태블릿 자리');
  /* 가운데: 고정대 설계 → 메이커센터 → 실물 */
  const M=E('g',{transform:'translate(495 0)'});T(M,225,26,28,'팔과 태블릿을 한 판에',"",800);
  const pl=E('g',{transform:'translate(0 40)'},M),plate=E('path',{d:'M135 90H315V200L375 262V440Q375 450 365 450H85Q75 450 75 440V262L135 200Z',fill:'#22c55e','fill-opacity':0,stroke:'#22c55e','stroke-width':4,'stroke-linejoin':'round',pathLength:1,'stroke-dasharray':1},pl);
@@ -1277,7 +1278,7 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
  const mk=E('image',{href:'img/09_s2r_makercenter.jpg',x:5,y:152,width:440,height:330,preserveAspectRatio:'xMidYMid slice','clip-path':'url(#s6calcp)'},M),real=E('image',{href:'img/04_real_so101_cut.webp',x:-10,y:144,width:470,height:336},M);
  const c1=T(M,225,580,24,'고정대 설계 · 배성우','',700),c2=T(M,225,580,24,'거제메이커센터에서 제작','',700),c3=T(M,225,580,24,'레이저 커팅 고정대','',700);
  const ar=x=>E('path',{d:`M${x} 330h36m-12-10l12 10l-12 10`,fill:'none',stroke:'#8ea0bd','stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round'}),a1=ar(454),a2=ar(950);
- const cr=[[60,50],[240,60],[150,155]].map(([x,y])=>E('path',{d:'M-11 0H11M0-11V11',stroke:'#38bdf8','stroke-width':4,'stroke-linecap':'round',transform:`translate(${990+225+(x-150)*K} ${CY+(y-88.33)*K})`}));
+ const cr=[[60,50],[240,60],[150,155]].map(([x,y])=>E('path',{d:'M-11 0H11M0-11V11',stroke:'#38bdf8','stroke-width':4.5,'stroke-linecap':'round',style:'filter:drop-shadow(0 0 2px #04101f) drop-shadow(0 0 3px #04101f)',transform:`translate(${1004+225+(x-150)*K} ${CY+(y-88.33)*K})`}));
  const ln=T(V,720,646,22,'남은 밀림은 세 점을 찍어 맞추고, 높이는 20곳을 재서 맞춥니다','m');
  /* 태블릿 하나가 잰 자리들을 차례로 오감 (전은 1.5 mm 넘게 바뀐 자리만). 장에 있는 동안 계속 움직임 */
  const run=(o,s,d,t,w)=>{const n=o.q.length,u=w/.32,i=Math.floor(u),f=ez((u-i)/.8),k=v=>{v%=2*n-2;return v<n?v:2*n-2-v},a=o.q[k(i)],b=o.q[k(i+1)];op(o.g,(t-s+.3)/.3);o.cur.setAttribute('transform',at(a.map((v,m)=>v+(b[m]-v)*f)));op(o.e,(t-s-d)/.4)};
