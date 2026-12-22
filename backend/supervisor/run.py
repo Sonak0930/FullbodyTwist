@@ -42,6 +42,8 @@ def main():
     ap.add_argument('--residual', default='residual_p20.json',
                     help='실물 획 보정 잔차 모델 (control/calib_data 폴더). none = 3점 맞추기·잔차 보정 끔 (real_run.py 와 같음)')
     ap.add_argument('--arm-speed', type=float, help='공구를 누른 채 긋는 속도 mm/s (기본 so101_control 값 20)')
+    ap.add_argument('--fast', action='store_true',
+                    help='공구별 빠른 설정 (nodes/control/node.py FAST_TOOLS): 블라스트·진공·스프레이 40 mm/s 등속, 획 사이 낮게 뜸 등. 기본 꺼짐')
     ap.add_argument('--tablet', nargs='?', const='http://localhost:8770',
                     help='stub/sim 팔의 공구 선택·획을 태블릿 화면에 보여 줌 (시뮬레이터 서버 주소, 생략하면 http://localhost:8770)')
     ap.add_argument('--tablet-speed', type=float, default=100.0, help='태블릿 화면에 긋는 속도 mm/s')
@@ -67,6 +69,7 @@ def main():
     mirror = is_mirrored(a.tile or Path(a.image).stem)
     if a.arm != 'stub':
         arm.mirror, arm.quadrant = mirror, a.quadrant
+        arm.fast = a.fast
     if a.tablet:
         if a.arm == 'real':
             raise SystemExit('--tablet 은 stub/sim 전용이에요. 실물 팔은 펜이 화면에 닿는 대로 pen_hid.py 가 보냅니다')

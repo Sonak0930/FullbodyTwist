@@ -29,6 +29,20 @@ TOOL_BUTTONS_JSON = DEV_SIM / 'sim_local' / 'tool_buttons.json'
 
 
 PARK_DPS = 35.0                      # 정지 뒤 기본 자세로 돌아가는 관절 속도 (°/s). 평소 60
+
+# 공구별 빠른 설정 (run.py --fast). 넓게 덮는 공구(블라스트·진공·스프레이)는 빠르게, 용접선을 따라가는 공구는 속도 그대로.
+# speed: 누른 채 긋는 최고 속도 mm/s (기본 20) · cruise: 획을 등속으로 (기본은 획 전체 최소 저크라 평균이 최고 속도의 0.53배)
+# hop: 같은 작업의 획 사이를 lift 20 mm 대신 이 높이로 떠서 옮김 · approach: 펜 내리기·들기 속도 (기본 10)
+FAST_ALL = dict(ik_every_mm=1.0, probe_min_s=0.25)        # 모든 작업: IK 1 mm 마다 + 사이 보간, 점 작업 찾기 1 mm 내리기 0.6 → 0.25 s
+FAST_TOOLS = {
+    'blast_nozzle':   dict(speed=40.0, cruise=True, hop_mm=8.0, approach_speed=20.0),
+    'vacuum_nozzle':  dict(speed=40.0, cruise=True, hop_mm=8.0, approach_speed=20.0),
+    'airless_spray':  dict(speed=40.0, cruise=True, hop_mm=8.0, approach_speed=20.0),
+    'power_brush':    dict(speed=30.0, cruise=True, hop_mm=8.0, approach_speed=20.0),
+    'disc_sander':    dict(speed=30.0, cruise=True, hop_mm=8.0, approach_speed=20.0),
+    'stripe_brush':   dict(speed=20.0, cruise=True, hop_mm=8.0),
+    'touch_up_brush': dict(hop_mm=8.0),
+}
 AREA = (22.5, 0.0, 255.0, 170.0)    # 화면에서 그림이 놓이는 자리 (작업 mm: x, y, 폭, 높이). frontend TabletApp.tsx AREA 와 같아야 함
 
 
@@ -239,6 +253,7 @@ class SO101Arm:
         self.history = []                                       # 작업별 실행 결과 (result.json 기록용)
         self.parked = self.failed = False                        # 정지 뒤 복귀했는지 · 오류로 끝났는지
         self.park_guard = getattr(self.ctrl, 'park_guard', None)  # 복귀 중 두 번째 정지를 듣는 함수를 만드는 함수 (real_arm.py)
+        self.fast = False                                        # True: 공구별 빠른 설정 (FAST_TOOLS, run.py --fast)
 
     def tap_slot(self, n):
         """공구 칸 n 위로 가서 펜으로 눌렀다 떼고 기본 자세로 (so101_control.weld_tools.select_tool 과 같은 동작)"""
@@ -308,7 +323,27 @@ class SO101Arm:
             be = getattr(be, 'inner', None)
 
     def _execute(self, planned, on_state=None):
-        t = planned.task
+        if not self.fast:
+            return self._execute_one(planned, on_state)
+        cfg, over = self.ctrl.cfg, dict(FAST_ALL, **FAST_TOOLS.get(planned.task.tool, {}))
+        speed = over.pop('speed', None)
+        keep, keep_speed = {k: getattr(cfg, k) for k in over}, self.speed
+        try:
+            for k, v in over.items():
+                setattr(cfg, k, v)
+            if speed and not keep_speed:                         # --arm-speed 로 정한 속도가 있으면 그것을 씀
+                self.speed = speed
+            return self._execute_one(planned, on_state)
+        finally:
+            for k, v in keep.items():
+                setattr(cfg, k, v)
+            self.speed = keep_speed
+
+    def _execute_one(self, planned, on_state=None):
+        t, w0 = planned.task, time.perf_counter()
+        tm = getattr(self.ctrl, 'timing', None)
+        if tm:
+            tm['plan_s'] = tm['run_s'] = 0.0
         slot = self.rack.get(t.tool)
         rec = dict(task=t.id, stage=t.stage, tool=t.tool, slot=slot and slot[0])
         if slot is None:
@@ -340,6 +375,8 @@ class SO101Arm:
             finally:
                 self.ctrl.on_segment = None
         sec += float(r.get('duration_s') or 0)
+        if tm:                                                   # 실제로 걸린 시간 나눔: 계획(IK) · 보내기 · 전체. 계획 시간 duration_s 와 비교
+            rec.update(plan_s=round(tm['plan_s'], 2), run_s=round(tm['run_s'], 2), wall_s=round(time.perf_counter() - w0, 2))
         if r.get('tilt_deg'):
             rec['tilt_deg'] = r['tilt_deg']                      # 펜을 기울인 작업 (이 구간은 잔차 보정 정확도 확인 안 됨)
         rec.update(ok=bool(r.get('ok')), strokes=len(strokes), draw_mm=float(r.get('draw_mm') or 0),
