@@ -70,11 +70,14 @@
 | 12_qa_report.jpg | STEP 8 | QA 리포트 탭 (DEMO 예시 답 + 작업 보고서 생성, 민규 결정) | 192.168.0.54:5174 대시보드 캡처 2026-12-16 |
 | 12_side_qa.jpg | STEP 8 | QA 리포트 탭이 선택된 왼쪽 메뉴 | 192.168.0.54:5174 QA 리포트 탭(LIVE) @2 캡처의 왼쪽 메뉴 (12-16) |
 | 12_monitoring_hull.jpg | STEP 8 | 흩어진 완료 칸 3개를 지운 관제 화면 (완료 칸은 HTML 이 연속으로 그림) | 12_monitoring.jpg 편집 (12-16) |
+| 12_monitoring_hull_sharp.jpg · 12_monitoring_sharp.jpg | STEP 8 | HTML 이 실제로 쓰는 관제 화면(선체 · 왼쪽 메뉴). 원본(12_monitoring_hull.jpg · 12_monitoring.jpg, 3200×1800)을 UnsharpMask(radius 2.0, 130%)로 미리 선명하게 한 것. 브라우저가 3배 가까이 줄여 그리면 가는 선이 흐려져서 줄어든 뒤 모습을 맞춤 (확대 줌인 때는 같은 해상도라 영향 없음) | PIL 가공 (12-22) |
 | s8_closed·slag·temp·load·volt·resid·spatter·sum·att.jpg, s8_slag_tall·att_tall.jpg | STEP 8 | 칸 작업 장면. 실제 대시보드 캡처(1920×1080)와 패널을 길게 이어 붙인 2장을 HTML 이 커서·클릭·스크롤 애니메이션으로 보여 준다 (영상 아님): 슬래그 회차 상세 → 모터 그래프 탭 → 스패터 진행 요약·회차 상세. 작업 표면은 P-c25-r03 예전 기록 사진, 공정 데이터는 가짜, 모터 그래프는 목업 | 임시 백엔드(8081) 대시보드를 Edge 헤드리스로 캡처 (12-16) |
-| 12_step8_follow.mp4 / .jpg | STEP 8 (PPT) | HTML STEP 8 장면 녹화 (관제·로그 → 끝난 칸 → 작업 #33 실제 기록 영상 → 알림함 재작업 → Q&A, 71초) | Playwright recordVideo of index.html#12 with window.__s8(n) (12-16) |
+| 12_step8_follow.mp4 / .jpg | STEP 8 (PPT) | HTML STEP 8 장면 녹화, 알림함 창 전(0~31.4초)은 프레임 단위 2배 해상도(3200×1800) 캡처로 다시 만들어 2560×1440 으로 인코딩, 그 뒤는 기존 영상 (관제·로그 → 끝난 칸 → 작업 #33 실제 기록 영상 → 알림함 재작업 → Q&A, 71초) | Playwright recordVideo of index.html#12 with window.__s8(n) (12-16) |
 | 12_exec_cell.mp4 | STEP 8 | 작업 단계 장면 왼쪽 아래 작은 화면: EXECUTION CELL 시뮬레이터에서 SO-101 팔이 태블릿 위 판을 니들 → 그라인더 → 와이어 → 블라스트 → 진공 순서로 작업 (26초, 카메라 고정) | So101Scene 단독 페이지 + Playwright clock 녹화 (12-16) |
-| 13_tobe_rail.mp4 | 로드맵 (마지막 장) | S자 길: 지나온 길(자동) → 한계점 → 기대 효과 → 실물 모형 시험 → 실제 선체 → 조선소 생산관리(스마트 조선소 도착) → "감사합니다" (PPT용, 36.9초, 1600×900) | index.html #tobe 녹화, 로드맵 스레드 v3 (12-22) |
-| 13_tobe_end.png | 로드맵 (마지막 장) | 마지막 "감사합니다" 화면 (PPT 영상 포스터) | 같은 장 스크린샷 v3 (12-22) |
+| 13_tobe_rail.mp4 | 로드맵 (마지막 장) | S자 길: 지나온 길(자동) → 한계점 → 기대 효과 → 실물 모형 시험 → 실제 선체 → 조선소 생산관리(스마트 조선소 도착) → "감사합니다" (PPT용, 36.9초, 1600×900) | index.html #tobe 녹화, 로드맵 스레드 v4 실물 사진 (12-22) |
+| 13_tobe_end.png | 로드맵 (마지막 장) | 마지막 "감사합니다" 화면 (PPT 영상 포스터) | 같은 장 스크린샷 v4 실물 사진 (12-22) |
+| 13_tobe_block.jpg | 로드맵 "실물 모형 시험" | 도크 위로 들어 올리는 실제 선체 블록 (USS John F. Kennedy CVN 79 선미, 2017-06-22, 우리 시험 사진 아님) | U.S. Navy photo/Released, 170622-N-N2201-140, https://www.dvidshub.net/image/3512386 , DVIDS 이용 조건 적용 (public domain 표시는 확인 못 함), 정사각 crop 480×480 |
+| 13_tobe_lng.jpg | 로드맵 "실제 선체" | 실제 LNG 운반선 Norman Lady, Cove Point 입항 | U.S. Coast Guard photo by CWO Donnie Brzuska (public domain), https://www.dvidshub.net/image/1074290 , 정사각 crop 480×480 |
 | 02_fl_ground.jpg | 2 OVERVIEW ③ | 02_fl_raw.jpg 위 용접선 띠에 그라인더 결(호 모양 긁힘)을 합성한 그림 | 직접 만듦 |
 | fonts/nanum_pen_script_sub.woff2 | 2 OVERVIEW ② | Nanum Pen Script(OFL) 중 "용접 슬래그" 글자만 남긴 부분 폰트 | Google Fonts |
 | 09_s6end_slide.png | STEP 6 결론 (PPT) | HTML 장 스크린샷: 같은 W01 지그재그 학습 전 2.93 mm(빨강) / 학습 후 0.83 mm(초록), 실제 크기. 오른쪽에 09_s2r_real_run.mp4를 얹음 | index.html #s6end 스크린샷 (12-22) |
@@ -82,4 +85,4 @@
 | 02_fl_paint2.jpg | 2 OVERVIEW ④ | 판 모양(흰 선 사이)을 따라 매끄럽게 칠한 면, 02_fl_ground.jpg와 같은 영역 | 직접 만듦 |
 | 02_fl_grinder_photo.webp | 2 OVERVIEW ③ | 그라인더를 쥔 손(위·뒤에서 본 1인칭 방향)을 오려 냄, 팔은 화면 밖 어둠으로 이어지게 늘림. 출처: Sid Mbog, "Aiguisage d'une machette à la meule.jpg", Wikimedia Commons, CC BY-SA 4.0 (sha1 564421178c…). 고친 이미지도 CC BY-SA 4.0 | Wikimedia Commons (12-22) |
 | 02_fl_inspect.webp | 2 OVERVIEW ④ | 1인칭으로 측정기 본체를 들고 프로브를 대는 두 손을 오려 냄, 로고 지움, 화면 숫자 지움(HTML이 285 µm 표시), 소매를 화면 밖까지 이음. 출처: Grey and red fairy, "Ultraschallschichtdickenmessung.jpg", Wikimedia Commons, CC BY-SA 4.0 (sha1 84045af4fc…). 고친 이미지도 CC BY-SA 4.0 | Wikimedia Commons (12-22) |
-| 09_s6res.mp4 / 09_s6res_end.jpg | STEP 6 ① 잔차 학습 (PPT) | 클릭 세 장면(회차별 도형 · 방향 지도 · 예상 오차) 전체 화면 녹화 14.7초 | index.html #s6res를 window.__s6res(t)로 녹화, STEP 6 그래프 스레드 v6 (12-22) |
+| 09_s6res.mp4 / 09_s6res_end.jpg | STEP 6 ① 잔차 학습 (PPT) | 클릭 두 장면(회차별 도형 · 예상 오차) 전체 화면 녹화 11.7초 | index.html #s6res를 window.__s6res(t)로 녹화, STEP 6 그래프 스레드 v7 (12-22) |
