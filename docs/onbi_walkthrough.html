@@ -1185,30 +1185,49 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
 <section class="slide s6p" data-title="STEP 6 ③ 캘리브레이션" id="s6cal">
   <div class="kicker">STEP 6 · Sim-to-Real ③ 캘리브레이션</div>
   <h2>팔과 태블릿의 <em>위치를 고정</em>했습니다</h2>
-  <div class="low" style="margin-top:8px">
-    <div class="fg dk sw2" style="flex:1.6;position:relative"><img class="a" src="img/09_s2r_reg3.png" alt="3점 보정: 명령한 십자 vs 태블릿이 읽은 십자, 밀림 x +1.8 y +6.6 mm 회전 −0.27°"><img class="b" src="img/09_s2r_fixture_blueprint.png" alt="팔·태블릿 고정 장치 설계도: 아크릴 판 배치, 조립 위에서 본 모습, 옆 단면"><img class="c" src="img/09_s2r_makercenter.jpg" alt="메이커센터에서 고정대를 만든 날 팀 사진"><img class="d" src="img/04_real_so101_cut.webp" alt="고정대 위의 실물 SO-101 로봇팔과 태블릿"></div>
-    <div class="st">
-      <div class="s no"><h3>문제</h3><p>팔을 분해하거나 태블릿이 움직이면 학습한 내용이 노이즈가 됨 · 정합을 끄면 그림 전체가 <em style="color:var(--bad)">약 6 mm</em> 밀림</p></div>
-      <div class="s"><h3>3점 보정 + 높이 격자<small>12-08 ~ 12-12</small></h3><p>위치·회전 정합, 높이는 20곳 격자 (곳마다 최대 3 mm 차이)</p></div>
-      <div class="s"><h3>고정 장치 제작<small>설계 배성우 · 메이커센터</small></h3><p>팔·태블릿 영구 고정 → 다시 재도 <em>0.1~0.3 mm</em></p></div>
-    </div>
-  </div>
-  <div class="notes">실험하며 로봇을 분해하거나 태블릿 위치가 바뀔 때마다 학습한 내용이 노이즈가 됐습니다. 처음엔 3점 보정(위치 밀림·회전)과 높이 격자(태블릿 면이 곳마다 최대 3 mm 다름)로 맞췄지만, 데이터가 쌓일수록 문제가 커져 팀 회의에서 고정 장치가 필요하다고 정했고, 배성우 학생이 설계하고 메이커센터의 도움으로 레이저 커팅 고정대를 만들었습니다(12-11). 왼쪽 그림: 처음엔 3점 보정(파란 십자 = 명령, 빨간 십자 = 태블릿이 읽은 자리, 12-14 실측), (→) 고정대 설계도(아크릴 판 배치 · 조립 위에서 본 모습 · 옆 단면), (→) 메이커센터에서 만든 날 사진, (→) 고정대 위의 실물 SO-101. 고정 뒤 3점 맞추기를 다시 해도 차이 0.1~0.3 mm. 그 결과 경로 오차 2.9 → 0.8 mm.</div>
-<style>
-#s6cal .sw2 img{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain;transition:opacity .5s}
-#s6cal .sw2 img{opacity:0}#s6cal[data-st="0"] .sw2 .a,#s6cal[data-st="1"] .sw2 .b,#s6cal[data-st="2"] .sw2 .c,#s6cal[data-st="3"] .sw2 .d{opacity:1}
-#s6cal .sw2 .c{object-fit:cover;border-radius:8px}
+  <style>
+#s6cal svg{flex:1;min-height:0;width:100%;display:block;overflow:visible}
+#s6cal text{font-family:inherit;fill:var(--ink)}#s6cal .m{fill:var(--mut)}#s6cal .g{fill:var(--ok)}#s6cal .b{fill:var(--bad)}
 </style>
+  <svg viewBox="0 0 1440 650"></svg>
 <script>
-/* ③ 캘리브레이션: 들어오면 3점 보정 그림 → (→) 고정대 설계도 → (→) 메이커센터 사진 → (→) 실물 SO-101. ← 는 한 단계씩 되돌림 */
-(()=>{const sec=document.getElementById('s6cal'),N=4;let st=0;const set=k=>{st=k;sec.dataset.st=k};set(0);
- let was=sec.classList.contains('on');new MutationObserver(()=>{const on=sec.classList.contains('on');if(on!==was){was=on;if(on)set(0)}}).observe(sec,{attributes:true,attributeFilter:['class']});
- const F=k=>['ArrowRight','PageDown',' ','Enter'].includes(k),B=k=>['ArrowLeft','PageUp','Backspace'].includes(k);
- addEventListener('keydown',e=>{if(!sec.classList.contains('on'))return;
-  if(F(e.key)&&st<N-1){e.preventDefault();e.stopImmediatePropagation();set(st+1)}else if(B(e.key)&&st>0){e.preventDefault();e.stopImmediatePropagation();set(st-1)}},true);
- addEventListener('click',e=>{if(!sec.classList.contains('on'))return;
-  if(e.clientX>innerWidth/2&&st<N-1){e.stopImmediatePropagation();set(st+1)}else if(e.clientX<=innerWidth/2&&st>0){e.stopImmediatePropagation();set(st-1)}},true)})();
+/* STEP 6 ③ 캘리브레이션. 자료 = calib_data/학습기록/*.json 의 reg (3점 맞추기) 실측 전부: 전 = 12-08~12-10 36번, 후 = 12-11 11번.
+   [밀림 x, 밀림 y mm, 회전 °] = 태블릿이 읽은 자리의 중심. 팔을 기준으로 태블릿이 놓인 자리로 뒤집어 실제 비율(1.4 px = 1 mm)로 그림.
+   숫자 = 그 가운데 가장 멀리 떨어진 두 번의 거리: 26 / 0.7 mm. 들어오면 한 번 재생하고 멈춤 (→ 는 바로 다음 장). __s6cal(t초) = 녹화용 */
+(()=>{const A=[[153.81,96.73,1.49],[154.19,96.6,1.66],[154.02,96.75,1.47],[153.99,96.44,1.75],[153.65,96.38,1.7],[156.3,94.78,0.78],[154.92,90.94,3.68],[156.17,88.6,1.33],[156.06,88.63,1.16],[156.27,88.5,1.25],[156.22,88.75,1.47],[144.85,80.29,-0.7],[147.12,105.34,-0.7],[147.03,105.18,-0.71],[147.09,105.36,-0.69],[147.22,105.26,-0.76],[147.06,105.49,-0.67],[146.95,105.89,-0.53],[146.97,105.91,-0.56],[146.58,105.33,-0.64],[147.07,105.82,-0.58],[146.87,105.86,-0.53],[146.87,105.66,-0.62],[146.9,105.7,-0.54],[146.8,105.83,-0.65],[138.19,102.9,-0.28],[138.43,102.91,-0.3],[138.52,103.0,-0.34],[138.47,102.97,-0.29],[138.31,102.87,-0.33],[138.27,102.8,-0.33],[138.48,103.0,-0.27],[138.38,103.17,-0.32],[138.27,102.92,-0.36],[138.38,103.45,-0.23],[137.94,100.77,-0.1]],B=[[151.12,89.55,-0.18],[151.25,89.8,-0.06],[151.19,89.68,-0.31],[151.74,89.89,-0.0],[151.24,89.59,-0.36],[151.21,89.61,-0.22],[151.16,89.61,-0.23],[151.51,89.63,-0.36],[151.27,89.82,-0.13],[151.22,89.53,-0.15],[151.16,89.45,-0.05]];
+ const sec=document.getElementById('s6cal'),V=sec.querySelector('svg'),END=11.5,K=1.4,cl=v=>Math.max(0,Math.min(1,v)),ez=v=>{v=cl(v);return v*v*(3-2*v)};
+ const E=(n,at,p=V,tx)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',n);for(const k in at)e.setAttribute(k,at[k]);if(tx!==undefined)e.textContent=tx;p.append(e);return e},op=(e,v)=>e.setAttribute('opacity',cl(v));
+ const T=(p,x,y,s,t,c,w)=>E('text',{x,y,'font-size':s,class:c||'','text-anchor':'middle','font-weight':w||500},p,t);
+ const at=([x,y,r])=>`translate(${225} ${312}) scale(${K}) rotate(${-r}) translate(${-x} ${-y})`;
+ /* 전·후: 팔은 그대로, 태블릿 자리만 잰 대로 겹쳐 그림 */
+ const side=(x0,P,c,cls,t,n,s)=>{const g=E('g',{transform:`translate(${x0} 0)`});T(g,225,26,28,t,'',800);
+  const q=P.map(p=>E('rect',{width:300,height:200,rx:7,fill:'none',stroke:c,'stroke-width':1.6,transform:at(p)},g)),cur=E('rect',{width:300,height:200,rx:7,fill:c,'fill-opacity':.1,stroke:c,'stroke-width':3},g);
+  E('path',{d:'M225 92L258 158L232 226',fill:'none',stroke:'#c3cede','stroke-width':13,'stroke-linecap':'round','stroke-linejoin':'round'},g);E('path',{d:'M225 222h14v24l-7 14-7-14z',fill:'#e6edf7'},g);
+  E('rect',{x:189,y:70,width:72,height:30,rx:7,fill:'#8ea0bd'},g);E('circle',{cx:258,cy:158,r:8,fill:'#0b1220',stroke:'#c3cede','stroke-width':4},g);
+  const e=E('g',{},g);T(e,225,534,42,n,cls,800);T(e,225,568,20,s,'m');return{g,q,cur,e,P}};
+ const L=side(0,A,'#f87171','b','고정 전','최대 26 mm 움직임','사흘 동안 36번 잰 태블릿 자리'),R=side(990,B,'#22c55e','g','고정 후','0.7 mm 안에 그대로','다시 11번 잰 태블릿 자리');
+ /* 가운데: 고정대 설계 → 메이커센터 → 실물 */
+ const M=E('g',{transform:'translate(495 0)'});T(M,225,26,28,'팔과 태블릿을 한 판에',"",800);
+ const pl=E('g',{},M),plate=E('path',{d:'M135 90H315V200L375 262V440Q375 450 365 450H85Q75 450 75 440V262L135 200Z',fill:'#22c55e','fill-opacity':0,stroke:'#22c55e','stroke-width':4,'stroke-linejoin':'round',pathLength:1,'stroke-dasharray':1},pl);
+ const tb=E('g',{},pl);E('rect',{x:5,y:222,width:440,height:232,rx:8,fill:'#8ea0bd','fill-opacity':.14,stroke:'#8ea0bd','stroke-width':3},tb);T(tb,225,346,22,'태블릿','m');E('rect',{x:182,y:112,width:86,height:72,rx:8,fill:'#c3cede'},tb);T(tb,225,156,20,'로봇팔','',700).setAttribute('style','fill:#0b1220');
+ const cp=E('clipPath',{id:'s6calcp'},M);E('rect',{x:5,y:112,width:440,height:330,rx:14},cp);
+ const mk=E('image',{href:'img/09_s2r_makercenter.jpg',x:5,y:112,width:440,height:330,preserveAspectRatio:'xMidYMid slice','clip-path':'url(#s6calcp)'},M),real=E('image',{href:'img/04_real_so101_cut.webp',x:-10,y:104,width:470,height:336},M);
+ const c1=T(M,225,534,24,'고정대 설계 · 배성우','',700),c2=T(M,225,534,24,'거제메이커센터에서 제작','',700),c3=T(M,225,534,24,'레이저 커팅 고정대','',700);
+ const ar=x=>E('path',{d:`M${x} 290h36m-12-10l12 10l-12 10`,fill:'none',stroke:'#8ea0bd','stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round'}),a1=ar(454),a2=ar(950);
+ const cr=[[60,50],[240,60],[150,155]].map(([x,y])=>E('path',{d:'M-11 0H11M0-11V11',stroke:'#38bdf8','stroke-width':4,'stroke-linecap':'round',transform:`translate(${990+225+(x-150)*K} ${312+(y-88.33)*K})`}));
+ const ln=T(V,720,632,22,'남은 밀림은 세 점을 찍어 맞추고, 높이는 20곳을 재서 맞춥니다','m');
+ const run=(o,s,d,t)=>{const u=cl((t-s)/d)*(o.P.length-1),i=Math.floor(u),j=Math.min(i+1,o.P.length-1),f=ez((u-i)*2);op(o.g,(t-s+.3)/.3);o.q.forEach((e,k)=>op(e,k<=i&&t>=s?.38:0));o.cur.setAttribute('transform',at(o.P[i].map((v,k)=>v+(o.P[j][k]-v)*f)));op(o.e,(t-s-d)/.4)};
+ function draw(t){t=Math.max(0,Math.min(END,t));
+  run(L,.4,3.2,t);op(a1,(t-4.1)/.3);op(M,(t-4.1)/.3);
+  plate.setAttribute('stroke-dashoffset',1-ez((t-4.2)/.9));plate.setAttribute('fill-opacity',.22*cl((t-4.9)/.3));op(tb,(t-5)/.3);
+  op(pl,1-(t-5.9)/.3);op(c1,Math.min((t-4.4)/.3,1-(t-5.9)/.2));op(mk,Math.min((t-6)/.3,1-(t-7.6)/.3));op(c2,Math.min((t-6.1)/.2,1-(t-7.6)/.2));op(real,(t-7.7)/.4);op(c3,(t-7.8)/.3);
+  op(a2,(t-8.4)/.3);run(R,8.7,1.3,t);cr.forEach((e,i)=>op(e,(t-10.4-i*.15)/.2));op(ln,(t-10.5)/.4)}
+ let raf=0;window.__s6cal=t=>{cancelAnimationFrame(raf);draw(t)};
+ const play=()=>{cancelAnimationFrame(raf);const t0=performance.now(),f=()=>{const t=(performance.now()-t0)/1000;draw(t);if(t<END)raf=requestAnimationFrame(f)};f()};
+ draw(0);let was=false;const chk=()=>{const on=sec.classList.contains('on');if(on===was)return;was=on;if(on)play();else cancelAnimationFrame(raf)};
+ new MutationObserver(chk).observe(sec,{attributes:true,attributeFilter:['class']});chk()})();
 </script>
+  <div class="notes">장에 들어오면 약 11초 재생되고 멈춥니다. 왼쪽: 고정대를 만들기 전(12-08~12-10) 3점 맞추기를 36번 하며 잰, 팔을 기준으로 한 태블릿 자리를 실제 비율로 겹친 것입니다. 팔을 분해하거나 태블릿이 움직일 때마다 자리가 바뀌어 가장 멀리는 26 mm 벌어졌고, 그때마다 학습한 내용이 노이즈가 됐습니다. 가운데: 팀 회의에서 고정 장치가 필요하다고 정했고, 배성우 학생이 설계하고 메이커센터의 도움으로 레이저 커팅 고정대를 만들었습니다(12-11). 오른쪽: 12-11 오후에 다시 11번 잰 자리로, 가장 멀리 벌어진 두 번도 0.7 mm 입니다. 왼쪽은 사흘, 오른쪽은 약 45분 동안의 기록이라 기간이 다릅니다. 고정한 뒤에도 남는 밀림과 회전은 세 점(파란 십자)을 찍어 맞추고(12-14 기준 x +1.8, y +6.6 mm, 회전 −0.27°. 끄면 그림 전체가 약 6 mm 밀림), 높이는 20곳을 재서 맞춥니다(곳마다 최대 3 mm 차이). 이 보정과 잔차 학습을 모두 합쳐 경로 오차가 2.9 → 0.8 mm 로 줄었습니다.</div>
 </section>
 <section class="slide s6p" data-title="STEP 6 ④ 강화학습" id="s6rl">
 <style>
