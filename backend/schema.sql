@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS runs (
     result            TEXT NOT NULL DEFAULT '진행중',   -- 진행중 / 확인대기 / 환경대기 / 통과 / 실패 / 중단 / 기록 끊김
     source            TEXT NOT NULL,   -- fake / real
     cell_id           TEXT,            -- S-c40-r03 (작업환경 시뮬레이터 칸). 이 작업이 처리한 칸
+    unit_id           TEXT,            -- P-U051-07 (대시보드 VESSEL LOCATOR 의 작업 단위 = 칸의 4분의 1 구역). 칸 전체면 cell_id 와 같음
     scenario          TEXT,            -- 시험할 때만 (W01~W09)
     detector          TEXT,            -- YOLO 가중치 버전
     motion_model      TEXT,            -- 동작 모델(신경망) 버전

@@ -29,6 +29,7 @@ try {
     Invoke-Check "시나리오 (수퍼바이저→backend)" { & $sup -m backend.tests.test_scenario }
     if (-not $Quick) {
         Invoke-Check "E2E 스모크 (화면)"   { Push-Location frontend; node e2e.smoke.mjs; Pop-Location }
+        Invoke-Check "작업 영역 일치 (선박 위치=시뮬레이터=태블릿)" { Push-Location frontend; node workArea.e2e.mjs; Pop-Location }
     }
 } finally { Pop-Location }
 

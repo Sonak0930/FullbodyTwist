@@ -147,3 +147,43 @@ if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"):
             f(); print("ok", k)
+
+
+def test_button_map_taught_tap():
+    """버튼 지도: 느린 누르기 때 저장한 자세로 다시 누르면 같은 칸을 누르고, 더 빠름"""
+    from so101_control.frames import TOOL_SLOTS
+    c = ArmController()
+    s = TOOL_SLOTS[0]
+    x0, y0, x1, y1 = s["rect"]
+    slow = c.tap((x0 + x1) / 2, (y0 + y1) / 2, s["key"], home=False)
+    assert slow["ok"] and "q_press" in slow and "q_lift" in slow, slow
+    c.home()
+    c.button_map = {s["key"]: {"q_lift": slow["q_lift"], "q_press": slow["q_press"], "rect": s["rect"]}}
+    n0 = len(c.backend.log)
+    r = c.tap_button(s["key"], 0.0, 0.0, s["key"])          # 좌표는 안 씀: 저장 자세로 바로
+    assert r["ok"] and r.get("taught"), r
+    assert r["duration_s"] < slow["duration_s"]
+    q = [np.array(q) for _, q, pen, _ in c.backend.log[n0:] if pen]
+    assert np.allclose(q[-1], slow["q_press"], atol=1e-6)
+    p, _ = c.arm.fk_mm(np.array(slow["q_press"]))
+    bx, by, h = c.tablet.robot_to_work(p)
+    assert x0 <= bx <= x1 and y0 <= by <= y1 and h < 0
+
+
+def test_button_map_load_skips_moved_slot(tmp_path):
+    from so101_control import button_map
+    from so101_control.frames import TOOL_SLOTS
+    s = TOOL_SLOTS[0]
+    q = [0.0] * 5
+    f = tmp_path / "bm.json"
+    button_map.save({s["key"]: {"rect": s["rect"], "q_lift": q, "q_press": q},
+                     TOOL_SLOTS[1]["key"]: {"rect": [0, 0, 1, 1], "q_lift": q, "q_press": q}}, str(f))
+    m = button_map.load(str(f))
+    assert list(m) == [s["key"]]
+
+
+def test_committed_button_map_matches_layout():
+    """저장소의 실물 버튼 지도가 지금 칸 배치(tool_buttons.json)와 맞아 8칸 모두 쓰임. 칸을 옮기면 button_map_record.py 로 다시 재야 함"""
+    from so101_control import button_map
+    from so101_control.frames import TOOL_SLOTS
+    assert len(button_map.load()) == len(TOOL_SLOTS)

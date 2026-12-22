@@ -13,7 +13,7 @@ data/results/run_0017.json
              "found_counts": {"B1_slag": 0, "B2_spatter": 103, "B3_bead": 0, "B5_primer_rust": 0, "B6_blast": null}},
             {"node": "작업판단", "stage": "B2_spatter", "attempt": 1, "decision": "예", "t": "...",
              "reason": "스패터 103개 검출", "confidence": 0.91},
-            {"node": "작업", "stage": "B2_spatter", "attempt": 1, "order_in_stage": 1, "tool": "스크레이퍼",
+            {"node": "작업", "stage": "B2_spatter", "attempt": 1, "order_in_stage": 1, "tool": "T3 그라인더",
              "path_type": "점", "decision": "예", "t": "..."}],
   "env": [{"stage": "B2_spatter", "attempt": 1, "temp_c": 21.5, "humidity": 62, "surface_temp_c": 22.0,
            "dew_point": 13.9, "ok": true, "source": "stub", "t": "..."}],

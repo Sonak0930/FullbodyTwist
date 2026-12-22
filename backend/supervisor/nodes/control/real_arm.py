@@ -116,6 +116,10 @@ def connect_real(cfg, port, joint_map=None, tablet_pose=None, residual=DEFAULT_R
         from so101_control.controller import pen_contact, pen_position
         ctrl.contact = pen_contact(sim_url)                   # 공구 칸은 펜이 닿을 때까지 내려가 누름
         ctrl.hover_pos = pen_position(sim_url)
+        if os.environ.get('BUTTON_MAP', '1') != '0':           # 공구 칸: 저장된 누름 자세가 있으면 바로 누름 (BUTTON_MAP=0 이면 늘 느린 찾기)
+            from so101_control import button_map
+            ctrl.button_map = button_map.load()
+            log(f"[robot] 버튼 지도: {len(ctrl.button_map)}칸 저장됨" + ("" if ctrl.button_map else " → 칸마다 느린 찾기 (calibration/button_map_record.py 로 재기)"))
         log(f"[robot] 실물 보정: 드라이버 {driver} · 높이 격자 {'있음' if 'z' in extra else '없음'} · 누름 {cfg.press_mm} mm · "
             f"reg.json {'켬' if reg else '끔'} · 잔차 {residual if model else '끔'} · 정지(서버/F4) 켬")
 

@@ -112,6 +112,18 @@ def test_f4_event_from_robot_server_recorded_once():
     assert len(rows) == 1 and rows[0]["source"] == "F4" and rows[0]["who"] == "supervisor" and rows[0]["t"] == ev["t"], rows
 
 
+def test_open_run_is_latest_only():
+    """환경대기로 멈춘 옛 작업 뒤에 새 작업이 시작·끝나면 '지금 작업'은 없음 (옛 작업을 고르지 않음, R43)"""
+    db.init_db()
+    old = db.start_run("real", cell_id="P-c25-r03")
+    db.set_run_status(old, "환경대기")
+    assert db.open_run_id() == old
+    new = db.start_run("real", cell_id="P-c25-r03")
+    assert db.open_run_id() == new
+    db.end_run(new, "통과")
+    assert db.open_run_id() is None
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

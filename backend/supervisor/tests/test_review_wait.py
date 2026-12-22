@@ -8,6 +8,7 @@ from pathlib import Path
 from .. import supervisor as S
 from ..nodes.control import ControlNode, StubArm
 from ..nodes.detection import DetectionNode, TILES_DIR
+from ..nodes.gate.node import GateNode, StubSensor
 
 TILE = 'P-c25-r03'
 
@@ -44,7 +45,7 @@ class BadSlag(StubArm):
 
     def execute(self, p, on_state=None):
         r = super().execute(p, on_state)
-        if p.task.stage == '1_slag' and self.n > 0:
+        if p.task.stage == 'B1_slag' and self.n > 0:
             self.n, r.ok = self.n - 1, False
         return r
 
@@ -52,6 +53,7 @@ class BadSlag(StubArm):
 def go(answers, fails=10 ** 6, wait=True):
     desk = Desk(answers)
     sv = S.Supervisor(detector=DetectionNode('labels'), control=ControlNode(BadSlag(fails)), backend=desk, wait_review=wait,
+                      gate=GateNode(StubSensor()),   # 날씨 가짜 센서는 시각 따라 값이 달라 시험이 흔들림 (E6)
                       max_attempts=2, log=lambda *_: None)
     run, _ = sv.run(TILES_DIR / 'P' / f'{TILE}_tab.jpg', tile_id=TILE)
     return desk, {s['stage']: s['result'] for s in run.stages}
@@ -63,13 +65,13 @@ def main():
         S.OUT = Path(d)
         try:
             desk, r = go([{'answer': 'accept', 'note': '관리자가 직접 처리'}])
-            assert r['1_slag'].startswith('done (관리자 통과 처리') and desk.status == 'done' and len(r) == 10, r
+            assert r['B1_slag'].startswith('done (관리자 통과 처리') and desk.status == 'done' and len(r) == 10, r
             desk, r = go([{'answer': 'retry', 'retry_count': 3}], fails=3 * 2)      # 슬래그 작업 3건 × 2회 실패 뒤 성공
-            assert r['1_slag'] == 'done' and desk.status == 'done' and desk.resumed == [('관리자 답: 재작업 3회', True)], (r, desk.resumed)
+            assert r['B1_slag'] == 'done' and desk.status == 'done' and desk.resumed == [('관리자 답: 재작업 3회', True)], (r, desk.resumed)
             desk, r = go([{'answer': 'retry', 'retry_count': 1}, {'answer': 'abort'}])
-            assert desk.asked == [('1_slag', 2), ('1_slag', 3)] and desk.status == 'stopped' and len(r) == 1, (desk.asked, r)
+            assert desk.asked == [('B1_slag', 2), ('B1_slag', 3)] and desk.status == 'stopped' and len(r) == 1, (desk.asked, r)
             desk, r = go([], wait=False)                                             # 예전 동작: 묻고 끝냄
-            assert desk.status == 'paused' and r['1_slag'].startswith('paused'), r
+            assert desk.status == 'paused' and r['B1_slag'].startswith('paused'), r
         finally:
             S.OUT = keep
     print('관리자 답 통과: 통과 처리 · 재작업 · 재작업 뒤 중단 · 기다리지 않기')

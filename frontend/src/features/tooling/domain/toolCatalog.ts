@@ -1,3 +1,4 @@
+import contractJson from "../../../../../backend/supervisor/contract.json";
 import type { RevolverSlotId } from "../../robot/domain/types";
 
 export interface EndEffectorMeta {
@@ -229,15 +230,14 @@ export const END_EFFECTOR_CATALOG: EndEffectorMeta[] = [
 ];
 
 /** 표시 번호 = 오른쪽 수납 칸 번호 (T1 탈지 와이퍼 ~ T8 스프레이). 내부 id의 숫자와는 다르다. 검사기는 T 번호 없이 "검사기", 검사 장비는 CAM-·INS- 이름으로 부른다 */
+/** 공구 이름: 칸 번호 + 이름 하나로 어디서나 같게 (예: "T2 니들 스케일러", R4 흐름도 코드 기준).
+ *  기준은 backend/supervisor/contract.json 의 rack(칸 → 공구 id)과 tool_names(칸 → 이름). DB 기록(steps.tool)도 같은 이름 */
 export const SHORT_TOOL_NAMES: Record<string, string> = {
-  "09_solvent_wiper": "T1 탈지 와이퍼",
-  "01_needle_scaler": "T2 니들",
-  "02_disc_grinder": "T3 그라인더",
-  "03_power_wire_brush": "T4 와이어붓",
-  "04_blasting_nozzle": "T5 블라스트",
-  "05_vacuum_air_nozzle": "T6 진공·에어",
-  "06_pressure_fed_stripe_brush": "T7 스트라이프 롤러",
-  "07_airless_spray_gun": "T8 스프레이",
+  ...Object.fromEntries(
+    Object.entries(contractJson.rack as Record<string, string>)
+      .filter(([k]) => !k.startsWith("_"))
+      .map(([n, id]) => [id, `T${n} ${(contractJson.tool_names as Record<string, string>)[n]}`]),
+  ),
   "08_multi_inspector": "만능검사",
   pen_v41: "펜 모사",
 };
@@ -261,15 +261,15 @@ const PI = Math.PI;
 // 실물 배치(frontend/dev_simulator/sim_local/tool_buttons.json)와 같은 자리: 칸 36 × 34 mm, 칸 사이 4 mm, 세로 2~150 mm.
 // 예전 40 × 42 칸은 실물에서 8번째 자리(오른쪽 아래)에 팔이 닿지 않아 줄이고 로봇 쪽으로 당긴 것이다.
 export const TOOL_RACK_SLOTS: ToolRackSlot[] = [
-  { slotNo: 1, toolId: "09_solvent_wiper", key: "solvent_wiper", bxMm: 320, byMm: 19, range: [302, 2, 338, 36], dockYaw: 0 },
-  { slotNo: 2, toolId: "01_needle_scaler", key: "needle_scaler", bxMm: 360, byMm: 19, range: [342, 2, 378, 36], dockYaw: PI },
-  { slotNo: 3, toolId: "02_disc_grinder", key: "scraper", bxMm: 320, byMm: 57, range: [302, 40, 338, 74], dockYaw: PI },
-  { slotNo: 4, toolId: "03_power_wire_brush", key: "disc_grinder", bxMm: 360, byMm: 57, range: [342, 40, 378, 74], dockYaw: -PI / 2 },
-  { slotNo: 5, toolId: "04_blasting_nozzle", key: "tool4", bxMm: 320, byMm: 95, range: [302, 78, 338, 112], dockYaw: -PI / 2 },
-  { slotNo: 6, toolId: "05_vacuum_air_nozzle", key: "tool5", bxMm: 360, byMm: 95, range: [342, 78, 378, 112], dockYaw: -PI / 2 },
-  { slotNo: 7, toolId: "06_pressure_fed_stripe_brush", key: "tool6", bxMm: 320, byMm: 133, range: [302, 116, 338, 150], dockYaw: PI / 2 },
-  { slotNo: 8, toolId: "07_airless_spray_gun", key: "tool7", bxMm: 360, byMm: 133, range: [342, 116, 378, 150], dockYaw: 0 },
-  { slotNo: 8, toolId: "08_multi_inspector", key: "multi_inspector", bxMm: 360, byMm: 133, range: [342, 116, 378, 150], dockYaw: 0 },
+  { slotNo: 1, toolId: "09_solvent_wiper", key: "solvent_wiper", bxMm: 330, byMm: 19, range: [312, 2, 348, 36], dockYaw: 0 },
+  { slotNo: 2, toolId: "01_needle_scaler", key: "needle_scaler", bxMm: 370, byMm: 19, range: [352, 2, 388, 36], dockYaw: PI },
+  { slotNo: 3, toolId: "02_disc_grinder", key: "scraper", bxMm: 330, byMm: 57, range: [312, 40, 348, 74], dockYaw: PI },
+  { slotNo: 4, toolId: "03_power_wire_brush", key: "disc_grinder", bxMm: 370, byMm: 57, range: [352, 40, 388, 74], dockYaw: -PI / 2 },
+  { slotNo: 5, toolId: "04_blasting_nozzle", key: "tool4", bxMm: 330, byMm: 95, range: [312, 78, 348, 112], dockYaw: -PI / 2 },
+  { slotNo: 6, toolId: "05_vacuum_air_nozzle", key: "tool5", bxMm: 370, byMm: 95, range: [352, 78, 388, 112], dockYaw: -PI / 2 },
+  { slotNo: 7, toolId: "06_pressure_fed_stripe_brush", key: "tool6", bxMm: 330, byMm: 133, range: [312, 116, 348, 150], dockYaw: PI / 2 },
+  { slotNo: 8, toolId: "07_airless_spray_gun", key: "tool7", bxMm: 370, byMm: 133, range: [352, 116, 388, 150], dockYaw: 0 },
+  { slotNo: 8, toolId: "08_multi_inspector", key: "multi_inspector", bxMm: 370, byMm: 133, range: [352, 116, 388, 150], dockYaw: 0 },
 ];
 
 export function detectToolSlotInCoords(bxMm: number, byMm: number): string | null {
