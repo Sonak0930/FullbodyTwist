@@ -18,7 +18,7 @@ window.buildS4FlowChart = function (root) {
     ['','도장 결함 판별','','핀홀 · 흘러내림 · 들뜸 · 과도막','E3','',false],
     ['','품질 판정 합격?','미달 영역 재작업','국소 연마 → 터치업 도장 / 재검사','E4','No',true]
   ];
-  const step=320, first=180, height=first+rows.length*step+120, ns='http://www.w3.org/2000/svg';
+  const step=240, first=180, height=first+rows.length*step+120, ns='http://www.w3.org/2000/svg';
   root.style.height=height+'px';
   const svg=document.createElementNS(ns,'svg');svg.classList.add('s4-lines');svg.setAttribute('viewBox',`0 0 1200 ${height}`);svg.setAttribute('preserveAspectRatio','none');root.appendChild(svg);
   function line(d,row,kind,dotted=false){
@@ -34,10 +34,11 @@ window.buildS4FlowChart = function (root) {
     if(phase){const el=document.createElement('div');el.className='s4-phase';el.style.top=y-48+'px';el.textContent=phase;root.appendChild(el)}
     node(id,q,decision?'':detail,460,y,280,140,decision?'decision':'process',i);
     if(decision){
-      node(id+'a',work,detail,70,y+155,320,90,work.startsWith('작업 대기')?'wait':'work',i);
-      line(`M460 ${y+70} H425 Q410 ${y+70} 410 ${y+85} V${y+200} H390`,i,'left');
-      line(`M230 ${y+245} V${y+270} H55 V${y-28} H600 V${y}`,i,'loop',true);
-      label(leftLabel,395,y+82,i,'left');label(leftLabel==='Yes'?'No ↓':'Yes ↓',615,y+153,i,'down');
+      // 작업 상자는 판단 칸과 같은 높이 왼쪽. Yes = 곧은 가로선 하나, 재검사 = 그 아래 짧은 점선 하나
+      node(id+'a',work,detail,90,y+25,300,90,work.startsWith('작업 대기')?'wait':'work',i);
+      line(`M490 ${y+55} H390`,i,'left');
+      line(`M390 ${y+85} H490`,i,'loop',true);
+      label(leftLabel,410,y+22,i,'left');label(leftLabel==='Yes'?'No ↓':'Yes ↓',615,y+153,i,'down');
     }
     line(`M600 ${y+140} V${y+step}`,i,'down');
   });
