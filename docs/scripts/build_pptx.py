@@ -203,7 +203,7 @@ s.shapes._spTree.insert(2, p._element)
 text(s, "U.S. Navy photo · MC2 Michael Feddersen (public domain)", 9.4, 7.05, 3.8, 0.3, 10, INK)
 
 # 2 요약 ---------------------------------------------------------------
-s = new(None, None, "네 단계(보고 · 판단하고 · 움직이고 · 검사)를 한 단계씩: 위에는 지금 사람이 하는 모습, 아래에는 같은 단계를 ONBI가 하는 화면이 함께 나옵니다. 용접선 슬래그 하나(P-c10-r03)를 사진에서 찾고, 경로를 계산하고, 로봇팔이 없애고, 도장 두께로 합격을 판정합니다.", 2)
+s = new(None, None, "먼저 지금 사람이 하는 네 동작(보고 · 판단하고 · 움직이고 · 검사)과 단계마다의 현재 문제를 하나씩 보여 줍니다. 그다음 한 번에 스캔선이 지나가며 ONBI 화면으로 바뀌고, 용접선 슬래그 하나(P-c10-r03)를 찾고 → 경로를 정하고 → 로봇팔이 없애고 → 도장 두께로 합격 판정까지 몇 초 안에 이어집니다.", 2)
 s.shapes.add_movie(str(M / "02_overview_human_to_onbi.mp4"), 0, 0, prs.slide_width, prs.slide_height,
                    poster_frame_image=str(M / "02_overview_final.jpg"), mime_type="video/mp4")
 
