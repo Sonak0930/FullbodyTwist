@@ -12,6 +12,23 @@ from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.util import Emu, Inches, Pt
 
+# 백업 PPT 용량 관리 (GitHub 파일 한도 100 MB): 6 MB 넘는 영상은 PPT 안에만 낮은 화질(crf 28)로 넣는다. 덱의 원본 영상은 그대로.
+import subprocess, tempfile
+from pptx.shapes.shapetree import SlideShapes
+_PPT_CACHE = Path(tempfile.gettempdir()) / "onbi_ppt_video"
+_add_movie = SlideShapes.add_movie
+def _small(path):
+    path = Path(path)
+    if path.suffix != ".mp4" or path.stat().st_size <= 6_000_000:
+        return str(path)
+    _PPT_CACHE.mkdir(exist_ok=True)
+    out = _PPT_CACHE / f"{path.stem}_{int(path.stat().st_mtime)}.mp4"
+    if not out.exists():
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(path), "-c:v", "libx264", "-preset", "slow", "-crf", "28",
+                        "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", str(out)], check=True)
+    return str(out)
+SlideShapes.add_movie = lambda self, movie_file, *a, **k: _add_movie(self, _small(movie_file), *a, **k)
+
 DOCS = Path(__file__).resolve().parent.parent
 
 
