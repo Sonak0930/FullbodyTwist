@@ -1320,110 +1320,91 @@ const tick=()=>{if(v.duration)show(v.currentTime/v.duration);requestAnimationFra
 <!-- STEP 7 기록 (DB): → 마다 작업 이벤트 한 개가 데이터 조각으로 날아가 실제 SQLite 표(backend/schema.sql)에 한 줄씩 꽂힌다. 마지막 → 는 습도 120 % 가 CHECK 제약에 튕겨 나가고 "CHECK 제약 71개" (이 장의 CSS·JS는 이 section 안에만 있다) -->
 <section class="slide" data-title="STEP 7 기록 (DB)" id="s7db">
 <style>
-#s7db .wrap{flex:1;min-height:0;display:flex;gap:26px;margin-top:6px}
-#s7db .left{width:450px;display:flex;flex-direction:column;gap:12px}
-#s7db .vid{position:relative;height:250px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#000;flex:0 0 auto}
+/* 왼쪽 영상(강판 한 장이 네 공정을 거침)과 오른쪽 DB 표 8개가 같은 시각으로 움직인다. 모든 그림은 draw(t,u) 하나로 정해진다 */
+#s7db h2{margin-bottom:18px}
+#s7db .pr{display:grid;grid-template-columns:225fr 125fr 215fr 200fr;gap:14px;margin-bottom:16px}
+#s7db .pr div{font-size:26px;font-weight:700;color:#51627f;transition:color .3s;display:flex;gap:0 12px;align-items:baseline;flex-wrap:wrap}
+#s7db .pr div.on{color:var(--ink)}
+#s7db .pr span{font-size:20px;font-weight:600;color:var(--acc);font-variant-numeric:tabular-nums}
+#s7db .pr i{flex:0 0 100%;height:4px;margin-top:6px;border-radius:2px;background:var(--line);overflow:hidden}
+#s7db .pr i::after{content:"";display:block;height:100%;width:100%;background:var(--acc);transform-origin:0 0;transform:scaleX(var(--p,0))}
+#s7db .wrap{flex:1;min-height:0;display:flex;gap:44px}
+#s7db .vid{position:relative;width:768px;height:576px;border-radius:10px;overflow:hidden;background:#0b1120;flex:0 0 auto}
 #s7db .vid video{width:100%;height:100%;object-fit:cover;display:block}
-#s7db .log{flex:1;display:flex;flex-direction:column;gap:6px}
-#s7db .ev{display:flex;align-items:center;gap:12px;font-size:19px;padding:4px 12px;border-radius:8px;background:var(--panel);border:1px solid var(--line);opacity:0;transform:translateX(-14px);transition:opacity .35s,transform .35s,border-color .3s}
-#s7db .ev.on{opacity:1;transform:none}
-#s7db .ev.cur{border-color:var(--acc)}
-#s7db .ev b{font-family:Consolas,monospace;font-size:16px;color:var(--mut);width:22px}
-#s7db .ev.badv{color:#fca5a5}
-#s7db .ev.badv.cur{border-color:var(--bad)}
-#s7db .grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);gap:12px;min-width:0}
-#s7db .tb{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;min-height:0;transition:border-color .3s,box-shadow .3s}
-#s7db .tb.hit{border-color:var(--acc);box-shadow:0 0 0 2px rgba(56,189,248,.25)}
-#s7db .tb.err{border-color:var(--bad);box-shadow:0 0 0 3px rgba(239,68,68,.35)}
-#s7db .tb h4{font-family:Consolas,monospace;font-size:20px;color:var(--acc);display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
-#s7db .ck{font-family:Consolas,monospace;font-size:14px;color:#05080f;background:var(--warn);border-radius:5px;padding:1px 7px;opacity:0;transition:opacity .4s}
-#s7db.fin .ck{opacity:1}
-#s7db table{width:100%;border-collapse:collapse;table-layout:auto;font-family:Consolas,"Noto Sans KR",monospace}
-#s7db th{font-size:13px;color:var(--mut);font-weight:500;text-align:left;padding:2px 4px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#s7db td{font-size:15px;color:var(--ink);padding:4px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#s7db tr.rej td{color:#fca5a5;text-decoration:line-through}
-#s7db tr.nw td{animation:s7in .6s ease-out}
-@keyframes s7in{from{background:rgba(56,189,248,.35)}to{background:transparent}}
-#s7db .msg{position:absolute;left:14px;right:14px;bottom:8px;font-family:Consolas,monospace;font-size:15px;color:#fca5a5;opacity:0;transition:opacity .3s}
-#s7db .tb.err .msg{opacity:1}
-#s7db .stamp{position:absolute;right:20px;top:46px;font-size:30px;font-weight:900;color:var(--bad);border:4px solid var(--bad);border-radius:8px;padding:0 14px;transform:rotate(-10deg);opacity:0;background:rgba(17,26,44,.85);z-index:2}
-#s7db .tb.err .stamp{opacity:1}
-#s7db .ring{position:absolute;width:40px;height:40px;border-radius:50%;border:4px solid var(--bad);z-index:6;pointer-events:none}
-#s7db .chip{position:absolute;left:0;top:0;z-index:5;font-size:18px;font-weight:700;padding:6px 14px;border-radius:20px;background:var(--acc);color:#05080f;white-space:nowrap;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.45)}
-#s7db .chip.bad{background:var(--bad);color:#fff}
-#s7db .big{display:flex;flex-direction:column;justify-content:center;align-items:center;border:1px dashed var(--line);border-radius:10px;opacity:0;transform:scale(.92);transition:opacity .5s,transform .5s}
-#s7db.fin .big{opacity:1;transform:none;border:1px solid var(--warn);background:rgba(245,158,11,.08)}
-#s7db .big .n{font-size:46px;font-weight:800;color:var(--warn);line-height:1}
-#s7db .big .s{font-size:19px;color:var(--mut);margin-top:6px}
+#s7db .vid::after{content:"";position:absolute;inset:auto 0 0 0;height:120px;background:linear-gradient(0deg,rgba(11,17,32,.92),rgba(11,17,32,0))}
+#s7db .now{z-index:1;position:absolute;left:24px;bottom:18px;font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.7)}
+#s7db .db{flex:1;min-width:0;height:576px;display:flex;flex-direction:column}
+#s7db .ln{position:relative;height:62px;display:grid;grid-template-columns:166px 1fr auto;gap:14px;align-items:center;border-bottom:1px solid var(--line)}
+#s7db .ln::before{content:"";position:absolute;inset:0 -12px;border-radius:6px;background:var(--hit,var(--acc));opacity:var(--h,0)}
+#s7db .ln>*{position:relative}
+#s7db .ln b{font:700 19px Consolas,monospace;color:var(--acc)}
+#s7db .ln span{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#s7db .ln em{font-style:normal;font-size:28px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums;min-width:74px}
+#s7db .ln.z b,#s7db .ln.z em{color:#51627f}
+#s7db .ln.bad span{color:#fca5a5;text-decoration:line-through}
+#s7db .ln.bad em{color:var(--bad)}
+#s7db .ck{margin-top:auto;font-size:26px;font-weight:700;color:var(--ink);opacity:0}
+#s7db .ck em{font-style:normal;color:var(--warn)}
+#s7db .dot{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#7dd3fc;box-shadow:0 0 16px 5px rgba(56,189,248,.65);opacity:0;pointer-events:none;z-index:5}
+#s7db .bv{position:absolute;left:0;top:0;z-index:6;font-size:26px;font-weight:800;color:#fff;background:var(--bad);border-radius:24px;padding:6px 18px;white-space:nowrap;opacity:0;pointer-events:none}
 </style>
   <div class="kicker">STEP 7 · 기록 (DB)</div>
   <h2>작업 하나하나가 <em>DB 한 줄</em>로 남습니다</h2>
+  <div class="pr"></div>
   <div class="wrap">
-    <div class="left">
-      <div class="vid"><video muted loop playsinline poster="img/08_tool_T5_blast.jpg"><source src="video/08_tool_T5_blast.mp4" type="video/mp4"><source src="video/11_db_blast.webm" type="video/webm"></video><span class="tag">P-U050-07</span></div>
-      <div class="log"></div>
-    </div>
-    <div class="grid"></div>
+    <div class="vid"><video muted playsinline preload="auto" poster="img/11_db_process.jpg"><source src="video/11_db_process.mp4" type="video/mp4"></video><div class="now"></div></div>
+    <div class="db"></div>
   </div>
-  <div class="notes">왼쪽에서 작업 단위 P-U050-07을 작업하는 동안 생기는 일(작업 시작, 환경 검사, 공구 판단, 로봇 움직임, 사진, 검사, 관리자 확인 요청)이 오른쪽 SQLite 표 7개에 한 줄씩 들어갑니다. 표와 칸 이름은 backend/schema.sql 그대로입니다. 모든 표는 run_id로 이어지고, 수집 입구는 POST /ingest/{kind} 하나입니다. 마지막은 센서가 습도 120 %를 보낸 경우입니다. 서버가 아니라 DB가 직접 CHECK 제약(ck_env_humidity: 0~100)으로 거부하고, 서버는 422를 돌려줍니다. 표 7개에 이런 제약이 71개 있습니다(음수 불가, 범위, 허용 목록, 예/아니오, 형식, 앞뒤 일관성).</div>
+  <div class="notes">강판 한 장이 표면처리, 청소, 도장, 검사를 차례로 거치는 동안 공정마다 생기는 기록이 오른쪽 SQLite 표 8개에 들어갑니다. 들어오면 자동으로 끝까지 재생되고, → 를 누르면 재생을 기다리지 않고 다음 공정으로 넘어갑니다. 오른쪽 숫자는 표에 쌓인 줄 수입니다. 표의 값은 모두 실제 SO-101 로봇의 작업 33번(2026-12-21 11:22~11:56, 칸 P-c25-r03, 통과) DB 기록이고, 34분 49초를 영상 31초에 맞춰 줄였습니다. 왼쪽 영상은 같은 칸을 작업하는 시뮬레이터 장면이라 화면의 움직임과 기록이 한 동작씩 맞지는 않습니다. 실측과 아닌 것: 모터 전류·온도(어깨 들기 2번 모터, 온도는 순간적으로 튄 값을 뺀 가운데값), 시각, 소요 시간은 로봇이 남긴 값입니다. 결함 수는 태블릿에 띄운 판의 정답 표시 기준이고, 습도는 센서 값이 아니라 입력한 값이고, 청정도·분진·염분·도막 두께 판정은 모의 계측입니다. 태블릿 위 모사 작업이라 실제 철판 작업의 부하도 아닙니다. reviews(관리자 확인 요청)와 estop_events(비상정지)는 이 작업에서 일이 없어 0줄입니다. 마지막 → 는 센서가 습도 120 %를 보낸 경우를 가정한 장면으로, 작업 33번 기록이 아닙니다. DB가 CHECK 제약(ck_env_humidity: 0~100)으로 직접 거부합니다. 표 8개에 이런 제약이 75개 있습니다.</div>
 <script>
-(()=>{const sec=document.getElementById('s7db'),log=sec.querySelector('.log'),grid=sec.querySelector('.grid');
- /* 표·칸 이름은 backend/schema.sql, CHECK 개수는 표마다 실제 개수 (합 71) */
- const T=[['runs',8,['run_id','cell_id','result','source']],['env_readings',10,['stage','humidity','dew_point','ok']],
-  ['steps',11,['node','stage','tool','path_type']],['robot_states',10,['t','actual_joint','track_err_mm','moving']],
-  ['images',9,['stage','kind','mime','attempt']],['inspections',10,['stage','attempt','passed','detail']],['reviews',13,['stage','attempt','status','reason']]];
- /* 이벤트: [왼쪽 문구, 날아가는 조각, 표 번호, 들어갈 줄(들)] */
- const E=[['작업 시작','P-U050-07',0,[['12','P-U050-07','진행중','fake']]],
-  ['환경 검사','습도 62 %',1,[['B6_blast','62','9.8','1']]],
-  ['공구 판단','블라스트 노즐',2,[['작업','B6_blast','블라스트 노즐','면']]],
-  ['로봇 움직임','관절 5개',3,[['09:14:03.1','[5개]','0.4','1'],['09:14:03.2','[5개]','0.3','1']]],
-  ['사진 촬영','after.jpg',4,[['B6_blast','after','image/jpeg','1']]],
-  ['조도 검사','52 µm 합격',5,[['Q1_blast_check','1','1','{"roughness_um":52}']]],
-  ['관리자 확인 요청','두께 5회 미달',6,[['E2_dft','5','waiting','두께 미달']]],
-  ['센서 오류','습도 120 %',1,null]];
- const tb=T.map(([n,c,cols])=>{const d=document.createElement('div');d.className='tb';
-  d.innerHTML=`<h4>${n}<span class="ck">CHECK ${c}</span></h4><table><tr>${cols.map(x=>`<th>${x}</th>`).join('')}</tr></table><div class="msg"></div>`;grid.appendChild(d);return d});
- const big=document.createElement('div');big.className='big';big.innerHTML='<div class="n">CHECK 제약 71개</div><div class="s">잘못된 값은 DB가 직접 거부</div>';grid.appendChild(big);
- tb[1].querySelector('.msg').textContent='CHECK constraint failed: ck_env_humidity';tb[1].insertAdjacentHTML('beforeend','<div class="stamp">거부</div>');
- const ev=E.map(([t],k)=>{const d=document.createElement('div');d.className='ev'+(k===7?' badv':'');d.innerHTML=`<b>${k+1}</b>${t}`;log.appendChild(d);return d});
- let k=0,tm=[];const clr=()=>{tm.forEach(clearTimeout);tm=[];sec.querySelectorAll('.chip,.ring').forEach(c=>c.remove())};
- const rect=el=>{const s=sec.getBoundingClientRect(),r=el.getBoundingClientRect(),z=s.width/1600;return{x:(r.left-s.left)/z,y:(r.top-s.top)/z,w:r.width/z,h:r.height/z}};
- function rows(j,n){const t=tb[j].querySelector('table');t.querySelectorAll('tr:not(:first-child)').forEach(r=>r.remove());
-  E.slice(0,n).forEach(e=>{if(e[2]===j&&e[3])e[3].forEach(v=>{const r=t.insertRow();v.forEach(x=>r.insertCell().textContent=x)})})}
- function state(n){clr();k=n;ev.forEach((d,i)=>{d.classList.toggle('on',i<n);d.classList.toggle('cur',i===n-1)});
-  tb.forEach((d,j)=>{rows(j,n);d.classList.remove('hit','err')});sec.classList.toggle('fin',n>=8);if(n>=8){tb[1].classList.add('err');rej()}}
- const rej=()=>{const r=tb[1].querySelector('table').insertRow();r.className='rej';['B6_blast','120','9.8','1'].forEach(x=>r.insertCell().textContent=x)};
- function fly(n){/* n = 1..8 : 이벤트 n 을 애니메이션으로 */
-  state(n-1);const e=E[n-1],j=e[2],d=ev[n-1];d.classList.add('on','cur');ev.forEach((x,i)=>{if(i!==n-1)x.classList.remove('cur')});k=n;
-  const c=document.createElement('div');c.className='chip'+(e[3]?'':' bad');c.textContent=e[1];sec.appendChild(c);
-  const a=rect(d),t=tb[j].querySelector('table'),b=rect(t),bt=rect(tb[j]);
-  const x0=a.x+a.w-40,y0=a.y+2,x1=b.x+b.w/2-c.offsetWidth/2,y1=e[3]?b.y+b.h-6:bt.y+bt.h/2-18;
-  c.style.transform=`translate(${x0}px,${y0}px) scale(.6)`;c.style.opacity=0;
-  if(e[3]){c.animate([{transform:`translate(${x0}px,${y0}px) scale(.6)`,opacity:0},{transform:`translate(${x0+60}px,${y0-30}px) scale(1)`,opacity:1,offset:.25},{transform:`translate(${x1}px,${y1}px) scale(.9)`,opacity:1}],{duration:900,easing:'cubic-bezier(.5,0,.3,1)',fill:'forwards'});
-   tm.push(setTimeout(()=>{c.remove();rows(j,n);const t2=tb[j].querySelector('table');[...t2.rows].slice(-e[3].length).forEach(r=>r.classList.add('nw'));tb[j].classList.add('hit');tm.push(setTimeout(()=>tb[j].classList.remove('hit'),900))},900))}
-  else{/* 나쁜 값: 가속해 부딪힘 → 찌그러짐·표 흔들림·빨간 번쩍임·충격파·거부 도장 → 튕겨 올랐다가 떨어짐 */
-   const xb=x1,yb=y1,IN='cubic-bezier(.55,0,1,.45)',P=(x,y,s='scale(1)',r=0)=>`translate(${x}px,${y}px) ${s} rotate(${r}deg)`;
-   c.animate([{transform:P(x0,y0,'scale(.6)'),opacity:0},{transform:P(x0+50,y0-40,'scale(1.08)'),opacity:1,offset:.09,easing:IN},
-     {transform:P(xb,yb,'scale(1)'),opacity:1,offset:.41},{transform:P(xb+8,yb,'scale(1.4,.6)'),opacity:1,offset:.45},{transform:P(xb-6,yb,'scale(.85,1.15)'),opacity:1,offset:.49,easing:'cubic-bezier(.2,.8,.3,1)'},
-     {transform:P(xb-130,yb-110,'scale(1)',-28),opacity:1,offset:.64,easing:IN},{transform:P(xb-260,yb+430,'scale(.85)',-130),opacity:0}],{duration:1700,fill:'forwards'});
-   tm.push(setTimeout(()=>{const T=tb[1],r=rect(T);T.classList.add('err');rej();
-     T.animate([{transform:'translateX(0)'},{transform:'translateX(-16px)'},{transform:'translateX(14px)'},{transform:'translateX(-10px)'},{transform:'translateX(7px)'},{transform:'translateX(-3px)'},{transform:'translateX(0)'}],{duration:480,easing:'ease-out'});
-     T.animate([{background:'rgba(239,68,68,.6)'},{background:'#111a2c'}],{duration:600,easing:'ease-out'});
-     grid.animate([{transform:'translateY(0)'},{transform:'translateY(5px)'},{transform:'translateY(0)'}],{duration:220});
-     T.querySelector('.stamp').animate([{transform:'rotate(-10deg) scale(2.6)',opacity:0},{transform:'rotate(-10deg) scale(.88)',opacity:1,offset:.7},{transform:'rotate(-10deg) scale(1)',opacity:1}],{duration:400,easing:'cubic-bezier(.3,1.4,.5,1)'});
-     const g=document.createElement('div');g.className='ring';g.style.left=(xb+c.offsetWidth/2-20)+'px';g.style.top=(yb+c.offsetHeight/2-20)+'px';sec.appendChild(g);
-     g.animate([{transform:'scale(1)',opacity:1},{transform:'scale(9)',opacity:0}],{duration:650,easing:'cubic-bezier(.1,.7,.3,1)',fill:'forwards'});tm.push(setTimeout(()=>g.remove(),700))},700));
-   tm.push(setTimeout(()=>{c.remove();sec.classList.add('fin')},2300))}}
- const fwd=()=>{if(k>=8)return false;fly(k+1);return true};
- const reset=()=>state(0);
- let was=sec.classList.contains('on');new MutationObserver(()=>{const on=sec.classList.contains('on');if(on!==was){was=on;reset()}}).observe(sec,{attributes:true,attributeFilter:['class']});
+(()=>{const sec=document.getElementById('s7db'),q=c=>sec.querySelector(c),v=q('video'),pr=q('.pr'),db=q('.db'),now=q('.now');
+ /* 작업 1회 기록. ev=[영상 시각(초), 표 번호, 화면 글자(빈칸이면 줄 수만), 1=갱신], rs=0.5초마다 [robot_states 줄 수, 어깨 들기 모터 전류 mA, 온도 ℃] (실제 SO-101 작업 33번), tip=0.2초마다 공구 끝 위치(영상 안 0~1) */
+ const D={"ev":[[0.14,0,"P-c25-r03 · 진행중"],[0.29,1,"칸확인 · P-c25-r03"],[0.45,1,""],[0.6,4,"환경인식 · 작업 전 사진"],[0.76,1,""],[0.91,1,""],[1.07,4,""],[1.22,1,"작업 · T2 니들 스케일러 · 26초"],[1.38,1,""],[1.53,4,"슬래그 · 작업 뒤 사진"],[1.69,5,"슬래그 2개 → 0개 · 합격"],[1.84,1,""],[2.13,1,"작업판단 · 스패터"],[2.27,4,""],[2.42,1,""],[2.56,4,"스패터 · 작업 뒤 사진"],[2.71,5,"스패터 36개 → 0개 · 합격"],[2.85,1,""],[2.99,1,"작업판단 · 비드"],[3.14,4,""],[3.28,1,""],[3.42,4,"비드 · 작업 뒤 사진"],[3.57,5,"비드 1개 → 0개 · 합격"],[3.71,1,""],[3.86,1,"작업판단 · 모서리"],[4.12,1,""],[4.26,1,""],[4.39,1,""],[4.52,1,""],[4.66,1,"작업판단 · 녹"],[4.79,4,"녹 · 작업 전 사진"],[4.93,1,""],[5.06,1,""],[5.19,1,""],[5.33,1,""],[5.46,1,""],[5.6,4,"녹 · 작업 뒤 사진"],[5.73,5,"녹 5개 → 0개 · 합격"],[5.87,1,"검사 · 녹"],[6.3,1,""],[6.64,2,"습도 54.8 % · 입력값"],[6.98,1,"환경검사 · 블라스팅 환경"],[7.31,4,"블라스팅 · 작업 전 사진"],[7.65,1,""],[7.99,4,""],[8.33,5,"청정도·조도 · 합격 (모의 계측)"],[8.66,1,"검사 · 청정도·조도"],[9.35,1,""],[9.74,4,"분진 제거 · 작업 전 사진"],[10.12,1,"작업 · T6 진공·에어 노즐 · 267초"],[10.51,4,""],[10.9,5,"분진 제거 · 합격 (모의 계측)"],[11.29,1,"검사 · 분진 제거"],[11.67,1,""],[12.06,4,"염분 세척 · 작업 전 사진"],[12.45,1,"작업 · 염분 세척"],[12.84,4,""],[13.22,5,"염분 세척 · 합격 (모의 계측)"],[13.61,1,"검사 · 염분 세척"],[14.34,1,""],[14.72,1,"작업판단 · 도장"],[15.09,2,"습도 54.8 % · 입력값"],[15.47,1,""],[15.85,4,"도장 · 작업 전 사진"],[16.22,1,"작업 · T7 스트라이프 롤러 · 75초"],[16.96,1,""],[17.37,4,"도장 · 작업 뒤 사진"],[17.77,5,"도장 1층 · 1층 남음"],[18.17,1,"검사 · 도장"],[18.57,1,""],[18.98,1,"작업판단 · 도장"],[19.38,2,"습도 54.8 % · 입력값"],[19.78,1,"환경검사 · 도장 환경"],[20.18,4,"도장 · 작업 전 사진"],[20.59,1,""],[20.99,1,"작업 · T8 에어리스 스프레이 · 213초"],[21.39,4,"도장 · 작업 뒤 사진"],[21.79,5,"도장 2층 · 완료"],[22.2,1,"검사 · 도장"],[22.9,1,""],[23.24,1,"작업판단 · 품질 판정"],[23.57,1,""],[23.91,1,""],[24.24,1,"작업판단 · 품질 판정"],[24.57,1,""],[24.91,1,""],[25.24,1,"작업판단 · 품질 판정"],[25.58,1,""],[25.91,4,"품질 판정 · 작업 전 사진"],[26.25,1,"작업 · 터치업 · 12초"],[26.58,1,""],[26.92,1,""],[27.25,1,"작업 · 터치업 · 31초"],[27.59,1,""],[27.92,1,""],[28.26,1,"작업 · 터치업 · 31초"],[28.59,1,""],[28.93,1,""],[29.26,4,"품질 판정 · 작업 뒤 사진"],[29.6,5,"품질 판정 · 합격 (모의 계측)"],[29.93,1,"검사 · 품질 판정"],[30.27,1,"종료 · 작업 완료"],[30.55,0,"P-c25-r03 · 통과 9/9",1]],"rs":[[0,26,31],[58,6,31],[152,6,31],[152,6,31],[206,117,31],[472,130,31],[724,117,31],[987,0,31],[1257,0,31],[1530,176,31],[1767,0,32],[1996,136,32],[2245,214,32],[2571,20,32],[2678,32,32],[2912,91,32],[3168,6,32],[3414,0,32],[3696,20,32],[4169,52,32],[4170,52,32],[4170,52,32],[4408,0,32],[4579,20,32],[4755,156,32],[4998,91,32],[5172,136,32],[5351,403,32],[5572,13,32],[5664,6,32],[5741,72,32],[5843,26,32],[5888,65,32],[6018,182,32],[6408,26,32],[6476,0,32],[6770,182,32],[7053,0,33],[7344,0,33],[7623,6,33],[7921,0,33],[8284,0,33],[8475,0,33],[8772,0,33],[9072,117,33],[9355,6,33],[9449,13,33],[9583,150,33],[9695,0,33],[9790,188,33],[9940,84,33],[9984,130,33],[10124,208,33],[10220,124,33],[10335,32,33],[10470,0,33],[10542,6,33],[10690,6,33],[10775,110,33],[10888,91,33],[11013,91,33],[11102,110,33]],"tip":[[0.842,0.261],[0.506,0.666],[0.233,0.703],[0.2,0.7],[0.204,0.749],[0.305,0.674],[0.326,0.682],[0.484,0.678],[0.72,0.57],[0.742,0.565],[0.796,0.508],[0.757,0.569],[0.718,0.6],[0.67,0.628],[0.65,0.657],[0.608,0.603],[0.581,0.571],[0.575,0.653],[0.558,0.694],[0.495,0.671],[0.202,0.748],[0.318,0.735],[0.422,0.699],[0.425,0.719],[0.307,0.768],[0.208,0.803],[0.256,0.814],[0.383,0.772],[0.591,0.647],[0.677,0.589],[0.705,0.577],[0.602,0.611],[0.483,0.65],[0.357,0.693],[0.234,0.733],[0.196,0.749],[0.325,0.733],[0.445,0.692],[0.568,0.651],[0.685,0.611],[0.788,0.577],[0.859,0.545],[0.784,0.606],[0.679,0.642],[0.558,0.683],[0.702,0.607],[0.595,0.644],[0.471,0.685],[0.34,0.728],[0.212,0.77],[0.198,0.808],[0.334,0.791],[0.46,0.748],[0.589,0.704],[0.712,0.663],[0.82,0.627],[0.908,0.612],[0.848,0.676],[0.738,0.716],[0.61,0.761],[0.253,0.817],[0.384,0.775],[0.519,0.731],[0.637,0.692],[0.759,0.651],[0.866,0.616],[0.916,0.633],[0.815,0.694],[0.69,0.738],[0.568,0.78],[0.379,0.691],[0.23,0.737],[0.152,0.597],[0.24,0.596],[0.375,0.559],[0.503,0.524],[0.625,0.49],[0.742,0.459],[0.923,0.602],[0.864,0.685],[0.73,0.731],[0.587,0.778],[0.434,0.829],[0.724,0.546],[0.82,0.519],[0.829,0.548],[0.724,0.587],[0.604,0.622],[0.486,0.656],[0.352,0.696],[0.221,0.733],[0.162,0.754],[0.274,0.766],[0.648,0.409],[0.69,0.494],[0.744,0.599],[0.802,0.713],[0.864,0.707],[0.808,0.643],[0.748,0.532],[0.701,0.442],[0.664,0.373],[0.704,0.381],[0.752,0.472],[0.805,0.566],[0.871,0.687],[0.937,0.696],[0.887,0.637],[0.825,0.532],[0.769,0.435],[0.727,0.362],[0.733,0.278],[0.98,0.534],[0.62,0.401],[0.697,0.4],[0.738,0.517],[0.68,0.554],[0.609,0.576],[0.535,0.596],[0.45,0.618],[0.37,0.638],[0.032,0.632],[0.257,0.502],[0.277,0.525],[0.282,0.545],[0.32,0.548],[0.501,0.511],[0.52,0.53],[0.522,0.55],[0.555,0.532],[0.674,0.421],[0.682,0.434],[0.681,0.453],[0.692,0.467],[0.711,0.595],[0.707,0.644],[0.704,0.669],[0.655,0.686],[0.407,0.697],[0.381,0.721],[0.379,0.742],[0.08,0.485],[0.228,0.484],[0.326,0.464],[0.458,0.437],[0.584,0.41],[0.741,0.458],[0.67,0.561],[0.531,0.6],[0.383,0.636],[0.487,0.458],[0.506,0.43],[0.506,0.428]]};
+ const TB=['runs','steps','env_readings','robot_states','images','inspections','reviews','estop_events'],END=30.6;
+ const PR=[['표면처리',0,9],['청소',9,14],['도장',14,22.6],['검사',22.6,END]];
+ const SH=[[0,'슬래그 제거'],[2,'스패터 연삭'],[4,'녹 제거'],[6,'블라스팅'],[9,'분진 제거'],[14,'스트라이프 도장'],[16.6,'스프레이 도장'],[22.6,'표면 확인'],[24.2,'두께 측정'],[28.2,'결함 확인']];
+ const FLY=.55,W=768,H=576,LH=62,X0=80;
+ const P=PR.map(([n])=>{const d=document.createElement('div');d.innerHTML=`${n}<span></span><i></i>`;pr.appendChild(d);return d});
+ const L=TB.map(n=>{const d=document.createElement('div');d.className='ln';d.innerHTML=`<b>${n}</b><span></span><em></em>`;db.appendChild(d);return d});
+ const ck=document.createElement('div');ck.className='ck';ck.innerHTML='잘못된 값은 DB가 거부 <em>CHECK 제약 75개</em>';db.appendChild(ck);
+ const dots=[...Array(10)].map(()=>{const d=document.createElement('div');d.className='dot';sec.appendChild(d);return d});
+ const bv=document.createElement('div');bv.className='bv';bv.textContent='습도 120 %';sec.appendChild(bv);
+ const set=(e,t)=>{if(e.textContent!==t)e.textContent=t},cl=x=>Math.max(0,Math.min(1,x)),es=x=>x*x*(3-2*x);
+ const tipAt=t=>{const x=Math.max(0,Math.min(D.tip.length-1.001,t*5)),i=x|0,f=x-i,a=D.tip[i],b=D.tip[i+1];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]};
+ /* t = 영상 시각, u = 잘못된 값 장면이 시작된 뒤 흐른 초 (-1 = 아직) */
+ function draw(t,u){const n=Array(8).fill(0),tx=Array(8).fill(''),la=Array(8).fill(-9),pc=[0,0,0,0],fl=[];
+  for(const [et,j,s,up] of D.ev){if(et<=t){if(!up){n[j]++;pc[PR.findIndex(p=>et<p[2])]++}if(s)tx[j]=s;la[j]=et}else if(et-FLY<=t&&!up)fl.push([et,j])}
+  if(t>0){const x=Math.min(D.rs.length-1.001,t*2),i=x|0,a=D.rs[i],b=D.rs[i+1];n[3]=t>=END-.02?D.rs[D.rs.length-1][0]:Math.round(a[0]+(b[0]-a[0])*(x-i));tx[3]=`어깨 모터 ${a[1]} mA · ${a[2]} ℃`}
+  const top=q('.wrap').offsetTop,bad=u>=.6;
+  L.forEach((d,j)=>{const b=bad&&j===2;set(d.children[1],b?'습도 120 %':tx[j]);set(d.children[2],b?'거부':n[j].toLocaleString());d.classList.toggle('z',!n[j]);d.classList.toggle('bad',b);
+   d.style.setProperty('--h',b?.12+.4*cl(1-(u-.6)/.6):j===3?0:.2*cl(1-(t-la[j])/.6)*(u<0?1:0));d.style.setProperty('--hit',b?'var(--bad)':'var(--acc)');
+   d.style.transform=b&&u<1.1?`translateX(${Math.sin((u-.6)*50)*12*(1-(u-.6)/.5)}px)`:''});
+  P.forEach((d,i)=>{const [,a,b]=PR[i];d.classList.toggle('on',t>=a&&(t<b||i===3));d.style.setProperty('--p',cl((t-a)/(b-a)));set(d.children[0],pc[i]?`+${pc[i]}줄`:'')});
+  set(now,(SH.filter(s=>s[0]<=t).pop()||SH[0])[1]);
+  dots.forEach((d,i)=>{const f=u<0&&fl[i];if(!f){d.style.opacity=0;return}
+   const k=1-(f[0]-t)/FLY,e=es(k),[px,py]=tipAt(f[0]-FLY),x0=X0+px*W,y0=top+py*H,x1=X0+W+38,y1=top+f[1]*LH+LH/2;
+   d.style.opacity=cl(k*6);d.style.transform=`translate(${x0+(x1-x0)*e}px,${y0+(y1-y0)*e-60*Math.sin(Math.PI*e)}px) scale(${1.2-.5*e})`});
+  if(u>=0&&u<1.7){const x0=X0+W*.5,y0=top+H*.45,x1=X0+W-60,y1=top+2*LH+LH/2-24,k=cl(u/.6),e=k*k,r=cl((u-.6)/1.1);
+   bv.style.opacity=u<.1?u*10:1-cl((r-.6)/.4);bv.style.transform=`translate(${x0+(x1-x0)*e-230*r}px,${y0+(y1-y0)*e-240*r+640*r*r}px) rotate(${-70*r}deg)`}else bv.style.opacity=0;
+  ck.style.opacity=cl((u-1.1)/.4)}
+ /* 재생: 영상이 돌면 영상 시각을 따르고, 영상을 못 읽으면 스스로 시간을 센다 */
+ let t=0,u=-1,last=0,run=false,manual=false;
+ const seek=x=>{t=x;u=-1;try{v.currentTime=x}catch(e){}if(x<END-.1)v.play().catch(()=>{});else v.pause();draw(t,u)};
+ const bad=x=>{t=END;u=x;v.pause();try{v.currentTime=END-.04}catch(e){}draw(t,u)};
+ function tick(n){if(!run)return;requestAnimationFrame(tick);const dt=Math.min(.1,(n-last)/1000);last=n;if(manual)return;
+  if(u>=0){if(u<3)u+=dt}else if(v.readyState>=2&&(!v.paused||v.ended)&&!v.seeking)t=v.ended?END:Math.min(END,v.currentTime);else if(v.error||v.networkState===3)t=Math.min(END,t+dt);
+  draw(t,u)}
+ const cur=()=>PR.findIndex(p=>t<p[2]-1e-3);/* 끝났으면 -1 */
+ const fwd=()=>{if(u>=0)return false;const i=cur();if(i<0||i===3)bad(0);else seek(PR[i+1][1]);return true};
+ const back=()=>{if(u>=0){seek(PR[3][1]);return true}const i=cur()<0?3:cur();if(i===0)return false;seek(PR[i-1][1]);return true};
+ const enter=()=>{run=true;last=performance.now();seek(0);requestAnimationFrame(tick)},leave=()=>{run=false;v.pause()};
+ let was=false;const chk=()=>{const on=sec.classList.contains('on');if(on!==was){was=on;on?enter():leave()}};new MutationObserver(chk).observe(sec,{attributes:true,attributeFilter:['class']});
  addEventListener('keydown',e=>{if(!sec.classList.contains('on'))return;const F=['ArrowRight','PageDown',' ','Enter'].includes(e.key),B=['ArrowLeft','PageUp','Backspace'].includes(e.key);
-  if(F&&k<8){e.preventDefault();e.stopImmediatePropagation();fwd()}else if(B&&k>0){e.preventDefault();e.stopImmediatePropagation();state(k-1)}
-  else if(e.key==='r'||e.key==='R'){e.stopImmediatePropagation();reset()}},true);
- addEventListener('click',e=>{if(!sec.classList.contains('on'))return;if(e.clientX>innerWidth/2&&k<8){e.stopImmediatePropagation();fwd()}else if(e.clientX<=innerWidth/2&&k>0){e.stopImmediatePropagation();state(k-1)}},true);
- /* 백업 영상 녹화용: __s7(n) = 애니메이션으로 n 번째 이벤트, __s7(n,true) = 바로 그 상태 */
- window.__s7=(n,now)=>now?state(n):fly(n);
- reset()})();
+  if((F&&fwd())||(B&&back())){e.preventDefault();e.stopImmediatePropagation()}else if(e.key==='r'||e.key==='R'){e.stopImmediatePropagation();seek(0)}},true);
+ addEventListener('click',e=>{if(!sec.classList.contains('on')||e.target.closest('#bar,#np'))return;if(e.clientX>innerWidth/2?fwd():back())e.stopImmediatePropagation()},true);
+ /* 백업 영상 녹화용: __s7(t,u) = 그 순간을 그대로 그린다 */
+ window.__s7=(a,b=-1)=>{manual=true;draw(a,b)};
+ draw(0,-1);chk()})();
 </script>
 </section>
 
