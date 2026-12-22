@@ -28,6 +28,7 @@
 | 04_cine_tools.jpg | 4 STEP 1 줌아웃 ① | 가상 공구 T1~T8 한 줄 (3200×1800, 첫 장면은 T7 끝 확대) | ONBI 시뮬레이터 공구 모델을 따로 렌더 (2026-12-15) |
 | 04_fly_T1.webp ~ 04_fly_T8.webp | 4 STEP 1 공구 → 거치대 전환 | 공구 하나씩 투명 배경 그림 (너비 360). 공구 그림에서 태블릿 거치대 칸으로 날아가 꽂힘, T1은 팔이 든 자리로 | 공구 렌더에서 잘라냄 (2026-12-15) |
 | 04_real_so101_cut.webp | 4 STEP 1 로봇팔 장면 | 실물 SO-101(직접 조립)과 태블릿, 민규 사진에서 배경 제거 (rembg birefnet + 태블릿 다각형) | 민규 제공 사진 (2026-12-16) |
+| 04_pen_holder_design.webp | 4 STEP 1 로봇팔 장면 (왼쪽) | 직접 설계한 펜 홀더 3D 모델 렌더. 출력용 STL(A_Angle_v42f, B_PenFlange_v42h, P_Cap_v41, PW517 v2)을 Fusion 조립 화면과 같은 자세로 맞춤 | docs/fabrication/pen_tool/stl |
 | 04_onbi_emblem_dark.webp | 4 STEP 1 마지막 ONBI 장면 | ONBI 공식 로고 엠블럼, 어두운 배경용(흰색·하늘색)으로 바꿈 | 00_onbi_logo.png에서 만듦 (2026-12-16) |
 | 00_onbi_logo.png | (원본) | ONBI 공식 로고 원본 (흰 배경) | 민규 제공 (2026-12-16) |
 | 04_cine_atc.mp4 / .webm · 04_cine_atc_end.jpg | 4 STEP 1 ② | 시뮬레이터 실제 공구 교체(ATC): SO-101이 T1을 반납하고 T7 롤러를 끼움 (3.5초) / 끝 장면 | So101Scene 헤드리스 렌더 (가상 시계로 한 장씩) |
