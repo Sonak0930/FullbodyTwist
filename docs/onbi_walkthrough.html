@@ -625,8 +625,7 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
    t.textContent=o.t;u.textContent=o.s||'';if(o.dx<0){t.setAttribute('text-anchor','end');u.setAttribute('text-anchor','end')}ptr.appendChild(g);return {o,l,a,b,t,u}})}
  function place(q,x,y){const o=q.o,tx=x+o.dx,ty=y+o.dy,bx=o.dx<0?tx+10:tx-10;q.a.setAttribute('cx',x);q.a.setAttribute('cy',y);q.b.setAttribute('cx',bx);q.b.setAttribute('cy',ty-11);
   q.l.setAttribute('x1',x);q.l.setAttribute('y1',y);q.l.setAttribute('x2',bx);q.l.setAttribute('y2',ty-11);const X=o.dx<0?tx-4:tx+4;q.t.setAttribute('x',X);q.t.setAttribute('y',ty);q.u.setAttribute('x',X);q.u.setAttribute('y',ty+32)}
- function ptrSet(n){cancelAnimationFrame(praf);ptr.classList.toggle('on',n===3||n===4);
-  if(n===3){mk(P3);place(PG[0],P3[0].x,P3[0].y)}
+ function ptrSet(n){cancelAnimationFrame(praf);ptr.classList.toggle('on',n===4);
   if(n===4){mk(P4);const f=()=>{PG.forEach(q=>{const A=TR[q.o.k],m=A.length/2-1,k=Math.min(m,Math.max(0,(V3.currentTime||0)*12.5)),i=Math.floor(k),j=Math.min(i+1,m),u=k-i;
     place(q,A[2*i]+(A[2*j]-A[2*i])*u,A[2*i+1]+(A[2*j+1]-A[2*i+1])*u+(q.o.oy||0))});praf=requestAnimationFrame(f)};f()}}
  function setCap(n){const c=CAP[n];cap.querySelector('.n').textContent=c[0];cap.querySelector('.n').style.display=c[0]?'':'none';cap.querySelector('h3').style.marginTop=c[0]?'':'0';cap.querySelector('h3').textContent=c[1];cap.querySelector('p').textContent=c[2];cap.querySelector('p').style.display=c[2]?'':'none';
