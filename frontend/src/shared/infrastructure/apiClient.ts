@@ -14,6 +14,7 @@ interface BackendQaReply {
   llm_error: string | null;
   calls: { name: string; args: Record<string, unknown> }[];
   status_text: string | null;
+  evidence?: QAMessage["evidence"];
 }
 interface BackendReportReply {
   title: string;
@@ -223,7 +224,7 @@ export class FastAPIClient {
     question: string,
     history: Pick<QAMessage, "role" | "content">[] = [],
     extra: { review_id?: number } = {}
-  ): Promise<{ answer: string; image_ids: string[]; calls: QAMessage["calls"]; ok: boolean }> {
+  ): Promise<{ answer: string; image_ids: string[]; calls: QAMessage["calls"]; ok: boolean; evidence?: QAMessage["evidence"] }> {
     const resp = await fetch(this.url("/qa"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -236,7 +237,7 @@ export class FastAPIClient {
       // 우리 백엔드 (Gemini): 못 부르면 이유와 지금 상태를 대신 보여 준다
       const b = data as unknown as BackendQaReply;
       return b.used_llm
-        ? { answer: b.answer, image_ids: imgs, calls: b.calls ?? [], ok: true }
+        ? { answer: b.answer, image_ids: imgs, calls: b.calls ?? [], ok: true, evidence: b.evidence ?? [] }
         : {
             answer: `AI 모델을 못 불러서 답을 만들 수 없어요. (${b.llm_error ?? "이유 모름"})\n\n지금 상태: ${b.status_text ?? "-"}`,
             image_ids: imgs,
@@ -274,6 +275,12 @@ export class FastAPIClient {
       used_llm: b.used_llm,
       llm_error: b.llm_error,
     };
+  }
+
+  /** 근거 사진 주소: /assets/… (git 그림)은 화면 서버에서 그대로, /images/… 는 백엔드로 */
+  evidenceUrl(url: string): string {
+    if (/^https?:\/\//i.test(url) || url.startsWith("/assets/")) return url;
+    return this.url(url);
   }
 
   getImageUrl(imageId: string): string {

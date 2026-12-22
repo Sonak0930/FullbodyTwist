@@ -118,6 +118,7 @@ export function QaReportView({
       let answer = "";
       let image_ids: string[] = [];
       let calls: QAMessage["calls"] = [];
+      let evidence: QAMessage["evidence"];
       let ok = true;
 
       if (llmEngine === "ollama") {
@@ -150,6 +151,7 @@ export function QaReportView({
         answer = res.answer;
         image_ids = res.image_ids;
         calls = res.calls;
+        evidence = res.evidence;
         ok = res.ok;
       }
 
@@ -158,7 +160,7 @@ export function QaReportView({
         updateConv(s, cid, (c) => {
           const prev = c.messages;
           const base = ok ? prev : prev.map((m, i) => (i === prev.length - 1 ? { ...m, ok: false } : m));
-          return { messages: [...base, { role: "assistant", content: answer, image_ids, calls, ok }], pending: null };
+          return { messages: [...base, { role: "assistant", content: answer, image_ids, calls, evidence, ok }], pending: null };
         })
       );
     } catch (err) {
@@ -301,7 +303,22 @@ export function QaReportView({
                 <div className="chat-role">{m.role === "user" ? "작업자" : "관제 AI"}</div>
                 <div className="chat-body">{m.content}</div>
                 {m.calls && m.calls.length > 0 && <div className="chat-calls">조회한 기록: {callsText(m.calls)}</div>}
-                {m.image_ids.length > 0 && (
+                {m.evidence && m.evidence.length > 0 ? (
+                  <div className="evidence-grid" aria-label="근거 사진">
+                    {m.evidence.map((p) => (
+                      <figure key={p.image_id} className="evidence-item">
+                        <a href={apiClient.evidenceUrl(p.url)} target="_blank" rel="noreferrer">
+                          <img src={apiClient.evidenceUrl(p.url)} alt={`사진 #${p.image_id} ${p.stage_name} ${p.kind_name}`} loading="lazy" />
+                        </a>
+                        <figcaption>
+                          <b>#{p.image_id}</b> 작업 {p.run_id} · {p.stage_name}
+                          {p.attempt ? ` ${p.attempt}회차` : ""} · {p.kind_name}
+                          <span className="evidence-path" title="DB 에 저장된 경로">{p.path}</span>
+                        </figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                ) : m.image_ids.length > 0 && (
                   <div className="evidence-grid">
                     {m.image_ids.map((id) => (
                       <figure key={id} className="evidence-item">
