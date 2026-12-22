@@ -540,6 +540,16 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
 #s1cine .oC span{margin-top:14px}
 #s1cine .tlab i{position:absolute;top:706px;transform:translateX(-50%);font-style:normal;white-space:nowrap;font:700 26px "Noto Sans KR",sans-serif;color:#f1f5f9;text-shadow:0 2px 10px rgba(0,0,0,.9);opacity:0;transition:opacity .5s ease}
 #s1cine.lb .tlab i{opacity:1}#s1cine.lb .tlab i:nth-child(n){transition-delay:calc(var(--k,0)*60ms)}
+/* 펜 홀더 설계(왼쪽): 실물 사진(.real)이 켜질 때 함께 나타나고, 선 하나로 실물의 펜 홀더를 가리킴 */
+#s1cine .dsg{position:absolute;inset:0;z-index:4;pointer-events:none}
+#s1cine .dsg::before{content:"";position:absolute;left:-60px;top:110px;width:860px;height:680px;background:radial-gradient(closest-side,rgba(5,8,15,.94),rgba(5,8,15,.8) 55%,rgba(5,8,15,0));opacity:0;transition:opacity .6s}
+#s1cine .dsg img{position:absolute;left:215px;top:165px;height:550px;opacity:0;transform:translateX(-50px);transition:opacity .6s,transform .9s cubic-bezier(.2,1,.3,1);filter:drop-shadow(0 18px 26px rgba(0,0,0,.6))}
+#s1cine .dsg svg{position:absolute;inset:0;width:1600px;height:900px}
+#s1cine .dsg line{stroke:#fff;stroke-width:2;stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 0 3px rgba(0,0,0,.9))}
+#s1cine .dsg circle{fill:#fff;opacity:0;transition:opacity .3s}
+#s1cine .real.on~.dsg::before,#s1cine .real.on~.dsg img{opacity:1;transform:none}
+#s1cine .real.on~.dsg line{stroke-dashoffset:0;transition:stroke-dashoffset .7s ease 1.3s}
+#s1cine .real.on~.dsg circle{opacity:1;transition-delay:1.2s}#s1cine .real.on~.dsg circle+circle{transition-delay:1.9s}
 /* 자막: 상자 없이 큰 흰 글자 + 그림자 */
 #s1cine .cap{background:none!important;border:none!important;backdrop-filter:none!important;padding:0!important;left:80px!important;bottom:52px!important}
 #s1cine .cap h3{font-size:58px;text-shadow:0 2px 4px rgba(0,0,0,.9),0 0 24px rgba(0,0,0,.85),0 0 48px rgba(0,0,0,.6)}
@@ -592,6 +602,7 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
     <span class="chip">DB · API <b>직접 설계</b></span>
   </div>
   <div class="real" id="s1real"><img src="img/04_real_so101_cut.webp" alt="실물 SO-101 로봇팔과 태블릿"><span class="rt">실물 · 직접 조립</span><i class="tg" style="left:28.5%;top:40%">서보 모터 · 구매</i><i class="tg" style="left:21%;top:53%">몸체 · 3D 출력</i><i class="tg" style="left:44%;top:30%">펜 홀더 · 직접 설계 · 출력</i></div>
+  <div class="dsg"><img src="img/04_pen_holder_design.webp" alt="직접 설계한 펜 홀더 3D 모델"><svg viewBox="0 0 1600 900"><line pathLength="1" x1="484" y1="388" x2="1072" y2="350"/><circle cx="484" cy="388" r="6"/><circle cx="1072" cy="350" r="6"/></svg></div>
   <div class="cap" id="s1cap"><span class="n"></span><h3></h3><p></p><span class="big"></span></div>
   <div class="onbi oC" id="s1onbi"><img src="img/04_onbi_emblem_dark.webp" alt="ONBI 엠블럼"><b>ONBI</b><span>이 모든 것을 하나로 묶은 시스템</span></div>
   <div class="notes">공구 하나부터 시작해 → 를 누를 때마다 장면이 이어집니다. 필요한 공구들(→ 누르면 공구들이 태블릿 거치대 칸으로 날아가 꽂힘) → SO-101 팔이 거치대에서 T7 롤러를 끼움(시뮬레이터 실제 공구 교체) → 부품을 사고 3D 출력해 직접 조립한 실물 SO-101과 태블릿 사진이 옆에 나타남 → 같은 팔을 붐 끝에 단 레일 로봇으로 카메라가 빠짐 → 레일 로봇이 서 있는 도크와 LNG 운반선까지, 전부 우리가 직접 만들었습니다. 마지막으로 현장 장치(IoT 센서 9종·LeRobot 로봇팔) → 백엔드 서버(Supervisor 6단계·기록 받기·work.db 표 8개·FastAPI 18개·리포트 LLM) → 프론트엔드(알림함·관제·로그·3D 관제·QA 리포트)로 이어지는 시스템 전체를 도크 위에 겹쳐 보여 줍니다. 그 전체가 ONBI입니다. ← 는 한 단계 뒤, R 은 처음부터.</div>
