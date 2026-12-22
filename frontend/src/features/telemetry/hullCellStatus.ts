@@ -260,11 +260,11 @@ export function procsFromRuns(cellId: string, runs: BProgressRun[]): ProcItem[] 
 
 /** DEMO: 칸 상태에 맞춘 공정 5개 (표면처리 → 청소 → 도장 1·2회차 → 검사) */
 const DEMO_PROCS: { name: string; tool: string; min: number; params: (h: number) => [string, string][] }[] = [
-  { name: DEMO_TASKS[0], tool: "T4 블라스팅 노즐", min: 14, params: (h) => [["연마재", "가넷 #30"], ["노즐 압력", `${(6.5 + h).toFixed(1)} bar`], ["표면 조도", `Rz ${Math.round(60 + h * 20)} µm`], ["청정도", "Sa 2.5"]] },
-  { name: DEMO_TASKS[1], tool: "T6 진공 흡입 헤드", min: 6, params: (h) => [["분진 등급", `${1 + Math.round(h)} (ISO 8502-3)`], ["염분", `${Math.round(18 + h * 20)} mg/m²`], ["표면 온도", `${(14 + h * 6).toFixed(1)} °C`]] },
-  { name: DEMO_TASKS[2], tool: "T7 스프레이 건", min: 11, params: (h) => [["도료", "에폭시 프라이머"], ["습도", `${Math.round(62 + h * 20)}%`], ["습막 두께", `${Math.round(180 + h * 40)} µm`], ["희석률", `${(5 + h * 5).toFixed(0)}%`]] },
-  { name: DEMO_TASKS[3], tool: "T7 스프레이 건", min: 11, params: (h) => [["도료", "에폭시 탑코트"], ["습도", `${Math.round(60 + h * 20)}%`], ["건조 도막(DFT)", `${Math.round(230 + h * 50)} µm`], ["도막 간격", "6시간"]] },
-  { name: DEMO_TASKS[4], tool: "T8 두께 측정기 · 카메라", min: 5, params: (h) => [["측정점", "10점"], ["DFT 평균", `${Math.round(240 + h * 30)} µm`], ["핀홀", `${Math.round(h * 3)}곳`], ["판정 기준", "DFT ≥ 250 µm, 핀홀 0"]] },
+  { name: DEMO_TASKS[0], tool: "T5 블라스트 노즐", min: 14, params: (h) => [["연마재", "가넷 #30"], ["노즐 압력", `${(6.5 + h).toFixed(1)} bar`], ["표면 조도", `Rz ${Math.round(60 + h * 20)} µm`], ["청정도", "Sa 2.5"]] },
+  { name: DEMO_TASKS[1], tool: "T6 진공·에어 노즐", min: 6, params: (h) => [["분진 등급", `${1 + Math.round(h)} (ISO 8502-3)`], ["염분", `${Math.round(18 + h * 20)} mg/m²`], ["표면 온도", `${(14 + h * 6).toFixed(1)} °C`]] },
+  { name: DEMO_TASKS[2], tool: "T8 에어리스 스프레이", min: 11, params: (h) => [["도료", "에폭시 프라이머"], ["습도", `${Math.round(62 + h * 20)}%`], ["습막 두께", `${Math.round(180 + h * 40)} µm`], ["희석률", `${(5 + h * 5).toFixed(0)}%`]] },
+  { name: DEMO_TASKS[3], tool: "T8 에어리스 스프레이", min: 11, params: (h) => [["도료", "에폭시 탑코트"], ["습도", `${Math.round(60 + h * 20)}%`], ["건조 도막(DFT)", `${Math.round(230 + h * 50)} µm`], ["도막 간격", "6시간"]] },
+  { name: DEMO_TASKS[4], tool: "만능검사 (DFT · 카메라)", min: 5, params: (h) => [["측정점", "10점"], ["DFT 평균", `${Math.round(240 + h * 30)} µm`], ["핀홀", `${Math.round(h * 3)}곳`], ["판정 기준", "DFT ≥ 250 µm, 핀홀 0"]] },
 ];
 
 export function demoProcs(cellId: string, info: CellInfo | undefined): ProcItem[] {

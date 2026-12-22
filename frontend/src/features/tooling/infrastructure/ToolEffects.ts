@@ -160,6 +160,8 @@ export class ToolEffectsManager {
   private readonly spriteTex: THREE.CanvasTexture;
   private readonly glowPool: ParticlePool;
   private readonly mattePool: ParticlePool;
+  /** 진공 흡입 먼지: 대시보드 3D(멀리서 보는 화면)에서도 빨려 드는 흐름이 보이게 알갱이를 크게 (R42) */
+  private readonly suctionPool: ParticlePool;
   private readonly sparkLight: THREE.PointLight;
 
   private readonly restPositions = new Map<string, { mesh: THREE.Mesh; rest: Float32Array; dirty: boolean }>();
@@ -190,11 +192,12 @@ export class ToolEffectsManager {
 
     this.glowPool = createPool(160, 0.0055, 0.95, THREE.AdditiveBlending, this.spriteTex);
     this.mattePool = createPool(420, 0.0058, 0.82, THREE.NormalBlending, this.spriteTex);
+    this.suctionPool = createPool(600, 0.016, 0.95, THREE.NormalBlending, this.spriteTex);
 
     this.sparkLight = new THREE.PointLight(0xff8a24, 0, 0.16);
     this.sparkLight.position.set(0.2, 0, plateZ + 0.02);
 
-    this.root.add(this.glowPool.points, this.mattePool.points, this.sparkLight);
+    this.root.add(this.glowPool.points, this.mattePool.points, this.suctionPool.points, this.sparkLight);
   }
 
   registerMesh(toolId: string, matKey: string, mesh: THREE.Mesh): void {
@@ -314,6 +317,7 @@ export class ToolEffectsManager {
     this.clearPool(this.glowPool);
     // 공중에 뜬 블라스팅 분진은 공구를 바꿔도 남는다 (블라스팅 → 진공 노즐로 바꿔 빨아들이는 장면)
     this.clearPool(this.mattePool, true);
+    this.clearPool(this.suctionPool);
     this.activeGlowCount = 0;
     this.activeMatteCount = 0;
   }
@@ -573,7 +577,9 @@ export class ToolEffectsManager {
       this.sparkLight.intensity *= Math.max(0, 1 - dt * 16);
     }
 
-    if (touching && activeGrp) {
+    // 진공: 펜 획(분진 있음)이 막 들어왔으면 3D 접촉 판정이 조금 어긋나도 빨아들이는 모습을 보인다 (외판 실물 7차: 흡입이 안 보임)
+    const sucking = toolId === "05_vacuum_air_nozzle" && !!hasDustUnderTip && this.suctionOn;
+    if ((touching || sucking) && activeGrp) {
       this.tmpRootInv.copy(this.root.matrixWorld).invert();
       this.tmpToolToRoot.copy(this.tmpRootInv).multiply(activeGrp.matrixWorld);
       this.tmpDirMat.setFromMatrix4(this.tmpToolToRoot);
@@ -582,7 +588,9 @@ export class ToolEffectsManager {
       const spawnPerSec =
         toolId === "02_disc_grinder" && params.grindRate !== undefined
           ? Math.min(400, 10 + params.grindRate * 5)
-          : 120;
+          : toolId === "05_vacuum_air_nozzle"
+            ? 400 // 흡입은 입자가 빨리 사라져 더 많이 뿌려야 흐름이 보인다 (흡입 입자 풀 600개 안)
+            : 120;
       this.accumSpawn += dt * spawnPerSec * s;
       const emitN = Math.floor(this.accumSpawn);
       this.accumSpawn -= emitN;
@@ -716,13 +724,14 @@ export class ToolEffectsManager {
         } else if (toolId === "05_vacuum_air_nozzle") {
           // 바닥에 깔린 연마재·분진이 입구 둘레(포집 반경 약 2 cm)에서 들려 올라와 입구로 빨려 들어간다.
           // 소용돌이가 아니라 입구를 향해 점점 빨라지는 직선에 가까운 흐름이다.
-          if (!hasDustUnderTip || Math.random() > 0.6) continue;
+          if (!hasDustUnderTip) continue;
           const ang = Math.random() * Math.PI * 2;
-          const r = 0.007 + Math.random() * 0.016;
+          // 노즐 치마(반지름 약 24 mm) 바깥 둘레에서 들려 안으로 빨려 든다. 예전엔 치마 안쪽(7~23 mm)에서만 생겨 노즐에 가려 안 보였다 (외판 실물 9차, R42)
+          const r = 0.027 + Math.random() * 0.03;
           const fine = Math.random() < 0.45;
-          const shade = fine ? 0.62 + Math.random() * 0.1 : 0.42 + Math.random() * 0.12;
+          const shade = fine ? 0.5 + Math.random() * 0.1 : 0.3 + Math.random() * 0.12;
           this.spawnParticle(
-            this.mattePool,
+            this.suctionPool,
             tipRoot.x + r * Math.cos(ang),
             tipRoot.y + r * Math.sin(ang),
             this.plateZ + 0.0008,
@@ -770,6 +779,7 @@ export class ToolEffectsManager {
     // 3. Integrate active particles
     this.activeGlowCount = this.stepPool(this.glowPool, dt, tipRoot, true);
     this.activeMatteCount = this.stepPool(this.mattePool, dt, tipRoot, false);
+    this.stepPool(this.suctionPool, dt, tipRoot, false);
 
     return zOffset;
   }
@@ -831,11 +841,13 @@ export class ToolEffectsManager {
         vy *= drag;
         vz *= drag;
         // 속도 제한(흡입 유속 약 0.6 m/s 규모) + 이번 프레임에 입구를 지나칠 만큼 가까우면 빨려 들어간 것으로 처리
+        // 흡입 먼지는 대시보드 화면에서 흐름이 눈에 보이게 0.12 m/s 로 (노즐 둘레 3~6 cm 를 0.3~0.5초에 지나감, R42)
+        const cap = mode === MODE_SUCTION ? 0.12 : 0.6;
         const sp = Math.hypot(vx, vy, vz);
-        if (sp > 0.6) {
-          vx *= 0.6 / sp;
-          vy *= 0.6 / sp;
-          vz *= 0.6 / sp;
+        if (sp > cap) {
+          vx *= cap / sp;
+          vy *= cap / sp;
+          vz *= cap / sp;
         }
         if (d < reach && Math.min(sp, 0.6) * dt >= d - 0.0035) {
           pool.life[i] = 0;
@@ -902,7 +914,9 @@ export class ToolEffectsManager {
   }
 
   dispose(): void {
-    this.root.remove(this.glowPool.points, this.mattePool.points, this.sparkLight);
+    this.root.remove(this.glowPool.points, this.mattePool.points, this.suctionPool.points, this.sparkLight);
+    this.suctionPool.geometry.dispose();
+    this.suctionPool.material.dispose();
     this.glowPool.geometry.dispose();
     this.glowPool.material.dispose();
     this.mattePool.geometry.dispose();

@@ -61,25 +61,76 @@ QUADRANTS = {'full': (0, 0, 300, 200), 'q1': (0, 0, 150, 100), 'q2': (150, 0, 15
              'q3': (0, 100, 150, 100), 'q4': (150, 100, 150, 100)}
 
 
+def _clip_seg(p, q, x0, y0, x1, y1):
+    """선분 p→q 를 사각형 안으로 자른 (p', q'). 안에 없으면 None (Liang–Barsky)."""
+    dx, dy = q[0] - p[0], q[1] - p[1]
+    t0, t1 = 0.0, 1.0
+    for d, a in ((-dx, p[0] - x0), (dx, x1 - p[0]), (-dy, p[1] - y0), (dy, y1 - p[1])):
+        if d == 0:
+            if a < 0:
+                return None
+            continue
+        t = a / d
+        if d < 0:
+            t0 = max(t0, t)
+        else:
+            t1 = min(t1, t)
+        if t0 > t1:
+            return None
+    return (p[0] + t0 * dx, p[1] + t0 * dy), (p[0] + t1 * dx, p[1] + t1 * dy)
+
+
+def work_cell_id(tile_id, quadrant='full'):
+    """작업 단위 이름 (frontend shared/domain/workCell.ts workCellId 와 같은 규칙, twins.check.ts 가 비교).
+    P-c25-r03 + q3 → P-U051-07: 단위 열 = 칸 열 × 2 + (선체 기준 오른쪽 반 1), 단위 줄 = 칸 줄 × 2 + (아래 반 1).
+    구역 q1~q4 는 판 그림 기준(밖에서 본 모습)이라 좌현(P)은 좌우를 바꿔 선체 기준으로 센다. 칸 전체(full)면 칸 id 그대로"""
+    import re
+    m = re.match(r'^([PS])-c(\d+)-r(\d+)$', str(tile_id or ''))
+    if not m or (quadrant or 'full') == 'full':
+        return tile_id
+    q = {'q1': 'q2', 'q2': 'q1', 'q3': 'q4', 'q4': 'q3'}[quadrant] if m[1] == 'P' else quadrant
+    ucol = int(m[2]) * 2 + (1 if q in ('q2', 'q4') else 0)
+    urow = int(m[3]) * 2 + (1 if q in ('q3', 'q4') else 0)
+    return f'{m[1]}-U{ucol:03d}-{urow:02d}'
+
+
 def zoom_strokes(strokes, quadrant='full', work_mm=WORK_MM):
-    """그림 좌표 획(칸 전체 300×200) → 구역을 화면 전체로 늘린 그림 좌표 획. 구역 밖 점은 버리고 그 자리에서 획을 끊는다
-    (태블릿 화면 밖이라 팔이 갈 수 없음). ponytail: 구역 경계를 지나는 선분은 경계에서 자르지 않고 끝점만 본다"""
+    """그림 좌표 획(칸 전체 300×200) → 구역을 화면 전체로 늘린 그림 좌표 획. 구역 밖은 버리고 그 자리에서 획을 끊는다
+    (태블릿 화면 밖이라 팔이 갈 수 없음). 구역 경계를 지나는 선분은 경계에서 잘라 선으로 남긴다
+    (2026-12-21: 끝점만 보던 때는 칸을 가로지르는 블라스트·진공 줄이 구역 안 끝점 하나로 줄어 점만 찍혔음)"""
     ox, oy, w, h = QUADRANTS[quadrant or 'full']
     if (ox, oy, w, h) == (0, 0, *work_mm):
         return strokes
     W, H = work_mm
+    z = lambda pt: ((pt[0] - ox) * W / w, (pt[1] - oy) * H / h)
+    inside = lambda pt: ox <= pt[0] <= ox + w and oy <= pt[1] <= oy + h
     out = []
     for s in strokes:
+        if len(s) == 1:
+            if inside(s[0]):
+                out.append([z(s[0])])
+            continue
         cur = []
-        for x, y in s:
-            if ox <= x <= ox + w and oy <= y <= oy + h:
-                cur.append(((x - ox) * W / w, (y - oy) * H / h))
-            elif cur:
+        for p, q in zip(s, s[1:]):
+            c = _clip_seg(p, q, ox, oy, ox + w, oy + h)
+            if c is None:
+                if cur:
+                    out.append(cur)
+                    cur = []
+                continue
+            a, b = c
+            if cur and (abs(cur[-1][0] - z(a)[0]) > 1e-6 or abs(cur[-1][1] - z(a)[1]) > 1e-6):
+                out.append(cur)
+                cur = []
+            if not cur:
+                cur = [z(a)]
+            cur.append(z(b))
+            if b != q:                                   # 구역 밖으로 나감: 여기서 끊는다
                 out.append(cur)
                 cur = []
         if cur:
             out.append(cur)
-    return out
+    return [[pt for i, pt in enumerate(st) if i == 0 or pt != st[i - 1]] for st in out]
 
 
 def quadrant_region(quadrant='full', mirror=False, work_mm=WORK_MM):
@@ -263,7 +314,7 @@ class SO101Arm:
         if slot is None:
             rec.update(ok=True, skipped=True, note=f'{t.tool}: 태블릿 공구 칸 없음 → 실행 생략')
             self.history.append(rec)
-            return RobotResult(t.id, True, 0.0, rec['note'])
+            return RobotResult(t.id, True, 0.0, rec['note'], skipped=True)
         n = slot[0]
         strokes = arm_strokes(planned.waypoints, self.mirror, self.quadrant)
         sec = 0.0
@@ -314,7 +365,7 @@ class SO101Arm:
                 return v
             c.contact = seen
             try:
-                r = c.tap(float(cmd[0]), float(cmd[1]), 'dab', target=pt, home=False)
+                r = c.tap(float(cmd[0]), float(cmd[1]), 'dab', target=pt, home=False, probe_from=sys.modules[type(c).__module__].DAB_PROBE_FROM_MM)
             finally:
                 c.contact = read
             sec += float(r.get('duration_s') or 0)

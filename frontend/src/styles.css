@@ -2721,3 +2721,14 @@ select.mc-select:hover {
   border-radius: 7px;
 }
 .side-foot .estop-floating-pod.in-side .estop-label-ko { font-size: 15px; }
+
+/* EXECUTION CELL 머리의 작업 영역 이름 (VESSEL LOCATOR와 같은 값) */
+.mc-work-area {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}

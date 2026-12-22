@@ -27,7 +27,7 @@ class Detection:
 class Task:
     """작업 판단 노드가 정한 작업 한 건 (흐름도의 작업 노드 하나에 대응)."""
     id: int
-    stage: str                  # 1_slag … 6_blast (① B1~B6) | 7_dust 8_contam (② C1 C2) | 9_coat (③ D1) | 10_qc (④ E4·E5)
+    stage: str                  # B1_slag … B6_blast (① B1~B6) | C1_dust C2_oil_salt (② C1 C2) | D1_coat (③ D1) | E4_judge (④ E4·E5)
     action: str                 # chip_slag | remove_spatter | grind_bead | brush_prep | sand_rust | blast
                                 # | vacuum_blow | solvent_wipe | water_wash | stripe_coat | spray_coat | touch_up
     tool: str                   # chipping_hammer | scraper_grinder | disc_grinder | power_brush | disc_sander | blast_nozzle
@@ -61,6 +61,7 @@ class RobotResult:
     ok: bool
     duration_s: float
     note: str = ''
+    skipped: bool = False   # 공구 칸이 없어 팔이 하지 않은 작업 (water_jet). ok 이지만 '완료'가 아니라 '건너뜀'으로 남긴다
 
 
 @dataclass
@@ -68,6 +69,8 @@ class RunLog:
     run_id: str
     image: str
     tile: Optional[dict] = None                      # 작업 칸(구역) 정보. id 예: S-c40-r03
+    quadrant: str = 'full'                           # 대시보드에서 고른 구역 (full / q1~q4, 판 그림 기준)
+    unit_id: Optional[str] = None                    # 작업 단위 이름 = 대시보드 VESSEL LOCATOR 에 보이는 이름 (예: P-U051-07). 칸 전체면 칸 id
     env: Optional[dict] = None
     detections: list = field(default_factory=list)   # 첫 인식 결과
     stages: list = field(default_factory=list)       # 단계별 진행 요약

@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import type { DataSourceMode } from "../domain/types";
 import type { RevolverSlotId } from "../../features/robot/domain/types";
 
@@ -95,15 +96,24 @@ export type TabletSyncMessage =
       quadrant?: WorkQuadrant;
       /** 누르는 힘 0~1 (펜 압력). 없으면 기본값 */
       pressure?: number;
+      /** 그은 태블릿 창 id 와 그 창의 획 번호 (작업층 덮어쓰기 맞춤, R34) */
+      tabletId?: string;
+      seq?: number;
     }
   /** insp: 검사기일 때 고른 검사 장비 (CAM-2, INS-4 등) */
   | { type: "tool_change"; source: SyncPeerSource; toolId: string; insp?: RevolverSlotId }
   | { type: "quadrant_change"; source: SyncPeerSource; quadrant: WorkQuadrant }
   | { type: "time_change"; source: SyncPeerSource; timeHour: number; shipSide?: "P" | "S" }
-  | { type: "work_snapshot"; source: SyncPeerSource; tileId: string; dataUrl: string; dustUrl?: string }
+  /** applied: 이 작업층에 칠해 넣은 태블릿별 마지막 획 번호 (태블릿은 그 뒤 자기 획을 다시 칠함) */
+  | { type: "work_snapshot"; source: SyncPeerSource; tileId: string; dataUrl: string; dustUrl?: string; applied?: Record<string, number> }
   /** EXECUTION CELL 3D 판에 보이는 그림 그대로 (보이는 구역 한 장, JPEG). 태블릿은 받으면 자기 그림 대신 이걸 띄운다 */
-  | { type: "plate_frame"; source: SyncPeerSource; tileId: string; quadrant: WorkQuadrant; dataUrl: string }
+  /** live: 이 대시보드 창이 실물 실행 중 (여러 창이면 태블릿은 이 창 그림을 먼저 띄움, R39) */
+  | { type: "plate_frame"; source: SyncPeerSource; tileId: string; quadrant: WorkQuadrant; dataUrl: string; live?: boolean }
   | { type: "clear_work"; source: SyncPeerSource }
+  /** 대시보드가 다시 보이거나 새로 열리거나 실물 실행이 끝났을 때: 태블릿 작업을 따라잡으려고 묻는다 (applied: 태블릿별 칠한 마지막 획 번호, R37) */
+  | { type: "work_request"; source: SyncPeerSource; tileId: string; applied: Record<string, number> }
+  /** 태블릿 작업층 전체 (대시보드가 이 태블릿을 모를 때 = 새로 열린 대시보드). seq: 이 그림에 들어간 마지막 획 번호 */
+  | { type: "tablet_work"; source: SyncPeerSource; tileId: string; tabletId: string; seq: number; dataUrl: string }
   /** 니들에 맞아 떨어져 나가는 슬래그·스패터 조각 (판 mm) */
   | { type: "defect_chips"; source: SyncPeerSource; chips: DefectChip[] }
   | { type: "estop"; source: SyncPeerSource; active: boolean }
@@ -209,7 +219,7 @@ export function createTabletSyncBus(
 
   // Kamvas 태블릿 창은 다른 크롬 프로필이라 BroadcastChannel 이 안 닿는다 → 같은 메시지를 개발 서버(/tablet-relay)로도
   // 주고받는다. 같은 프로필 창은 두 길로 다 오므로 번호(_id)로 한 번만 처리한다.
-  type Wire = TabletSyncMessage & { _id?: string; _from?: string };
+  type Wire = TabletSyncMessage & { _id?: string; _from?: string; _src?: string };
   const me = Math.random().toString(36).slice(2);
   const seen = new Set<string>();
   let count = 0;
@@ -232,21 +242,40 @@ export function createTabletSyncBus(
   ch.onmessage = (evt: MessageEvent) => receive(evt.data as Wire | null);
 
   let since = -1;
-  const poll = async () => {
-    if (closed) return;
-    try {
-      const r = await fetch(`/tablet-relay?since=${since}`);
-      if (r.status === 404) return; // 중계 없는 서버 (빌드된 화면)
-      const d = (await r.json()) as { n: number; msgs: Wire[] };
-      const first = since < 0; // 처음 한 번은 서버가 보관한 '지금 상태'. 그 사이 이 창에 더 새로운 같은 종류가 이미 왔으면 버린다
-      since = d.n;
-      if (!closed) d.msgs.forEach((m) => { if (!(first && touched.has(m.type))) receive(m); });
-    } catch {
-      // 서버가 잠깐 꺼짐: 다음에 다시
-    }
-    window.setTimeout(poll, 250);
+  let first = true;
+  // 처음 한 번은 서버가 보관한 '지금 상태'. 그 사이 이 창에 더 새로운 같은 종류가 이미 왔으면 버린다
+  const take = (d: { n: number; msgs: Wire[] }) => {
+    const wasFirst = first;
+    first = false;
+    since = Math.max(since, d.n);
+    if (!closed) d.msgs.forEach((m) => { if (!(wasFirst && touched.has(m.type))) receive(m); });
   };
-  void poll();
+  // 개발 서버 웹소켓이 있으면 그것으로 (HTTP 연결 6개 제한과 따로 가서 큰 그림 올리기·로봇 상태 조회에 밀리지 않음, R34).
+  // 없으면(빌드된 화면 등) 예전처럼 HTTP 로 0.25초마다 묻는다
+  const hot = import.meta.hot;
+  if (hot) {
+    hot.on("tablet:relay-batch", (d: { n: number; msgs: Wire[] }) => take(d));
+    hot.on("tablet:relay", (item: { n: number; msg: Wire }) => {
+      if (closed || first || item.n <= since) return; // 첫 상태를 받기 전에 온 것은 첫 상태에 들어 있음
+      since = item.n;
+      receive(item.msg);
+    });
+    hot.send("tablet:relay-hello", { since: -1 });
+    // 서버가 다시 켜지면 Vite 가 화면을 새로 읽는다 (그때 다시 hello)
+  } else {
+    const poll = async () => {
+      if (closed) return;
+      try {
+        const r = await fetch(`/tablet-relay?since=${since}`);
+        if (r.status === 404) return; // 중계 없는 서버 (빌드된 화면)
+        take((await r.json()) as { n: number; msgs: Wire[] });
+      } catch {
+        // 서버가 잠깐 꺼짐: 다음에 다시
+      }
+      window.setTimeout(poll, 250);
+    };
+    void poll();
+  }
   let sending = Promise.resolve(); // 보낸 순서를 지킨다 (지우기 → 새 그림)
 
   return {
@@ -260,11 +289,16 @@ export function createTabletSyncBus(
         }).catch(() => {});
       }
       touched.add(msg.type);
-      const wire: Wire = { ...msg, _from: me, _id: `${me}-${++count}` };
+      // _src: 보낸 창의 짝 번호 (대시보드 창 구분용, 거르기에는 안 씀: 태블릿이 여러 대시보드 중 한 창 판 그림만 띄울 때, R39)
+      const wire: Wire = { ...msg, _from: me, _id: `${me}-${++count}`, ...(peerId ? { _src: peerId } : {}) };
       try {
         ch.postMessage(peerId ? { ...wire, peer: peerId } : wire);
       } catch {
         // Ignore channel post errors when tab is closing
+      }
+      if (hot) {
+        hot.send("tablet:relay", wire);
+        return;
       }
       sending = sending.then(() =>
         fetch("/tablet-relay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(wire) })

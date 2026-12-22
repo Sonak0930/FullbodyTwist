@@ -80,6 +80,8 @@ def _guard(fn, *args):
 def _normalize(b: dict) -> None:
     if "pass_pct" in b and b.get("pass_percentage") is None:
         b["pass_percentage"] = b.pop("pass_pct")
+    if b.get("tool") in db.LEGACY_TOOLS:                     # 옛 공구 이름 → 'T2 니들 스케일러' (R4)
+        b["tool"] = db.LEGACY_TOOLS[b["tool"]]
     if b.get("stage") in db.LEGACY_STAGES:
         b["stage"] = db.LEGACY_STAGES[b["stage"]]
     fc = b.get("found_counts")
@@ -149,7 +151,7 @@ def _write(kind: str, b: dict) -> dict:
     if kind == "run_start":
         return {"run_id": db.start_run(source=b.get("source", "real"),
                                        **_pick(b, "scenario", "detector", "motion_model", "conditions_total",
-                                               "started_at", "cell_id"))}
+                                               "started_at", "cell_id", "unit_id"))}
     if kind == "step":
         return {"step_id": db.add_step(b["run_id"], b["node"], t=b.get("t"), **_pick(b, *db.STEP_FIELDS))}
     if kind == "inspection":
