@@ -14,6 +14,7 @@
 | 02_flow_1_see.jpg | 2 요약 | ① 보고: 결함 모인 부분 확대 + 탐지 박스 | archive/study model 0023 plan.json, 원본 (870,215) 560×315 잘라 확대 |
 | 02_flow_2_decide.jpg | 2 요약 | ② 판단: 같은 확대 부분의 공구 경로·작업 순서 번호 | 같은 0023 plan.json에서 다시 그림 |
 | 02_flow_3_move.jpg, 02_flow_4_inspect.jpg | 2 요약 | 움직임·검사 실제 시뮬레이터 화면 | ONBI 캡처에서 잘라냄 |
+| 02_one_raw.jpg, 02_one_clean.jpg, 02_one_paint.jpg | 2 요약 | 결함 하나 따라가기: 같은 확대 부분 원본 / 큰 슬래그 하나 제거 후 / 도장 후 (③·④ 칸) | 0023 원본에서 잘라냄, 슬래그 자리는 주변 강판 무늬로 채움, 도장은 색 입힘 |
 | 02_overview_human_to_onbi.mp4 | 2 요약 (PPT) | 사람 → ONBI 전환 애니메이션 녹화 15초 | index.html 2장 녹화 |
 | 02_overview_final.jpg | 2 요약 (PPT) | 위 영상 마지막 장면 | 같은 녹화 |
 | 03_robot_envirobot.jpg | 3 WHY | 워터젯 자석 크롤러 (표면처리) | CMU NREC "Paint Stripping" 페이지 사진 (nrec.ri.cmu.edu) |

@@ -82,7 +82,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 .ovgrid{position:relative;display:flex;align-items:flex-start;gap:10px;margin-top:8px}
 .oc{flex:1;position:relative;display:flex;flex-direction:column;min-width:0;padding-top:96px;transition:padding-top 1.1s cubic-bezier(.65,0,.35,1)}
 .ov.ws .oc{padding-top:150px}
-.ov.ws .ovgrid{margin-top:40px}
+.ov.ws .ovgrid{margin-top:110px}
 .ovgrid{transition:margin-top 1.1s cubic-bezier(.65,0,.35,1)}
 .oarrow{align-self:center;font-size:40px;color:var(--acc);margin-top:120px;opacity:0;transition:opacity .8s ease}
 .ov.fin .oarrow{opacity:1}
@@ -136,9 +136,17 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 .oc.h .b-decide{animation:bdec 2.2s ease-in-out 1.3s infinite alternate}
 @keyframes bdec{from{transform:rotate(-1.2deg)}to{transform:rotate(1.6deg) translateY(-.6px)}}
 .oc.h .b-move{animation:bmove .55s ease-in-out 1.3s infinite alternate}
-@keyframes bmove{from{transform:translateX(-3px) rotate(-1deg)}to{transform:translateX(1.5px) rotate(1.2deg)}}
-.oc.h .b-inspect{animation:bins 1.4s ease-in-out 1.3s infinite alternate}
-@keyframes bins{from{transform:translateX(-5px) rotate(-1.5deg)}to{transform:translateX(1px) rotate(1deg)}}
+@keyframes bmove{from{transform:translateX(-.5px) rotate(-.6deg)}to{transform:translateX(.3px) rotate(.5deg)}}
+.oc.h .b-inspect{animation:bins 2.6s ease-in-out 1.3s infinite}
+@keyframes bins{0%,100%{transform:translateX(-7px) rotate(-1.2deg)}30%,78%{transform:none}}
+.wk .rdo{opacity:0}.oc.h .wk .rdo{animation:rdo 2.6s ease-in-out 1.3s infinite}
+@keyframes rdo{0%,30%{opacity:0}36%,76%{opacity:1}82%,100%{opacity:0}}
+.wk .tip{fill:#22c55e}
+.wk .grnd{fill:#cbd5e1;opacity:0}.oc.h .wk .grnd{animation:grnd 4s ease-out 1.3s forwards}
+@keyframes grnd{to{opacity:.55}}
+.wk .dustp circle{fill:#cbd5e1;opacity:0}.oc.h .wk .dustp circle{animation:dustp 1.1s ease-out 1.3s infinite}.oc.h .wk .dustp circle:nth-child(2){animation-delay:1.65s}.oc.h .wk .dustp circle:nth-child(3){animation-delay:2s}
+@keyframes dustp{0%{opacity:.8;transform:none}100%{opacity:0;transform:translate(-14px,-8px) scale(2.2)}}
+.oc.h .spark.k2{animation-delay:1.38s}.oc.h .spark.k3{animation-delay:1.45s}
 
 @keyframes probe{from{transform:translateX(-5px)}to{transform:translateX(1px)}}
 .otag{margin-top:6px;font-size:16px;color:#fca5a5;border:1px solid rgba(239,68,68,.5);background:rgba(239,68,68,.08);border-radius:999px;padding:3px 12px;opacity:0;transition:opacity .6s ease}
@@ -164,6 +172,38 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 .ov.sc .oc.w .oscreen img{transition:clip-path .45s linear var(--d,0s)}
 .ov.sc .oc.w .ohuman{transition-delay:var(--d,0s)}
 .ov.sc .oc,.ov.sc .oc.w b{transition-delay:var(--d,0s)}.ov.sc .oc.w .ocap{transition-delay:calc(var(--d,0s) + .7s)}
+
+/* 결함 하나 따라가기 (6~9): 같은 표면의 같은 슬래그가 네 칸을 잇는다 */
+.oscreen .one{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .7s ease}
+.oscreen .one .dim{fill:rgba(5,8,15,.58)}
+.oscreen .one .brk{fill:none;stroke:#fbbf24;stroke-width:7;stroke-linecap:round;filter:drop-shadow(0 0 8px rgba(251,191,36,.8))}
+.oc.t .one{opacity:1;transition-delay:.7s}
+.oc.w .oscreen .one.f3,.oc.w .oscreen .one.f4{opacity:1}
+.oscreen .one .mp{fill:none;stroke:#fff;stroke-width:60;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:var(--L,4000);stroke-dashoffset:var(--L,4000)}
+.oscreen .one .pp{fill:none;stroke:rgba(255,255,255,.55);stroke-width:4;stroke-dasharray:10 12;opacity:0;transition:opacity .5s}
+.oc.t .one .pp{opacity:1}.oc.t .one.f3.done .pp{opacity:0;transition:opacity 1s}
+.oscreen .one .tool{opacity:0;transition:opacity .4s}
+.oscreen .one .tool.on{opacity:1}
+.oscreen .one .tg{fill:rgba(251,191,36,.28);filter:blur(6px)}
+.oscreen .one .tc{fill:rgba(14,22,38,.55);stroke:#fbbf24;stroke-width:9}.oscreen .one .tcc{fill:#fbbf24}
+.oscreen .one .dust circle{fill:rgba(226,232,240,.75)}
+.oscreen img.pt{clip-path:inset(0 100% 0 0)!important;transition:clip-path 1.6s cubic-bezier(.65,0,.35,1) .9s!important}
+.oc.t .oscreen img.pt{clip-path:inset(0 0 0 0)!important}
+.oscreen .one .pd{fill:#22c55e;stroke:#fff;stroke-width:4;opacity:0}
+.oscreen .one .rp{fill:none;stroke:#22c55e;stroke-width:5;opacity:0}
+.oc.t .one .pd{animation:pdin .4s ease 2.6s forwards}
+.oc.t .one .rp{animation:ripple 1.6s ease-out 2.7s infinite}.oc.t .one .r2{animation-delay:3.5s}
+@keyframes pdin{to{opacity:1}}
+@keyframes ripple{0%{opacity:.9;r:14}100%{opacity:0;r:80}}
+.oscreen .dft{position:absolute;transform:translateY(-50%);white-space:nowrap;font:700 17px/1 Consolas,monospace;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.95);opacity:0;transition:opacity .5s ease 2.9s}
+.oscreen .dft b{color:#4ade80;margin-left:6px}
+.oc.t .oscreen .dft{opacity:1}
+.oscreen img.pip{left:auto;top:auto;right:6px;bottom:6px;width:36%;height:auto;aspect-ratio:16/9;border-radius:6px;border:1.5px solid rgba(255,255,255,.55);box-shadow:0 4px 14px rgba(0,0,0,.6)}
+.othr{position:absolute;z-index:7;left:0;top:0;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;border:4px solid #fbbf24;box-shadow:0 0 18px 4px rgba(251,191,36,.55),inset 0 0 12px rgba(251,191,36,.4);opacity:0;pointer-events:none;transition:opacity .4s}
+.othr.on{opacity:1}
+.oc.t > b{color:#fbbf24}
+.ov.fin .oarrow{opacity:.35}.ov.fin .oarrow.lit{opacity:1;color:#fbbf24;text-shadow:0 0 12px rgba(251,191,36,.8)}
+.oc.dn .oscreen{opacity:.55;transition:opacity .6s}.oc .oscreen{transition:opacity .6s}
 .ovfoot{margin-top:auto;opacity:0;transition:opacity .8s ease .4s}
 .ov.fin .ovfoot{opacity:1}
 .ovhint{position:absolute;right:80px;top:70px;font-size:14px;color:#51627f}
@@ -197,33 +237,34 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
     <!-- 1 보고 -->
     <div class="oc" style="--i:0">
       <div class="ohuman"><div class="wkbox" data-pose="see"></div><span class="otag">눈으로 확인 · 사람마다 다름</span></div>
-      <div class="oscreen"><img src="img/02_flow_1_see.jpg" alt="표면 사진에서 결함 탐지"></div>
-      <b>① 보고</b><span class="ocap">표면 사진에서 결함 22개(슬래그 7·스패터 12·과다 용접 3)를 찾음 · 사진은 일부 확대</span>
+      <div class="oscreen"><img src="img/02_flow_1_see.jpg" alt="표면 사진에서 결함 탐지"><svg class="one f1" viewBox="0 0 1280 720" preserveAspectRatio="none"><path class="dim" fill-rule="evenodd" d="M0 0H1280V720H0Z M113.54285714285703 167.48571428571424V403.9428571428572H497.2000000000002V167.48571428571424Z"/><path class="brk" d="M113.54285714285703 201.48571428571424V167.48571428571424H147.54285714285703 M463.2000000000002 167.48571428571424H497.2000000000002V201.48571428571424 M497.2000000000002 369.9428571428572V403.9428571428572H463.2000000000002 M147.54285714285703 403.9428571428572H113.54285714285703V369.9428571428572"/></svg></div>
+      <b>① 보고</b><span class="ocap">사진에서 결함 22개를 찾고</span>
     </div>
-    <div class="oarrow">→</div>
+    <div class="oarrow" data-k="0">→</div>
     <!-- 2 판단 -->
     <div class="oc" style="--i:1">
       <div class="ohuman"><div class="wkbox" data-pose="decide"></div><span class="otag">숙련공 감각에 의존</span></div>
-      <div class="oscreen"><img src="img/02_flow_2_decide.jpg" alt="결함별 공구 경로와 작업 순서"></div>
-      <b>② 판단하고</b><span class="ocap">결함마다 공구 경로(슬래그 면 래스터·스패터 점·과다 용접 선 따라가기)와 작업 순서(1~22)를 정함</span>
+      <div class="oscreen"><img src="img/02_flow_2_decide.jpg" alt="결함별 공구 경로와 작업 순서"><svg class="one f2" viewBox="0 0 1280 720" preserveAspectRatio="none"><path class="dim" fill-rule="evenodd" d="M0 0H1280V720H0Z M113.54285714285703 167.48571428571424V403.9428571428572H497.2000000000002V167.48571428571424Z"/><path class="brk" d="M113.54285714285703 201.48571428571424V167.48571428571424H147.54285714285703 M463.2000000000002 167.48571428571424H497.2000000000002V201.48571428571424 M497.2000000000002 369.9428571428572V403.9428571428572H463.2000000000002 M147.54285714285703 403.9428571428572H113.54285714285703V369.9428571428572"/></svg></div>
+      <b>② 판단하고</b><span class="ocap">결함마다 공구·경로·순서를 정하고</span>
     </div>
-    <div class="oarrow">→</div>
+    <div class="oarrow" data-k="1">→</div>
     <!-- 3 움직이고 -->
     <div class="oc" style="--i:2">
       <div class="ohuman"><div class="wkbox" data-pose="move"></div><span class="otag">분진·소음 · 위험 작업</span></div>
-      <div class="oscreen"><img src="img/02_flow_3_move.jpg" alt="태블릿 위 SO-101 작업"></div>
-      <b>③ 움직이고</b><span class="ocap">작업 단위를 태블릿으로 옮겨 SO-101 팔이 공구로 경로를 따라 작업</span>
+      <div class="oscreen"><img src="img/02_one_raw.jpg" alt="같은 표면: 슬래그 제거 전"><svg class="one f3" viewBox="0 0 1280 720" preserveAspectRatio="none"><defs><mask id="ov3m" maskUnits="userSpaceOnUse" x="0" y="0" width="1280" height="720"><path class="mp" d="M91.9 160.7 L518.9 160.7 L518.9 188.1 L91.9 188.1 L91.9 215.6 L518.9 215.6 L518.9 243.0 L91.9 243.0 L91.9 270.4 L518.9 270.4 L518.9 297.9 L91.9 297.9 L91.9 325.2 L518.9 325.2 L518.9 352.7 L91.9 352.7 L91.9 380.1 L518.9 380.1 L518.9 407.5 L91.9 407.5"/></mask></defs><image href="img/02_one_clean.jpg" width="1280" height="720" preserveAspectRatio="none" mask="url(#ov3m)"/><path class="pp" d="M91.9 160.7 L518.9 160.7 L518.9 188.1 L91.9 188.1 L91.9 215.6 L518.9 215.6 L518.9 243.0 L91.9 243.0 L91.9 270.4 L518.9 270.4 L518.9 297.9 L91.9 297.9 L91.9 325.2 L518.9 325.2 L518.9 352.7 L91.9 352.7 L91.9 380.1 L518.9 380.1 L518.9 407.5 L91.9 407.5"/><g class="dust"></g><g class="tool"><circle r="70" class="tg"/><circle r="36" class="tc"/><circle r="12" class="tcc"/></g></svg><img class="pip" src="img/02_flow_3_move.jpg" alt="SO-101 팔 실제 시뮬레이터 화면"></div>
+      <b>③ 움직이고</b><span class="ocap">로봇팔이 그 경로대로 없애고</span>
     </div>
-    <div class="oarrow">→</div>
+    <div class="oarrow" data-k="2">→</div>
     <!-- 4 검사 -->
     <div class="oc" style="--i:3">
       <div class="ohuman"><div class="wkbox" data-pose="inspect"></div><span class="otag">손으로 기록 · 누락</span></div>
-      <div class="oscreen"><img src="img/02_flow_4_inspect.jpg" alt="도막 두께 검사"></div>
-      <b>④ 검사</b><span class="ocap">도막 두께(DFT) 지도로 미달·규격·초과를 보고 재작업 여부 판정</span>
+      <div class="oscreen"><img src="img/02_one_clean.jpg" alt="같은 표면: 슬래그 제거 후"><img class="pt" src="img/02_one_paint.jpg" alt="도장 후"><svg class="one f4" viewBox="0 0 1280 720" preserveAspectRatio="none"><g transform="translate(3e+02 3e+02)"><circle class="rp" r="20"/><circle class="rp r2" r="20"/><circle class="pd" r="11"/></g></svg><span class="dft" style="left:32.9%;top:31.7%">DFT 285 µm <b>합격</b></span><img class="pip" src="img/02_flow_4_inspect.jpg" alt="도막 두께 지도 실제 화면"></div>
+      <b>④ 검사</b><span class="ocap">도장 두께로 합격을 판정</span>
     </div>
     <i class="oscan"></i>
+    <i class="othr"></i>
   </div>
-  <div class="notes">(클릭 또는 → 로 한 단계씩, ← 뒤로, R 처음부터. 6번 넘기면 다음 장) 먼저 지금 현장에서 사람이 하는 네 동작을 보여 줍니다. 눈으로 보고, 숙련공 감각으로 판단하고, 분진 속에서 직접 갈고, 두께를 재서 손으로 적습니다. (5번째 →) 하늘색 선이 지나가면서 같은 네 동작이 ONBI 시뮬레이터 화면으로 바뀝니다. </div>
+  <div class="notes">(클릭 또는 → 로 한 단계씩, ← 뒤로, R 처음부터. 9번 넘기면 다음 장) 먼저 지금 현장에서 사람이 하는 네 동작을 보여 줍니다. 눈으로 보고, 숙련공 감각으로 판단하고, 분진 속에서 직접 갈고, 두께를 재서 손으로 적습니다. (5번째 →) 하늘색 선이 지나가면서 같은 네 동작이 ONBI 화면으로 바뀝니다. (6~9번째 →) 슬래그 하나를 따라갑니다. 사진에서 찾고(①), 그 자리에 공구 경로를 정하고(②), 로봇팔이 그 경로대로 갈아서 없애고(③), 도장한 뒤 두께를 재서 합격을 판정합니다(④). 네 칸이 같은 표면, 같은 결함입니다.</div>
 </section>
 
 <!-- 3 배경 WHY: 이미 있는 외판 자동화 로봇 → 서로 지휘하는 쪽이 없다 → ONBI 지휘 계층. → / 클릭으로 3단계. 이 장의 CSS·JS는 이 section 안에만 있다 -->
@@ -433,10 +474,16 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
 #s1cine .oC img{display:block;width:300px;margin:0 auto 10px;filter:drop-shadow(0 0 24px rgba(56,189,248,.55))}
 #s1cine .oC b{font:900 120px/1 "Arial Black","Noto Sans KR",sans-serif;letter-spacing:.04em;color:#fff;text-shadow:0 0 34px rgba(56,189,248,.6)}
 #s1cine .oC span{margin-top:14px}
+#s1cine .tlab i{position:absolute;top:706px;transform:translateX(-50%);font-style:normal;white-space:nowrap;font:700 26px "Noto Sans KR",sans-serif;color:#f1f5f9;text-shadow:0 2px 10px rgba(0,0,0,.9);opacity:0;transition:opacity .5s ease}
+#s1cine.lb .tlab i{opacity:1}#s1cine.lb .tlab i:nth-child(n){transition-delay:calc(var(--k,0)*60ms)}
+/* 자막: 상자 없이 큰 흰 글자 + 그림자 */
+#s1cine .cap{background:none!important;border:none!important;backdrop-filter:none!important;padding:0!important;left:80px!important;bottom:52px!important}
+#s1cine .cap h3{font-size:58px;text-shadow:0 2px 4px rgba(0,0,0,.9),0 0 24px rgba(0,0,0,.85),0 0 48px rgba(0,0,0,.6)}
+#s1cine .cap p{text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 14px rgba(0,0,0,.85)}
 #s1cine .hint{position:absolute;right:80px;bottom:40px;font-size:15px;color:#7f8fa9}
 </style>
   <div class="st" id="s1st">
-    <div class="ly" data-i="0"><img src="img/04_cine_tools.jpg" alt="가상 공구 8종"></div>
+    <div class="ly" data-i="0"><img src="img/04_cine_tools.jpg" alt="가상 공구 8종"><div class="tlab"><i style="left:100px">탈지 와이퍼</i><i style="left:300px">니들</i><i style="left:500px">그라인더</i><i style="left:700px">와이어붓</i><i style="left:900px">블라스트</i><i style="left:1100px">진공·에어</i><i style="left:1300px">롤러</i><i style="left:1500px">스프레이</i></div></div>
     <div class="ly vd" data-i="1"><video id="s1v1" muted playsinline preload="auto" poster="img/04_cine_atc_end.jpg"><source src="video/04_cine_atc.webm" type="video/webm"><source src="video/04_cine_atc.mp4" type="video/mp4"></video></div>
     <div class="ly vd" data-i="2"><video id="s1v2" muted playsinline preload="auto" poster="img/04_cine_dock.jpg"><source src="video/04_cine_pull.webm" type="video/webm"><source src="video/04_cine_pull.mp4" type="video/mp4"></video></div>
     <div class="ly vd" data-i="3"><video id="s1v3" muted playsinline preload="auto" poster="img/04_cine_dock.jpg"><source src="video/04_cine_drift.webm" type="video/webm"><source src="video/04_cine_drift.mp4" type="video/mp4"></video></div>
@@ -493,7 +540,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
     ③ 도크 전체에서 카메라가 한 방향으로 아주 천천히 흐르다 멈춤 (20초, 반복 없음, 첫 장면 = ②의 끝 장면) */
  const A0=[1300,630],S0=4.6,SPLIT=6.0;
  const CAP=[["","필요한 공구를","",""],
-  ["","필요한 개수만큼","실제 크기·모양대로 3D 모델과 표면 효과까지",""],
+  ["","필요한 개수만큼","",""],
   ["","로봇팔에 부착하고","부품을 사고 3D로 출력해 직접 조립한 실물 SO-101",""],
   ["","기중기에 달아","그 팔을 붐 끝에 단 도크 바닥 레일 로봇, 한 현에 스테이션 21개","스테이션 21"],
   ["","동작할 환경을 만들어주자!","LNG 운반선 · 골리앗·지브 크레인 · 운반차 · 통로","외판 2,316칸"],
@@ -519,7 +566,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
   if(n===0){only(0);pose(L[0],S0,C,A0)}else if(n===1){only(0);pose(L[0],1,[0,0],[0,0])}
   else if(n===2){only(1);seek(V1,-1)}else if(n===3){only(2);seek(V2,SPLIT)}else{only(3);seek(V2,-1);if(V3.paused&&!V3.ended)V3.play().catch(()=>{})}
   if(n<2)seek(V1,0);if(n<3)seek(V2,0);if(n<4)seek(V3,0);
-  real.classList.toggle('on',n===2);L[1].classList.toggle('dk',n===2);dim.classList.toggle('on',n>=5);flow.classList.toggle('on',n>=5);onbi.classList.toggle('on',n>=6);sec.classList.toggle('fin',n>=6);
+  real.classList.toggle('on',n===2);sec.classList.toggle('lb',n===1);L[1].classList.toggle('dk',n===2);dim.classList.toggle('on',n>=5);flow.classList.toggle('on',n>=5);onbi.classList.toggle('on',n>=6);sec.classList.toggle('fin',n>=6);
   chips.forEach((c,k)=>{c.classList.toggle('on',k<n);c.classList.toggle('now',k===n-1&&n<6)});setCap(n)}
  function setCap(n){const c=CAP[n];cap.querySelector('.n').textContent=c[0];cap.querySelector('.n').style.display=c[0]?'':'none';cap.querySelector('h3').style.marginTop=c[0]?'':'0';cap.querySelector('h3').textContent=c[1];cap.querySelector('p').textContent=c[2];cap.querySelector('p').style.display=c[2]?'':'none';
   const bg=cap.querySelector('.big');bg.textContent=c[3];bg.style.display=c[3]?'':'none';cap.style.display=c[1]?'':'none'}
@@ -527,7 +574,7 @@ td code,p code,li code{font-family:Consolas,monospace;color:#7dd3fc;font-size:.9
  function playTo(v,stop,n){const my=tok;v.play().catch(()=>{});const lim=performance.now()+((v.duration||10)+3)*1000;
   const f=()=>{if(my!==tok)return;const end=stop>0?v.currentTime>=stop:(v.ended||v.currentTime>=(v.duration||1e9)-0.05);
    if(end||performance.now()>lim){v.pause();done(n);return}raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
- function anim(n){/* n-1 → n */cancelAnimationFrame(raf);rest(n-1);real.classList.remove('on');L[1].classList.remove('dk');tok++;cap.classList.add('out');const my=tok;
+ function anim(n){/* n-1 → n */cancelAnimationFrame(raf);rest(n-1);sec.classList.remove('lb');real.classList.remove('on');L[1].classList.remove('dk');tok++;cap.classList.add('out');const my=tok;
   if(n===1){t0=performance.now();const f=now=>{if(my!==tok)return;const e=ease(Math.min(1,(now-t0)/DUR));const s=Math.pow(S0,1-e);pose(L[0],s,[C[0]+(A0[0]-C[0])*(S0-s)/(S0-1),C[1]+(A0[1]-C[1])*(S0-s)/(S0-1)],A0);
     if(e<1)raf=requestAnimationFrame(f);else done(n)};raf=requestAnimationFrame(f);return}
   if(n===2){seek(V1,0);fly(my,()=>playTo(V1,0,n));return}
@@ -1616,28 +1663,55 @@ const OV_PROPS={   /* tool = 몸과 함께 움직이는 공구, fixed = 판 위�
   decide:{tool:`<g transform="rotate(-18 106 80)"><rect x="95" y="64" width="24" height="31" rx="2.5" class="acc thin2 prop"/><path d="M101 64 h12" class="acc thin2"/>
        <path d="M100 73 h14 M100 79 h14 M100 85 h9" class="ln thin1"/></g>
        <text x="112" y="36" class="q q1">?</text><text x="126" y="48" class="q q2">?</text>`,fixed:''},
-  move:{tool:`<g class="shake"><rect x="128" y="69" width="22" height="13" rx="3" class="acc thin2 prop"/><path d="M150 72 v7" class="ln thin2"/>
-       <ellipse cx="155" cy="76" rx="3" ry="11" class="acc thin2 prop"/></g>`,fixed:''},
-  inspect:{tool:`<rect x="134" y="71" width="16" height="11" rx="2.5" class="acc thin2 prop"/><path d="M150 76.5 h9" class="ln thin2"/>
-       <g transform="rotate(10 96 100)"><rect x="88" y="94" width="16" height="12" rx="1.5" class="ln thin1"/></g>`,fixed:''}
+  move:{dx:7.2,tool:`<g class="shake"><rect x="128" y="69" width="22" height="13" rx="3" class="acc thin2 prop"/><path d="M150 72 v7" class="ln thin2"/>
+       <ellipse cx="155" cy="76" rx="3" ry="11" class="acc thin2 prop"/></g>`,
+       fixed:`<ellipse cx="170" cy="76" rx="5" ry="10" class="grnd"/>`,
+       top:`<g class="sparks"><path d="M164 80 l-9 9" class="spark k1"/><path d="M164 82 l-4 12" class="spark k2"/><path d="M163 70 l-10 -6" class="spark k3"/><path d="M164 78 l-13 3" class="spark k1"/><path d="M163 73 l-12 -1" class="spark k2"/></g>
+       <g class="dustp"><circle cx="160" cy="88" r="3"/><circle cx="156" cy="66" r="2.4"/><circle cx="158" cy="92" r="2"/></g>`},
+  inspect:{dx:5.8,tool:`<rect x="134" y="71" width="16" height="11" rx="2.5" class="acc thin2 prop"/><path d="M150 76.5 h9" class="ln thin2"/>
+       <g transform="rotate(10 96 100)"><rect x="88" y="94" width="16" height="12" rx="1.5" class="ln thin1"/></g>`,fixed:'',
+       top:`<g class="rdo"><circle cx="165" cy="76.5" r="3" class="tip"/><rect x="116" y="38" width="40" height="17" rx="3" class="readout"/><text x="136" y="50" class="rtxt">250µm</text><path d="M136 55 L142 66" class="ln thin1"/></g>`}
 };
-function ovFigure(k){const P=OV_PROPS[k];return `<svg viewBox="50 10 164 152" class="wk"><g class="plate hull"><clipPath id="hc_${k}"><path d="M164 22 L214 22 L214 162 L206 162 Q170 158 166 128 Z"/></clipPath><g clip-path="url(#hc_${k})"><rect x="150" y="10" width="70" height="98" class="hb"/><rect x="150" y="108" width="70" height="60" class="hr"/><path d="M150 107.5 H220" class="hw"/><path d="M150 60 H220 M150 138 H220 M190 22 V162" class="hs"/></g><path d="M164 22 L166 128 Q170 158 206 162 L214 162" class="ho"/><path d="M162 22 H216 M166 22 v-7 M178 22 v-7 M190 22 v-7 M202 22 v-7 M214 22 v-7 M164 15 H216" class="hrail"/></g>${P.fixed}<g class="bod b-${k}">${P.tool}${ovWorker(OV_POSES[k])}</g></svg>`}
+function ovFigure(k){const P=OV_PROPS[k];return `<svg viewBox="50 10 164 152" class="wk"><g class="plate hull"><clipPath id="hc_${k}"><path d="M164 22 L214 22 L214 162 L206 162 Q170 158 166 128 Z"/></clipPath><g clip-path="url(#hc_${k})"><rect x="150" y="10" width="70" height="98" class="hb"/><rect x="150" y="108" width="70" height="60" class="hr"/><path d="M150 107.5 H220" class="hw"/><path d="M150 60 H220 M150 138 H220 M190 22 V162" class="hs"/></g><path d="M164 22 L166 128 Q170 158 206 162 L214 162" class="ho"/><path d="M162 22 H216 M166 22 v-7 M178 22 v-7 M190 22 v-7 M202 22 v-7 M214 22 v-7 M164 15 H216" class="hrail"/></g>${P.fixed}<g transform="translate(${P.dx||0} 0)"><g class="bod b-${k}">${P.tool}${ovWorker(OV_POSES[k])}</g></g>${P.top||''}</svg>`}
 
 /* OVERVIEW 단계: 0 빈 화면 → 1~4 사람 네 컷 → 5 "이걸 ONBI가 대신합니다" → 6~9 칸마다 ONBI 화면으로 와이프 (9 = 마지막 배치) */
-const OV=document.querySelector('.ov'),OVC=OV?[...OV.querySelectorAll('.oc')]:[],OV_MAX=6;let ovB=0;
+const OV=document.querySelector('.ov'),OVC=OV?[...OV.querySelectorAll('.oc')]:[],OV_MAX=9;let ovB=0,ovT=-1;
+const OVA=OV?[...OV.querySelectorAll('.oarrow')]:[],OTH=OV?OV.querySelector('.othr'):null,OSL=[0.2386,0.3968];/* 슬래그 중심 (그림 비율) */
+function ovPt(k){const g=OV.querySelector('.ovgrid'),gr=g.getBoundingClientRect(),sc=gr.width/g.offsetWidth,r=OVC[k].querySelector('.oscreen').getBoundingClientRect();
+  return [(r.left-gr.left+r.width*OSL[0])/sc,(r.top-gr.top+r.height*OSL[1])/sc]}
+function ovThr(k,hop){if(!OTH)return;OTH.getAnimations().forEach(a=>a.cancel());if(k<0){OTH.classList.remove('on');return}
+  const to=ovPt(k);OTH.style.left=to[0]+'px';OTH.style.top=to[1]+'px';OTH.classList.add('on');
+  if(hop){const fr=ovPt(k-1),mx=(fr[0]+to[0])/2,my=Math.min(fr[1],to[1])-110;
+    OTH.animate([{transform:`translate(${fr[0]-to[0]}px,${fr[1]-to[1]}px)`},{transform:`translate(${mx-to[0]}px,${my-to[1]}px) scale(.8)`,offset:.5},{transform:'translate(0,0) scale(1.25)',offset:.85},{transform:'none'}],{duration:900,easing:'ease-in-out'})}
+  else OTH.animate([{transform:'scale(2.2)',opacity:0},{transform:'none',opacity:1}],{duration:600,easing:'cubic-bezier(.2,.8,.2,1)'})}
+const O3=OV?OV.querySelector('.one.f3'):null;let o3raf=0;
+function ov3pos(t){if(!O3)return;const pp=O3.querySelector('.pp'),mp=O3.querySelector('.mp'),L=pp.getTotalLength(),q=pp.getPointAtLength(L*t);
+  mp.style.setProperty('--L',L);mp.style.strokeDashoffset=L*(1-t);O3.querySelector('.tool').setAttribute('transform',`translate(${q.x} ${q.y})`);return q}
+function ov3set(t){cancelAnimationFrame(o3raf);if(!O3)return;ov3pos(t);O3.classList.toggle('done',t>=1);O3.querySelector('.tool').classList.remove('on');O3.querySelector('.dust').innerHTML=''}
+function ov3run(){if(!O3)return;ov3set(0);const tool=O3.querySelector('.tool'),dust=O3.querySelector('.dust');let t0=0,last=0;
+  const f=now=>{if(!t0)t0=now+900;const t=Math.max(0,Math.min(1,(now-t0)/3400));if(now>=t0)tool.classList.add('on');const q=ov3pos(t);
+    if(now>=t0&&t<1&&now-last>60){last=now;const c=document.createElementNS('http://www.w3.org/2000/svg','circle');const a=Math.random()*6.28,r=4+Math.random()*6;
+      c.setAttribute('cx',q.x);c.setAttribute('cy',q.y);c.setAttribute('r',r);dust.appendChild(c);
+      c.animate([{transform:'translate(0,0)',opacity:.9},{transform:`translate(${Math.cos(a)*60}px,${Math.sin(a)*60-20}px)`,opacity:0}],{duration:700,easing:'ease-out'}).onfinish=()=>c.remove()}
+    if(t<1)o3raf=requestAnimationFrame(f);else{O3.classList.add('done');setTimeout(()=>tool.classList.remove('on'),300)}};o3raf=requestAnimationFrame(f)}
 OV&&OV.querySelectorAll('.wkbox').forEach(b=>{b.innerHTML=ovFigure(b.dataset.pose);
   b.querySelectorAll('.wo,.ln,.acc').forEach(e=>{if(!e.classList.contains('prop')||e.tagName!=='text'){e.setAttribute('pathLength','1');e.classList.add('pl')}})});
 const OVP=OV?OV.querySelector('.oprob'):null;let ovPk=-1;
 function ovProb(){if(!OVP)return;const k=ovB>=1&&ovB<=4?ovB-1:-1;OVP.classList.toggle('on',k>=0);if(k<0){ovPk=-1;return}
-  const c=OVC[k],lb=c.querySelector('b'),txt=c.querySelector('.otag').textContent,sp=OVP.querySelector('span');
+  const c=OVC[k],lb=c.querySelector(':scope > b'),txt=c.querySelector('.otag').textContent,sp=OVP.querySelector('span');
   if(ovPk<0){OVP.style.transition='none';void OVP.offsetWidth}OVP.style.left=(c.offsetLeft+c.offsetWidth/2)+'px';OVP.style.top=(c.offsetTop+lb.offsetTop+lb.offsetHeight+18+68)+'px';if(ovPk<0){void OVP.offsetWidth;OVP.style.transition=''}
   if(ovPk<0){sp.textContent=txt}else if(ovPk!==k){sp.classList.add('sw');setTimeout(()=>{sp.textContent=txt;sp.classList.remove('sw')},350)}ovPk=k}
-function ovSet(n){if(!OV)return;ovB=Math.max(-1,Math.min(OV_MAX,n));OV.classList.toggle('pho',ovB<0);
+function ovSet(n,inst){if(!OV)return;const pT=ovT;ovB=Math.max(-1,Math.min(OV_MAX,n));OV.classList.toggle('pho',ovB<0);
   OVC.forEach((c,k)=>{c.classList.toggle('h',ovB>=k+1);c.classList.toggle('w',ovB>=5);c.style.setProperty('--d',(0.12+k*0.47).toFixed(2)+'s')});
-  ovProb();OV.classList.toggle('sc',ovB>=5);OV.classList.toggle('ws',ovB>=5);OV.classList.toggle('fin',ovB>=OV_MAX)}
+  ovProb();if(ovB<5)OV.classList.remove('sc');else if(ovB===5&&!inst)OV.classList.add('sc');OV.classList.toggle('ws',ovB>=5);OV.classList.toggle('fin',ovB>=6);
+  /* 6~9: 슬래그 하나가 ① → ② → ③ → ④ 로 넘어간다 */
+  ovT=ovB>=6?Math.min(3,ovB-6):-1;
+  OVC.forEach((c,k)=>c.classList.toggle('t',k<=ovT));OVA.forEach((a,k)=>a.classList.toggle('lit',k<ovT));
+  ovThr(ovT,!inst&&ovT===pT+1&&pT>=0);
+  if(ovT>=2){if(pT<2&&!inst)ov3run();else ov3set(1)}else ov3set(0)}
 function ovStep(d){if(!OV||!OV.classList.contains('on'))return false;const n=ovB+d;if(n<-1||n>OV_MAX)return false;ovSet(n);return true}
 function fit(){const k=Math.min(innerWidth/1600,innerHeight/900);deck.style.transform=`translate(-50%,-50%) scale(${k})`}
-function show(n){const prev=i;i=Math.max(0,Math.min(S.length-1,n));if(S[i]===OV&&prev!==i)ovSet(prev>i?OV_MAX:-1);S.forEach((s,k)=>{s.classList.toggle('on',k===i);s.querySelectorAll('video').forEach(v=>{if(k===i){v.currentTime=0;v.play().catch(()=>{})}else v.pause()})});
+function show(n){const prev=i;i=Math.max(0,Math.min(S.length-1,n));if(S[i]===OV&&prev!==i)ovSet(prev>i?OV_MAX:-1,true);S.forEach((s,k)=>{s.classList.toggle('on',k===i);s.querySelectorAll('video').forEach(v=>{if(k===i){v.currentTime=0;v.play().catch(()=>{})}else v.pause()})});
   bar.style.width=((i+1)/S.length*100)+'%';history.replaceState(null,'','#'+(i+1));const n2=S[i].querySelector('.notes');np.textContent=n2?n2.textContent:''}
 addEventListener('keydown',e=>{if(e.target.closest('input,button'))return;if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();if(!ovStep(1))show(i+1)}else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();if(!ovStep(-1))show(i-1)}
   else if(e.key==='Home')show(0);else if(e.key==='End')show(S.length-1);else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
