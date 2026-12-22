@@ -721,17 +721,17 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
 #s2cine .lb.t{top:0}#s2cine .lb.b{bottom:0}
 #s2cine .intro{position:absolute;left:80px;top:64px;z-index:6}
 #s2cine .mk{position:absolute;left:1076.5px;top:519.5px;z-index:6}
-#s2cine .mk i{position:absolute;left:0;top:0;box-sizing:border-box;border:2px solid var(--warn);border-radius:1px;animation:s2q 1.8s ease-out infinite}
-#s2cine .mk i+i{animation-delay:.9s}
+#s2cine .mk i{position:absolute;left:0;top:0;box-sizing:border-box;border:2px solid var(--warn);border-radius:1px;animation:s2q 1.1s ease-out infinite}
+#s2cine .mk i+i{animation-delay:.55s}
 @keyframes s2q{from{width:11px;height:8px;margin:-4px 0 0 -5.5px;opacity:1}to{width:99px;height:70px;margin:-35px 0 0 -49.5px;opacity:0}}
 @keyframes s2p{from{transform:scale(.5);opacity:1}to{transform:scale(2.6);opacity:0}}
 #s2cine .mk svg text{font-family:Consolas,"DejaVu Sans Mono",monospace;font-size:28px;font-weight:700;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.6);stroke-width:4px;filter:drop-shadow(0 2px 5px rgba(0,0,0,.95))}
 /* 시선 모으기: 작업 단위 주변만 원래 밝기·색, 나머지 배·바닥·다른 노란 네모는 어둡고 흐린 색으로 (배 윤곽은 보이게) */
 #s2cine .cone{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;backdrop-filter:brightness(.5) saturate(.15);-webkit-backdrop-filter:brightness(.5) saturate(.15);--c:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900'%3E%3Cfilter id='b' x='-10%25' y='-10%25' width='120%25' height='120%25'%3E%3CfeGaussianBlur stdDeviation='14'/%3E%3C/filter%3E%3Cpath filter='url%28%23b%29' fill='%23000' d='M1064 -40L1089 -40L1172 620L981 620Z'/%3E%3C/svg%3E");-webkit-mask-image:var(--c);mask-image:var(--c)}
 /* 조명 켜짐: 두 번 깜빡인 뒤 계속 켜짐 (민규) (빛줄기는 켜짐, .cone은 꺼졌을 때 빛줄기 자리를 다시 어둡게) */
-@keyframes s2on{0%,12%{opacity:0}13%,22%{opacity:1}23%,48%{opacity:0}49%,58%{opacity:1}59%,80%{opacity:0}81%,100%{opacity:1}}
-@keyframes s2off{0%,12%{opacity:1}13%,22%{opacity:0}23%,48%{opacity:1}49%,58%{opacity:0}59%,80%{opacity:1}81%,100%{opacity:0}}
-#s2cine.fl .beam>*{animation:s2on 1.7s linear .5s both}#s2cine.fl .cone{animation:s2off 1.7s linear .5s both}
+@keyframes s2on{0%,8%{opacity:0}9%,24%{opacity:1}25%,44%{opacity:0}45%,60%{opacity:1}61%,74%{opacity:0}75%,100%{opacity:1}}
+@keyframes s2off{0%,8%{opacity:1}9%,24%{opacity:0}25%,44%{opacity:1}45%,60%{opacity:0}61%,74%{opacity:1}75%,100%{opacity:0}}
+#s2cine.fl .beam>*{animation:s2on 1s linear .15s both}#s2cine.fl .cone{animation:s2off 1s linear .15s both}
 #s2cine .beam{position:absolute;inset:0;width:1600px;height:900px;z-index:5;pointer-events:none;mix-blend-mode:screen}
 #s2cine .spot{position:absolute;inset:0;z-index:5;pointer-events:none;backdrop-filter:brightness(.5) saturate(.15);-webkit-backdrop-filter:brightness(.5) saturate(.15);--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900'%3E%3Cfilter id='b' x='-10%25' y='-10%25' width='120%25' height='120%25'%3E%3CfeGaussianBlur stdDeviation='14'/%3E%3C/filter%3E%3Cpath filter='url%28%23b%29' fill-rule='evenodd' fill='%23000' d='M-100 -100H1700V1000H-100Z M1064 -40L1089 -40L1172 620L981 620Z'/%3E%3C/svg%3E");-webkit-mask-image:var(--m);mask-image:var(--m)}
 #s2cine .mk svg{position:absolute;left:0;top:0;overflow:visible}
@@ -769,7 +769,7 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
     <radialGradient id="s2pool"><stop offset="0" stop-color="#ffc98a" stop-opacity=".5"/><stop offset=".5" stop-color="#ffb35c" stop-opacity=".2"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/></radialGradient>
     <filter id="s2bl" x="-50%" y="-10%" width="200%" height="120%"><feGaussianBlur stdDeviation="10"/></filter></defs>
     <polygon points="1062,-20 1091,-20 1178,604 975,604" fill="url(#s2bg)" filter="url(#s2bl)"/>
-    <ellipse cx="1076.5" cy="522" rx="70" ry="26" fill="url(#s2pool)" opacity=".7"/><ellipse cx="1076.5" cy="602" rx="150" ry="16" fill="url(#s2pool)"/></svg>
+    <ellipse cx="1076.5" cy="602" rx="150" ry="16" fill="url(#s2pool)"/></svg>
   <div class="mk"><i></i><i></i><svg width="1" height="1"><line x1="6" y1="-5" x2="86" y2="-120"/><circle cx="86" cy="-120" r="4"/><text x="98" y="-120" dominant-baseline="central">P-U050-07</text></svg></div>
   <div class="facts">
     <span class="chip"><b>외판</b>한 현측 164열 × 32줄 작업 단위</span><span class="chip"><b>작업 단위</b>1.49 × 1.05 m</span><span class="chip"><b>강판</b>실제 두께 반영</span>
