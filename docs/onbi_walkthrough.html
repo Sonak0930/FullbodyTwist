@@ -1210,6 +1210,40 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
   if(e.clientX>innerWidth/2&&st<N-1){e.stopImmediatePropagation();set(st+1)}else if(e.clientX<=innerWidth/2&&st>0){e.stopImmediatePropagation();set(st-1)}},true)})();
 </script>
 </section>
+<section class="slide s6p" data-title="STEP 6 ④ 강화학습" id="s6rl">
+<style>
+#s6rl svg{flex:1;min-height:0;width:100%;display:block;overflow:visible}#s6rl h2{margin-bottom:8px}
+#s6rl text{font-family:inherit;fill:var(--ink)}#s6rl .m{fill:var(--mut)}#s6rl .g{fill:var(--ok)}#s6rl .r{fill:#f87171}
+</style>
+  <div class="kicker">STEP 6 · Sim-to-Real ④ 강화학습</div>
+  <h2>얼마나 세게, 빠르게, 기울여 깎을지 <em>스스로 고릅니다</em></h2>
+  <svg viewBox="0 0 1440 650"></svg>
+  <div class="notes">오차 보정으로 팔이 경로를 정확히 따르게 된 뒤, 그 위에서 깎는 방식을 강화학습으로 조정합니다(최종보고서 2.6절). 경로는 점·선·면 규칙 그대로 두고, 구간마다 필압 · 이동 속도 · 펜 기울기를 정책이 고릅니다. 보상 = 작업 구역에 남은 높이 편차가 줄어든 만큼. 제약 = 모재를 기준 깊이보다 깊게 파거나 작업 금지 구역을 침범하면 안 됨. 학습은 모사 환경에서 하고, 배운 값만 실제 로봇암으로 실행합니다. 화면의 그림은 방식을 보여 주는 모식도이며 실험 결과가 아닙니다. 규칙 기반과 비교한 결과(평평도 · 최대 파임 · 소요 시간)는 보고서 표 14가 채워지면 넣습니다.</div>
+<script>
+/* STEP 6 ④ 강화학습: 방식 모식도 (실험 결과 아님). 들어오면 한 번 재생하고 멈춤. __s6rl(t초) = 녹화용 */
+(()=>{const sec=document.getElementById('s6rl'),V=sec.querySelector('svg'),END=10,cl=v=>Math.max(0,Math.min(1,v)),ez=v=>{v=cl(v);return v*v*(3-2*v)};
+ const E=(n,at,tx,p=V)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',n);for(const k in at)e.setAttribute(k,at[k]);if(tx!==undefined)e.textContent=tx;p.append(e);return e};
+ const X0=20,X1=900,Y0=390,B=[[150,46,105],[330,60,62],[520,38,135],[705,70,85]],H=x=>B.reduce((s,[c,w,a])=>s+a*Math.exp(-(((x-c)/w)**2)),0)+7+3*Math.sin(x/23),K=[1,.42,.05];
+ const steel=E('path',{fill:'#33435f'}),skin=E('path',{fill:'none',stroke:'#f59e0b','stroke-width':5,'stroke-linejoin':'round'});
+ E('line',{x1:X0,x2:X1,y1:Y0,y2:Y0,stroke:'#22c55e','stroke-width':3,'stroke-dasharray':'10 8'});E('text',{x:X1+12,y:Y0-6,'font-size':20,class:'g'},'목표 높이');
+ E('line',{x1:X0,x2:X1,y1:Y0+34,y2:Y0+34,stroke:'#f87171','stroke-width':3,'stroke-dasharray':'3 7'});E('text',{x:X1+12,y:Y0+42,'font-size':20,class:'r'},'더 파면 안 됨');
+ const tool=E('g',{});E('path',{d:'M-15 -150h30v96h-30z',fill:'#e6edf7'},undefined,tool);E('path',{d:'M-8 -54h16v36h-16z',fill:'#8ea0bd'},undefined,tool);E('rect',{x:-40,y:-18,width:80,height:18,rx:5,fill:'#38bdf8'},undefined,tool);
+ const M=[['누르는 힘','약하게','세게'],['이동 속도','느리게','빠르게'],['기울기','왼쪽','오른쪽']].map(([t,a,b],i)=>{const y=70+i*104;E('text',{x:1080,y,'font-size':26,'font-weight':800},t);E('line',{x1:1080,x2:1420,y1:y+28,y2:y+28,stroke:'#22314d','stroke-width':8,'stroke-linecap':'round'});E('text',{x:1080,y:y+58,'font-size':17,class:'m'},a);E('text',{x:1420,y:y+58,'font-size':17,class:'m','text-anchor':'end'},b);return E('circle',{cy:y+28,r:13,fill:'#38bdf8'})});
+ const L=['표면을 본다','힘 · 속도 · 각도를 고른다','깎는다','평평해진 만큼 점수를 받는다'],LX=[0,268,700,900],LT=L.map((t,i)=>E('text',{x:LX[i],y:560,'font-size':27,'font-weight':700},t));
+ const A=[[166,250],[590,682],[798,882]].map(([a,b])=>E('path',{d:`M${a} 551H${b}m-11-9l11 9l-11 9`,fill:'none',stroke:'#38bdf8','stroke-width':4,'stroke-linecap':'round','stroke-linejoin':'round'}));
+ const back=E('path',{d:'M1070 582v30H72v-26m-9 11l9-11l9 11',fill:'none',stroke:'#38bdf8','stroke-width':4,'stroke-linecap':'round','stroke-linejoin':'round',pathLength:1});E('text',{x:570,y:642,'font-size':20,class:'m','text-anchor':'middle'},'모사 환경에서 반복해 배운 뒤, 배운 값만 실물 팔로 실행');E('text',{x:X0,y:22,'font-size':17,class:'m'},'모식도');
+ /* 시간 → 자리: 높은 곳에서 느리게 가도록 미리 적분 */
+ const pass=[0,1].map(p=>{const tx=[];let s=0;for(let x=X0;x<=X1;x+=4){s+=1+H(x)*K[p]/28;tx.push([s,x])}return u=>{const g=u*s;let i=tx.findIndex(q=>q[0]>=g);if(i<0)return X1;return tx[i][1]}});
+ function draw(t){t=Math.max(0,Math.min(END,t));const p=t<5.2?0:1,u=p?cl((t-5.4)/3.9):cl((t-.8)/4.2),x=t<.8?X0:pass[p](u),hh=q=>{const a=K[p],b=K[p+1];return H(q)*(b+(a-b)*cl((q-x+34)/68))};
+  let d='';for(let q=X0;q<=X1;q+=4)d+=(d?'L':'M')+q+' '+(Y0-hh(q)).toFixed(1);skin.setAttribute('d',d);steel.setAttribute('d',d+`L${X1} ${Y0+80}L${X0} ${Y0+80}Z`);
+  const f=cl(H(x)*K[p]/125),sl=(H(x+22)-H(x-22))*K[p]/44,ang=Math.max(-24,Math.min(24,-sl*16)),done=ez((t-9.4)/.5);
+  tool.setAttribute('transform',`translate(${x},${Y0-hh(x)-120*done}) rotate(${ang*(1-done)})`);
+  [f,1-.85*f,.5+ang/48].forEach((v,i)=>M[i].setAttribute('cx',1080+340*(.04+.92*(v*(1-done)+[0,1,.5][i]*done))));
+  const c=t<.8||done>=1?-1:Math.floor((t-.8)/.6)%4;LT.forEach((e,i)=>e.setAttribute('opacity',c<0||i===c?1:.4));A.forEach((e,i)=>e.setAttribute('opacity',c<0||i===c?1:.35));back.setAttribute('opacity',c<0||c===3?1:.35)}
+ let raf=0;window.__s6rl=t=>{cancelAnimationFrame(raf);draw(t)};const play=()=>{cancelAnimationFrame(raf);const t0=performance.now(),f=()=>{const t=(performance.now()-t0)/1000;draw(t);if(t<END)raf=requestAnimationFrame(f)};f()};
+ draw(0);let was=false;const chk=()=>{const on=sec.classList.contains('on');if(on===was)return;was=on;if(on)play();else cancelAnimationFrame(raf)};new MutationObserver(chk).observe(sec,{attributes:true,attributeFilter:['class']});chk()})();
+</script>
+</section>
 <section class="slide s6p" data-title="STEP 6 결론" id="s6end">
   <div class="kicker">STEP 6 · Sim-to-Real 결론</div>
   <h2>실물 오차를 <em>0.8 mm</em>까지 줄였습니다</h2>
