@@ -1338,10 +1338,19 @@ const RLD={round:'1차 학습 결과',n:{h:[.63,.46],dev:[.34,.48],dig:[.22,.66]
  const back=E('path',{d:'M1070 598v22H72v-18m-9 11l9-11l9 11',fill:'none',stroke:'#38bdf8','stroke-width':4,'stroke-linecap':'round','stroke-linejoin':'round',pathLength:1});E('text',{x:570,y:648,'font-size':20,class:'m','text-anchor':'middle'},'시뮬레이션에서 반복해 배운 뒤, 실제 로봇팔로 실행');E('text',{x:1080,y:372,'font-size':18,class:'m'},'가로 용접선에서 실제로 고른 값');E('text',{x:1080,y:400,'font-size':18,class:'m'},'표면이 깎이는 모습은 모식도');
  /* 실제로 고른 속도로 갔다가 되돌아옴: 진행률 → 시간을 미리 적분 */
  const TT0=[0];for(let i=0;i<200;i++)TT0.push(TT0[i]+2/(RLD.v[i]+RLD.v[i+1]));
- const how=t=>{const w=cl((t-.6)/8.7)*TT0[200];let i=0;while(i<199&&TT0[i+1]<w)i++;const p=cl((i+(w-TT0[i])/(TT0[i+1]-TT0[i]))/200),bk=p>.5,x=bk?X1-(2*p-1)*(X1-X0):X0+2*p*(X1-X0);
-  const hh=q=>{const a=SF(0,q),z=SF(2,q),m=z+.4*(a-z),f=cl((bk?q-x+20:x-q+20)/40);return bk?m+(z-m)*f:a+(m-a)*f};
-  let d='';for(let q=X0;q<=X1;q+=2)d+=(d?'L':'M')+q+' '+(Y0-hh(q)).toFixed(1);skin.setAttribute('d',d);steel.setAttribute('d',d+`L${X1} ${DY}L${X0} ${DY}Z`);
-  const v=AT(RLD.v,p),a=AT(RLD.tilt,p),up=ez((t-9.3)/.6);pose((x-OX)/S+75*up,(DY-Y0+Math.max(hh(x-16),hh(x),hh(x+16)))/S+30*up,-a*(1-up));
+ /* 디스크 아랫면(왼쪽 덮개 모서리 포함, 가운데 기준 mm)을 기울인 채, 폭 전체에서 표면을 파고들지 않는 가장 낮은 높이(px)를 구함 */
+ /* 갔을 때(세워서) 남는 중간 표면 = 연출: 납작한 디스크가 지난 자리라 완만하게 */
+ const MID=(()=>{const n=190,v=Array.from({length:n+1},(_,i)=>{const q=X0+(X1-X0)*i/n,z=SF(2,q);return z+.4*(SF(0,q)-z)});return v.map((o,i)=>{const w=v.slice(Math.max(0,i-22),i+23);return .8*w.reduce((x,y)=>x+y)/w.length+.2*o+3})})();
+ const EDGE=70,UND=[[-35,1.5],[-31.5,0],[31.5,0]],rest=(hh,x,ang)=>{const c=Math.cos(-ang/dg),n=Math.sin(-ang/dg),b=UND.map(([u,w])=>[(u*c-w*n)*S,(u*n+w*c)*S]);let h=-1e9;
+  for(let i=0;i<2;i++)for(let k=0;k<=40;k++){const f=k/40,q=x+b[i][0]+(b[i+1][0]-b[i][0])*f;if(q>=X0&&q<=X1)h=Math.max(h,hh(q)-b[i][1]-(b[i+1][1]-b[i][1])*f)}return h+3};
+ const cutAt=t=>{const w=cl((t-.6)/8.7)*TT0[200];let i=0;while(i<199&&TT0[i+1]<w)i++;const p=cl((i+(w-TT0[i])/(TT0[i+1]-TT0[i]))/200),bk=p>.5,x=bk?X1-(2*p-1)*(X1-X0):X0+2*p*(X1-X0);
+  /* 디스크의 앞 가장자리(가운데에서 EDGE px)까지만 깎임. 처음 닿을 때와 돌아설 때는 제자리에서 서서히 내려감 */
+  const hh=q=>{const a=SF(0,q),z=SF(2,q),m=Math.max(z,AT(MID,(q-X0)/(X1-X0))),f=cl(1-((bk?x-q:q-x)-EDGE)/10)*ez(bk?(p-.5)/.05:p/.035);return bk?m+(z-m)*f:a+(m-a)*f};
+  const up=ez((t-9.3)/.6);return{p,x,hh,up,a:AT(RLD.tilt,p)}};
+ /* 높이는 0.02 초마다 미리 구해, 앞뒤 0.06 초의 최댓값을 다시 평균 내어 떨림 없이 (늘 표면 위) */
+ const LF=(()=>{const N=500,W=3,r=[],at=(a,i)=>a[Math.max(0,Math.min(N,i))];for(let i=0;i<=N;i++){const o=cutAt(i/50);r.push(rest(o.hh,o.x,-o.a*(1-o.up)))}const w=(a,f)=>a.map((_,i)=>f(Array.from({length:2*W+1},(_,k)=>at(a,i+k-W))));return w(w(r,v=>Math.max(...v)),v=>v.reduce((x,y)=>x+y)/v.length)})(),lift=t=>AT(LF,t/10);
+ const how=t=>{const{p,x,hh,up,a}=cutAt(t);let d='';for(let q=X0;q<=X1;q+=2)d+=(d?'L':'M')+q+' '+(Y0-hh(q)).toFixed(1);skin.setAttribute('d',d);steel.setAttribute('d',d+`L${X1} ${DY}L${X0} ${DY}Z`);
+  const v=AT(RLD.v,p);const ta=-a*(1-up);pose((x-OX)/S+75*up,(DY-Y0+(lift(t)))/S+30*up,ta);
   M[0].setAttribute('cx',1080+340*(.04+.92*cl(v/2)));M[1].setAttribute('cx',1080+340*(.04+.92*a/20));
   const c=t<.6||up>=1?-1:Math.floor((t-.6)/.6)%4;LT.forEach((e,i)=>e.setAttribute('opacity',c<0||i===c?1:.4));A.forEach((e,i)=>e.setAttribute('opacity',c<0||i===c?1:.35));back.setAttribute('opacity',c<0||c===3?1:.35)};
  /* 결과 */
