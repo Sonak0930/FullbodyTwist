@@ -265,6 +265,8 @@ export function RobotSimView({
   // 수동·홈·전공정·비상정지로 자동 시연이 꺼지면 공구 바꾸기도 같이 멈춘다
   const demoRunning = autoplay && !manualMode && !emergencyStop && !pipelineStatus?.running;
   const autoCycle = demoRunning;
+  const demoRunningRef = useRef(demoRunning);
+  demoRunningRef.current = demoRunning;
   const pipelineRunningRef = useRef(false);
   pipelineRunningRef.current = Boolean(pipelineStatus?.running);
   const rawDefectsByTileRef = useRef<Record<string, RawTileDefect[]>>({});
@@ -767,8 +769,8 @@ export function RobotSimView({
 
   // 실물 팔 따라 그리기 (R17): 대시보드에서 시작한 실행이 아니어도(점검 스크립트·관절 따라가기·다른 프로그램)
   // 실물 팔이 움직이면 3D 팔이 그 관절 각을 따라간다. 실물이 가만히 있으면 손대지 않아 화면 조작·시연과 다투지 않는다.
+  // 자동 시연이 켜져 있어도 실물 팔이 움직이기 시작하면 시연을 끄고 실물을 따른다 (명령줄로 시작한 실행은 '작업 시작'을 거치지 않음).
   useEffect(() => {
-    if (demoRunning) return;
     let last: number[] | null = null;
     let lastTool = "";
     let alive = true;
@@ -782,14 +784,23 @@ export function RobotSimView({
           // 점검 스크립트·수퍼바이저가 포트를 쓰는 동안은 status 가 "external" 이고 각도는 그 프로그램이 push 한 값이다
           const q = st?.status === "connected" || st?.status === "external" ? st.last?.q : undefined;
           if (!alive || !q || q.length < 5 || liveRunRef.current) return;
-          sceneRef.current?.noteRealArm(); // 실물 팔을 따라가는 동안 3D 공구는 자기 자국을 안 찍음 (R38)
-          realArmSeenAtRef.current = Date.now();
+          if (!demoRunningRef.current) { // 시연 중에는 3D 공구가 자국을 찍어야 하므로 실물 추적 표시를 하지 않는다
+            sceneRef.current?.noteRealArm(); // 실물 팔을 따라가는 동안 3D 공구는 자기 자국을 안 찍음 (R38)
+            realArmSeenAtRef.current = Date.now();
+          }
           // 팔이 가만히 있어도 3D 공구가 바뀌면 공구 끝을 다시 펜 끝에 맞춘다 (공구마다 길이가 다름)
           const tool = sceneRef.current?.mountedTool ?? "";
-          const moved = !last || tool !== lastTool || q.some((v, i) => Math.abs(v - last![i]) > 0.002);
+          const jointMoved = !last || q.some((v, i) => Math.abs(v - last![i]) > 0.002);
+          // 처음 읽은 값, 또는 팔은 가만히 있고 공구만 바뀐 경우: 아래 `if (first) return;` 으로 자동 시연을 끄지 않는다
+          const first = !last || !jointMoved;
+          const moved = jointMoved || tool !== lastTool;
           last = q;
           lastTool = tool;
           if (!moved) return;
+          if (demoRunningRef.current) {
+            if (first) return; // 처음 읽은 값만으로는 시연을 끄지 않는다 (실물이 가만히 있을 수 있음)
+            setAutoplay(false);
+          }
           setRealJoints(q);
           sceneRef.current?.followRealJoints(q); // 3D 공구 끝을 실물 펜 끝에 맞춤 (R22)
         })
@@ -800,7 +811,7 @@ export function RobotSimView({
       alive = false;
       window.clearInterval(timer);
     };
-  }, [demoRunning]);
+  }, []);
 
   /** 태블릿 작업 따라잡기를 묻는다 (R37): 나를 아는 태블릿은 못 칠한 획을 다시 보내고, 모르는 태블릿은 작업층 전체를 보낸다 */
   function requestTabletWork() {
