@@ -64,7 +64,8 @@
 | 10_dft_map.jpg | (미사용, Step 7 삭제) | 칸 위 DFT 지도 | 12-14 캡처 |
 | 11_db_process.mp4 / .jpg | STEP 7 | 강판 한 장(P-U050-07)이 표면처리 → 청소 → 도장 → 검사를 거치는 영상 (30.6초, 오른쪽 DB 표와 같은 시각으로 움직임) | So101Scene 헤드리스 녹화 (12-22), 스크립트는 프로젝트 파일 step7_db/scripts |
 | 11_db_blast.webm | 10 STEP 7 | 왼쪽 작업 영상 (08_tool_T5_blast.mp4의 webm, 헤드리스 녹화용) | ffmpeg VP9 (12-15) |
-| 11_db_record.mp4 / .jpg | PPT STEP 7 | HTML STEP 7 녹화 (공정 4개 → 표 8개, 실제 작업 33번 기록 → 습도 120 % CHECK 거부) | window.__s7 프레임 녹화, 본문만 crop (12-22) |
+| 11_db_record.mp4 / .jpg | PPT STEP 7 | HTML STEP 7 녹화 (공정 4개 → 표 8개, 실제 작업 33번 기록 → 습도 120 % CHECK 거부 → 비상정지) | window.__s7(t,u,a,p,vt) 프레임 녹화, 화면 전체 1600×900, 40.8초 (12-22) |
+| 11_estop_btn.webp | STEP 7 | 비상정지 버튼 (3D 모델 렌더 11장, 왼쪽부터 튀어나온 상태 → 눌린 상태) | three.js 렌더, 소스는 프로젝트 파일 step7_db/scripts/estop_button (12-22) |
 | 11_backend_db_flow.png | (예비) | 슈퍼바이저 → FastAPI → DB → 화면 | 발표자료 핵심 정리 그림 |
 | 12_monitoring.jpg | STEP 8 | 관제·로그 탭 (LIVE, 3D 선체 진행·작업 시간) | 192.168.0.54:5174 대시보드 캡처(LIVE) 2026-12-16, 1600×900 @2 (Edge 헤드리스) |
 | 12_qa_report.jpg | STEP 8 | QA 리포트 탭 (DEMO 예시 답 + 작업 보고서 생성, 민규 결정) | 192.168.0.54:5174 대시보드 캡처 2026-12-16 |
