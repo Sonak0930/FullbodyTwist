@@ -1111,19 +1111,11 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
     <div class="hd"><div class="kicker"></div><b></b><h3></h3></div>
     <div class="cap"><span></span><small></small></div>
   </div>
-  <div class="notes">공정에 쓰이는 8개 도구는 실제 작업 영상을 참고해 시뮬레이터에 직접 구현했습니다. 작업면은 단순한 평면이 아니라 실제 용접 비드의 3D 스캔 연구 데이터를 반영한 입체면이라, 도구가 지나간 자리에는 작업 흔적이 남고 부적절한 도구를 쓰면 표면이 파이는 결함이 새로 생기기도 합니다. 다양한 현장 영상과 작업 공정 문서를 바탕으로 도구의 움직임과 표면 변화를 최대한 사실적으로 구현했고, 어떤 도구를 쓸지는 수퍼바이저가 필요한 작업에 맞게 고릅니다. (클릭: 비드 연삭 → T1~T8 한 장면씩)</div>
+  <div class="notes">공정에 쓰이는 8개 도구는 실제 작업 영상을 참고해 시뮬레이터에 직접 구현했습니다. 작업면은 단순한 평면이 아니라 실제 용접 비드의 3D 스캔 연구 데이터를 반영한 입체면이라, 도구가 지나간 자리에는 작업 흔적이 남고 부적절한 도구를 쓰면 표면이 파이는 결함이 새로 생기기도 합니다. 다양한 현장 영상과 작업 공정 문서를 바탕으로 도구의 움직임과 표면 변화를 최대한 사실적으로 구현했고, 어떤 도구를 쓸지는 수퍼바이저가 필요한 작업에 맞게 고릅니다. (클릭: 비드 연삭 장면)</div>
 <script>
 (()=>{const sec=document.getElementById('s5tools'),ov=sec.querySelector('.full'),fv=ov.querySelector('video'),cv=ov.querySelector('canvas'),cx=cv.getContext('2d'),
  kc=ov.querySelector('.kicker'),tg=ov.querySelector('.hd b'),h3=ov.querySelector('.hd h3'),cap=ov.querySelector('.cap span'),sub=ov.querySelector('.cap small');
 const SUP='도구는 <em>수퍼바이저</em>가 필요한 작업에 맞게 고릅니다';
-const TL=[['T1','와이퍼','탈지','기름·오염을 닦아내 용접·도장이 붙을 면을 만듭니다','08_tool_T1_wiper'],
- ['T2','니들','치핑','슬래그·용접 찌꺼기를 두드려 떼어냅니다','08_tool_T2_needle'],
- ['T3','그라인더','연삭','비드와 스패터를 갈아 판을 평탄하게 만듭니다','08_tool_T3_grinder'],
- ['T4','와이어','녹 제거','표면에 핀 녹을 벗겨냅니다','08_tool_T4_wire'],
- ['T5','블라스트','조도','분사로 도장이 잘 붙는 거칠기를 만듭니다','08_tool_T5_blast'],
- ['T6','진공·에어','흡입','남은 분진을 빨아내 표면을 깨끗이 합니다','08_tool_T6_vacuum'],
- ['T7','롤러','스트라이프','이음부 띠를 먼저 칠하는 스트라이프 도장입니다','08_tool_T7_roller'],
- ['T8','스프레이','도장','판 전체에 도막을 입힙니다','08_tool_T8_spray']];
 let k=0,raf=0,t0=0,parts=[],last=0;
 /* ---- beat 1: 비드 형상 → 작업면 → 그라인더 연삭 (옆면 낮은 시점, 비드는 보이도록 크게 과장) ---- */
 const R=18,BX=800,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),sm=v=>{v=cl(v,0,1);return v*v*(3-2*v)};
@@ -1154,16 +1146,14 @@ function set(n){k=n;cancelAnimationFrame(raf);ov.classList.toggle('on',k>0);
  sec.querySelectorAll('.grid video').forEach(v=>k>0?v.pause():v.play().catch(()=>{}));
  cv.style.display=k===1?'block':'none';fv.style.display=k>1?'block':'none';
  if(k===1){cv.style.display='none';fv.style.display='block';tg.style.display='none';h3.textContent='';
-  kc.textContent='STEP 5 · 도구가 지나가면 흔적이 남습니다';cap.textContent='실제 비드 형상을 반영한 입체 작업면 위를 그라인더가 지나가며 비드가 깎여 나갑니다 (높이 과장)';sub.innerHTML=SUP;
+  kc.textContent='STEP 5 · 도구가 지나가면 흔적이 남습니다';cap.textContent='실제 비드 형상을 반영한 입체 작업면 위를 그라인더가 지나가며 비드가 깎여 나갑니다 (비드 높이만 약 2.4배 확대)';sub.innerHTML=SUP;
   fv.onloadedmetadata=null;fv.ontimeupdate=null;fv.loop=true;fv.src='video/08b_bead_grind.mp4';fv.play().catch(()=>{})}
- else if(k>1){const d=TL[k-2];fv.onloadedmetadata=null;fv.ontimeupdate=null;fv.loop=true;fv.src='video/'+d[4]+'.mp4';fv.poster='img/'+d[4]+'.jpg';fv.play().catch(()=>{});
-  kc.textContent='STEP 5 · 태블릿 작업 도구 · '+(k-1)+' / 8';tg.style.display='';tg.textContent=d[0];h3.innerHTML=d[1]+'<i>'+d[2]+'</i>';cap.textContent=d[3];sub.innerHTML=SUP}
  else fv.pause()}
 new MutationObserver(()=>{if(sec.classList.contains('on')){if(k!==0)set(0)}else{cancelAnimationFrame(raf);fv.pause()}}).observe(sec,{attributes:true,attributeFilter:['class']});
 addEventListener('keydown',e=>{if(!sec.classList.contains('on'))return;const f=['ArrowRight','PageDown',' ','Enter'].includes(e.key),b=['ArrowLeft','PageUp','Backspace'].includes(e.key);
- if(f&&k<9){e.preventDefault();e.stopImmediatePropagation();set(k+1)}else if(b&&k>0){e.preventDefault();e.stopImmediatePropagation();set(k-1)}},true);
+ if(f&&k<1){e.preventDefault();e.stopImmediatePropagation();set(k+1)}else if(b&&k>0){e.preventDefault();e.stopImmediatePropagation();set(k-1)}},true);
 addEventListener('click',e=>{if(!sec.classList.contains('on')||e.target.closest('#bar,#np'))return;
- if(e.clientX>innerWidth/2&&k<9){e.stopImmediatePropagation();set(k+1)}else if(e.clientX<=innerWidth/2&&k>0){e.stopImmediatePropagation();set(k-1)}},true);
+ if(e.clientX>innerWidth/2&&k<1){e.stopImmediatePropagation();set(k+1)}else if(e.clientX<=innerWidth/2&&k>0){e.stopImmediatePropagation();set(k-1)}},true);
 window.__s5=set})();
 </script>
 </section>
