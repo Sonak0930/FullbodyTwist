@@ -1237,7 +1237,7 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
 #s6cal svg{flex:1;min-height:0;width:100%;display:block;overflow:visible}
 #s6cal text{font-family:inherit;fill:var(--ink)}#s6cal .m{fill:var(--mut)}#s6cal .g{fill:var(--ok)}#s6cal .b{fill:var(--bad)}
 </style>
-  <svg viewBox="0 0 1440 650"></svg>
+  <svg viewBox="0 0 1440 650"><g></g><g></g></svg>
 <script>
 /* STEP 6 ③ 캘리브레이션. 자료 = calib_data/학습기록/*.json 의 reg (3점 맞추기) 실측 전부: 전 = 12-08~12-10 36번, 후 = 12-11 11번.
    [밀림 x, 밀림 y mm, 회전 °] = 태블릿이 읽은 자리의 중심. 팔을 기준으로 태블릿이 놓인 자리로 뒤집어 태블릿 하나를 실제 비율(0.8 px = 1 mm)로 그림.
@@ -1245,7 +1245,7 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
    태블릿 = 시뮬레이터의 Kamvas 22 Plus 모델(본체 546 × 323 mm, 작업 영역 300 × 200 mm)을 팔과 같은 각도로 본 그림 (img/09_s6cal_tablet.webp, 560 × 350 mm).
    숫자 = 그 가운데 가장 멀리 떨어진 두 번의 거리: 26 / 0.7 mm. 들어오면 고정 전, → 한 번마다 설계도, 메이커센터, 실물, 고정 후, 그다음 → 는 다음 장 (← 는 한 장면씩 되돌림). 태블릿은 계속 움직임. __s6cal(t초) = 녹화용 (다섯 장면을 이어서, 약 4.5초에 다 나옴. 둘째 값 = 태블릿이 흔들리는 시각) */
 (()=>{const A=[[153.81,96.73,1.49],[154.19,96.6,1.66],[154.02,96.75,1.47],[153.99,96.44,1.75],[153.65,96.38,1.7],[156.3,94.78,0.78],[154.92,90.94,3.68],[156.17,88.6,1.33],[156.06,88.63,1.16],[156.27,88.5,1.25],[156.22,88.75,1.47],[144.85,80.29,-0.7],[147.12,105.34,-0.7],[147.03,105.18,-0.71],[147.09,105.36,-0.69],[147.22,105.26,-0.76],[147.06,105.49,-0.67],[146.95,105.89,-0.53],[146.97,105.91,-0.56],[146.58,105.33,-0.64],[147.07,105.82,-0.58],[146.87,105.86,-0.53],[146.87,105.66,-0.62],[146.9,105.7,-0.54],[146.8,105.83,-0.65],[138.19,102.9,-0.28],[138.43,102.91,-0.3],[138.52,103.0,-0.34],[138.47,102.97,-0.29],[138.31,102.87,-0.33],[138.27,102.8,-0.33],[138.48,103.0,-0.27],[138.38,103.17,-0.32],[138.27,102.92,-0.36],[138.38,103.45,-0.23],[137.94,100.77,-0.1]],B=[[151.12,89.55,-0.18],[151.25,89.8,-0.06],[151.19,89.68,-0.31],[151.74,89.89,-0.0],[151.24,89.59,-0.36],[151.21,89.61,-0.22],[151.16,89.61,-0.23],[151.51,89.63,-0.36],[151.27,89.82,-0.13],[151.22,89.53,-0.15],[151.16,89.45,-0.05]];
- const sec=document.getElementById('s6cal'),V=sec.querySelector('svg'),K=.8,CY=355,cl=v=>Math.max(0,Math.min(1,v)),ez=v=>{v=cl(v);return v*v*(3-2*v)};
+ const sec=document.getElementById('s6cal'),[V,Z]=sec.querySelectorAll('svg>g'),h2=sec.querySelector('h2'),TT=[h2.innerHTML,'먼저 <em>고정 없이</em> 맞춰 봤습니다','맞춰도 <em style="color:#f87171">다시 어긋났습니다</em>'],K=.8,CY=355,cl=v=>Math.max(0,Math.min(1,v)),ez=v=>{v=cl(v);return v*v*(3-2*v)};
  const E=(n,at,p=V,tx)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',n);for(const k in at)e.setAttribute(k,at[k]);if(tx!==undefined)e.textContent=tx;p.append(e);return e},op=(e,v)=>e.setAttribute('opacity',cl(v));
  const T=(p,x,y,s,t,c,w)=>E('text',{x,y,'font-size':s,class:c||'','text-anchor':'middle','font-weight':w||500},p,t);
  const at=([x,y,r])=>`translate(225 ${CY}) scale(${K}) rotate(${-r}) translate(${-x} ${-y})`;
@@ -1267,14 +1267,29 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
  const ln=T(V,720,646,22,'남은 밀림은 세 점을 찍어 맞추고, 높이는 20곳을 재서 맞춥니다','m');
  /* 태블릿 하나가 잰 자리들을 차례로 오감 (전은 1.5 mm 넘게 바뀐 자리만). 장에 있는 동안 계속 움직임 */
  const run=(o,s,d,t,w)=>{const n=o.q.length,u=w/.32,i=Math.floor(u),f=ez((u-i)/.8),k=v=>{v%=2*n-2;return v<n?v:2*n-2-v},a=o.q[k(i)],b=o.q[k(i+1)];op(o.g,(t-s+.3)/.3);o.cur.setAttribute('transform',at(a.map((v,m)=>v+(b[m]-v)*f)));op(o.e,(t-s-d)/.4)};
- function draw(t,w=t){t=Math.max(0,t);
+ /* 고정 전 시도 (t = 20 초부터). 파란 십자 = 팔이 노리는 세 점, 주황 점 = 태블릿에서 그 점이 실제로 있는 자리 (3점 맞추기 목표 (60,50) (240,60) (150,155), 실제 비율).
+    높이 = 12-09 11:15 에 잰 9곳 (height_check.py POINTS). 움직인 순간 J = A 에서 태블릿이 1.5 mm 넘게 옮겨간 회차 가운데 앞의 다섯 번 (12-09 10:20~16:20, 세 점 평균 3 5 4 14 25 mm), 순서 그대로. 넘어가는 속도는 연출 */
+ const pre=(()=>{const K2=1.05,CX=430,CY2=425,p3=[[60,50],[240,60],[150,155]],AR=([x,y,r])=>`translate(${CX} ${CY2}) scale(${K2}) rotate(${-r}) translate(${-x} ${-y})`,lp=(a,b,f)=>a.map((v,i)=>v+(b[i]-v)*f),N0=[150,88.33,0];
+  const tb=E('g',{},Z);E('image',{href:'img/09_s6cal_tablet.webp',x:-130,y:-75,width:560,height:350},tb);const hd=[55,100,150].flatMap(y=>[70,150,230].map(x=>E('circle',{cx:x,cy:y,r:6,fill:'#a5b4fc',stroke:'#0b1220','stroke-width':1.5},tb)));
+  const ln=p3.map(()=>E('line',{stroke:'#f87171','stroke-width':4},Z));E('image',{href:'img/09_s6cal_arm.webp',x:CX-150*K2,y:CY2-(304+88.33)*K2,width:300*K2,height:420*K2},Z);
+  const dt=p3.map(()=>E('circle',{r:8,fill:'#fb923c',stroke:'#0b1220','stroke-width':2},Z)),cr=p3.map(()=>E('path',{d:'M-17 0H17M0-17V17',fill:'none','stroke-width':6,'stroke-linecap':'round',style:'filter:drop-shadow(0 0 2px #04101f) drop-shadow(0 0 3px #04101f)'},Z));
+  const TX=(y,z,t,cs='',w=500)=>E('text',{x:900,y,'font-size':z,class:cs,'font-weight':w},Z,t),s1=TX(250,34,'세 점을 찍어 자리 맞추기','',800),s2=TX(330,34,'아홉 곳을 눌러 높이 맞추기','',800),n1=TX(295,110,'','b',800),n2=TX(345,26,'다시 잴 때 벌어진 거리','m'),e1=TX(450,40,'사흘 동안 36번 맞춤','',800);
+  E('path',{d:'M900 588h24M912 576v24',stroke:'#38bdf8','stroke-width':5,'stroke-linecap':'round'},Z);TX(596,20,'팔이 노리는 점','m').setAttribute('x',936);E('circle',{cx:1110,cy:588,r:8,fill:'#fb923c'},Z);TX(596,20,'태블릿의 실제 자리','m').setAttribute('x',1128);
+  const pos=([x,y,r],[px,py])=>{const a=-r*Math.PI/180,u=px-x,v=py-y;return[CX+K2*(u*Math.cos(a)-v*Math.sin(a)),CY2+K2*(u*Math.sin(a)+v*Math.cos(a))]};
+  const put=(tab,aim)=>{tb.setAttribute('transform',AR(tab));let m=0;p3.forEach((p,i)=>{const a=pos(tab,p),b=pos(aim,p),d=Math.hypot(a[0]-b[0],a[1]-b[1])/K2;m+=d/3;dt[i].setAttribute('cx',a[0]);dt[i].setAttribute('cy',a[1]);cr[i].setAttribute('transform',`translate(${b[0]} ${b[1]})`);['x1','y1','x2','y2'].forEach((k,j)=>ln[i].setAttribute(k,[...a,...b][j]))});const c=m<1?'#22c55e':'#38bdf8';cr.forEach(e=>e.setAttribute('stroke',c));return m};
+  const J=A.map((p,i)=>i).filter(i=>i&&Math.hypot(A[i][0]-A[i-1][0],A[i][1]-A[i-1][1])>1.5).slice(0,5),ST=.9,MS=J.map(i=>p3.reduce((m,p)=>{const a=pos(A[i],p),b=pos(A[i-1],p);return m+Math.hypot(a[0]-b[0],a[1]-b[1])/K2/3},0));
+  return t=>{const B=t>=3;[s1,s2].forEach(e=>e.style.display=B?'none':'');[n1,n2,e1].forEach(e=>e.style.display=B?'':'none');
+   if(!B){op(s1,(t-.2)/.3);cr.forEach((e,i)=>op(e,(t-.3-i*.2)/.15));[...dt,...ln].forEach((e,i)=>op(e,(t-.45-i%3*.2)/.15));put(A[0],lp(N0,A[0],ez((t-1.1)/.4)));op(s2,(t-1.6)/.3);hd.forEach((e,i)=>op(e,(t-1.7-i*.08)/.12));return}
+   t-=3.2;[...cr,...dt,...ln].forEach(e=>op(e,1));hd.forEach(e=>op(e,1-(t+.2)/.2));const k=Math.max(0,Math.min(J.length-1,Math.floor(t/ST))),s=Math.max(0,t-k*ST),i=J[k],end=k===J.length-1,f=ez(s/.22),g=end?0:ez((s-.6)/.2),m=put(lp(A[i-1],A[i],f),lp(A[i-1],A[i],g));
+   n1.textContent=MS[k].toFixed(0)+' mm';op(n1,s/.2);op(n2,1);op(e1,end?(s-.6)/.3:0)}})();
+ let hk=-1;function draw(t,w=t){t=Math.max(0,t);const h=t<20?0:t<23?1:2;if(h!==hk){hk=h;h2.innerHTML=TT[h];V.style.display=h?'none':'';Z.style.display=h?'':'none'}if(h)return pre(t-20);
   run(L,.2,.4,t,Math.max(0,w-.2));op(a1,(t-1.2)/.2);op(M,(t-1.2)/.2);
   plate.setAttribute('stroke-dashoffset',1-ez((t-1.2)/.45));plate.setAttribute('fill-opacity',.22*cl((t-1.55)/.2));op(tb,(t-1.5)/.2);
   op(pl,1-(t-2.1)/.2);op(c1,Math.min((t-1.3)/.2,1-(t-2.1)/.15));op(mk,Math.min((t-2.15)/.2,1-(t-3.1)/.2));op(c2,Math.min((t-2.2)/.15,1-(t-3.1)/.15));op(real,(t-3.15)/.25);op(c3,(t-3.2)/.2);
   op(a2,(t-3.55)/.15);run(R,3.85,.05,t,w);cr.forEach((e,i)=>op(e,(t-4.1-i*.1)/.15));op(ln,(t-4.2)/.3)}
  let raf=0;window.__s6cal=(t,w)=>{cancelAnimationFrame(raf);draw(t,w)};
  /* 장면 다섯: 0 고정 전 → 1 설계도 → 2 메이커센터 → 3 실물 → 4 고정 후. SG = 장면마다 그릴 시간 구간. 도중에 눌러도 바로 다음 장면 */
- const SG=[[0,1.15],[1.2,2.1],[2.1,3.1],[3.1,3.45],[3.5,5]];let st=0,t1=0;
+ const SG=[[20,22.8],[23,28.4],[0,1.15],[1.2,2.1],[2.1,3.1],[3.1,3.45],[3.5,5]];let st=0,t1=0;
  const set=(k,end)=>{st=k;t1=performance.now()-(end?9e3:0)};
  const play=()=>{cancelAnimationFrame(raf);set(0);const t0=t1,f=()=>{const n=performance.now(),[a,b]=SG[st];draw(Math.min(b,a+Math.max(0,n-t1)/1000),(n-t0)/1000);raf=requestAnimationFrame(f)};f()};
  const mv=(d,e)=>{const k=st+d;if(!sec.classList.contains('on')||k<0||k>=SG.length)return;e.preventDefault();e.stopImmediatePropagation();set(k,d<0)};
@@ -1283,7 +1298,7 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
  draw(0);let was=false;const chk=()=>{const on=sec.classList.contains('on');if(on===was)return;was=on;if(on)play();else cancelAnimationFrame(raf)};
  new MutationObserver(chk).observe(sec,{attributes:true,attributeFilter:['class']});chk()})();
 </script>
-  <div class="notes">장에 들어오면 고정 전이 나오고, → 를 누를 때마다 고정대 설계도, 메이커센터 사진, 실물, 고정 후가 차례로 나옵니다. 한 번 더 누르면 다음 장입니다. 왼쪽: 고정대를 만들기 전(12-08~12-10) 3점 맞추기를 36번 하며 잰, 팔을 기준으로 한 태블릿 자리를 실제 비율로 옮겨 다니며 보여 줍니다(움직이는 속도는 연출). 팔을 분해하거나 태블릿이 움직일 때마다 자리가 바뀌어 가장 멀리는 26 mm 벌어졌고, 그때마다 학습한 내용이 노이즈가 됐습니다. 가운데: 팀 회의에서 고정 장치가 필요하다고 정했고, 배성우 학생이 설계하고 메이커센터의 도움으로 레이저 커팅 고정대를 만들었습니다(12-11). 오른쪽: 12-11 오후에 다시 11번 잰 자리로, 가장 멀리 벌어진 두 번도 0.7 mm 입니다. 왼쪽은 사흘, 오른쪽은 약 45분 동안의 기록이라 기간이 다릅니다. [발표 전 확인: 12-11 오후 기록이 새 고정대에서 잰 것인지. 기록에는 '새 고정대'가 12-12 부터 나오고, 잰 자리는 12-12 와 비슷함] 고정한 뒤에도 남는 밀림과 회전은 세 점(파란 십자)을 찍어 맞추고(12-14 기준 x +1.8, y +6.6 mm, 회전 −0.27°. 끄면 그림 전체가 약 6 mm 밀림), 높이는 20곳을 재서 맞춥니다(곳마다 최대 3 mm 차이). ① 장의 최종 모델(0.78 mm)은 이 고정대를 쓴 뒤(12-13~14)에 배운 것입니다. 이 보정과 잔차 학습을 모두 합쳐 경로 오차가 2.9 → 0.8 mm 로 줄었습니다.</div>
+  <div class="notes">장에 들어오면 고정 없이 맞춰 본 장면이 나오고, → 를 누를 때마다 맞춰도 다시 어긋난 장면, 고정 전 자리 모음, 고정대 설계도, 메이커센터 사진, 실물, 고정 후가 차례로 나옵니다. 한 번 더 누르면 다음 장입니다. 첫 두 장면: 고정대를 만들기 전에도 세 점을 찍어 자리를 맞추고(3점 보정), 아홉 곳을 눌러 높이를 맞췄습니다(12-09 11:15, 높이 곡면과 잰 점의 차이 최대 1 mm). 맞춘 직후에는 맞았지만, 다음에 다시 재면 태블릿 자리가 벌어져 있었습니다. 화면의 3 → 5 → 4 → 14 → 25 mm 는 12-09 하루에 1.5 mm 넘게 벌어진 다섯 번을 순서대로 보여 준 것이고, 세 점의 평균 거리입니다. 사이에 팔이나 펜 홀더를 다시 조립한 때도 있습니다. 즉 방법이 틀린 것이 아니라 바닥이 고정되지 않아 맞춘 값이 오래가지 못했고, 그래서 고정대를 만들었습니다. 보고서 그림 14 · 15 의 수치는 고정한 뒤(12-14, 12-15)의 것이라 여기 쓰지 않았습니다. 고정 전 장면 왼쪽: 고정대를 만들기 전(12-08~12-10) 3점 맞추기를 36번 하며 잰, 팔을 기준으로 한 태블릿 자리를 실제 비율로 옮겨 다니며 보여 줍니다(움직이는 속도는 연출). 팔을 분해하거나 태블릿이 움직일 때마다 자리가 바뀌어 가장 멀리는 26 mm 벌어졌고, 그때마다 학습한 내용이 노이즈가 됐습니다. 가운데: 팀 회의에서 고정 장치가 필요하다고 정했고, 배성우 학생이 설계하고 메이커센터의 도움으로 레이저 커팅 고정대를 만들었습니다(12-11). 오른쪽: 12-11 오후에 다시 11번 잰 자리로, 가장 멀리 벌어진 두 번도 0.7 mm 입니다. 왼쪽은 사흘, 오른쪽은 약 45분 동안의 기록이라 기간이 다릅니다. [발표 전 확인: 12-11 오후 기록이 새 고정대에서 잰 것인지. 기록에는 '새 고정대'가 12-12 부터 나오고, 잰 자리는 12-12 와 비슷함] 고정한 뒤에도 남는 밀림과 회전은 세 점(파란 십자)을 찍어 맞추고(12-14 기준 x +1.8, y +6.6 mm, 회전 −0.27°. 끄면 그림 전체가 약 6 mm 밀림), 높이는 20곳을 재서 맞춥니다(곳마다 최대 3 mm 차이). ① 장의 최종 모델(0.78 mm)은 이 고정대를 쓴 뒤(12-13~14)에 배운 것입니다. 이 보정과 잔차 학습을 모두 합쳐 경로 오차가 2.9 → 0.8 mm 로 줄었습니다.</div>
 </section>
 <section class="slide s6p" data-title="STEP 6 결론" id="s6end">
 <style>
