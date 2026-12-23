@@ -292,15 +292,13 @@ export function ReviewInbox({ baseUrl, demo = false }: { baseUrl: string; demo?:
                           >
                             직접 처리했음
                           </button>
-                          {!demo && (
-                            <button
-                              type="button"
-                              className="btn btn-xs"
-                              onClick={() => setAskId(askId === r.review_id ? null : r.review_id)}
-                            >
-                              <MessageCircleQuestion size={12} /> 질문하기
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            className="btn btn-xs"
+                            onClick={() => setAskId(askId === r.review_id ? null : r.review_id)}
+                          >
+                            <MessageCircleQuestion size={12} /> 질문하기
+                          </button>
                         </div>
                         {retryOpen === r.review_id && (
                           <div className="ri-retry">
@@ -326,7 +324,7 @@ export function ReviewInbox({ baseUrl, demo = false }: { baseUrl: string; demo?:
                             </button>
                           </div>
                         )}
-                        {!demo && askId === r.review_id && (
+                        {askId === r.review_id && (
                           <div className="ri-ask">
                             <div className="ri-ask-row">
                               <input
