@@ -630,7 +630,7 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
     ① 시뮬레이터 공구 교체(ATC) — 팔이 T1을 내려놓고 T7을 끼움
     ② 도크 3D — 같은 팔(레일 로봇 헤드) → 레일 로봇 전체(SPLIT초에서 멈춤) → 도크 전체
     ③ 도크 전체에서 카메라가 한 방향으로 아주 천천히 흐르다 멈춤 (20초, 반복 없음, 첫 장면 = ②의 끝 장면) */
- const A0=[1300,630],S0=4.6,SPLIT=6.0;
+ const A0=[1300,630],S0=4.6,SPLIT=6.0,PULL=1.3;/* 기중기·도크 줌아웃 재생 속도 */
  const CAP=[["","필요한 공구를","",""],
   ["","필요한 개수만큼","",""],
   ["","로봇팔에 부착하고","부품을 사고 3D로 출력해 직접 조립한 실물 SO-101",""],
@@ -687,8 +687,8 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
   if(n===1){t0=performance.now();const f=now=>{if(my!==tok)return;const e=ease(Math.min(1,(now-t0)/DUR));const s=Math.pow(S0,1-e);pose(L[0],s,[C[0]+(A0[0]-C[0])*(S0-s)/(S0-1),C[1]+(A0[1]-C[1])*(S0-s)/(S0-1)],A0);
     if(e<1)raf=requestAnimationFrame(f);else done(n)};raf=requestAnimationFrame(f);return}
   if(n===2){seek(V1,0);fly(my,()=>playTo(V1,0,n));return}
-  if(n===3){seek(V2,0);xfade(L[1],L[2]);playTo(V2,SPLIT,n);return}
-  if(n===4){only(2);playTo(V2,0,n);return}
+  if(n===3){seek(V2,0);V2.playbackRate=PULL;xfade(L[1],L[2]);playTo(V2,SPLIT,n);return}
+  if(n===4){only(2);V2.playbackRate=PULL;playTo(V2,0,n);return}
   setTimeout(()=>{if(my===tok)done(n)},n===5?900:500)}
  function done(n){b=n;rest(n);cap.classList.add('out');requestAnimationFrame(()=>cap.classList.remove('out'))}
  function fwd(){if(b>=MAX)return false;const n=b+1;b=n;anim(n);return true}
