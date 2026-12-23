@@ -1111,7 +1111,7 @@ addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#bar .s
     <div class="hd"><div class="kicker"></div><b></b><h3></h3></div>
     <div class="cap"><span></span><small></small></div>
   </div>
-  <div class="notes">공정에 쓰이는 8개 도구는 실제 작업 영상을 참고해 시뮬레이터에 직접 구현했습니다. 작업면은 단순한 평면이 아니라 실제 용접 비드의 3D 스캔 연구 데이터를 반영한 입체면이라, 도구가 지나간 자리에는 작업 흔적이 남고 부적절한 도구를 쓰면 표면이 파이는 결함이 새로 생기기도 합니다. 다양한 현장 영상과 작업 공정 문서를 바탕으로 도구의 움직임과 표면 변화를 최대한 사실적으로 구현했고, 어떤 도구를 쓸지는 수퍼바이저가 필요한 작업에 맞게 고릅니다. (클릭: 비드 연삭 장면)</div>
+  <div class="notes">공정에 쓰이는 8개 도구는 실제 작업 영상을 참고해 시뮬레이터에 직접 구현했습니다. 작업면은 단순한 평면이 아니라 입체면이고, 용접 비드의 폭·높이·단면 모양은 BAM이 공개한 실제 용접 3D 스캔(WID615 L6, Zenodo 21824586, CC-BY 4.0)에서 맞춘 값입니다(폭 약 34 mm, 가운데 높이 약 2 mm, 윗면이 평평한 단면). 그래서 도구가 지나간 자리에는 작업 흔적이 남고 부적절한 도구를 쓰면 표면이 파이는 결함이 새로 생기기도 합니다. 다양한 현장 영상과 작업 공정 문서를 바탕으로 도구의 움직임과 표면 변화를 최대한 사실적으로 구현했고, 어떤 도구를 쓸지는 수퍼바이저가 필요한 작업에 맞게 고릅니다. (클릭: 비드 연삭 장면)</div>
 <script>
 (()=>{const sec=document.getElementById('s5tools'),ov=sec.querySelector('.full'),fv=ov.querySelector('video'),cv=ov.querySelector('canvas'),cx=cv.getContext('2d'),
  kc=ov.querySelector('.kicker'),tg=ov.querySelector('.hd b'),h3=ov.querySelector('.hd h3'),cap=ov.querySelector('.cap span'),sub=ov.querySelector('.cap small');
@@ -1146,7 +1146,7 @@ function set(n){k=n;cancelAnimationFrame(raf);ov.classList.toggle('on',k>0);
  sec.querySelectorAll('.grid video').forEach(v=>k>0?v.pause():v.play().catch(()=>{}));
  cv.style.display=k===1?'block':'none';fv.style.display=k>1?'block':'none';
  if(k===1){cv.style.display='none';fv.style.display='block';tg.style.display='none';h3.textContent='';
-  kc.textContent='STEP 5 · 도구가 지나가면 흔적이 남습니다';cap.textContent='실제 비드 형상을 반영한 입체 작업면 위를 그라인더가 지나가며 비드가 깎여 나갑니다 (비드 높이만 약 2.4배 확대)';sub.innerHTML=SUP;
+  kc.textContent='STEP 5 · 도구가 지나가면 흔적이 남습니다';cap.textContent='실제 비드 형상을 반영한 입체 작업면 위를 그라인더가 지나가며 비드가 깎여 나갑니다 (비드 높이만 실제 비례의 약 3.4배 확대)';sub.innerHTML=SUP;
   fv.onloadedmetadata=null;fv.ontimeupdate=null;fv.loop=true;fv.src='video/08b_bead_grind.mp4';fv.play().catch(()=>{})}
  else fv.pause()}
 new MutationObserver(()=>{if(sec.classList.contains('on')){if(k!==0)set(0)}else{cancelAnimationFrame(raf);fv.pause()}}).observe(sec,{attributes:true,attributeFilter:['class']});

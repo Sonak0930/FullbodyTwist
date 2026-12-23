@@ -70,12 +70,14 @@ try {
   // 비드가 눈에 띄게 높이만 키운다 (녹화용)
   await dash.evaluate((z) => { window.__so101.reliefMesh.scale.z = z; }, ZS);
   // 비드가 있는 줄(태블릿 y mm)을 높이로 찾는다
+  // 비드는 폭 ~34mm 의 긴 띠라서 줄 최댓값(다른 결함 봉우리에 속음) 대신 줄 평균 높이가 가장 큰 곳(= 띠 중심선)을 쓴다
   const bead = await dash.evaluate(() => {
-    const s = window.__so101; let best = [0, -1];
-    for (let y = 10; y < 190; y += 2) { let m = -9; for (let x = 60; x < 240; x += 10) m = Math.max(m, s.surfaceZMm(x, y)); if (m > best[1]) best = [y, m]; }
+    const s = window.__so101; const prof = []; let best = [0, -1];
+    for (let y = 10; y < 190; y += 2) { let m = 0, n = 0; for (let x = 60; x < 240; x += 5) { m += s.surfaceZMm(x, y); n++; } m /= n; prof.push(`${y}:${m.toFixed(2)}`); if (m > best[1]) best = [y, m]; }
+    best.push(prof.join(" "));
     return best;
   });
-  console.log("bead row", JSON.stringify(bead));
+  console.log("bead row", JSON.stringify(bead.slice(0, 2)), "\nrowmean", bead[2]);
   const BEADY = bead[0];
   // 원인(2): 남은 결함 높이를 '결함 전체 진행률'로 한꺼번에 낮추기 때문에(setReliefDefects), 그라인더가 아직 안 간 구간도 같이 낮아진다.
   // 녹화에서는 진행률 보정을 끄고(항상 원래 높이), 실제로 지나간 픽셀의 깎임(removed)만 높이에 반영한다.
