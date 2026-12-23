@@ -17,7 +17,7 @@
 | 02_flow_3_move.jpg, 02_flow_4_inspect.jpg | 2 요약 | 움직임·검사 실제 시뮬레이터 화면 | ONBI 캡처에서 잘라냄 |
 | 02_one_raw.jpg, 02_one_clean.jpg, 02_one_paint.jpg | 2 요약 | 결함 하나 따라가기: 같은 확대 부분 원본 / 큰 슬래그 하나 제거 후 / 도장 후 (③·④ 칸) | 0023 원본에서 잘라냄, 슬래그 자리는 주변 강판 무늬로 채움, 도장은 색 입힘 |
 | 02_fl_raw.jpg | 2 요약 (사람 네 단계, 손전등 장면) | 우리가 합성한 선체 표면 P-c10-r03 원본 1200×800: 처리 전 · 세정 후 · 도장 후 | 팀 합성 데이터 (_onbi_overview_src/images/before·cleaned·final) |
-| 02_overview_human_to_onbi.mp4 | 2 요약 (PPT) | 손전등 시점 사람 네 단계 → 불이 켜지며 ONBI 네 단계, 약 16초 (12-23: 사람 장면 1.8배속, ONBI 네 칸 거의 한 번에) | index.html 2장: 사람 부분은 window.__ovfl(t) 로 프레임 녹화, ONBI 부분은 실시간 녹화. 12-23: 고화질 배경으로 다시 녹화 (가상 시계로 392프레임, project-files/onbi_walkthrough/overview_hires/rec_ppt.js) |
+| 02_overview_human_to_onbi.mp4 | 2 요약 (PPT) | 손전등 시점 사람 네 단계 → 불이 켜지며 ONBI 네 단계, 약 16초 (12-23: 사람 장면 1.8배속, ONBI 네 칸 거의 한 번에) | index.html 2장: 사람 부분은 window.__ovfl(t) 로 프레임 녹화, ONBI 부분은 실시간 녹화. 12-23: 고화질 배경으로 다시 녹화 (가상 시계로 392프레임, project-files/onbi_walkthrough/overview_hires/rec_ppt.js) · 12-23: ONBI 네 칸을 2×2로 크게, 스캔선만 움직임 (14.4초) |
 | 02_overview_final.jpg | 2 요약 (PPT) | 위 영상 마지막 장면 | 같은 녹화 |
 | 03_robot_envirobot.jpg | 3 WHY | 워터젯 자석 크롤러 (표면처리) | CMU NREC "Paint Stripping" 페이지 사진 (nrec.ri.cmu.edu) |
 | 03_robot_ambpr.jpg | 3 WHY | 고소차 블라스트·도장 로봇 AMBPR | Damen Shiprepair "DSDu takes delivery of five AMBPR robots" (2025-02, damen.com) |
