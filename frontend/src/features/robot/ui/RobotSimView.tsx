@@ -1106,7 +1106,7 @@ export function RobotSimView({
     sceneRef.current?.startQ3YoloScenario(pipelineSpeed);
   }
 
-  /** 유분 시연: 기름 라벨 4건이 있는 우현 S-c76-r07 좌상(q1) 구역.
+  /** 유분 시연: 유분 라벨 4건이 있는 우현 S-c76-r07 좌상(q1) 구역.
    *  B0 탈지(와이퍼) → C2 CAM-2(UV) 유분 재검사 → E1 판정까지 보인다. */
   const OIL_DEMO = { tileId: "S-c76-r07", unit: "q1" as const };
   async function handleStartOilDemo() {
@@ -1403,7 +1403,7 @@ export function RobotSimView({
                           setDemoMenuOpen(false);
                           void handleStartOilDemo();
                         }}
-                        title="우현 S-c76-r07 좌상 구역(기름 4건): B0 탈지 → C2 UV 유분 재검사 → E1 판정"
+                        title="우현 S-c76-r07 좌상 구역(유분 4건): B0 탈지 → C2 UV 유분 재검사 → E1 판정"
                       >
                         <Droplet size={12} /> 유분 탈지 시연 ({workCellId(OIL_DEMO.tileId, OIL_DEMO.unit)})
                       </button>
