@@ -7,7 +7,7 @@
 |---|---|---|---|
 | 00_onbi_logo_cover.png | 1 표지 | ONBI 로고 (오른쪽 위, 투명 배경, 부제 글씨 삭제, 짙은 남색은 흰색으로 바꿔 어두운 영상 위에서 보이게) | 민규 제공 이미지 가공 |
 | 00_samsung_logo.png / .svg | 1 표지 | 삼성 로고 (왼쪽 위) | Wikimedia Commons "Samsung old logo before year 2015.svg" (cairosvg로 PNG 변환) |
-| 01_cover_cinematic.mp4 | 1 표지 | 시뮬레이터(kcs_sim) 화면 녹화: 도크 바닥 높이 2.2 m에서 선수 쪽을 보고 카메라가 앞으로만 천천히 약 21 m 나아감, 로봇은 레일로 22 m 다가와 리프트를 올리고 붐을 뻗어 작업. 예상 경로, 이음선 점선, 개구부 둘레 선은 숨김 (촬영 스크립트 project-files onbi_walkthrough/cover_depth/film.js) | Playwright 프레임 캡처, 카메라 앞으로만 이동 (12-22) |
+| 01_cover_cinematic.mp4 | 1 표지 | 시뮬레이터(kcs_sim) 화면 녹화: 도크 바닥 높이 2.2 m에서 선수 쪽을 보고 카메라가 앞으로만 천천히 약 21 m 나아감, 로봇은 레일로 22 m 다가와 리프트를 올리고 붐을 뻗어 작업. 예상 경로, 이음선 점선, 개구부 둘레 선은 숨김 (촬영 스크립트 project-files onbi_walkthrough/cover_depth/film.js) 후처리로 앞 바닥, 벽, 하늘을 어둡게 하고 로봇과 선체에 빛을 모음(cover_grade/look3.py, ov3.py, enc3.py의 7번). | Playwright 프레임 캡처, 카메라 앞으로만 이동 (12-22) |
 | 01_cover_poster.jpg | 1 표지 | 위 영상 첫 장면 (도크 바닥 시점, 영상 못 틀 때) | 같은 렌더 |
 | 01_cover_yard.jpg | (예비) | 3D 관제 조선소 전경 | ONBI 3D 관제 캡처 (2026-12-15) |
 | 02_field_photo.jpg | 2 개요 첫 화면 | 외업 현장: 비계 위에서 선체 외판을 그라인더로 가는 작업자, 크로아티아 Viktor Lenac 조선소 2017-05-11 (민규 선택 E) | U.S. Navy photo by MC2 Michael Feddersen, 170511-N-GL340-010 (public domain), https://commons.wikimedia.org/wiki/File:170511-N-GL340-010_(34446259072).jpg , 16:9 center crop 1600×900 |
