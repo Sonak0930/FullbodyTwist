@@ -74,16 +74,15 @@
 <text x="64" y="402" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="12.5" font-weight="700" fill="#2f6fae">대체: 기상청 거제 기록</text>
 <path d="M48 548H216" stroke="#e1eaf1" stroke-width="1.2"/>
 <circle cx="54" cy="570" r="4.5" fill="#7d8b97"/>
-<text x="64" y="575" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14" font-weight="700" fill="#173b59">접촉 · 위치 · 작업 면</text>
+<text x="64" y="575" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14" font-weight="700" fill="#173b59">접촉 · 위치</text>
 <text x="64" y="594" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="12" fill="#5f6f7c">실제: 힘 센서 · 위치 트래커</text>
-<text x="94" y="612" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="12" fill="#5f6f7c">선체 강판</text>
-<text x="64" y="630" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="12.5" font-weight="700" fill="#2f6fae">대체: Kamvas 22 (펜 · 필압)</text>
+<text x="64" y="612" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="12.5" font-weight="700" fill="#2f6fae">대체: Kamvas 22 (펜 · 필압)</text>
 <path d="M233 170.0 L467 170.0" fill="none" stroke="#5b6b78" stroke-width="2" stroke-linejoin="round" marker-end="url(#ak)"/>
-<text x="365" y="162.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#4f5f6c">영상 · 깊이</text>
+<text x="350" y="162.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#4f5f6c">영상 · 깊이</text>
 <path d="M467 384.0 L233 384.0" fill="none" stroke="#5b6b78" stroke-width="2" stroke-linejoin="round" marker-start="url(#ak)" marker-end="url(#ak)"/>
-<text x="385" y="376.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#4f5f6c">요청 ↔ 온습도 (MQTT)</text>
+<text x="350" y="376.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#4f5f6c">요청 ↔ 온습도 (MQTT)</text>
 <path d="M233 588.0 L467 588.0" fill="none" stroke="#d6336c" stroke-width="2" stroke-linejoin="round" marker-end="url(#ar)"/>
-<text x="380" y="580.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#c2255c">▶ 접촉 · 위치 (펜·필압)</text>
+<text x="350" y="580.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#c2255c">▶ 접촉 · 위치 (펜·필압)</text>
 <circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.20s" begin="-0.00s" repeatCount="indefinite" path="M236 588.0 L462 588.0"/></circle>
 <circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.20s" begin="-0.64s" repeatCount="indefinite" path="M236 588.0 L462 588.0"/></circle>
 <circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.20s" begin="-1.28s" repeatCount="indefinite" path="M236 588.0 L462 588.0"/></circle>
@@ -94,12 +93,12 @@
 <text x="51" y="703.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="18" font-weight="700" fill="#173b59">LeRobot</text>
 <text x="51" y="725.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5a7890">SO-ARM101 · STS3215</text>
 <g transform="translate(194 685) scale(0.92)"><title>huggingface</title><path d="M12.025 1.13c-5.77 0-10.449 4.647-10.449 10.378 0 1.112.178 2.181.503 3.185.064-.222.203-.444.416-.577a.96.96 0 0 1 .524-.15c.293 0 .584.124.84.284.278.173.48.408.71.694.226.282.458.611.684.951v-.014c.017-.324.106-.622.264-.874s.403-.487.762-.543c.3-.047.596.06.787.203s.31.313.4.467c.15.257.212.468.233.542.01.026.653 1.552 1.657 2.54.616.605 1.01 1.223 1.082 1.912.055.537-.096 1.059-.38 1.572.637.121 1.294.187 1.967.187.657 0 1.298-.063 1.921-.178-.287-.517-.44-1.041-.384-1.581.07-.69.465-1.307 1.081-1.913 1.004-.987 1.647-2.513 1.657-2.539.021-.074.083-.285.233-.542.09-.154.208-.323.4-.467a1.08 1.08 0 0 1 .787-.203c.359.056.604.29.762.543s.247.55.265.874v.015c.225-.34.457-.67.683-.952.23-.286.432-.52.71-.694.257-.16.547-.284.84-.285a.97.97 0 0 1 .524.151c.228.143.373.388.43.625l.006.04a10.3 10.3 0 0 0 .534-3.273c0-5.731-4.678-10.378-10.449-10.378M8.327 6.583a1.5 1.5 0 0 1 .713.174 1.487 1.487 0 0 1 .617 2.013c-.183.343-.762-.214-1.102-.094-.38.134-.532.914-.917.71a1.487 1.487 0 0 1 .69-2.803m7.486 0a1.487 1.487 0 0 1 .689 2.803c-.385.204-.536-.576-.916-.71-.34-.12-.92.437-1.103.094a1.487 1.487 0 0 1 .617-2.013 1.5 1.5 0 0 1 .713-.174m-10.68 1.55a.96.96 0 1 1 0 1.921.96.96 0 0 1 0-1.92m13.838 0a.96.96 0 1 1 0 1.92.96.96 0 0 1 0-1.92M8.489 11.458c.588.01 1.965 1.157 3.572 1.164 1.607-.007 2.984-1.155 3.572-1.164.196-.003.305.12.305.454 0 .886-.424 2.328-1.563 3.202-.22-.756-1.396-1.366-1.63-1.32q-.011.001-.02.006l-.044.026-.01.008-.03.024q-.018.017-.035.036l-.032.04a1 1 0 0 0-.058.09l-.014.025q-.049.088-.11.19a1 1 0 0 1-.083.116 1.2 1.2 0 0 1-.173.18q-.035.029-.075.058a1.3 1.3 0 0 1-.251-.243 1 1 0 0 1-.076-.107c-.124-.193-.177-.363-.337-.444-.034-.016-.104-.008-.2.022q-.094.03-.216.087-.06.028-.125.063l-.13.074q-.067.04-.136.086a3 3 0 0 0-.135.096 3 3 0 0 0-.26.219 2 2 0 0 0-.12.121 2 2 0 0 0-.106.128l-.002.002a2 2 0 0 0-.09.132l-.001.001a1.2 1.2 0 0 0-.105.212q-.013.036-.024.073c-1.139-.875-1.563-2.317-1.563-3.203 0-.334.109-.457.305-.454m.836 10.354c.824-1.19.766-2.082-.365-3.194-1.13-1.112-1.789-2.738-1.789-2.738s-.246-.945-.806-.858-.97 1.499.202 2.362c1.173.864-.233 1.45-.685.64-.45-.812-1.683-2.896-2.322-3.295s-1.089-.175-.938.647 2.822 2.813 2.562 3.244-1.176-.506-1.176-.506-2.866-2.567-3.49-1.898.473 1.23 2.037 2.16c1.564.932 1.686 1.178 1.464 1.53s-3.675-2.511-4-1.297c-.323 1.214 3.524 1.567 3.287 2.405-.238.839-2.71-1.587-3.216-.642-.506.946 3.49 2.056 3.522 2.064 1.29.33 4.568 1.028 5.713-.624m5.349 0c-.824-1.19-.766-2.082.365-3.194 1.13-1.112 1.789-2.738 1.789-2.738s.246-.945.806-.858.97 1.499-.202 2.362c-1.173.864.233 1.45.685.64.451-.812 1.683-2.896 2.322-3.295s1.089-.175.938.647-2.822 2.813-2.562 3.244 1.176-.506 1.176-.506 2.866-2.567 3.49-1.898-.473 1.23-2.037 2.16c-1.564.932-1.686 1.178-1.464 1.53s3.675-2.511 4-1.297c.323 1.214-3.524 1.567-3.287 2.405.238.839 2.71-1.587 3.216-.642.506.946-3.49 2.056-3.522 2.064-1.29.33-4.568 1.028-5.713-.624" fill="#FFD21E"/></g>
-<path d="M233 707.0 L340 707.0 L340 624.0 L467 624.0" fill="none" stroke="#d6336c" stroke-width="2" stroke-linejoin="round" marker-start="url(#ar)" marker-end="url(#ar)"/>
-<text x="350" y="712.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#c2255c">관절 명령 ↔ 상태</text>
-<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.20s" begin="-0.00s" repeatCount="indefinite" path="M236 707.0 L340 707.0 L340 624.0 L462 624.0"/></circle>
-<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.20s" begin="-0.80s" repeatCount="indefinite" path="M236 707.0 L340 707.0 L340 624.0 L462 624.0"/></circle>
-<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.20s" begin="-1.60s" repeatCount="indefinite" path="M236 707.0 L340 707.0 L340 624.0 L462 624.0"/></circle>
-<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.20s" begin="-2.40s" repeatCount="indefinite" path="M236 707.0 L340 707.0 L340 624.0 L462 624.0"/></circle>
+<path id="fl-joint" d="M233 707 C350 707 350 624 467 624" fill="none" stroke="#d6336c" stroke-width="2" stroke-linejoin="round" marker-start="url(#ar)" marker-end="url(#ar)"/>
+<text dy="-7" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#c2255c"><textPath href="#fl-joint" startOffset="50%">관절 명령 ↔ 상태</textPath></text>
+<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.20s" begin="-0.00s" repeatCount="indefinite" path="M236 707 C350 707 350 624 462 624"/></circle>
+<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.20s" begin="-0.80s" repeatCount="indefinite" path="M236 707 C350 707 350 624 462 624"/></circle>
+<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.20s" begin="-1.60s" repeatCount="indefinite" path="M236 707 C350 707 350 624 462 624"/></circle>
+<circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.20s" begin="-2.40s" repeatCount="indefinite" path="M236 707 C350 707 350 624 462 624"/></circle>
 <rect x="880" y="300" width="200" height="222" rx="16" fill="#f4f8fc" stroke="#d6e5f1" stroke-width="1.5"/>
 <text x="980.0" y="324" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="14" font-weight="700" fill="#173b59" letter-spacing="1.2">STORAGE · 저장소</text>
 <rect x="892" y="334" width="176" height="106" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
@@ -147,24 +146,24 @@
 <text x="1366" y="677" text-anchor="end" font-family="Consolas, monospace" font-size="11.5" fill="#7d8b97">ingest.py</text>
 <text x="1170" y="698" text-anchor="start" font-family="Consolas, monospace" font-size="12.5" fill="#2b3a46">POST&#160;/ingest/{kind}</text>
 <text x="1170" y="717" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="12.5" fill="#5a7890">Supervisor → DB · 사진</text>
-<path d="M1151 734H1362" stroke="#e1eaf1" stroke-width="1.5"/>
+<path d="M1151 168H1362M1151 274H1362M1151 394H1362M1151 514H1362M1151 638H1362M1151 734H1362" stroke="#d3e0ea" stroke-width="1.5"/>
 <text x="1151" y="760" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="13" fill="#7d8b97">전체 명세 → FastAPI <tspan font-family="Consolas, monospace">/docs</tspan></text>
 <path d="M1083 387.0 L1127 387.0" fill="none" stroke="#37b24d" stroke-width="2" stroke-linejoin="round" marker-start="url(#at)" marker-end="url(#at)"/>
-<rect x="880" y="536" width="200" height="66" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
-<rect x="880" y="536" width="7" height="66" rx="3" fill="#6a4fc4"/>
-<text x="901" y="565.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="17" font-weight="700" fill="#173b59">리포트 LLM</text>
-<text x="901" y="587.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5a7890">Ollama qwen3</text>
-<path d="M1083 569 L1127 569" fill="none" stroke="#6741d9" stroke-width="2" stroke-linejoin="round" marker-start="url(#aq)" marker-end="url(#aq)"/>
+<rect x="892" y="536" width="176" height="66" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="892" y="536" width="7" height="66" rx="3" fill="#6a4fc4"/>
+<text x="913" y="565.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="17" font-weight="700" fill="#173b59">리포트 LLM</text>
+<text x="913" y="587.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14.5" fill="#5a7890">Ollama qwen3</text>
+<path d="M1071 569 L1127 569" fill="none" stroke="#6741d9" stroke-width="2" stroke-linejoin="round" marker-start="url(#aq)" marker-end="url(#aq)"/>
 <path d="M793 632.0H807" stroke="#fff" stroke-width="9"/>
 <path d="M763 632.0 L1127 632.0" fill="none" stroke="#d6336c" stroke-width="2" stroke-linejoin="round" marker-end="url(#ar)"/>
-<text x="986.0" y="624.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13.5" font-weight="700" fill="#c2255c">▶ 로봇 상태 30 Hz</text>
+<text x="945" y="624.0" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13.5" font-weight="700" fill="#c2255c">▶ 로봇 상태 30 Hz</text>
 <circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.00s" begin="-0.00s" repeatCount="indefinite" path="M766 632.0 L1122 632.0"/></circle>
 <circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.00s" begin="-0.60s" repeatCount="indefinite" path="M766 632.0 L1122 632.0"/></circle>
 <circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.00s" begin="-1.20s" repeatCount="indefinite" path="M766 632.0 L1122 632.0"/></circle>
 <circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.00s" begin="-1.80s" repeatCount="indefinite" path="M766 632.0 L1122 632.0"/></circle>
 <circle r="5" fill="#d6336c" stroke="#fff" stroke-width="1.8"><animateMotion dur="3.00s" begin="-2.40s" repeatCount="indefinite" path="M766 632.0 L1122 632.0"/></circle>
 <path d="M845 200 L1127 200" fill="none" stroke="#e8590c" stroke-width="2" stroke-linejoin="round" marker-start="url(#ao)" marker-end="url(#ao)"/>
-<text x="987.5" y="190" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#d9480f">확인 요청 ↔ 관리자 답</text>
+<text x="986" y="190" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13.5" fill="#d9480f">확인 요청 ↔ 관리자 답</text>
 <rect x="1550" y="180" width="190" height="66" rx="13" fill="#fff" stroke="#caddeb" stroke-width="1.5" filter="url(#shadow)"/>
 <rect x="1550" y="180" width="7" height="66" rx="3" fill="#e8590c"/>
 <text x="1571" y="209.0" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="17.5" font-weight="700" fill="#173b59">관리자 확인</text>
@@ -198,16 +197,14 @@
 <path d="M86 818V842" stroke="#e6ebef" stroke-width="1"/>
 <path d="M104 829.5H142" fill="none" stroke="#5b6b78" stroke-width="2" marker-end="url(#ak)"/>
 <text x="152" y="835" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14" fill="#33434f">장치 입출력 · 저장</text>
-<path d="M370 829.5H408" fill="none" stroke="#4a86c5" stroke-width="2" marker-end="url(#ab)"/>
-<text x="418" y="835" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14" fill="#33434f">Supervisor 작업 흐름</text>
-<path d="M655 829.5H693" fill="none" stroke="#37b24d" stroke-width="2" marker-end="url(#at)"/>
-<text x="703" y="835" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14" fill="#33434f">⟳ 2초 주기 갱신</text>
-<path d="M907 829.5H945" fill="none" stroke="#d6336c" stroke-width="2" marker-end="url(#ar)"/>
-<text x="955" y="835" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14" fill="#33434f">▶ 실시간 전달</text>
-<path d="M1144 829.5H1182" fill="none" stroke="#6741d9" stroke-width="2" marker-end="url(#aq)"/>
-<text x="1192" y="835" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14" fill="#33434f">요청 시 조회 · Q&amp;A</text>
-<path d="M1413 829.5H1451" fill="none" stroke="#e8590c" stroke-width="2" marker-end="url(#ao)"/>
-<text x="1461" y="835" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14" fill="#33434f">관리자 확인</text>
-<rect x="1628" y="822" width="38" height="16" rx="4" fill="#fff" stroke="#7d8b97" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="1676" y="835" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14" fill="#33434f">모의 입력</text>
+<path d="M404 829.5H442" fill="none" stroke="#4a86c5" stroke-width="2" marker-end="url(#ab)"/>
+<text x="452" y="835" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14" fill="#33434f">Supervisor 작업 흐름</text>
+<path d="M724 829.5H762" fill="none" stroke="#37b24d" stroke-width="2" marker-end="url(#at)"/>
+<text x="772" y="835" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14" fill="#33434f">⟳ 2초 주기 갱신</text>
+<path d="M1019 829.5H1057" fill="none" stroke="#d6336c" stroke-width="2" marker-end="url(#ar)"/>
+<text x="1067" y="835" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14" fill="#33434f">▶ 실시간 전달</text>
+<path d="M1299 829.5H1337" fill="none" stroke="#6741d9" stroke-width="2" marker-end="url(#aq)"/>
+<text x="1347" y="835" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14" fill="#33434f">요청 시 조회 · Q&amp;A</text>
+<path d="M1609 829.5H1647" fill="none" stroke="#e8590c" stroke-width="2" marker-end="url(#ao)"/>
+<text x="1657" y="835" text-anchor="start" font-family="Malgun Gothic, sans-serif" font-size="14" fill="#33434f">관리자 확인</text>
 </svg>
