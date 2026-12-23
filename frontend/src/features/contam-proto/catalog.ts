@@ -26,7 +26,7 @@ export const CONTAM_KO: Record<ContamType, string> = {
   spatter: "스패터",
   marking: "마킹",
   white_rust: "백청",
-  oil: "기름",
+  oil: "유분",
   salt: "염분",
   dust: "분진",
 };

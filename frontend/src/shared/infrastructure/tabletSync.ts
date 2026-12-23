@@ -12,7 +12,7 @@ import type { WorkQuadrant } from "../domain/workCell";
 
 /** 라벨(결함 바운딩 박스) 표시용: 종류별 한글 이름과 색 */
 export const LABEL_CLASS_META: Record<string, { ko: string; color: string }> = {
-  oil: { ko: "기름(탈지)", color: "#e879f9" },
+  oil: { ko: "유분(탈지)", color: "#e879f9" },
   slag: { ko: "슬래그", color: "#fb923c" },
   spatter: { ko: "스패터", color: "#fbbf24" },
   excess_weld: { ko: "덧살", color: "#f87171" },

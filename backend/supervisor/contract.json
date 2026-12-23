@@ -92,7 +92,7 @@
     "lug_mark":       { "ko": "러그 자국",   "supervisor": "tile_model", "stage": "B3_bead",        "web_tool": "02_disc_grinder" },
     "marking":        { "ko": "마킹",       "supervisor": "tile_model", "stage": "B3_bead",        "web_tool": "02_disc_grinder" },
     "white_rust":     { "ko": "백청",       "supervisor": "tile_model", "stage": "B5_primer_rust", "web_tool": "03_power_wire_brush" },
-    "oil":            { "ko": "기름",       "supervisor": "measure", "stage": "C2_oil_salt", "web_tool": "09_solvent_wiper" },
+    "oil":            { "ko": "유분",       "supervisor": "measure", "stage": "C2_oil_salt", "web_tool": "09_solvent_wiper" },
     "no_work":        { "ko": "작업 금지",   "supervisor": false, "stage": null,            "web_tool": "mask" }
   }
 }

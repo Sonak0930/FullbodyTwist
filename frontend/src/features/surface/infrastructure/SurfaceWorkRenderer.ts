@@ -212,29 +212,31 @@ function detectWeldBeads(data: Uint8ClampedArray, w: number, h: number, linesOut
     }
     return out;
   };
-  // 실제 맞대기 용접 비드 단면: 폭 약 11mm, 덧살 약 1.9mm, 토(가장자리)는 판으로 부드럽게 이어진다.
-  // 사진에서 찾은 어두운 줄은 비드 가운데(이음매)로만 쓰고, 단면 모양·폭은 실제 비드 치수로 만든다.
-  // 길이 방향으로 폭·높이·중심이 조금씩 흔들리고, 용접 진행 방향으로 볼록한 물결(리플)이 1.6mm 간격으로 난다.
+  // 실측 용접 비드 단면 (BAM WID615 L6 스캔, scripts/fit_bead_profile.py 로 맞춘 값; 사진에서 찾은 어두운 줄은 비드 가운데(이음매)로만 쓴다).
+  //   깨끗한 구간 774개 단면 중앙값: 밑폭(최고높이의 15 %) 34.4 mm, 가운데 높이 약 2.05 mm (최고 2.40 mm),
+  //   모양은 윗면이 넓고 평평한 h = A·(1 − |t|^3.82)^0.5 (t = 가운데에서 가장자리까지 −1..1, A = 0.85), 단면 오차 0.033 (예전 cos^1.4 는 0.272).
+  //   길이 방향: 높이 변동 CV ≈ 0.28, 폭 CV ≈ 0.09, 중심 표준편차 ≈ 1.4 mm, 잔물결(3 mm 이하) 표준편차 ≈ 0.10 mm. 데이터: Zenodo 21824586 (CC-BY 4.0)
   const pxPerMm = w / 300;
-  const BEAD_HALF_W_MM = 5.5;
-  const BEAD_H_MM = 1.9;
-  const RIPPLE_PITCH_MM = 1.6;
-  const RIPPLE_AMP_MM = 0.07;
-  const MASK_FULL_MM = 2.5; // beadMask 255 = GRIND.beadMaxMm
+  const BEAD_HALF_W_MM = 17.2;
+  const BEAD_H_MM = 2.05;
+  const PROFILE_A = 3.82, PROFILE_B = 0.5;
+  const RIPPLE_PITCH_MM = 1.6; // 피치는 스캔에서 재지 않은 값 (진폭만 실측)
+  const RIPPLE_AMP_MM = 0.14; // 표준편차 0.10 mm 인 사인파의 진폭
+  const MASK_FULL_MM = 3.2; // beadMask 255 = GRIND.beadMaxMm
   const wob = (a: number, seed: number) =>
     Math.sin(a * 0.013 + seed) * 0.6 + Math.sin(a * 0.041 + seed * 2.3) * 0.3 + Math.sin(a * 0.117 + seed * 5.1) * 0.1;
   const mark = (c0: number, c1: number, along: number, across: number, idx: (a: number, c: number) => number) => {
     const mid0 = (c0 + c1) / 2;
     const seed = mid0 * 0.37;
     for (let a = 0; a < along; a++) {
-      const hw = BEAD_HALF_W_MM * pxPerMm * (1 + 0.08 * wob(a, seed));
-      const H = BEAD_H_MM * (1 + 0.1 * wob(a, seed + 1.7));
-      const mid = mid0 + 0.4 * pxPerMm * wob(a, seed + 3.1);
+      const hw = BEAD_HALF_W_MM * pxPerMm * (1 + 0.19 * wob(a, seed));
+      const H = BEAD_H_MM * (1 + 0.55 * wob(a, seed + 1.7));
+      const mid = mid0 + 2.0 * pxPerMm * wob(a, seed + 3.1);
       const cA = Math.max(0, Math.floor(mid - hw)), cB = Math.min(across - 1, Math.ceil(mid + hw));
       for (let c = cA; c <= cB; c++) {
         const t = (c - mid) / hw;
         if (t <= -1 || t >= 1) continue;
-        const prof = Math.pow(Math.cos((Math.PI / 2) * t), 1.4);
+        const prof = Math.pow(1 - Math.pow(Math.abs(t), PROFILE_A), PROFILE_B);
         const ripple = RIPPLE_AMP_MM * Math.sin(2 * Math.PI * (a / (RIPPLE_PITCH_MM * pxPerMm) + 0.9 * t * t)) * (1 - t * t);
         const hMm = H * prof + (prof > 0.05 ? ripple : 0);
         const v = Math.max(0, Math.min(255, Math.round((255 * hMm) / MASK_FULL_MM)));
@@ -1702,7 +1704,7 @@ const GRIND = {
   coatMm: 0.3, // 도장 도막 (파랑·빨강·흰색)
   looseMm: 0.15, // 녹·들뜬 오염
   slagMm: 0.6, // 어두운 슬래그
-  beadMaxMm: 2.5, // 비드 꼭대기 높이
+  beadMaxMm: 3.2, // 비드 꼭대기 높이 (beadMask 255 = 이 값, detectWeldBeads 의 MASK_FULL_MM 과 같아야 한다)
   ratePerCallMm: 1.4, // 필압 기본값으로 날 한가운데가 한 번 지날 때 깎이는 깊이. B3 경로(가운데 선 한 번 왕복 = 2번)로 비드 2.5 + 도막 0.3 mm 가 평평해지게 (2026-12-15, 예전 0.4 = 7번)
   /**
    * 거의 안 움직이고 한 자리에 댈 때(스패터 점 작업 등)의 한 번 깊이. 비드를 미는 세기(ratePerCallMm)를 그대로 쓰면
