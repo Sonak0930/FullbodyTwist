@@ -176,25 +176,9 @@ def table(s, rows, x, y, w, col_w, size=13, row_h=0.36):
 # 1 표지 ---------------------------------------------------------------
 s = new(None, None, "ONBI는 선박 보호도장 공정(표면처리 → 청소 → 도장 → 검사)을 로봇에게 나눠 시키고 결과를 확인하는 관제 시스템입니다. "
         "오늘은 작업자가 화면을 켜서 칸 하나를 끝낼 때까지의 순서대로 보여 드립니다.", 1)
-if (M / "01_cover_cinematic.mp4").exists():
-    s.shapes.add_movie(str(M / "01_cover_cinematic.mp4"), 0, 0, prs.slide_width, prs.slide_height,
-                       poster_frame_image=str(M / "01_cover_poster.jpg"), mime_type="video/mp4")
-else:
-    s.shapes.add_picture(str(M / "01_cover_yard.jpg"), 0, 0, prs.slide_width, prs.slide_height)
-shade = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, int(prs.slide_height * 0.55), prs.slide_width, prs.slide_height - int(prs.slide_height * 0.55))  # 글자 뒤 아래쪽만 어둡게
-shade.fill.solid()
-shade.fill.fore_color.rgb = RGBColor(0, 0, 0)
-shade.fill.transparency = 0.45  # 일부 뷰어는 무시함
-from pptx.oxml.ns import qn  # noqa: E402
-sf = shade.fill._xPr.find(qn("a:solidFill"))
-clr = sf[0]
-a = clr.makeelement(qn("a:alpha"), {"val": "62000"})
-clr.append(a)
-shade.line.fill.background()
-s.shapes.add_picture(str(M / "00_samsung_logo.png"), Inches(0.5), Inches(0.38), width=Inches(1.95))  # 삼성 로고 (왼쪽 위)
-s.shapes.add_picture(str(M / "00_onbi_logo_cover.png"), Inches(11.85), Inches(0.32), width=Inches(0.95))  # ONBI 로고 (오른쪽 위, 투명 배경)
-text(s, "선박 표면처리·도장\nAI 오케스트레이션 시스템 Walkthrough", 0.65, 4.6, 12, 1.5, 38, INK, bold=True)
-text(s, "팀 온몸비틀기 · 김민규 · 박재홍 · 배성우 · 차재민", 0.65, 6.6, 12, 0.4, 15, INK)
+# 영화 오프닝(어둠 → 띠 걷힘 → 제목, 로고)까지 녹화한 전체 화면 영상. 제목과 로고는 영상 안에 있다
+s.shapes.add_movie(str(M / "01_cover_opening.mp4"), 0, 0, prs.slide_width, prs.slide_height,
+                   poster_frame_image=str(M / "01_cover_opening.jpg"), mime_type="video/mp4")
 
 # 2 요약 앞: 외업 현장 사진 (HTML은 개요 장의 첫 화면, → 로 개요 시작) ----------------------
 s = new(None, None, "지금 외업 현장: 작업자가 비계 위에서 선체 외판을 직접 그라인더로 갈아냅니다. 다음 장부터 이 일을 ONBI가 어떻게 대신하는지 봅니다. (U.S. Navy photo by MC2 Michael Feddersen, 170511-N-GL340-010, Viktor Lenac 조선소, public domain)", 2)
