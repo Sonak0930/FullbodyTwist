@@ -1,0 +1,2 @@
+# reportlab PDF는 텍스트로 보여 Windows에서 줄바꿈이 바뀌면 깨진다
+*.pdf binary
